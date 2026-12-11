@@ -5,7 +5,7 @@
  */
 
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.1.2";
+const CACHE_NAME = CACHE_PREFIX + "v0.1.3";
 
 const BASE_URL = new URL("./", self.location.href);
 
@@ -23,11 +23,12 @@ const APP_FILES = [
   "./css/components.css",
   "./css/screens.css",
 
-  "./js/config.js",
-  "./js/utils.js",
-  "./js/db.js",
-  "./js/migrations.js",
-  "./js/app.js"
+"./js/config.js",
+"./js/utils.js",
+"./js/db.js",
+"./js/migrations.js",
+"./js/validation.js",
+"./js/app.js"
 ].map(path => new URL(path, BASE_URL).href);
 
 /* INSTALL */
