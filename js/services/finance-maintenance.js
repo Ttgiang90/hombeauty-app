@@ -1,6 +1,6 @@
 /**
  * HÔM BEAUTY APP
- * Finance Maintenance - V0.2.5
+ * Finance Maintenance - V0.3.3
  */
 
 import { openDB } from "../db.js";
@@ -8,7 +8,8 @@ import { createId, now } from "../utils.js";
 
 import {
   allocateRevenue,
-  calculateLineTotal
+  calculateLineTotal,
+  validateCustomerLink
 } from "./finance.js";
 
 import {
@@ -31,7 +32,8 @@ const STORES = [
   "serviceVariants",
   "cards",
   "cardUsages",
-  "appointments"
+  "appointments",
+  "customers"
 ];
 
 function fail(message) {
@@ -160,29 +162,34 @@ export function createMaintenanceService(
     }
   }
 
-  /* LINKED RECORD PROTECTION */
+  /* PROTECT LINKED TRANSACTIONS */
 
   function checkIncome(data, record) {
     if (
       record.type !== "service" ||
       record.appointmentId ||
       record.relatedTransactionId ||
+
       data.transactions.some(
         row =>
           row.relatedTransactionId === record.id
       ) ||
+
       data.cards.some(
         row =>
           row.saleTransactionId === record.id
       ) ||
+
       data.cardUsages.some(
         row =>
           row.transactionId === record.id
       ) ||
+
       data.appointments.some(
         row =>
           row.transactionId === record.id
       ) ||
+
       data.transactionItems.some(
         row =>
           row.transactionId === record.id &&
@@ -199,13 +206,12 @@ export function createMaintenanceService(
   /* READ RECORD */
 
   function getRecord(kind, id) {
-    return run("readonly", (_, data) => {
-      return snapshot(
-        data,
-        kind,
+    return run("readonly", (_, data) =>
+      snapshot(
+        data, kind,
         find(data, kind, id)
-      );
-    });
+      )
+    );
   }
 
   /* READ TRASH */
@@ -287,6 +293,7 @@ export function createMaintenanceService(
       variantNameSnapshot: variant?.name ?? null,
 
       quantity: 1,
+
       unitPrice:
         variant?.defaultPrice ??
         service.defaultPrice,
@@ -312,8 +319,14 @@ export function createMaintenanceService(
       checkVersion(record, input.expectedUpdatedAt);
       checkIncome(data, record);
 
-      const timestamp = now();
+      const customerId = validateCustomerLink(
+        input.customerId === undefined
+          ? record.customerId
+          : input.customerId,
+        data.customers
+      );
 
+      const timestamp = now();
       const original = getItems(data, id);
 
       const before = {
@@ -358,17 +371,18 @@ export function createMaintenanceService(
 
           const unitPrice = validateMoney(
             line.unitPrice ?? item.unitPrice,
-            "Đơn giá",
-            true
+            "Đơn giá", true
           );
 
           return {
             ...item,
             quantity,
             unitPrice,
+
             lineTotal: calculateLineTotal(
               quantity, unitPrice
             ),
+
             position,
             updatedAt: timestamp,
             deletedAt: null
@@ -385,13 +399,11 @@ export function createMaintenanceService(
 
       const receivedAmount = validateMoney(
         input.receivedAmount,
-        "Thực thu",
-        true
+        "Thực thu", true
       );
 
       const allocation = allocateRevenue(
-        totals,
-        receivedAmount
+        totals, receivedAmount
       );
 
       const unchanged =
@@ -414,6 +426,7 @@ export function createMaintenanceService(
 
       const updated = {
         ...record,
+        customerId,
 
         businessDate: validateDate(
           input.businessDate
@@ -517,9 +530,7 @@ export function createMaintenanceService(
 
         categoryNameSnapshot: categoryName,
 
-        amount: validateMoney(
-          input.amount
-        ),
+        amount: validateMoney(input.amount),
 
         note: validateOptionalText(
           input.note, "Ghi chú"
@@ -539,21 +550,27 @@ export function createMaintenanceService(
     });
   }
 
-  /* SOFT DELETE AND RESTORE */
+  /* DELETE AND RESTORE */
 
   function setDeleted(
-    kind,
-    id,
-    deleted,
-    expectedUpdatedAt
+    kind, id, deleted, expectedUpdatedAt
   ) {
     return run("readwrite", (tx, data) => {
       const record = find(data, kind, id);
 
-      checkVersion(record, expectedUpdatedAt);
+      checkVersion(
+        record, expectedUpdatedAt
+      );
 
       if (kind === "income") {
         checkIncome(data, record);
+
+        if (!deleted) {
+          validateCustomerLink(
+            record.customerId,
+            data.customers
+          );
+        }
       }
 
       if (
@@ -566,7 +583,10 @@ export function createMaintenanceService(
 
       const updated = {
         ...record,
-        deletedAt: deleted ? timestamp : null,
+
+        deletedAt:
+          deleted ? timestamp : null,
+
         updatedAt: timestamp
       };
 
