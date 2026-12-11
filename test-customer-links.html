@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1">
+
+  <title>Hôm Beauty - Customer Link Test</title>
+
+  <style>
+    body {
+      font-family: -apple-system, sans-serif;
+      background: #f7f8f4;
+      color: #263329;
+      padding: 20px;
+      line-height: 1.7;
+    }
+
+    #results {
+      background: white;
+      padding: 16px;
+      border-radius: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .pass { color: #32845b; }
+    .fail { color: #c54d55; }
+  </style>
+</head>
+
+<body>
+
+<h1>Hôm Beauty</h1>
+<p>Customer Link Test - V0.3.3</p>
+<div id="results"></div>
+
+<script type="module">
+  import {
+    runMigrations
+  } from "./js/migrations.js";
+
+  import {
+    createCustomerService
+  } from "./js/services/customers.js";
+
+  import {
+    ValidationError
+  } from "./js/validation.js";
+
+  const root =
+    document.getElementById("results");
+
+  const DB_NAME =
+    "HomBeautyLinkTest-" +
+    crypto.randomUUID();
+
+  let db;
+  let passed = 0;
+  let failed = false;
+
+  function log(message, ok = true) {
+    const row = document.createElement("div");
+
+    row.className = ok ? "pass" : "fail";
+
+    row.textContent =
+      (ok ? "✓ " : "✗ ") + message;
+
+    root.append(row);
+  }
+
+  function check(condition, message) {
+    if (!condition) {
+      throw new Error(message);
+    }
+
+    passed++;
+    log(message);
+  }
+
+  async function rejects(action, message) {
+    let rejected = false;
+
+    try {
+      await action();
+    } catch (error) {
+      if (!(error instanceof ValidationError)) {
+        throw error;
+      }
+
+      rejected = true;
+    }
+
+    check(rejected, message);
+  }
+
+  function openTestDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 2);
+
+      req.onupgradeneeded = event => {
+        runMigrations(
+          req.result,
+          req.transaction,
+          event.oldVersion,
+          event.newVersion
+        );
+      };
+
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+
+      req.onblocked = () => reject(
+        new Error("Database bị khóa")
+      );
+    });
+  }
+
+  function operate(store, mode, action) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction([store], mode);
+
+      let req;
+
+      tx.oncomplete = () => resolve(req?.result);
+      tx.onabort = () => reject(tx.error);
+
+      try {
+        req = action(tx.objectStore(store));
+      } catch (error) {
+        tx.abort();
+        reject(error);
+      }
+    });
+  }
+
+  function put(store, record) {
+    return operate(
+      store, "readwrite",
+      s => s.put(record)
+    );
+  }
+
+  function readAll(store) {
+    return operate(
+      store, "readonly",
+      s => s.getAll()
+    );
+  }
+
+  function cleanup() {
+    return new Promise((resolve, reject) => {
+      const req =
+        indexedDB.deleteDatabase(DB_NAME);
+
+      req.onsuccess = resolve;
+      req.onerror = () => reject(req.error);
+
+      req.onblocked = () => {
+        setTimeout(() => reject(
+          new Error("Database test bị khóa")
+        ), 5000);
+      };
+    });
+  }
+
+  /*
+   * Load fresh copies of both finance modules.
+   * Maintenance imports finance.js internally,
+   * so run against an uncontrolled test scope
+   * or a fresh browser session if needed.
+   */
+
+  async function run() {
+    try {
+      const { createFinanceService } =
+        await import(
+          "./js/services/finance.js?v=0331"
+        );
+
+      const { createMaintenanceService } =
+        await import(
+          "./js/services/finance-maintenance.js?v=0331"
+        );
+
+      db = await openTestDB();
+
+      const provider = async () => db;
+
+      const finance =
+        createFinanceService(provider);
+
+      const maintenance =
+        createMaintenanceService(provider);
+
+      const customers =
+        createCustomerService(provider);
+
+      const a = await customers.saveCustomer({
+        name: "TEST Mai Lan"
+      });
+
+      const b = await customers.saveCustomer({
+        name: "TEST Ngọc Anh"
+      });
+
+      const removed =
+        await customers.saveCustomer({
+          name: "TEST Đã ẩn"
+        });
+
+      await put("customers", {
+        ...removed,
+        deletedAt: new Date().toISOString()
+      });
+
+      await put("serviceGroups", {
+        id: "g1",
+        name: "Gội TEST",
+        isActive: true
+      });
+
+      await put("services", {
+        id: "s1",
+        groupId: "g1",
+        name: "Gội TEST",
+        defaultPrice: 50000,
+        isActive: true
+      });
+
+      await put("services", {
+        id: "s2",
+        groupId: "g1",
+        name: "Dưỡng TEST",
+        defaultPrice: 100000,
+        isActive: true
+      });
+
+      const base = {
+        businessDate: "2026-12-12",
+        items: [
+          { serviceId: "s1" },
+          { serviceId: "s2" }
+        ],
+        receivedAmount: 120000,
+        note: "TEST"
+      };
+
+      async function visits(id) {
+        const records =
+          await customers.listCustomers();
+
+        return records.find(
+          row => row.id === id
+        )?.visitCount;
+      }
+
+      async function edit(id, changes = {}) {
+        const data = await maintenance.getRecord(
+          "income", id
+        );
+
+        return maintenance.editIncome(id, {
+          expectedUpdatedAt:
+            data.transaction.updatedAt,
+
+          businessDate:
+            data.transaction.businessDate,
+
+          receivedAmount:
+            data.transaction.receivedAmount,
+
+          note: data.transaction.note,
+
+          items: data.items.map(row => ({
+            id: row.id,
+            quantity: row.quantity,
+            unitPrice: row.unitPrice
+          })),
+
+          ...changes
+        });
+      }
+
+      /* 01 - Anonymous */
+
+      const guest =
+        await finance.createIncome(base);
+
+      check(
+        guest.transaction.customerId === null &&
+        guest.transaction.isVisit === true,
+        "Khách lẻ không cần hồ sơ"
+      );
+
+      /* 02 - Named customer */
+
+      const named = await finance.createIncome({
+        ...base,
+        customerId: a.id
+      });
+
+      check(
+        named.transaction.customerId === a.id &&
+        named.items.length === 2 &&
+        await visits(a.id) === 1,
+        "Hai dịch vụ chỉ tính một lượt"
+      );
+
+      /* 03 - Revenue */
+
+      check(
+        named.transaction.subtotal === 150000 &&
+        named.transaction.receivedAmount === 120000 &&
+        named.items.reduce(
+          (sum, row) =>
+            sum + row.allocatedRevenue, 0
+        ) === 120000,
+        "Phân bổ doanh thu chính xác"
+      );
+
+      const initialLogs =
+        (await readAll("auditLogs")).length;
+
+      /* 04 - Unknown customer */
+
+      await rejects(
+        () => finance.createIncome({
+          ...base,
+          customerId: "unknown"
+        }),
+        "Từ chối mã khách không tồn tại"
+      );
+
+      /* 05 - Deleted customer */
+
+      await rejects(
+        () => finance.createIncome({
+          ...base,
+          customerId: removed.id
+        }),
+        "Từ chối hồ sơ không hoạt động"
+      );
+
+      /* 06 - Atomic failure */
+
+      check(
+        (await readAll("transactions")).length === 2 &&
+        (await readAll("transactionItems")).length === 4 &&
+        (await readAll("auditLogs")).length === initialLogs,
+        "Không phát sinh dữ liệu khi lưu lỗi"
+      );
+
+      /* 07 - Assign old transaction */
+
+      const attached = await edit(
+        guest.transaction.id,
+        {
+          customerId: a.id,
+          note: "Ghi chú kỹ thuật TEST"
+        }
+      );
+
+      check(
+        attached.transaction.customerId === a.id &&
+        attached.transaction.note ===
+          "Ghi chú kỹ thuật TEST" &&
+        attached.transaction.receivedAmount === 120000 &&
+        attached.items.every(item =>
+          guest.items.some(old =>
+            old.id === item.id &&
+            old.allocatedRevenue === item.allocatedRevenue
+          )
+        ),
+        "Gắn khách vào giao dịch cũ không đổi tiền"
+      );
+
+      /* 08 - Visit count */
+
+      check(
+        await visits(a.id) === 2,
+        "Lượt đến cập nhật sau khi gắn khách"
+      );
+
+      /* 09 - Reassign */
+
+      await edit(
+        guest.transaction.id,
+        { customerId: b.id }
+      );
+
+      check(
+        await visits(a.id) === 1 &&
+        await visits(b.id) === 1,
+        "Chuyển giao dịch sang khách khác"
+      );
+
+      /* 10 - Clear link */
+
+      const cleared = await edit(
+        guest.transaction.id,
+        { customerId: null }
+      );
+
+      check(
+        cleared.transaction.customerId === null &&
+        await visits(b.id) === 0,
+        "Chuyển lại thành khách lẻ"
+      );
+
+      /* 11 - Preserve existing link */
+
+      const edited = await edit(
+        named.transaction.id,
+        { note: "Công thức nhuộm TEST" }
+      );
+
+      check(
+        edited.transaction.customerId === a.id,
+        "Sửa ghi chú không làm mất liên kết"
+      );
+
+      /* 12 - Stale edit */
+
+      await rejects(
+        () => edit(
+          named.transaction.id,
+          {
+            customerId: b.id,
+            expectedUpdatedAt: "old"
+          }
+        ),
+        "Chặn chỉnh sửa từ bản ghi cũ"
+      );
+
+      /* 13 - Invalid edit */
+
+      const beforeInvalid =
+        await maintenance.getRecord(
+          "income", named.transaction.id
+        );
+
+      const auditCount =
+        (await readAll("auditLogs")).length;
+
+      let invalidRejected = false;
+
+      try {
+        await edit(
+          named.transaction.id,
+          { customerId: removed.id }
+        );
+      } catch (error) {
+        if (!(error instanceof ValidationError)) {
+          throw error;
+        }
+
+        invalidRejected = true;
+      }
+
+      const afterInvalid =
+        await maintenance.getRecord(
+          "income", named.transaction.id
+        );
+
+      check(
+        invalidRejected &&
+        JSON.stringify(beforeInvalid) ===
+          JSON.stringify(afterInvalid) &&
+        (await readAll("auditLogs")).length === auditCount,
+        "Sửa liên kết lỗi không đổi dữ liệu"
+      );
+
+      /* 14 - Delete */
+
+      await maintenance.deleteRecord(
+        "income", named.transaction.id
+      );
+
+      check(
+        await visits(a.id) === 0,
+        "Xóa giao dịch giảm lượt đến"
+      );
+
+      /* 15 - Restore */
+
+      await maintenance.restoreRecord(
+        "income", named.transaction.id
+      );
+
+      check(
+        await visits(a.id) === 1,
+        "Khôi phục giao dịch hoàn lại lượt đến"
+      );
+
+      /* 16 - Free visit */
+
+      await finance.createIncome({
+        businessDate: "2026-12-12",
+        customerId: a.id,
+        items: [
+          { serviceId: "s1", unitPrice: 0 }
+        ],
+        receivedAmount: 0
+      });
+
+      check(
+        await visits(a.id) === 2,
+        "Dịch vụ miễn phí vẫn tính lượt đến"
+      );
+
+      /* 17 - Audit and revenue totals */
+
+      const transactions =
+        await readAll("transactions");
+
+      const logs =
+        await readAll("auditLogs");
+
+      const linkAudit = logs.some(row =>
+        row.entityId === guest.transaction.id &&
+        row.action === "update" &&
+        row.before?.transaction?.customerId === null &&
+        row.after?.transaction?.customerId === a.id
+      );
+
+      check(
+        linkAudit &&
+        transactions
+          .filter(row => !row.deletedAt)
+          .reduce(
+            (sum, row) => sum + row.receivedAmount,
+            0
+          ) === 240000,
+        "Audit đúng và tổng doanh thu không đổi"
+      );
+
+    } catch (error) {
+      failed = true;
+
+      log(
+        "KIỂM THỬ THẤT BẠI: " +
+        error.message,
+        false
+      );
+
+    } finally {
+      if (db) db.close();
+
+      try {
+        await cleanup();
+
+        check(
+          true,
+          "Dọn sạch database thử nghiệm"
+        );
+
+      } catch (error) {
+        failed = true;
+        log(error.message, false);
+      }
+    }
+
+    if (!failed && passed === 18) {
+      log(
+        "HOÀN THÀNH: 18/18 kiểm thử thành công"
+      );
+
+    } else {
+      log(
+        "Kết quả: " + passed + "/18",
+        false
+      );
+    }
+  }
+
+  run();
+</script>
+
+</body>
+</html>
