@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1">
+  <title>Hôm Beauty - Maintenance Test</title>
+
+  <style>
+    body {
+      font-family: -apple-system, sans-serif;
+      background: #f7f8f4;
+      color: #263329;
+      padding: 20px;
+      line-height: 1.6;
+    }
+
+    #results {
+      background: white;
+      padding: 16px;
+      border-radius: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .pass { color: #32845b; }
+    .fail { color: #c54d55; }
+  </style>
+</head>
+
+<body>
+  <h1>Hôm Beauty</h1>
+  <p>Finance Maintenance Test - V0.2.5</p>
+
+  <div id="results"></div>
+
+  <script type="module">
+
+    import {
+      runMigrations
+    } from "./js/migrations.js";
+
+    import {
+      createFinanceService
+    } from "./js/services/finance.js";
+
+    import {
+      createMaintenanceService
+    } from "./js/services/finance-maintenance.js";
+
+    import {
+      ValidationError
+    } from "./js/validation.js";
+
+    const DB_NAME =
+      "HomBeautyMaintenanceTest-" +
+      crypto.randomUUID();
+
+    const root =
+      document.getElementById("results");
+
+    let db;
+    let passed = 0;
+
+    function log(message, ok = true) {
+      const line =
+        document.createElement("div");
+
+      line.className = ok ? "pass" : "fail";
+
+      line.textContent =
+        (ok ? "✓ " : "✗ ") + message;
+
+      root.append(line);
+    }
+
+    function check(condition, message) {
+      if (!condition) {
+        throw new Error(message);
+      }
+
+      passed++;
+      log(message);
+    }
+
+    async function rejects(action, message) {
+      let rejected = false;
+
+      try {
+        await action();
+
+      } catch (error) {
+        if (!(error instanceof ValidationError)) {
+          throw error;
+        }
+
+        rejected = true;
+      }
+
+      check(rejected, message);
+    }
+
+    function openTestDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 2);
+
+        req.onupgradeneeded = event => {
+          runMigrations(
+            req.result,
+            req.transaction,
+            event.oldVersion,
+            event.newVersion
+          );
+        };
+
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+
+        req.onblocked = () =>
+          reject(new Error("Database bị khóa"));
+      });
+    }
+
+    function operate(stores, mode, action) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(stores, mode);
+
+        let request;
+
+        tx.oncomplete = () =>
+          resolve(request?.result);
+
+        tx.onabort = () => reject(tx.error);
+
+        try {
+          request = action(tx);
+
+        } catch (error) {
+          tx.abort();
+          reject(error);
+        }
+      });
+    }
+
+    function readAll(store) {
+      return operate(
+        [store],
+        "readonly",
+        tx => tx.objectStore(store).getAll()
+      );
+    }
+
+    function put(store, record) {
+      return operate(
+        [store],
+        "readwrite",
+        tx => tx.objectStore(store).put(record)
+      );
+    }
+
+    function cleanup() {
+      return new Promise((resolve, reject) => {
+        const req =
+          indexedDB.deleteDatabase(DB_NAME);
+
+        req.onsuccess = resolve;
+        req.onerror = () => reject(req.error);
+
+        req.onblocked = () => {
+          setTimeout(() => {
+            reject(new Error(
+              "Database test bị khóa"
+            ));
+          }, 5000);
+        };
+      });
+    }
+
+    async function run() {
+      let failed = false;
+
+      try {
+        db = await openTestDB();
+
+        const finance =
+          createFinanceService(async () => db);
+
+        const maintenance =
+          createMaintenanceService(
+            async () => db
+          );
+
+        await put("serviceGroups", {
+          id: "g",
+          name: "Nhóm TEST",
+          isActive: true
+        });
+
+        await put("services", {
+          id: "s",
+          groupId: "g",
+          name: "Dịch vụ TEST",
+          defaultPrice: 100000,
+          isActive: true
+        });
+
+        await put("expenseCategories", {
+          id: "e",
+          name: "Chi phí TEST",
+          isActive: true
+        });
+
+        await put("expenseCategories", {
+          id: "e2",
+          name: "Chi phí mới",
+          isActive: true
+        });
+
+        /* CREATE */
+
+        const income =
+          await finance.createIncome({
+            businessDate: "2026-12-12",
+            items: [
+              { serviceId: "s" },
+              { serviceId: "s" }
+            ],
+            receivedAmount: 180000
+          });
+
+        const expense =
+          await finance.createExpense({
+            businessDate: "2026-12-12",
+            categoryId: "e",
+            amount: 50000
+          });
+
+        const id = income.transaction.id;
+
+        check(
+          income.transaction.receivedAmount
+            === 180000,
+          "Tạo giao dịch ban đầu"
+        );
+
+        /* EDIT */
+
+        await put("services", {
+          id: "s",
+          groupId: "g",
+          name: "Tên mới",
+          defaultPrice: 300000,
+          isActive: true
+        });
+
+        const edited =
+          await maintenance.editIncome(id, {
+            businessDate: "2026-12-11",
+            receivedAmount: 150000,
+            note: "Đã chỉnh sửa",
+
+            items: [
+              {
+                id: income.items[0].id,
+                quantity: 2
+              },
+              {
+                id: income.items[1].id,
+                unitPrice: 50000
+              }
+            ]
+          });
+
+        check(
+          edited.transaction.subtotal === 250000 &&
+          edited.transaction.receivedAmount
+            === 150000,
+          "Sửa giá, số lượng và thực thu"
+        );
+
+        check(
+          edited.items[0].allocatedRevenue
+            === 120000 &&
+          edited.items[1].allocatedRevenue
+            === 30000,
+          "Phân bổ lại doanh thu chính xác"
+        );
+
+        check(
+          edited.items[0].serviceNameSnapshot
+            === "Dịch vụ TEST" &&
+          edited.items[0].unitPrice === 100000,
+          "Giữ nguyên tên và giá lịch sử"
+        );
+
+        check(
+          edited.transaction.businessDate
+            === "2026-12-11",
+          "Sửa ngày giao dịch"
+        );
+
+        /* ADD AND REMOVE LINE */
+
+        const changed =
+          await maintenance.editIncome(id, {
+            businessDate: "2026-12-11",
+            receivedAmount: 400000,
+
+            items: [
+              { id: edited.items[0].id },
+              { serviceId: "s" }
+            ]
+          });
+
+        check(
+          changed.items.length === 2 &&
+          changed.items[1].unitPrice === 300000,
+          "Thêm dịch vụ với giá hiện hành"
+        );
+
+        const removed = (
+          await readAll("transactionItems")
+        ).find(
+          row => row.id === income.items[1].id
+        );
+
+        check(
+          Boolean(removed.deletedAt),
+          "Bỏ dịch vụ bằng xóa mềm"
+        );
+
+        const read =
+          await maintenance.getRecord(
+            "income", id
+          );
+
+        check(
+          read.items.length === 2,
+          "Không tính dòng dịch vụ đã bỏ"
+        );
+
+        /* VALIDATION */
+
+        await rejects(
+          () => maintenance.editIncome(id, {
+            businessDate: "2026-12-11",
+            receivedAmount: -1,
+            items: changed.items
+          }),
+          "Từ chối thực thu âm"
+        );
+
+        check(
+          (
+            await maintenance.getRecord(
+              "income", id
+            )
+          ).transaction.receivedAmount
+            === 400000,
+          "Giao dịch cũ không đổi khi sửa lỗi"
+        );
+
+        await rejects(
+          () => maintenance.editIncome(id, {
+            expectedUpdatedAt: "old",
+            businessDate: "2026-12-11",
+            receivedAmount: 400000,
+            items: changed.items
+          }),
+          "Từ chối dữ liệu chỉnh sửa đã cũ"
+        );
+
+        /* EDIT EXPENSE */
+
+        const editedExpense =
+          await maintenance.editExpense(
+            expense.id,
+            {
+              businessDate: "2026-12-11",
+              categoryId: "e2",
+              amount: 60000,
+              note: "Chi phí đã sửa"
+            }
+          );
+
+        check(
+          editedExpense.amount === 60000 &&
+          editedExpense.categoryNameSnapshot
+            === "Chi phí mới",
+          "Sửa khoản chi và danh mục"
+        );
+
+        /* DELETE */
+
+        await maintenance.deleteRecord(
+          "income", id
+        );
+
+        check(
+          Boolean(
+            (
+              await maintenance.getRecord(
+                "income", id
+              )
+            ).transaction.deletedAt
+          ),
+          "Xóa mềm khoản thu"
+        );
+
+        await maintenance.deleteRecord(
+          "expense", expense.id
+        );
+
+        check(
+          (await maintenance.listTrash())
+            .length === 2,
+          "Thùng rác chứa cả hai giao dịch"
+        );
+
+        await rejects(
+          () => maintenance.editIncome(id, {
+            businessDate: "2026-12-11",
+            receivedAmount: 400000,
+            items: changed.items
+          }),
+          "Không chỉnh sửa giao dịch đã xóa"
+        );
+
+        /* RESTORE */
+
+        await maintenance.restoreRecord(
+          "income", id
+        );
+
+        const restored =
+          await maintenance.getRecord(
+            "income", id
+          );
+
+        check(
+          !restored.transaction.deletedAt &&
+          restored.transaction.receivedAmount
+            === 400000 &&
+          restored.items.length === 2,
+          "Khôi phục khoản thu đúng dữ liệu"
+        );
+
+        await maintenance.restoreRecord(
+          "expense", expense.id
+        );
+
+        check(
+          (await maintenance.listTrash())
+            .length === 0,
+          "Khôi phục khoản chi, thùng rác trống"
+        );
+
+        /* LINK PROTECTION */
+
+        await put("appointments", {
+          id: "appointment-test",
+          transactionId: id
+        });
+
+        await rejects(
+          () => maintenance.deleteRecord(
+            "income", id
+          ),
+          "Bảo vệ giao dịch liên kết lịch hẹn"
+        );
+
+        /* AUDIT */
+
+        const logs = await readAll("auditLogs");
+
+        check(
+          logs.length === 9 &&
+          logs.filter(
+            row => row.action === "delete"
+          ).length === 2 &&
+          logs.filter(
+            row => row.action === "restore"
+          ).length === 2,
+          "Nhật ký thay đổi đầy đủ"
+        );
+
+      } catch (error) {
+        failed = true;
+
+        log(
+          "KIỂM THỬ THẤT BẠI: " +
+          error.message,
+          false
+        );
+
+      } finally {
+        if (db) db.close();
+
+        try {
+          await cleanup();
+
+          check(
+            true,
+            "Dọn sạch database thử nghiệm"
+          );
+
+        } catch (error) {
+          failed = true;
+          log(error.message, false);
+        }
+      }
+
+      if (!failed) {
+        log(
+          "HOÀN THÀNH: " +
+          passed +
+          "/20 kiểm thử thành công"
+        );
+      }
+    }
+
+    run();
+
+  </script>
+</body>
+</html>
