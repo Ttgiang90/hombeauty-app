@@ -1,12 +1,12 @@
 /**
  * HÔM BEAUTY APP
  * Central Configuration
- * Version 0.2.4
+ * Version 0.2.5
  */
 
 export const CONFIG = Object.freeze({
   APP_NAME: "Hôm Beauty",
-  APP_VERSION: "0.2.4-dev",
+  APP_VERSION: "0.2.5-dev",
 
   DB_NAME: "HomBeautyApp",
   DB_VERSION: 2,
