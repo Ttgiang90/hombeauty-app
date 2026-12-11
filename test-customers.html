@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1">
+
+  <title>Hôm Beauty - Customer Test</title>
+
+  <style>
+    body {
+      font-family: -apple-system, sans-serif;
+      background: #f7f8f4;
+      color: #263329;
+      padding: 20px;
+      line-height: 1.6;
+    }
+
+    #results {
+      background: white;
+      padding: 16px;
+      border-radius: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .pass { color: #32845b; }
+    .fail { color: #c54d55; }
+  </style>
+</head>
+
+<body>
+
+  <h1>Hôm Beauty</h1>
+
+  <p>Customer Test - V0.3.1</p>
+
+  <div id="results"></div>
+
+  <script type="module">
+
+    import {
+      runMigrations
+    } from "./js/migrations.js";
+
+    import {
+      createCustomerService
+    } from "./js/services/customers.js";
+
+    import {
+      ValidationError
+    } from "./js/validation.js";
+
+    const DB_NAME =
+      "HomBeautyCustomerTest-" +
+      crypto.randomUUID();
+
+    const root =
+      document.getElementById("results");
+
+    let db;
+    let passed = 0;
+
+    function log(message, ok = true) {
+      const row =
+        document.createElement("div");
+
+      row.className = ok ? "pass" : "fail";
+
+      row.textContent =
+        (ok ? "✓ " : "✗ ") + message;
+
+      root.append(row);
+    }
+
+    function check(condition, message) {
+      if (!condition) {
+        throw new Error(message);
+      }
+
+      passed++;
+      log(message);
+    }
+
+    async function rejects(action, message) {
+      let rejected = false;
+
+      try {
+        await action();
+
+      } catch (error) {
+        if (
+          !(error instanceof ValidationError)
+        ) {
+          throw error;
+        }
+
+        rejected = true;
+      }
+
+      check(rejected, message);
+    }
+
+    function openTestDB() {
+      return new Promise((resolve, reject) => {
+        const req =
+          indexedDB.open(DB_NAME, 2);
+
+        req.onupgradeneeded = event => {
+          runMigrations(
+            req.result,
+            req.transaction,
+            event.oldVersion,
+            event.newVersion
+          );
+        };
+
+        req.onsuccess = () =>
+          resolve(req.result);
+
+        req.onerror = () =>
+          reject(req.error);
+
+        req.onblocked = () =>
+          reject(
+            new Error("Database bị khóa")
+          );
+      });
+    }
+
+    function operate(store, mode, action) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(
+          [store], mode
+        );
+
+        let req;
+
+        tx.oncomplete = () =>
+          resolve(req?.result);
+
+        tx.onabort = () =>
+          reject(tx.error);
+
+        try {
+          req = action(
+            tx.objectStore(store)
+          );
+
+        } catch (error) {
+          tx.abort();
+          reject(error);
+        }
+      });
+    }
+
+    function put(store, record) {
+      return operate(
+        store,
+        "readwrite",
+        s => s.put(record)
+      );
+    }
+
+    function readAll(store) {
+      return operate(
+        store,
+        "readonly",
+        s => s.getAll()
+      );
+    }
+
+    function cleanup() {
+      return new Promise((resolve, reject) => {
+        const req =
+          indexedDB.deleteDatabase(DB_NAME);
+
+        req.onsuccess = resolve;
+
+        req.onerror = () =>
+          reject(req.error);
+
+        req.onblocked = () => {
+          setTimeout(() => {
+            reject(
+              new Error(
+                "Database test bị khóa"
+              )
+            );
+          }, 5000);
+        };
+      });
+    }
+
+    async function run() {
+      let failed = false;
+
+      try {
+        db = await openTestDB();
+
+        const service =
+          createCustomerService(
+            async () => db
+          );
+
+        /* CREATE CUSTOMER */
+
+        const a = await service.saveCustomer({
+          name: "  Nguyễn Mai Lan  ",
+          isKnownCustomer: true,
+
+          note: "Khách TEST",
+
+          channels: [
+            {
+              type: "zalo",
+              accountName: "Lan Ocean"
+            },
+            {
+              type: "facebook",
+              accountName: "Hoa Mộc Lan"
+            },
+            {
+              type: "other",
+              accountName: "Nguyễn Mai Lan"
+            }
+          ]
+        });
+
+        check(
+          a.name === "Nguyễn Mai Lan" &&
+          a.phone === "",
+          "Tạo khách không cần SĐT"
+        );
+
+        check(
+          a.channels.length === 3 &&
+          a.isKnownCustomer === true,
+          "Lưu nhiều kênh và khách quen"
+        );
+
+        check(
+          a.channels[2].accountName === "",
+          "Không lưu lại tên tài khoản trùng tên chính"
+        );
+
+        const b = await service.saveCustomer({
+          name: "Nguyễn Mai Lan",
+          phone: "0000 000 001",
+
+          channels: [
+            { type: "phone" }
+          ]
+        });
+
+        const c = await service.saveCustomer({
+          name: "An TEST"
+        });
+
+        /* SEARCH */
+
+        check(
+          (
+            await service.listCustomers({
+              keyword: "nguyen mai lan"
+            })
+          ).length === 2,
+          "Tìm tên tiếng Việt không dấu"
+        );
+
+        check(
+          (
+            await service.listCustomers({
+              keyword: "lan ocean"
+            })
+          )[0]?.id === a.id,
+          "Tìm theo tên Zalo"
+        );
+
+        check(
+          (
+            await service.listCustomers({
+              keyword: "hoa moc lan"
+            })
+          )[0]?.id === a.id,
+          "Tìm theo tên Facebook"
+        );
+
+        check(
+          (
+            await service.listCustomers({
+              keyword: "0000000001"
+            })
+          )[0]?.id === b.id,
+          "Tìm SĐT bỏ khoảng trắng"
+        );
+
+        check(
+          a.id !== b.id &&
+          (
+            await service.listCustomers()
+          ).length === 3,
+          "Không tự gộp khách trùng tên"
+        );
+
+        /* FILTER */
+
+        const known =
+          await service.listCustomers({
+            knownOnly: true
+          });
+
+        check(
+          known.length === 1 &&
+          known[0].id === a.id,
+          "Lọc khách quen"
+        );
+
+        const zalo =
+          await service.listCustomers({
+            channel: "zalo"
+          });
+
+        check(
+          zalo.length === 1 &&
+          zalo[0].id === a.id,
+          "Lọc kênh Zalo"
+        );
+
+        check(
+          (
+            await service.listCustomers({
+              knownOnly: true,
+              channel: "phone"
+            })
+          ).length === 0,
+          "Kết hợp nhiều bộ lọc"
+        );
+
+        /* UPDATE */
+
+        await service.saveCustomer({
+          id: a.id,
+          expectedUpdatedAt: a.updatedAt,
+          note: "Ghi chú mới"
+        });
+
+        const edited =
+          await service.getCustomer(a.id);
+
+        check(
+          edited.note === "Ghi chú mới" &&
+          edited.name === a.name &&
+          edited.channels.length === 3 &&
+          edited.createdAt === a.createdAt,
+          "Sửa hồ sơ giữ nguyên dữ liệu khác"
+        );
+
+        /* VALIDATION */
+
+        await rejects(
+          () => service.saveCustomer({
+            id: a.id,
+            expectedUpdatedAt: "old",
+            note: "Không được lưu"
+          }),
+          "Từ chối chỉnh sửa từ dữ liệu cũ"
+        );
+
+        await rejects(
+          () => service.saveCustomer({
+            name: "   "
+          }),
+          "Từ chối khách hàng không có tên"
+        );
+
+        await rejects(
+          () => service.saveCustomer({
+            name: "TEST",
+
+            channels: [
+              { type: "invalid" }
+            ]
+          }),
+          "Từ chối kênh chăm sóc sai"
+        );
+
+        await rejects(
+          () => service.saveCustomer({
+            name: "TEST",
+
+            channels: [
+              { type: "zalo" },
+              { type: "zalo" }
+            ]
+          }),
+          "Từ chối kênh chăm sóc bị trùng"
+        );
+
+        /* VISIT FIXTURES */
+
+        const transactions = [
+          {
+            id: "t1",
+            customerId: a.id,
+            businessDate: "2026-12-10",
+            type: "service",
+            isVisit: true,
+            receivedAmount: 100000,
+            deletedAt: null
+          },
+          {
+            id: "t2",
+            customerId: a.id,
+            businessDate: "2026-12-12",
+            type: "service",
+            isVisit: true,
+            receivedAmount: 0,
+            deletedAt: null
+          },
+          {
+            id: "t3",
+            customerId: a.id,
+            businessDate: "2026-12-11",
+            type: "card_sale",
+            isVisit: false,
+            receivedAmount: 500000,
+            deletedAt: null
+          },
+          {
+            id: "t4",
+            customerId: a.id,
+            businessDate: "2026-12-12",
+            type: "refund",
+            isVisit: false,
+            receivedAmount: 20000,
+            deletedAt: null
+          },
+          {
+            id: "t5",
+            customerId: a.id,
+            businessDate: "2026-12-12",
+            type: "service",
+            isVisit: true,
+            receivedAmount: 70000,
+            deletedAt:
+              "2026-12-12T00:00:00.000Z"
+          },
+          {
+            id: "t6",
+            customerId: b.id,
+            businessDate: "2026-12-08",
+            type: "service",
+            isVisit: true,
+            receivedAmount: 50000,
+            deletedAt: null
+          },
+          {
+            id: "t7",
+            customerId: null,
+            businessDate: "2026-12-12",
+            type: "service",
+            isVisit: true,
+            receivedAmount: 50000,
+            deletedAt: null
+          }
+        ];
+
+        for (const row of transactions) {
+          await put("transactions", row);
+        }
+
+        const list =
+          await service.listCustomers();
+
+        const info = list.find(
+          row => row.id === a.id
+        );
+
+        check(
+          info.visitCount === 2 &&
+          info.firstVisitDate ===
+            "2026-12-10" &&
+          info.lastVisitDate ===
+            "2026-12-12" &&
+          list.length === 3,
+          "Tính lượt đến đúng, kể cả dịch vụ miễn phí"
+        );
+
+        const alphabetical =
+          await service.listCustomers({
+            sortBy: "name"
+          });
+
+        check(
+          list[0].id === a.id &&
+          list[1].id === b.id &&
+          list[2].id === c.id &&
+          alphabetical[0].id === c.id,
+          "Sắp xếp theo lần đến và tên"
+        );
+
+        /* AUDIT */
+
+        const logs =
+          await readAll("auditLogs");
+
+        const updateLog = logs.find(
+          row => row.action === "update"
+        );
+
+        check(
+          logs.length === 4 &&
+          updateLog?.before.note ===
+            "Khách TEST" &&
+          updateLog?.after.note ===
+            "Ghi chú mới" &&
+          (
+            await readAll("customers")
+          ).length === 3,
+          "Audit đầy đủ, không lưu hồ sơ lỗi"
+        );
+
+      } catch (error) {
+        failed = true;
+
+        log(
+          "KIỂM THỬ THẤT BẠI: " +
+          error.message,
+          false
+        );
+
+      } finally {
+        if (db) {
+          db.close();
+        }
+
+        try {
+          await cleanup();
+
+          check(
+            true,
+            "Dọn sạch database thử nghiệm"
+          );
+
+        } catch (error) {
+          failed = true;
+
+          log(error.message, false);
+        }
+      }
+
+      if (!failed && passed === 20) {
+        log(
+          "HOÀN THÀNH: 20/20 kiểm thử thành công"
+        );
+
+      } else if (!failed) {
+        log(
+          "Số kiểm thử không khớp: " +
+          passed + "/20",
+          false
+        );
+      }
+    }
+
+    run();
+
+  </script>
+
+</body>
+</html>
