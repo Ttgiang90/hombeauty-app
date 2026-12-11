@@ -1,13 +1,13 @@
 /**
  * HÔM BEAUTY APP
  * Service Worker
- * Version 0.2.4
+ * Version 0.2.5
  */
 
 const CACHE_PREFIX = "hombeauty-app-";
 
 const CACHE_NAME =
-  CACHE_PREFIX + "v0.2.4";
+  CACHE_PREFIX + "v0.2.5";
 
 const BASE_URL =
   new URL("./", self.location.href);
@@ -33,9 +33,11 @@ const APP_FILES = [
 
   "./js/services/catalog.js",
   "./js/services/finance.js",
+  "./js/services/finance-maintenance.js",
 
   "./js/screens/catalog.js",
   "./js/screens/finance.js",
+  "./js/screens/ledger.js",
 
   "./js/app.js"
 ].map(
