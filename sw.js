@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.3.3.2";
+const CACHE_NAME = CACHE_PREFIX + "v0.3.3.3";
 
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;
