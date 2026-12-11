@@ -1,7 +1,7 @@
 /**
  * HÔM BEAUTY APP
  * Application Controller
- * Version 0.2.5
+ * Version 0.3.2
  */
 
 import { CONFIG } from "./config.js";
@@ -26,6 +26,10 @@ import {
   renderLedgerEditor,
   renderTrash
 } from "./screens/ledger.js";
+
+import {
+  renderCustomerScreen
+} from "./screens/customers.js";
 
 const main =
   document.getElementById("main-content");
@@ -525,12 +529,10 @@ function render() {
       break;
 
     case "customers":
-      main.innerHTML =
-        renderPlaceholder(
-          "Khách hàng",
-          "♡",
-          "Sổ tay khách hàng sẽ được hoàn thiện trong V0.3."
-        );
+      leaveGuard = renderCustomerScreen(
+        main,
+        toast
+      );
       break;
 
     case "add":
