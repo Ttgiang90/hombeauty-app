@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1">
+
+  <title>Hôm Beauty - Finance Test</title>
+
+  <style>
+    body {
+      font-family: -apple-system, sans-serif;
+      background: #f7f8f4;
+      color: #263329;
+      padding: 20px;
+      line-height: 1.6;
+    }
+
+    h1 { font-size: 24px; }
+    .pass { color: #32845b; }
+    .fail { color: #c54d55; }
+
+    #results {
+      background: white;
+      padding: 16px;
+      border-radius: 16px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Hôm Beauty</h1>
+  <p>Core Finance Test - V0.2</p>
+
+  <div id="results"></div>
+
+  <script type="module">
+
+    import {
+      allocateRevenue,
+      calculateLineTotal,
+      createFinanceService
+    } from "./js/services/finance.js";
+
+    import {
+      runMigrations
+    } from "./js/migrations.js";
+
+    import {
+      ValidationError
+    } from "./js/validation.js";
+
+    const root =
+      document.getElementById("results");
+
+    const DB_NAME =
+      "HomBeautyFinanceTest-" +
+      crypto.randomUUID();
+
+    let passed = 0;
+    let db = null;
+
+    function log(text, success = true) {
+      const line =
+        document.createElement("div");
+
+      line.className =
+        success ? "pass" : "fail";
+
+      line.textContent =
+        (success ? "✓ " : "✗ ") + text;
+
+      root.appendChild(line);
+    }
+
+    function check(condition, message) {
+      if (!condition) {
+        throw new Error(message);
+      }
+
+      passed++;
+      log(message);
+    }
+
+    async function rejects(
+      action,
+      message
+    ) {
+      let rejected = false;
+
+      try {
+        await action();
+
+      } catch (error) {
+        if (
+          !(error instanceof ValidationError)
+        ) {
+          throw error;
+        }
+
+        rejected = true;
+      }
+
+      check(rejected, message);
+    }
+
+    function openTestDB() {
+      return new Promise((resolve, reject) => {
+        const request =
+          indexedDB.open(DB_NAME, 2);
+
+        request.onupgradeneeded = event => {
+          try {
+            runMigrations(
+              request.result,
+              request.transaction,
+              event.oldVersion,
+              event.newVersion
+            );
+
+          } catch {
+            request.transaction.abort();
+          }
+        };
+
+        request.onsuccess = () =>
+          resolve(request.result);
+
+        request.onerror = () =>
+          reject(request.error);
+
+        request.onblocked = () =>
+          reject(new Error("Database bị khóa"));
+      });
+    }
+
+    function operate(
+      stores,
+      mode,
+      action
+    ) {
+      return new Promise((resolve, reject) => {
+        const tx =
+          db.transaction(stores, mode);
+
+        let request;
+
+        tx.oncomplete = () =>
+          resolve(request?.result);
+
+        tx.onabort = () =>
+          reject(tx.error);
+
+        try {
+          request = action(tx);
+
+        } catch (error) {
+          tx.abort();
+          reject(error);
+        }
+      });
+    }
+
+    function readAll(store) {
+      return operate(
+        [store],
+        "readonly",
+        tx => tx.objectStore(store).getAll()
+      );
+    }
+
+    function cleanup() {
+      return new Promise((resolve, reject) => {
+        const request =
+          indexedDB.deleteDatabase(DB_NAME);
+
+        request.onsuccess = resolve;
+
+        request.onerror = () =>
+          reject(request.error);
+
+        request.onblocked = () => {
+          setTimeout(() => {
+            reject(new Error(
+              "Database test vẫn bị khóa"
+            ));
+          }, 5000);
+        };
+      });
+    }
+
+    async function run() {
+      let failure = null;
+
+      try {
+        /* ALLOCATION */
+
+        const allocation =
+          allocateRevenue(
+            [100000, 600000],
+            650000
+          );
+
+        check(
+          allocation[0] === 92857 &&
+          allocation[1] === 557143,
+          "Phân bổ đúng doanh thu 650K"
+        );
+
+        const tie = allocateRevenue(
+          [1, 1, 1],
+          2
+        );
+
+        check(
+          tie.join(",") === "1,1,0",
+          "Phân bổ phần dư theo thứ tự ổn định"
+        );
+
+        check(
+          allocateRevenue(
+            [0, 0],
+            0
+          ).join(",") === "0,0",
+          "Dịch vụ miễn phí có doanh thu 0đ"
+        );
+
+        await rejects(
+          () => allocateRevenue([0, 0], 1),
+          "Từ chối thực thu khi tổng giá bằng 0"
+        );
+
+        const large = allocateRevenue(
+          [
+            Number.MAX_SAFE_INTEGER - 1,
+            1
+          ],
+          Number.MAX_SAFE_INTEGER
+        );
+
+        check(
+          large[0] ===
+            Number.MAX_SAFE_INTEGER - 1 &&
+          large[1] === 1,
+          "Tính chính xác với số nguyên lớn"
+        );
+
+        check(
+          calculateLineTotal(3, 50000)
+            === 150000,
+          "Tính đúng số lượng nhân đơn giá"
+        );
+
+        await rejects(
+          () => calculateLineTotal(
+            2,
+            Number.MAX_SAFE_INTEGER
+          ),
+          "Từ chối thành tiền vượt giới hạn"
+        );
+
+        /* TEST DATABASE */
+
+        db = await openTestDB();
+
+        check(
+          db.version === 2,
+          "Khởi tạo database thử nghiệm"
+        );
+
+        await operate(
+          [
+            "serviceGroups",
+            "services",
+            "serviceVariants",
+            "expenseCategories"
+          ],
+          "readwrite",
+          tx => {
+            tx.objectStore("serviceGroups")
+              .add({
+                id: "group-test",
+                name: "Nhóm TEST",
+                isActive: true
+              });
+
+            tx.objectStore("services")
+              .add({
+                id: "service-1",
+                groupId: "group-test",
+                name: "TEST Gội",
+                defaultPrice: 100000,
+                isActive: true
+              });
+
+            tx.objectStore("services")
+              .add({
+                id: "service-2",
+                groupId: "group-test",
+                name: "TEST Nhuộm",
+                defaultPrice: 600000,
+                isActive: true
+              });
+
+            tx.objectStore("serviceVariants")
+              .add({
+                id: "variant-test",
+                serviceId: "service-1",
+                name: "TEST Dầu phục hồi",
+                defaultPrice: 150000,
+                isActive: true
+              });
+
+            tx.objectStore("expenseCategories")
+              .add({
+                id: "expense-test",
+                name: "Chi phí TEST",
+                isActive: true
+              });
+          }
+        );
+
+        const finance =
+          createFinanceService(
+            async () => db
+          );
+
+        const income =
+          await finance.createIncome({
+            businessDate: "2026-12-12",
+            receivedAmount: 650000,
+            items: [
+              { serviceId: "service-1" },
+              { serviceId: "service-2" }
+            ]
+          });
+
+        check(
+          income.transaction.subtotal
+            === 700000 &&
+          income.transaction.receivedAmount
+            === 650000,
+          "Ghi thu đúng tổng giá và thực thu"
+        );
+
+        check(
+          income.items.reduce(
+            (sum, item) =>
+              sum + item.allocatedRevenue,
+            0
+          ) === 650000,
+          "Tổng phân bổ khớp số tiền thực thu"
+        );
+
+        const savedTransactions =
+          await readAll("transactions");
+
+        const savedItems =
+          await readAll("transactionItems");
+
+        check(
+          savedTransactions.length === 1 &&
+          savedItems.length === 2 &&
+          savedItems.every(item =>
+            item.transactionId ===
+              income.transaction.id
+          ),
+          "Lưu đồng bộ giao dịch và chi tiết"
+        );
+
+        const variantIncome =
+          await finance.createIncome({
+            businessDate: "2026-12-12",
+            items: [{
+              serviceId: "service-1",
+              variantId: "variant-test"
+            }]
+          });
+
+        check(
+          variantIncome.transaction.receivedAmount
+            === 150000,
+          "Tự lấy đúng giá biến thể"
+        );
+
+        const expense =
+          await finance.createExpense({
+            businessDate: "2026-12-12",
+            categoryId: "expense-test",
+            amount: 50000,
+            note: "Chi phí thử nghiệm"
+          });
+
+        check(
+          expense.amount === 50000 &&
+          (await readAll("expenses")).length === 1,
+          "Ghi và lưu khoản chi chính xác"
+        );
+
+        await operate(
+          ["services"],
+          "readwrite",
+          tx => tx.objectStore("services").put({
+            id: "service-1",
+            groupId: "group-test",
+            name: "Tên mới",
+            defaultPrice: 200000,
+            isActive: true
+          })
+        );
+
+        const historicalItems =
+          await readAll("transactionItems");
+
+        const original =
+          historicalItems.find(
+            item =>
+              item.id === income.items[0].id
+          );
+
+        check(
+          original.unitPrice === 100000 &&
+          original.serviceNameSnapshot
+            === "TEST Gội",
+          "Đổi danh mục không đổi lịch sử"
+        );
+
+        await rejects(
+          () => finance.createIncome({
+            businessDate: "2026-12-12",
+            items: [
+              { serviceId: "service-1" },
+              { serviceId: "khong-ton-tai" }
+            ]
+          }),
+          "Từ chối giao dịch có dịch vụ sai"
+        );
+
+        check(
+          (await readAll("transactions")).length
+            === 2 &&
+          (await readAll("transactionItems")).length
+            === 3,
+          "Không lưu giao dịch dở dang"
+        );
+
+        await rejects(
+          () => finance.createExpense({
+            businessDate: "2026-12-12",
+            categoryId: "expense-test",
+            amount: -50000
+          }),
+          "Từ chối khoản chi âm"
+        );
+
+        const free =
+          await finance.createIncome({
+            businessDate: "2026-12-12",
+            items: [{
+              serviceId: "service-1",
+              unitPrice: 0
+            }]
+          });
+
+        check(
+          free.transaction.receivedAmount === 0 &&
+          free.transaction.isVisit === true,
+          "Dịch vụ miễn phí vẫn tính lượt đến"
+        );
+
+        check(
+          (await readAll("auditLogs")).length
+            === 4,
+          "Ghi đúng nhật ký thay đổi"
+        );
+
+      } catch (error) {
+        failure = error;
+
+        log(
+          "KIỂM THỬ THẤT BẠI: " +
+          error.message,
+          false
+        );
+
+      } finally {
+        if (db) {
+          db.close();
+          db = null;
+        }
+
+        try {
+          await cleanup();
+
+          check(
+            true,
+            "Dọn sạch database thử nghiệm"
+          );
+
+        } catch (error) {
+          failure = error;
+          log(error.message, false);
+        }
+      }
+
+      if (!failure) {
+        log(
+          "HOÀN THÀNH: " +
+          passed +
+          "/20 kiểm thử thành công"
+        );
+      }
+    }
+
+    run();
+
+  </script>
+</body>
+</html>
