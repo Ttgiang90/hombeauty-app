@@ -1,8 +1,10 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.0
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.1
 
-Ngày: 12/12/2026
+Ngày cập nhật: 12/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
+Phiên bản hiện hành: V0.2.5-dev
+Database version: 2
 
 Tài liệu tham chiếu:
 - MASTER_CONTEXT.md
@@ -59,89 +61,225 @@ Không sử dụng POC để vận hành chính thức.
 - [x] Tạo README.md.
 - [x] Tạo MASTER_CONTEXT.md.
 - [x] Tạo TECHNICAL_SPEC.md.
-- [ ] Hoàn tất lưu ROADMAP.md.
+- [x] Hoàn tất lưu ROADMAP.md.
 
 ## 3. MILESTONE 01 – V0.1
 
 ### FOUNDATION
 
+Trạng thái: HOÀN THÀNH PHẠM VI CƠ BẢN.
+
 Mục tiêu:
 Xây dựng bộ khung ứng dụng chính thức.
 
 Công việc:
-- [ ] Khởi tạo cấu trúc mã nguồn.
-- [ ] Xây dựng app shell.
-- [ ] Thiết lập CSS cơ sở.
-- [ ] Thiết lập sáu theme.
-- [ ] Xây dựng thanh điều hướng.
-- [ ] Xây dựng hệ thống chuyển màn hình.
-- [ ] Khởi tạo IndexedDB riêng.
-- [ ] Khởi tạo schema và index.
-- [ ] Xây dựng module kiểm tra dữ liệu.
-- [ ] Xây dựng module xử lý ngày và tiền.
-- [ ] Xây dựng hệ thống migration.
-- [ ] Thiết lập manifest.
-- [ ] Thiết lập Service Worker.
-- [ ] Tạo icon ứng dụng.
-- [ ] Triển khai GitHub Pages.
 
-Tiêu chí nghiệm thu:
-- Mở được trên iPhone.
-- Cài được dưới dạng PWA.
+- [x] Khởi tạo cấu trúc mã nguồn.
+- [x] Xây dựng app shell.
+- [x] Thiết lập CSS cơ sở.
+- [x] Thiết lập sáu theme.
+- [x] Xây dựng thanh điều hướng.
+- [x] Xây dựng hệ thống chuyển màn hình.
+- [x] Khởi tạo IndexedDB riêng.
+- [x] Khởi tạo schema và index.
+- [x] Xây dựng module kiểm tra dữ liệu.
+- [x] Xây dựng module xử lý ngày và tiền.
+- [x] Xây dựng hệ thống migration.
+- [x] Thiết lập manifest.
+- [x] Thiết lập Service Worker.
+- [x] Tạo icon ứng dụng tạm thời.
+- [x] Triển khai GitHub Pages.
+
+### Kết quả kiểm thử
+
+- Database: 7/7.
+- Migration: 12/12.
+- Validation: 44/44.
+- Tổng: 63/63.
+
+Kiểm thử trực tiếp trên iPhone:
+
+- Cài đặt PWA thành công.
 - Điều hướng hoạt động.
-- Đổi theme và lưu lựa chọn.
-- Database khởi tạo thành công.
-- Mở được khi ngoại tuyến.
-- Không ảnh hưởng dữ liệu POC.
-- Không phát sinh lỗi nghiêm trọng.
+- Sáu theme hoạt động.
+- Lưu lựa chọn màu giao diện.
+- Hoạt động ngoại tuyến.
+- Cập nhật giữ nguyên dữ liệu đã thử.
+
+Database hiện hành: HomBeautyApp.
+Schema version: 2.
+Số object store: 15.
+
+Đã kiểm thử migration thông thường.
+Chưa kiểm thử đầy đủ mọi tình huống
+migration thất bại và rollback.
+
+Chưa đánh giá đầy đủ bảo mật origin.
 
 ## 4. MILESTONE 02 – V0.2
 
 ### CORE FINANCE
 
+Trạng thái: NGHIỆM THU PHẠM VI THU CHI CƠ BẢN.
+
+Ngày nghiệm thu: 12/12/2026.
+Phiên bản: V0.2.5-dev.
+
 Mục tiêu:
 Hoàn thành cuốn sổ thu chi cơ bản.
 
 Công việc:
-- [ ] Danh mục nhóm dịch vụ.
-- [ ] Danh mục dịch vụ.
-- [ ] Phân loại và đơn giá.
-- [ ] Danh mục chi phí.
-- [ ] Giao diện chọn dịch vụ.
-- [ ] Ghi thu.
-- [ ] Ghi chi.
-- [ ] Chỉnh giá và số lượng.
-- [ ] Chỉnh trực tiếp thực thu.
-- [ ] Phân bổ doanh thu.
-- [ ] Lịch tháng.
-- [ ] Tổng thu và tổng chi.
-- [ ] Chênh lệch thu chi.
-- [ ] Chi tiết giao dịch từng ngày.
-- [ ] Sửa giao dịch.
-- [ ] Xóa mềm.
-- [ ] Thùng rác.
-- [ ] Khôi phục giao dịch.
-- [ ] Audit log.
 
-Tiêu chí nghiệm thu:
-- Nhập thu chi nhanh và dễ hiểu.
-- Chọn được nhiều dịch vụ.
-- Tổng tiền tính chính xác.
-- Phân bổ khớp thực thu.
-- Lịch tháng hiển thị đúng.
-- Thay đổi giá không ảnh hưởng lịch sử.
-- Sửa và xóa cập nhật đúng số liệu.
-- Không tạo giao dịch trùng.
-- Dữ liệu tồn tại sau khi đóng mở app.
+- [x] Danh mục nhóm dịch vụ.
+- [x] Danh mục dịch vụ.
+- [x] Phân loại và đơn giá.
+- [x] Danh mục chi phí.
+- [x] Giao diện chọn dịch vụ.
+- [x] Ghi thu.
+- [x] Ghi chi.
+- [x] Chỉnh giá và số lượng.
+- [x] Chỉnh trực tiếp thực thu.
+- [x] Phân bổ doanh thu.
+- [x] Lịch tháng.
+- [x] Tổng thu và tổng chi.
+- [x] Chênh lệch thu chi.
+- [x] Chi tiết giao dịch từng ngày.
+- [x] Sửa giao dịch thu chi thông thường.
+- [x] Xóa mềm.
+- [x] Thùng rác.
+- [x] Khôi phục giao dịch.
+- [x] Audit log.
+
+### V0.2.1 – Catalog
+
+- Danh mục dịch vụ ba cấp.
+- Nhóm, dịch vụ và biến thể.
+- Đơn giá có thể chỉnh sửa.
+- Danh mục chi phí tùy chỉnh.
+- Ẩn và hiện lại danh mục.
+- Thứ tự hiển thị.
+- Khởi tạo danh mục mặc định.
+- Không lập trình cứng bảng giá.
+
+Kiểm thử trực tiếp: 7/7.
+
+### V0.2.2 – Finance Engine
+
+- Tính thành tiền.
+- Sử dụng số nguyên VND.
+- Phân bổ theo tỷ trọng.
+- Phân bổ phần dư ổn định.
+- Tính chính xác bằng BigInt.
+- Ghi thu nhiều dịch vụ.
+- Ghi chi theo danh mục.
+- Lưu tên và giá lịch sử.
+- Lưu nguyên tử cùng audit log.
+- Kiểm tra dữ liệu đầu vào.
+
+Kiểm thử tự động: 20/20.
+
+### V0.2.3 và V0.2.4 – Finance UI
+
+- Giao diện ghi thu.
+- Giao diện ghi chi.
+- Tìm kiếm dịch vụ.
+- Chọn nhiều dịch vụ.
+- Chỉnh số lượng và đơn giá.
+- Chỉnh thực thu.
+- Cảnh báo thay đổi chưa lưu.
+- Hiển thị số liệu trên lịch tháng.
+- Tổng thu, tổng chi và chênh lệch.
+- Danh sách giao dịch từng ngày.
+- Hoạt động ngoại tuyến.
+
+Kiểm thử trực tiếp: 8/8.
+
+### V0.2.5 – Finance Maintenance
+
+- Sửa ngày giao dịch.
+- Sửa đơn giá và số lượng.
+- Thêm và bỏ dòng dịch vụ.
+- Sửa thực thu.
+- Sửa danh mục chi phí.
+- Sửa số tiền chi.
+- Tính lại phân bổ doanh thu.
+- Giữ nguyên dữ liệu lịch sử.
+- Xóa mềm giao dịch.
+- Xóa mềm dòng dịch vụ bị bỏ.
+- Thùng rác.
+- Khôi phục đúng ngày giao dịch.
+- Audit log trước và sau thay đổi.
+- Kiểm tra phiên bản bản ghi khi sửa.
+- Bảo vệ giao dịch có liên kết đặc biệt.
+
+Kiểm thử tự động: 20/20.
+Kiểm thử trực tiếp: 11/11.
+
+### Tổng hợp nghiệm thu V0.2
+
+- Kiểm thử tự động: 40/40.
+- Các bước kiểm thử trực tiếp: 26/26.
+
+Kết quả do chủ dự án xác nhận.
+
+Đây là nghiệm thu theo phạm vi
+và danh sách kiểm thử hiện tại,
+không phải chứng nhận an toàn toàn hệ thống.
+
+### Cấu trúc module V0.2
+
+- js/services/catalog.js
+- js/services/finance.js
+- js/services/finance-maintenance.js
+- js/screens/catalog.js
+- js/screens/finance.js
+- js/screens/ledger.js
+- test-finance.html
+- test-maintenance.html
+
+Ledger hiện phụ trách lịch tháng,
+chỉnh sửa giao dịch và thùng rác.
+
+Finance screen phụ trách nhập thu chi.
+
+### Giới hạn hiện hành
+
+- Chỉ hỗ trợ giao dịch thu chi thông thường.
+- Chưa triển khai khách hàng.
+- Chưa triển khai thẻ dịch vụ.
+- Chưa triển khai lịch hẹn.
+- Chưa triển khai hoàn tiền.
+- Chưa triển khai báo cáo chuyên sâu.
+- Chưa triển khai sao lưu chính thức.
+- Chưa triển khai khôi phục toàn database.
+- Chưa xuất CSV.
+- Chưa đánh giá đầy đủ bảo mật.
+
+Giao dịch liên kết thẻ, lịch hẹn
+và hoàn tiền được bảo vệ,
+chưa hỗ trợ chỉnh sửa tương ứng.
+
+Không xóa cứng giao dịch.
+
+Giao diện chưa tối ưu thẩm mỹ.
+Icon ứng dụng vẫn là bản tạm.
+
+Cần kiểm thử bổ sung khả năng
+chống giao dịch trùng,
+cập nhật PWA nhất quán,
+rollback và tính toàn vẹn liên kết.
 
 ## 5. MILESTONE 03 – V0.3
 
 ### CUSTOMER NOTEBOOK
 
+Trạng thái: MILESTONE TIẾP THEO.
+
 Mục tiêu:
 Hoàn thành sổ tay chăm sóc khách hàng.
 
 Công việc:
+
 - [ ] Tạo hồ sơ khách hàng.
 - [ ] Sửa hồ sơ khách hàng.
 - [ ] Đánh dấu khách quen.
@@ -163,6 +301,7 @@ Công việc:
 - [ ] Ghi thu trực tiếp từ hồ sơ.
 
 Tiêu chí nghiệm thu:
+
 - Không bắt buộc số điện thoại.
 - Nhận diện được khách qua nhiều kênh.
 - Không tự gộp khách trùng tên.
@@ -179,6 +318,7 @@ Mục tiêu:
 Quản lý thẻ dịch vụ trả trước.
 
 Công việc:
+
 - [ ] Bán thẻ.
 - [ ] Số lượt mua tùy chỉnh.
 - [ ] Số lượt tặng tùy chỉnh.
@@ -201,6 +341,7 @@ hủy thẻ và các trường hợp liên quan
 trước khi triển khai chức năng tương ứng.
 
 Tiêu chí nghiệm thu:
+
 - Hỗ trợ thẻ 10+1 và số lượt tùy chỉnh.
 - Doanh thu ghi nhận tại ngày bán.
 - Không ghi doanh thu lần hai khi dùng.
@@ -217,6 +358,7 @@ Mục tiêu:
 Hoàn thành sổ lịch hẹn đơn giản.
 
 Công việc:
+
 - [ ] Lịch tuần.
 - [ ] Danh sách lịch hẹn theo ngày.
 - [ ] Tạo lịch hẹn.
@@ -229,6 +371,7 @@ Công việc:
 - [ ] Xử lý giao dịch liên kết bị xóa.
 
 Tiêu chí nghiệm thu:
+
 - Đặt lịch nhanh.
 - Nhận diện rõ ngày có hẹn.
 - Không cần khai báo thời lượng.
@@ -244,6 +387,7 @@ Mục tiêu:
 Hoàn thành hệ thống báo cáo kinh doanh.
 
 Công việc:
+
 - [ ] Báo cáo tài chính.
 - [ ] Thực thu từng ngày.
 - [ ] Biểu đồ thực thu.
@@ -268,6 +412,7 @@ Công việc:
 - [ ] Sao chép báo cáo cho ChatGPT.
 
 Tiêu chí nghiệm thu:
+
 - Báo cáo khớp giao dịch gốc.
 - Không tính trùng doanh thu thẻ.
 - Không tính trùng lượt khách.
@@ -289,6 +434,7 @@ ngay từ Foundation.
 Không đợi đến milestone này mới xử lý.
 
 Công việc:
+
 - [ ] Xuất JSON đầy đủ.
 - [ ] Lưu file bên ngoài ứng dụng.
 - [ ] Kiểm tra checksum.
@@ -300,8 +446,8 @@ Công việc:
 - [ ] Xử lý khôi phục thất bại.
 - [ ] Nhắc sao lưu sau 7 ngày.
 - [ ] Xuất CSV.
-- [ ] Kiểm thử migration.
-- [ ] Kiểm thử cập nhật PWA.
+- [ ] Kiểm thử migration toàn diện.
+- [ ] Kiểm thử cập nhật PWA toàn diện.
 - [ ] Kiểm thử cài đặt mới.
 - [ ] Kiểm thử khôi phục trên thiết bị khác.
 - [ ] Đánh giá bảo mật origin.
@@ -309,6 +455,7 @@ Công việc:
 - [ ] Kiểm tra dữ liệu đầu vào.
 
 Tiêu chí nghiệm thu:
+
 - Khôi phục đúng dữ liệu đã xuất.
 - File lỗi không làm hỏng dữ liệu.
 - Cập nhật không làm mất dữ liệu.
@@ -325,6 +472,7 @@ Mục tiêu:
 Hoàn thiện trải nghiệm sử dụng thực tế.
 
 Công việc:
+
 - [ ] Rà soát toàn bộ giao diện.
 - [ ] Tinh chỉnh khoảng cách.
 - [ ] Tinh chỉnh typography.
@@ -343,6 +491,7 @@ Công việc:
 - [ ] Hoàn thiện thông báo lỗi.
 
 Tiêu chí nghiệm thu:
+
 - Đơn giản và dễ thương.
 - Không gây rối mắt.
 - Không có thao tác thừa rõ rệt.
@@ -358,6 +507,7 @@ Mục tiêu:
 Chuẩn bị phiên bản ứng viên phát hành.
 
 Công việc:
+
 - [ ] Kiểm thử tích hợp toàn bộ module.
 - [ ] Kiểm thử các trường hợp bất thường.
 - [ ] Đối chiếu báo cáo và giao dịch.
@@ -401,11 +551,15 @@ do chủ dự án xác nhận sau.
 Không ngừng EasySalon chỉ vì
 ứng dụng mới đã mở và chạy được.
 
+Cần dọn dữ liệu TEST an toàn
+trước khi nhập dữ liệu thực tế.
+
 ## 13. MILESTONE 10 – V1.0
 
 ### OFFICIAL RELEASE
 
 Điều kiện phát hành:
+
 - [ ] Hoàn thành phạm vi Master Context.
 - [ ] Hoàn thành kiểm thử bắt buộc.
 - [ ] Không còn lỗi nghiêm trọng đã biết.
@@ -418,6 +572,7 @@ Không ngừng EasySalon chỉ vì
 - [ ] Chủ dự án xác nhận chính thức.
 
 Sau phát hành:
+
 - Gắn tag V1.0.
 - Lưu bản mã nguồn ổn định.
 - Cập nhật README.
@@ -442,6 +597,16 @@ Sau phát hành:
 
 Không đánh dấu hoàn thành
 chỉ vì đã viết xong mã nguồn.
+
+Ưu tiên cung cấp toàn bộ nội dung
+của file cần chỉnh sửa để giảm thao tác
+tìm kiếm và thay từng đoạn trên iPhone.
+
+Trợ lý đọc lại mã nguồn trên GitHub
+sau mỗi cụm triển khai khi cần.
+
+Không yêu cầu chủ dự án gửi lại
+mã nguồn nếu đã đọc được trên GitHub.
 
 ## 15. PHÂN CÔNG
 
@@ -469,13 +634,46 @@ chỉ vì đã viết xong mã nguồn.
 
 ## 16. TRẠNG THÁI HIỆN TẠI
 
-Giai đoạn:
-Hoàn thiện tài liệu nền tảng.
+Ngày: 12/12/2026.
+
+Repository:
+Ttgiang90/hombeauty-app.
+
+GitHub Pages:
+https://ttgiang90.github.io/hombeauty-app/
+
+Phiên bản ứng dụng:
+V0.2.5-dev.
+
+Database:
+HomBeautyApp.
+
+Database version:
+2.
+
+Milestone đã nghiệm thu cơ bản:
+- V0.1 Foundation.
+- V0.2 Core Finance.
 
 Milestone tiếp theo:
-V0.1 – Foundation.
+V0.3 Customer Notebook.
 
-Chưa có mã nguồn ứng dụng chính thức.
+Kết quả kiểm thử ghi nhận:
+
+- V0.1: 63/63 kiểm thử tự động.
+- V0.2: 40/40 kiểm thử tự động.
+- V0.2: 26/26 bước kiểm thử trực tiếp.
+
+Tổng cộng:
+129/129 mục kiểm thử và xác nhận
+theo các danh sách đã thực hiện.
+
+Các kết quả trên do chủ dự án
+xác nhận trên thiết bị thử nghiệm.
+
+Không đồng nghĩa với 129 ca
+kiểm thử độc lập hoặc chứng nhận
+an toàn toàn hệ thống.
 
 Chưa đủ điều kiện nhập dữ liệu thật.
 
@@ -486,4 +684,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.0
+END OF DEVELOPMENT ROADMAP V1.1
