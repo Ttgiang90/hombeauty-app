@@ -1,15 +1,11 @@
 /**
  * HÔM BEAUTY APP
  * Application Controller
- * Version 0.2.1
+ * Version 0.2.4
  */
 
 import { CONFIG } from "./config.js";
 import { today } from "./utils.js";
-
-import {
-  renderCatalogScreen
-} from "./screens/catalog.js";
 
 import {
   openDB,
@@ -17,7 +13,17 @@ import {
   updateRecord
 } from "./db.js";
 
-const main = document.getElementById("main-content");
+import {
+  renderCatalogScreen
+} from "./screens/catalog.js";
+
+import {
+  renderFinanceEntry,
+  renderFinanceCalendar
+} from "./screens/finance.js";
+
+const main =
+  document.getElementById("main-content");
 
 const THEMES = [
   { id: "olive", name: "Xanh ô liu" },
@@ -36,13 +42,19 @@ const state = {
   savingTheme: false
 };
 
+let leaveGuard = null;
+
+/* THEME */
+
 function applyTheme(theme) {
-  if (!THEMES.some(item => item.id === theme)) {
+  if (!THEMES.some(t => t.id === theme)) {
     theme = "olive";
   }
 
   state.theme = theme;
-  document.documentElement.dataset.theme = theme;
+
+  document.documentElement.dataset.theme =
+    theme;
 
   const color = getComputedStyle(
     document.documentElement
@@ -58,43 +70,54 @@ async function loadTheme() {
     "settings", "theme"
   );
 
-  applyTheme(setting?.value || "olive");
+  applyTheme(
+    setting?.value || "olive"
+  );
 }
 
 async function saveTheme(theme) {
   if (state.savingTheme) return;
 
-  if (!THEMES.some(item => item.id === theme)) {
-    return;
-  }
+  if (
+    !THEMES.some(t => t.id === theme)
+  ) return;
 
   state.savingTheme = true;
 
   try {
     await updateRecord("settings", {
-      id: "theme",
       key: "theme",
       value: theme,
       updatedAt: new Date().toISOString()
     });
 
     applyTheme(theme);
-    render();
+
+    if (state.route === "settings") {
+      render();
+    }
+
     toast("Đã đổi màu giao diện");
 
   } catch {
-    toast("Không thể lưu màu giao diện", true);
+    toast(
+      "Không thể lưu màu giao diện",
+      true
+    );
+
   } finally {
     state.savingTheme = false;
   }
 }
 
-function toast(message, error = false) {
-  const root = document.getElementById(
-    "toast-root"
-  );
+/* TOAST */
 
-  const item = document.createElement("div");
+function toast(message, error = false) {
+  const root =
+    document.getElementById("toast-root");
+
+  const item =
+    document.createElement("div");
 
   item.className = error
     ? "toast toast-error"
@@ -107,13 +130,18 @@ function toast(message, error = false) {
   setTimeout(() => item.remove(), 2500);
 }
 
+/* CONNECTION */
+
 function updateConnection() {
-  const status = document.getElementById(
-    "connection-status"
-  );
+  const status =
+    document.getElementById(
+      "connection-status"
+    );
 
   status.hidden = navigator.onLine;
 }
+
+/* NAVIGATION */
 
 function navigate(route) {
   const routes = [
@@ -124,51 +152,79 @@ function navigate(route) {
     "more",
     "settings",
     "service-catalog",
-    "expense-catalog"
+    "expense-catalog",
+    "income",
+    "expense"
   ];
 
   if (!routes.includes(route)) return;
 
+  if (leaveGuard && !leaveGuard()) return;
+
+  leaveGuard = null;
+
   state.route = route;
 
   render();
+
   window.scrollTo(0, 0);
 }
 
 function updateNavigation() {
-  document.querySelectorAll(
-    ".bottom-nav .nav-item"
-  ).forEach(button => {
+  let route = state.route;
 
-    const route = [
+  if (
+    [
       "settings",
       "service-catalog",
       "expense-catalog"
-    ].includes(state.route)
-      ? "more"
-      : state.route;
+    ].includes(route)
+  ) {
+    route = "more";
+  }
 
-    const active = button.dataset.route === route;
+  if (
+    ["income", "expense"].includes(route)
+  ) {
+    route = "add";
+  }
 
-    button.classList.toggle("active", active);
+  document.querySelectorAll(
+    ".bottom-nav .nav-item"
+  ).forEach(button => {
+    const active =
+      button.dataset.route === route;
+
+    button.classList.toggle(
+      "active", active
+    );
 
     if (active) {
-      button.setAttribute("aria-current", "page");
+      button.setAttribute(
+        "aria-current", "page"
+      );
     } else {
-      button.removeAttribute("aria-current");
+      button.removeAttribute(
+        "aria-current"
+      );
     }
   });
 }
 
 function changeMonth(offset) {
-  const [year, month] = state.month
-    .split("-").map(Number);
+  const [year, month] =
+    state.month.split("-").map(Number);
 
   const date = new Date(
-    Date.UTC(year, month - 1 + offset, 1)
+    Date.UTC(
+      year,
+      month - 1 + offset,
+      1
+    )
   );
 
-  state.month = date.toISOString().slice(0, 7);
+  state.month =
+    date.toISOString().slice(0, 7);
 
   state.selectedDate =
     today().startsWith(state.month)
@@ -178,198 +234,94 @@ function changeMonth(offset) {
   render();
 }
 
-function renderCalendar() {
-  const [year, month] = state.month
-    .split("-").map(Number);
+/* PLACEHOLDER */
 
-  const firstDay = new Date(
-    Date.UTC(year, month - 1, 1)
-  );
-
-  const days = new Date(
-    Date.UTC(year, month, 0)
-  ).getUTCDate();
-
-  const offset =
-    (firstDay.getUTCDay() + 6) % 7;
-
-  let cells = "";
-
-  for (let i = 0; i < offset; i++) {
-    cells += '<div aria-hidden="true"></div>';
-  }
-
-  for (let day = 1; day <= days; day++) {
-    const key = state.month + "-" +
-      String(day).padStart(2, "0");
-
-    const classes = ["calendar-day"];
-
-    if (key === today()) {
-      classes.push("today");
-    }
-
-    if (key === state.selectedDate) {
-      classes.push("selected");
-    }
-
-    cells += `
-      <button
-        type="button"
-        class="${classes.join(" ")}"
-        data-date="${key}"
-        aria-label="${key}"
-        aria-pressed="${key === state.selectedDate}">
-        <span class="calendar-day-number">
-          ${day}
-        </span>
-      </button>
-    `;
-  }
-
-  const weekdays = [
-    "T2", "T3", "T4", "T5",
-    "T6", "T7", "CN"
-  ].map(day => `
-    <div class="calendar-weekday">${day}</div>
-  `).join("");
-
-  const dateLabel = state.selectedDate
-    .split("-").reverse().join("/");
-
+function renderPlaceholder(
+  title,
+  icon,
+  description
+) {
   return `
     <section class="screen">
 
-      <div class="month-navigation">
-        <button data-month="-1"
-          aria-label="Tháng trước">‹</button>
-
-        <div class="month-title">
-          Tháng ${month}, ${year}
-        </div>
-
-        <button data-month="1"
-          aria-label="Tháng sau">›</button>
-      </div>
-
-      <div class="month-summary">
-        <div class="summary-grid">
-
-          <div class="summary-item">
-            <span class="summary-label">Tổng thu</span>
-            <span class="summary-value summary-income">
-              —
-            </span>
-          </div>
-
-          <div class="summary-item">
-            <span class="summary-label">Tổng chi</span>
-            <span class="summary-value summary-expense">
-              —
-            </span>
-          </div>
-
-        </div>
-
-        <div class="summary-balance">
-          <span class="summary-label">
-            Chênh lệch thu chi
-          </span>
-          <span class="summary-value">—</span>
-        </div>
-      </div>
-
-      <div class="calendar-card">
-        <div class="calendar-weekdays">
-          ${weekdays}
-        </div>
-
-        <div class="calendar-grid">
-          ${cells}
-        </div>
-
-        <div class="calendar-legend">
-          <span class="legend-item">
-            <span class="legend-dot legend-income"></span>
-            Thu
-          </span>
-
-          <span class="legend-item">
-            <span class="legend-dot legend-expense"></span>
-            Chi
-          </span>
-        </div>
-      </div>
-
-      <div class="daily-section">
-        <h3 class="daily-title">${dateLabel}</h3>
-
-        <div class="card empty-state">
-          <div class="empty-state-icon">♡</div>
-          <div class="empty-state-title">
-            Sổ thu chi của Hôm
-          </div>
-          <div class="empty-state-description">
-            Chức năng ghi thu chi sẽ được
-            hoàn thiện trong V0.2.
-          </div>
-        </div>
-      </div>
-
-    </section>
-  `;
-}
-
-function renderPlaceholder(title, icon, description) {
-  return `
-    <section class="screen">
-      <h2 class="screen-title">${title}</h2>
+      <h2 class="screen-title">
+        ${title}
+      </h2>
 
       <div class="card empty-state">
-        <div class="empty-state-icon">${icon}</div>
+
+        <div class="empty-state-icon">
+          ${icon}
+        </div>
+
         <div class="empty-state-title">
           Đang phát triển
         </div>
+
         <div class="empty-state-description">
           ${description}
         </div>
+
       </div>
     </section>
   `;
 }
+
+/* ADD MENU */
 
 function renderAdd() {
   return `
     <section class="screen">
-      <h2 class="screen-title">Thêm mới</h2>
+
+      <h2 class="screen-title">
+        Thêm mới
+      </h2>
 
       <div class="transaction-type-selector">
-        <button class="transaction-type"
-          data-unavailable>↙ Ghi thu</button>
+
+        <button
+          class="transaction-type income"
+          data-route="income">
+          ↙ Ghi thu
+        </button>
+
+        <button
+          class="transaction-type expense"
+          data-route="expense">
+          ↗ Ghi chi
+        </button>
 
         <button class="transaction-type"
-          data-unavailable>↗ Ghi chi</button>
+          data-unavailable>
+          ♡ Bán thẻ
+        </button>
 
         <button class="transaction-type"
-          data-unavailable>♡ Bán thẻ</button>
+          data-unavailable>
+          ＋ Đặt lịch
+        </button>
 
-        <button class="transaction-type"
-          data-unavailable>＋ Đặt lịch</button>
       </div>
 
-      <p class="text-secondary text-center">
-        Các chức năng sẽ được bổ sung
-        theo lộ trình phát triển.
-      </p>
     </section>
   `;
 }
 
+/* MORE MENU */
+
 function renderMore() {
   const items = [
     ["Lịch hẹn", "◷"],
-    ["Danh mục dịch vụ", "✂", "service-catalog"],
-    ["Danh mục chi phí", "▦", "expense-catalog"],
+    [
+      "Danh mục dịch vụ",
+      "✂",
+      "service-catalog"
+    ],
+    [
+      "Danh mục chi phí",
+      "▦",
+      "expense-catalog"
+    ],
     ["Thẻ dịch vụ", "♡"],
     ["Mục tiêu doanh thu", "◎"],
     ["Sao lưu dữ liệu", "↑"],
@@ -380,25 +332,43 @@ function renderMore() {
 
   return `
     <section class="screen">
-      <h2 class="screen-title">Khác</h2>
+
+      <h2 class="screen-title">
+        Khác
+      </h2>
 
       <div class="card text-center">
-        <h1 class="text-primary">Hôm Beauty</h1>
+
+        <h1 class="text-primary">
+          Hôm Beauty
+        </h1>
+
         <p class="text-secondary">
           Cuốn sổ kinh doanh của Hôm
         </p>
+
       </div>
 
       <div class="list">
-        <button class="list-item"
+
+        <button
+          class="list-item"
           data-route="settings">
-          <span class="list-item-icon">◉</span>
+
+          <span class="list-item-icon">
+            ◉
+          </span>
+
           <span class="list-item-content">
             <span class="list-item-title">
               Màu giao diện
             </span>
           </span>
-          <span class="list-item-arrow">›</span>
+
+          <span class="list-item-arrow">
+            ›
+          </span>
+
         </button>
 
         ${items.map(([name, icon, route]) => `
@@ -406,15 +376,22 @@ function renderMore() {
             ${route
               ? `data-route="${route}"`
               : "data-unavailable"}>
+
             <span class="list-item-icon">
               ${icon}
             </span>
+
             <span class="list-item-content">
               ${name}
             </span>
-            <span class="list-item-arrow">›</span>
+
+            <span class="list-item-arrow">
+              ›
+            </span>
+
           </button>
         `).join("")}
+
       </div>
 
       <div class="app-version">
@@ -422,19 +399,30 @@ function renderMore() {
         <br>
         Phiên bản phát triển
       </div>
+
     </section>
   `;
 }
 
+/* THEME SCREEN */
+
 function renderSettings() {
   return `
     <section class="screen">
-      <div class="screen-heading">
-        <h2 class="screen-title">Màu giao diện</h2>
 
-        <button class="icon-button"
+      <div class="screen-heading">
+
+        <h2 class="screen-title">
+          Màu giao diện
+        </h2>
+
+        <button
+          class="icon-button"
           data-route="more"
-          aria-label="Quay lại">‹</button>
+          aria-label="Quay lại">
+          ‹
+        </button>
+
       </div>
 
       <p class="text-secondary">
@@ -454,49 +442,93 @@ function renderSettings() {
             aria-pressed="${state.theme === theme.id}">
 
             <span class="theme-preview">
-              <span class="theme-preview-header"></span>
-              <span class="theme-preview-card"></span>
-              <span class="theme-preview-footer"></span>
+
+              <span
+                class="theme-preview-header">
+              </span>
+
+              <span
+                class="theme-preview-card">
+              </span>
+
+              <span
+                class="theme-preview-footer">
+              </span>
+
             </span>
 
             <span class="theme-option-name">
+
               ${theme.name}
-              ${state.theme === theme.id ? " ✓" : ""}
+
+              ${state.theme === theme.id
+                ? " ✓" : ""}
+
             </span>
 
           </button>
         `).join("")}
 
       </div>
+
     </section>
   `;
 }
+
+/* AFTER SAVING FINANCE */
+
+function onFinanceSaved(date) {
+  leaveGuard = null;
+
+  state.selectedDate = date;
+  state.month = date.slice(0, 7);
+
+  navigate("calendar");
+}
+
+/* MAIN RENDER */
 
 function render() {
   switch (state.route) {
 
     case "calendar":
-      main.innerHTML = renderCalendar();
+      renderFinanceCalendar(
+        main,
+        state,
+        toast
+      );
       break;
 
     case "customers":
-      main.innerHTML = renderPlaceholder(
-        "Khách hàng",
-        "♡",
-        "Sổ tay khách hàng sẽ được hoàn thiện trong V0.3."
-      );
+      main.innerHTML =
+        renderPlaceholder(
+          "Khách hàng",
+          "♡",
+          "Sổ tay khách hàng sẽ được hoàn thiện trong V0.3."
+        );
       break;
 
     case "add":
       main.innerHTML = renderAdd();
       break;
 
-    case "reports":
-      main.innerHTML = renderPlaceholder(
-        "Báo cáo",
-        "▥",
-        "Báo cáo kinh doanh sẽ được hoàn thiện trong V0.6."
+    case "income":
+    case "expense":
+      leaveGuard = renderFinanceEntry(
+        main,
+        state.route,
+        toast,
+        onFinanceSaved
       );
+      break;
+
+    case "reports":
+      main.innerHTML =
+        renderPlaceholder(
+          "Báo cáo",
+          "▥",
+          "Báo cáo kinh doanh sẽ được hoàn thiện trong V0.6."
+        );
       break;
 
     case "more":
@@ -527,37 +559,57 @@ function render() {
   updateNavigation();
 }
 
+/* EVENTS */
+
 function bindEvents() {
-  document.addEventListener("click", event => {
-    const button = event.target.closest("button");
+  document.addEventListener(
+    "click",
+    event => {
+      const button =
+        event.target.closest("button");
 
-    if (!button) return;
+      if (!button || button.disabled) return;
 
-    if (button.dataset.route) {
-      navigate(button.dataset.route);
-      return;
+      if (button.dataset.route) {
+        navigate(button.dataset.route);
+        return;
+      }
+
+      if (button.dataset.month) {
+        changeMonth(
+          Number(button.dataset.month)
+        );
+        return;
+      }
+
+      if (button.dataset.date) {
+        state.selectedDate =
+          button.dataset.date;
+
+        render();
+
+        return;
+      }
+
+      if (button.dataset.themeChoice) {
+        saveTheme(
+          button.dataset.themeChoice
+        );
+
+        return;
+      }
+
+      if (
+        button.hasAttribute(
+          "data-unavailable"
+        )
+      ) {
+        toast(
+          "Chức năng chưa được triển khai"
+        );
+      }
     }
-
-    if (button.dataset.month) {
-      changeMonth(Number(button.dataset.month));
-      return;
-    }
-
-    if (button.dataset.date) {
-      state.selectedDate = button.dataset.date;
-      render();
-      return;
-    }
-
-    if (button.dataset.themeChoice) {
-      saveTheme(button.dataset.themeChoice);
-      return;
-    }
-
-    if (button.hasAttribute("data-unavailable")) {
-      toast("Chức năng chưa được triển khai");
-    }
-  });
+  );
 
   window.addEventListener(
     "online", updateConnection
@@ -568,6 +620,8 @@ function bindEvents() {
   );
 }
 
+/* STARTUP */
+
 async function init() {
   try {
     await openDB();
@@ -577,12 +631,11 @@ async function init() {
     bindEvents();
     render();
 
-  } catch (error) {
-    console.error("Application startup failed", error);
-
-    const status = document.getElementById(
-      "startup-status"
-    );
+  } catch {
+    const status =
+      document.getElementById(
+        "startup-status"
+      );
 
     if (status) {
       status.textContent =
@@ -594,24 +647,27 @@ async function init() {
 
 init();
 
-/* PWA SERVICE WORKER */
+/* SERVICE WORKER */
 
 async function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) {
     return;
   }
 
-  const banner = document.getElementById(
-    "update-banner"
-  );
+  const banner =
+    document.getElementById(
+      "update-banner"
+    );
 
-  const updateButton = document.getElementById(
-    "update-button"
-  );
+  const updateButton =
+    document.getElementById(
+      "update-button"
+    );
 
-  const laterButton = document.getElementById(
-    "update-later"
-  );
+  const laterButton =
+    document.getElementById(
+      "update-later"
+    );
 
   let updateRequested = false;
 
@@ -631,13 +687,16 @@ async function registerServiceWorker() {
     }
 
     registration.addEventListener(
-      "updatefound", () => {
-        const worker = registration.installing;
+      "updatefound",
+      () => {
+        const worker =
+          registration.installing;
 
         if (!worker) return;
 
         worker.addEventListener(
-          "statechange", () => {
+          "statechange",
+          () => {
             if (
               worker.state === "installed" &&
               navigator.serviceWorker.controller
@@ -649,33 +708,44 @@ async function registerServiceWorker() {
       }
     );
 
-    updateButton.addEventListener("click", () => {
-      if (!registration.waiting) return;
+    updateButton.addEventListener(
+      "click",
+      () => {
+        if (!registration.waiting) return;
 
-      updateRequested = true;
-      updateButton.disabled = true;
+        if (
+          leaveGuard &&
+          !leaveGuard()
+        ) return;
 
-      registration.waiting.postMessage({
-        type: "SKIP_WAITING"
-      });
-    });
+        updateRequested = true;
+        updateButton.disabled = true;
 
-    laterButton.addEventListener("click", () => {
-      banner.hidden = true;
-    });
+        registration.waiting.postMessage({
+          type: "SKIP_WAITING"
+        });
+      }
+    );
+
+    laterButton.addEventListener(
+      "click",
+      () => {
+        banner.hidden = true;
+      }
+    );
 
     navigator.serviceWorker.addEventListener(
-      "controllerchange", () => {
+      "controllerchange",
+      () => {
         if (updateRequested) {
           window.location.reload();
         }
       }
     );
 
-  } catch (error) {
+  } catch {
     console.error(
-      "Service Worker registration failed",
-      error
+      "Service Worker registration failed"
     );
   }
 }
