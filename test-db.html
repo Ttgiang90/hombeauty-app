@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+  <title>Hôm Beauty - Database Test</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      padding: 20px;
+      background: #f5f5f5;
+      color: #222;
+    }
+
+    pre {
+      background: white;
+      padding: 16px;
+      border-radius: 12px;
+      white-space: pre-wrap;
+      line-height: 1.8;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Hôm Beauty</h2>
+  <h3>Kiểm thử cơ sở dữ liệu</h3>
+
+  <pre id="result">Đang kiểm thử...</pre>
+
+  <script type="module">
+    const output = document.getElementById("result");
+
+    output.textContent = "";
+
+    function log(message) {
+      output.textContent += message + "\n";
+    }
+
+    function check(condition, message) {
+      if (!condition) {
+        throw new Error(message);
+      }
+
+      log("✅ " + message);
+    }
+
+    async function runTests() {
+      let api;
+      let created = false;
+      const id = "test-" + crypto.randomUUID();
+
+      try {
+        api = await import("./js/db.js");
+
+        const db = await api.openDB();
+
+        check(!!db, "Mở cơ sở dữ liệu");
+
+        const stores = api.getStoreNames();
+
+        check(
+          stores.length === 15 &&
+          stores.every(name =>
+            db.objectStoreNames.contains(name)
+          ),
+          "Khởi tạo đủ 15 nhóm lưu trữ"
+        );
+
+        await api.addRecord("customers", {
+          id,
+          name: "TEST ONLY"
+        });
+
+        created = true;
+
+        log("✅ Thêm dữ liệu");
+
+        let record = await api.getById(
+          "customers", id
+        );
+
+        check(
+          record?.name === "TEST ONLY",
+          "Đọc dữ liệu"
+        );
+
+        await api.updateRecord("customers", {
+          id,
+          name: "TEST UPDATED"
+        });
+
+        record = await api.getById(
+          "customers", id
+        );
+
+        check(
+          record?.name === "TEST UPDATED",
+          "Cập nhật dữ liệu"
+        );
+
+        const records = await api.getAll(
+          "customers"
+        );
+
+        check(
+          records.some(item => item.id === id),
+          "Đọc danh sách dữ liệu"
+        );
+
+        await api.deleteRecord("customers", id);
+
+        record = await api.getById(
+          "customers", id
+        );
+
+        check(
+          record === undefined,
+          "Xóa dữ liệu thử nghiệm"
+        );
+
+        created = false;
+
+        log("");
+        log("🎉 TẤT CẢ KIỂM THỬ ĐẠT");
+
+      } catch (error) {
+        log("");
+        log("❌ LỖI: " + error.message);
+
+      } finally {
+        if (created && api) {
+          try {
+            await api.deleteRecord(
+              "customers", id
+            );
+
+            log("Đã dọn dữ liệu thử nghiệm.");
+          } catch {
+            log("⚠️ Không thể dọn dữ liệu thử.");
+          }
+        }
+      }
+    }
+
+    runTests();
+  </script>
+
+</body>
+</html>
