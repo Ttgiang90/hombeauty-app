@@ -561,3 +561,90 @@ async function init() {
 }
 
 init();
+/* PWA SERVICE WORKER */
+
+async function registerServiceWorker() {
+  if (!("serviceWorker" in navigator)) {
+    return;
+  }
+
+  const banner = document.getElementById(
+    "update-banner"
+  );
+
+  const updateButton = document.getElementById(
+    "update-button"
+  );
+
+  const laterButton = document.getElementById(
+    "update-later"
+  );
+
+  let updateRequested = false;
+
+  try {
+    const registration =
+      await navigator.serviceWorker.register(
+        "./sw.js"
+      );
+
+    function showUpdate() {
+      banner.hidden = false;
+      updateButton.disabled = false;
+    }
+
+    if (registration.waiting) {
+      showUpdate();
+    }
+
+    registration.addEventListener(
+      "updatefound", () => {
+        const worker = registration.installing;
+
+        if (!worker) return;
+
+        worker.addEventListener(
+          "statechange", () => {
+            if (
+              worker.state === "installed" &&
+              navigator.serviceWorker.controller
+            ) {
+              showUpdate();
+            }
+          }
+        );
+      }
+    );
+
+    updateButton.addEventListener("click", () => {
+      if (!registration.waiting) return;
+
+      updateRequested = true;
+      updateButton.disabled = true;
+
+      registration.waiting.postMessage({
+        type: "SKIP_WAITING"
+      });
+    });
+
+    laterButton.addEventListener("click", () => {
+      banner.hidden = true;
+    });
+
+    navigator.serviceWorker.addEventListener(
+      "controllerchange", () => {
+        if (updateRequested) {
+          window.location.reload();
+        }
+      }
+    );
+
+  } catch (error) {
+    console.error(
+      "Service Worker registration failed",
+      error
+    );
+  }
+}
+
+registerServiceWorker();
