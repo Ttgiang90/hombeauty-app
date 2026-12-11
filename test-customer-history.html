@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1">
+
+  <title>Hôm Beauty - Customer History Test</title>
+
+  <style>
+    body {
+      font-family: -apple-system, sans-serif;
+      background: #f7f8f4;
+      color: #263329;
+      padding: 20px;
+      line-height: 1.7;
+    }
+
+    #results {
+      background: white;
+      padding: 16px;
+      border-radius: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .pass { color: #32845b; }
+    .fail { color: #c54d55; }
+  </style>
+</head>
+
+<body>
+
+<h1>Hôm Beauty</h1>
+<p>Customer History Test - V0.3.4</p>
+
+<div id="results"></div>
+
+<script type="module">
+  import {
+    runMigrations
+  } from "./js/migrations.js";
+
+  import {
+    createCustomerService
+  } from "./js/services/customers.js";
+
+  import {
+    createCustomerHistoryService
+  } from "./js/services/customer-history.js?v=0341";
+
+  const root =
+    document.getElementById("results");
+
+  const DB_NAME =
+    "HomBeautyHistoryTest-" +
+    crypto.randomUUID();
+
+  let db;
+  let passed = 0;
+  let failed = false;
+
+  function log(message, ok = true) {
+    const row = document.createElement("div");
+
+    row.className = ok ? "pass" : "fail";
+
+    row.textContent =
+      (ok ? "✓ " : "✗ ") + message;
+
+    root.append(row);
+  }
+
+  function check(condition, message) {
+    if (!condition) {
+      throw new Error(message);
+    }
+
+    passed++;
+    log(message);
+  }
+
+  function openTestDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 2);
+
+      req.onupgradeneeded = event => {
+        runMigrations(
+          req.result,
+          req.transaction,
+          event.oldVersion,
+          event.newVersion
+        );
+      };
+
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+
+      req.onblocked = () => reject(
+        new Error("Database test bị khóa")
+      );
+    });
+  }
+
+  function put(store, record) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(
+        [store], "readwrite"
+      );
+
+      tx.oncomplete = resolve;
+      tx.onabort = () => reject(tx.error);
+
+      tx.objectStore(store).put(record);
+    });
+  }
+
+  function readAll(store) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(
+        [store], "readonly"
+      );
+
+      const req = tx
+        .objectStore(store)
+        .getAll();
+
+      tx.oncomplete = () => resolve(req.result);
+      tx.onabort = () => reject(tx.error);
+    });
+  }
+
+  function cleanup() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.deleteDatabase(DB_NAME);
+
+      req.onsuccess = resolve;
+      req.onerror = () => reject(req.error);
+
+      req.onblocked = () => {
+        setTimeout(() => reject(
+          new Error("Không thể dọn database test")
+        ), 5000);
+      };
+    });
+  }
+
+  async function run() {
+    try {
+      db = await openTestDB();
+
+      const provider = async () => db;
+
+      const customers =
+        createCustomerService(provider);
+
+      const history =
+        createCustomerHistoryService(provider);
+
+      const a = await customers.saveCustomer({
+        name: "TEST Mai Lan",
+        isKnownCustomer: true
+      });
+
+      const b = await customers.saveCustomer({
+        name: "TEST Ngọc Anh"
+      });
+
+      const empty = await customers.saveCustomer({
+        name: "TEST Chưa giao dịch"
+      });
+
+      function transaction(
+        id, customerId, date, amount, extra = {}
+      ) {
+        return {
+          id,
+          customerId,
+          businessDate: date,
+
+          type: "service",
+          isVisit: true,
+
+          subtotal: amount,
+          receivedAmount: amount,
+          note: "",
+
+          appointmentId: null,
+          relatedTransactionId: null,
+
+          createdAt: date + "T09:00:00.000Z",
+          updatedAt: date + "T09:00:00.000Z",
+          deletedAt: null,
+
+          ...extra
+        };
+      }
+
+      function item(
+        id, transactionId, name, position,
+        extra = {}
+      ) {
+        return {
+          id,
+          transactionId,
+
+          groupId: "g1",
+          serviceId: "s1",
+          variantId: null,
+
+          groupNameSnapshot: "Dịch vụ TEST",
+          serviceNameSnapshot: name,
+          variantNameSnapshot: null,
+
+          quantity: 1,
+          unitPrice: 0,
+          lineTotal: 0,
+          allocatedRevenue: 0,
+
+          cardUsageId: null,
+          position,
+
+          createdAt: "2026-12-01T09:00:00.000Z",
+          updatedAt: "2026-12-01T09:00:00.000Z",
+          deletedAt: null,
+
+          ...extra
+        };
+      }
+
+      /* 01 - Empty profile */
+
+      const emptyProfile =
+        await history.getCustomerHistory(empty.id);
+
+      check(
+        emptyProfile.stats.totalSpent === 0n &&
+        emptyProfile.stats.visitCount === 0 &&
+        emptyProfile.stats.firstVisitDate === null &&
+        emptyProfile.stats.lastVisitDate === null &&
+        emptyProfile.history.length === 0,
+        "Hồ sơ chưa có giao dịch"
+      );
+
+      /* 02 - Unknown profile */
+
+      check(
+        await history.getCustomerHistory("unknown") === null,
+        "Hồ sơ không tồn tại trả về null"
+      );
+
+      /* FIXTURES */
+
+      const t1 = transaction(
+        "t1", a.id, "2026-12-01", 100000,
+        {
+          subtotal: 150000,
+          note: "Công thức tóc TEST"
+        }
+      );
+
+      const t2 = transaction(
+        "t2", a.id, "2026-12-03", 600000
+      );
+
+      const sale = transaction(
+        "t3", a.id, "2026-12-04", 500000,
+        {
+          type: "card_sale",
+          isVisit: false
+        }
+      );
+
+      const use = transaction(
+        "t4", a.id, "2026-12-05", 0,
+        {
+          note: "Sử dụng thẻ TEST"
+        }
+      );
+
+      const refund = transaction(
+        "t5", a.id, "2026-12-06", 50000,
+        {
+          type: "refund",
+          isVisit: false,
+          relatedTransactionId: t2.id
+        }
+      );
+
+      const free = transaction(
+        "t6", a.id, "2026-12-07", 0,
+        {
+          note: "Phục hồi miễn phí TEST"
+        }
+      );
+
+      const deleted = transaction(
+        "t7", a.id, "2026-12-12", 999999,
+        {
+          deletedAt: "2026-12-12T10:00:00.000Z"
+        }
+      );
+
+      const guest = transaction(
+        "t8", null, "2026-12-02", 700000
+      );
+
+      const other = transaction(
+        "t9", b.id, "2026-12-02", 300000
+      );
+
+      for (const row of [
+        t1, t2, sale, use, refund,
+        free, deleted, guest, other
+      ]) {
+        await put("transactions", row);
+      }
+
+      for (const row of [
+        item("i1", "t1", "Cắt tóc cũ", 0, {
+          unitPrice: 100000,
+          lineTotal: 100000,
+          allocatedRevenue: 66667
+        }),
+
+        item("i2", "t1", "Gội đầu cũ", 1, {
+          unitPrice: 50000,
+          lineTotal: 50000,
+          allocatedRevenue: 33333
+        }),
+
+        item("i3", "t1", "Dịch vụ đã bỏ", 2, {
+          deletedAt: "2026-12-02T09:00:00.000Z"
+        }),
+
+        item("i4", "t2", "Nhuộm tóc", 0, {
+          unitPrice: 600000,
+          lineTotal: 600000,
+          allocatedRevenue: 600000
+        }),
+
+        item("i5", "t4", "Gội đầu", 0, {
+          cardUsageId: "usage-test"
+        }),
+
+        item("i6", "t7", "Giao dịch đã xóa", 0),
+
+        item("i7", "t9", "Khách khác", 0)
+      ]) {
+        await put("transactionItems", row);
+      }
+
+      const result =
+        await history.getCustomerHistory(a.id);
+
+      /* 03 - Identity */
+
+      check(
+        result.customer.id === a.id &&
+        result.customer.name === a.name,
+        "Đúng hồ sơ khách hàng"
+      );
+
+      /* 04 - Net spending */
+
+      check(
+        result.stats.totalSpent === 1150000n,
+        "Tổng chi tiêu gồm tiền bán thẻ và trừ hoàn tiền"
+      );
+
+      /* 05 - Visits */
+
+      check(
+        result.stats.visitCount === 4,
+        "Đếm đúng lượt đến, gồm lần miễn phí"
+      );
+
+      /* 06 - First and last */
+
+      check(
+        result.stats.firstVisitDate === "2026-12-01" &&
+        result.stats.lastVisitDate === "2026-12-07",
+        "Ngày đến đầu tiên và gần nhất"
+      );
+
+      /* 07 - Transaction count */
+
+      check(
+        result.stats.transactionCount === 6 &&
+        result.history.length === 6,
+        "Không tính giao dịch trong thùng rác"
+      );
+
+      /* 08 - Sorting */
+
+      check(
+        result.history.map(
+          row => row.transaction.id
+        ).join(",") === "t6,t5,t4,t3,t2,t1",
+        "Lịch sử mới nhất lên đầu"
+      );
+
+      const first = result.history.find(
+        row => row.transaction.id === "t1"
+      );
+
+      /* 09 - Multiple services */
+
+      check(
+        first.items.length === 2 &&
+        first.isVisit === true,
+        "Nhiều dịch vụ vẫn chỉ tính một lượt"
+      );
+
+      /* 10 - Historical snapshots */
+
+      check(
+        first.items[0].serviceNameSnapshot === "Cắt tóc cũ" &&
+        first.items[1].serviceNameSnapshot === "Gội đầu cũ",
+        "Giữ đúng tên dịch vụ lịch sử và thứ tự"
+      );
+
+      /* 11 - Technical note */
+
+      check(
+        first.transaction.note === "Công thức tóc TEST",
+        "Giữ nguyên ghi chú kỹ thuật"
+      );
+
+      /* 12 - Refund */
+
+      const refundRow = result.history.find(
+        row => row.transaction.id === "t5"
+      );
+
+      check(
+        refundRow.netAmount === -50000n &&
+        refundRow.isVisit === false,
+        "Hoàn tiền giảm chi tiêu nhưng không tính lượt"
+      );
+
+      /* 13 - Prepaid cards */
+
+      const saleRow = result.history.find(
+        row => row.transaction.id === "t3"
+      );
+
+      const useRow = result.history.find(
+        row => row.transaction.id === "t4"
+      );
+
+      check(
+        saleRow.netAmount === 500000n &&
+        !saleRow.isVisit &&
+        useRow.netAmount === 0n &&
+        useRow.isVisit,
+        "Bán thẻ và sử dụng thẻ không tính trùng"
+      );
+
+      /* 14 - Customer separation */
+
+      const otherResult =
+        await history.getCustomerHistory(b.id);
+
+      check(
+        otherResult.stats.totalSpent === 300000n &&
+        otherResult.stats.visitCount === 1 &&
+        otherResult.history.length === 1,
+        "Không lẫn khách khác hoặc khách lẻ"
+      );
+
+      /* 15 - Reassignment */
+
+      await put("transactions", {
+        ...t2,
+        customerId: b.id
+      });
+
+      const afterMove =
+        await history.getCustomerHistory(a.id);
+
+      const afterMoveB =
+        await history.getCustomerHistory(b.id);
+
+      check(
+        afterMove.stats.totalSpent === 550000n &&
+        afterMove.stats.visitCount === 3 &&
+        afterMoveB.stats.totalSpent === 900000n &&
+        afterMoveB.stats.visitCount === 2,
+        "Tính lại khi chuyển liên kết khách"
+      );
+
+      /* Return fixture to original state */
+
+      await put("transactions", t2);
+
+      /* 16 - Delete and restore */
+
+      await put("transactions", {
+        ...t1,
+        deletedAt: "2026-12-12T12:00:00.000Z"
+      });
+
+      const afterDelete =
+        await history.getCustomerHistory(a.id);
+
+      await put("transactions", t1);
+
+      const afterRestore =
+        await history.getCustomerHistory(a.id);
+
+      check(
+        afterDelete.stats.totalSpent === 1050000n &&
+        afterDelete.stats.visitCount === 3 &&
+        afterDelete.stats.firstVisitDate === "2026-12-03" &&
+        afterRestore.stats.totalSpent === 1150000n &&
+        afterRestore.stats.visitCount === 4,
+        "Xóa và khôi phục cập nhật đầy đủ thống kê"
+      );
+
+      /* 17 - Exact large totals */
+
+      await put("transactions", transaction(
+        "large", empty.id,
+        "2026-12-01",
+        Number.MAX_SAFE_INTEGER
+      ));
+
+      await put("transactions", transaction(
+        "large2", empty.id,
+        "2026-12-02",
+        Number.MAX_SAFE_INTEGER
+      ));
+
+      const large =
+        await history.getCustomerHistory(empty.id);
+
+      check(
+        large.stats.totalSpent ===
+          BigInt(Number.MAX_SAFE_INTEGER) * 2n,
+        "Tổng tiền lớn không sai do làm tròn"
+      );
+
+      /* 18 - Read only */
+
+      const beforeRead = JSON.stringify(
+        await readAll("transactions")
+      );
+
+      const beforeAudit = JSON.stringify(
+        await readAll("auditLogs")
+      );
+
+      await history.getCustomerHistory(a.id);
+
+      check(
+        beforeRead === JSON.stringify(
+          await readAll("transactions")
+        ) &&
+
+        beforeAudit === JSON.stringify(
+          await readAll("auditLogs")
+        ),
+
+        "Đọc lịch sử không sửa dữ liệu hay audit"
+      );
+
+      /* 19 - Inactive profile */
+
+      await put("customers", {
+        ...empty,
+        deletedAt: "2026-12-12T12:00:00.000Z"
+      });
+
+      check(
+        await history.getCustomerHistory(empty.id) === null,
+        "Không mở hồ sơ đã ngừng hoạt động"
+      );
+
+    } catch (error) {
+      failed = true;
+
+      log(
+        "KIỂM THỬ THẤT BẠI: " + error.message,
+        false
+      );
+
+    } finally {
+      if (db) db.close();
+
+      try {
+        await cleanup();
+
+        check(
+          true,
+          "Dọn sạch database thử nghiệm"
+        );
+
+      } catch (error) {
+        failed = true;
+        log(error.message, false);
+      }
+    }
+
+    if (!failed && passed === 20) {
+      log(
+        "HOÀN THÀNH: 20/20 kiểm thử thành công"
+      );
+
+    } else {
+      log(
+        "Kết quả: " + passed + "/20",
+        false
+      );
+    }
+  }
+
+  run();
+</script>
+
+</body>
+</html>
