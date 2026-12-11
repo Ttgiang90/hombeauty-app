@@ -1,7 +1,7 @@
 /**
  * HÔM BEAUTY APP
  * Application Controller
- * Version 0.2.4
+ * Version 0.2.5
  */
 
 import { CONFIG } from "./config.js";
@@ -18,9 +18,14 @@ import {
 } from "./screens/catalog.js";
 
 import {
-  renderFinanceEntry,
-  renderFinanceCalendar
+  renderFinanceEntry
 } from "./screens/finance.js";
+
+import {
+  renderLedger,
+  renderLedgerEditor,
+  renderTrash
+} from "./screens/ledger.js";
 
 const main =
   document.getElementById("main-content");
@@ -39,7 +44,8 @@ const state = {
   theme: "olive",
   selectedDate: today(),
   month: today().slice(0, 7),
-  savingTheme: false
+  savingTheme: false,
+  editTarget: null
 };
 
 let leaveGuard = null;
@@ -154,16 +160,27 @@ function navigate(route) {
     "service-catalog",
     "expense-catalog",
     "income",
-    "expense"
+    "expense",
+    "edit-finance",
+    "trash"
   ];
 
   if (!routes.includes(route)) return;
+
+  if (
+    route === "edit-finance" &&
+    !state.editTarget
+  ) return;
 
   if (leaveGuard && !leaveGuard()) return;
 
   leaveGuard = null;
 
   state.route = route;
+
+  if (route !== "edit-finance") {
+    state.editTarget = null;
+  }
 
   render();
 
@@ -173,13 +190,12 @@ function navigate(route) {
 function updateNavigation() {
   let route = state.route;
 
-  if (
-    [
-      "settings",
-      "service-catalog",
-      "expense-catalog"
-    ].includes(route)
-  ) {
+  if ([
+    "settings",
+    "service-catalog",
+    "expense-catalog",
+    "trash"
+  ].includes(route)) {
     route = "more";
   }
 
@@ -187,6 +203,10 @@ function updateNavigation() {
     ["income", "expense"].includes(route)
   ) {
     route = "add";
+  }
+
+  if (route === "edit-finance") {
+    route = "calendar";
   }
 
   document.querySelectorAll(
@@ -203,6 +223,7 @@ function updateNavigation() {
       button.setAttribute(
         "aria-current", "page"
       );
+
     } else {
       button.removeAttribute(
         "aria-current"
@@ -243,13 +264,11 @@ function renderPlaceholder(
 ) {
   return `
     <section class="screen">
-
       <h2 class="screen-title">
         ${title}
       </h2>
 
       <div class="card empty-state">
-
         <div class="empty-state-icon">
           ${icon}
         </div>
@@ -261,7 +280,6 @@ function renderPlaceholder(
         <div class="empty-state-description">
           ${description}
         </div>
-
       </div>
     </section>
   `;
@@ -312,22 +330,25 @@ function renderAdd() {
 function renderMore() {
   const items = [
     ["Lịch hẹn", "◷"],
+
     [
       "Danh mục dịch vụ",
       "✂",
       "service-catalog"
     ],
+
     [
       "Danh mục chi phí",
       "▦",
       "expense-catalog"
     ],
+
     ["Thẻ dịch vụ", "♡"],
     ["Mục tiêu doanh thu", "◎"],
     ["Sao lưu dữ liệu", "↑"],
     ["Khôi phục dữ liệu", "↓"],
     ["Xuất dữ liệu CSV", "⇩"],
-    ["Thùng rác", "□"]
+    ["Thùng rác", "□", "trash"]
   ];
 
   return `
@@ -458,12 +479,9 @@ function renderSettings() {
             </span>
 
             <span class="theme-option-name">
-
               ${theme.name}
-
               ${state.theme === theme.id
                 ? " ✓" : ""}
-
             </span>
 
           </button>
@@ -475,7 +493,7 @@ function renderSettings() {
   `;
 }
 
-/* AFTER SAVING FINANCE */
+/* FINANCE CALLBACKS */
 
 function onFinanceSaved(date) {
   leaveGuard = null;
@@ -486,16 +504,23 @@ function onFinanceSaved(date) {
   navigate("calendar");
 }
 
+function onEditFinance(kind, id) {
+  state.editTarget = { kind, id };
+
+  navigate("edit-finance");
+}
+
 /* MAIN RENDER */
 
 function render() {
   switch (state.route) {
 
     case "calendar":
-      renderFinanceCalendar(
+      renderLedger(
         main,
         state,
-        toast
+        toast,
+        onEditFinance
       );
       break;
 
@@ -519,6 +544,22 @@ function render() {
         state.route,
         toast,
         onFinanceSaved
+      );
+      break;
+
+    case "edit-finance":
+      leaveGuard = renderLedgerEditor(
+        main,
+        state.editTarget,
+        toast,
+        onFinanceSaved
+      );
+      break;
+
+    case "trash":
+      leaveGuard = renderTrash(
+        main,
+        toast
       );
       break;
 
@@ -575,14 +616,20 @@ function bindEvents() {
         return;
       }
 
-      if (button.dataset.month) {
+      if (
+        button.dataset.month &&
+        state.route === "calendar"
+      ) {
         changeMonth(
           Number(button.dataset.month)
         );
         return;
       }
 
-      if (button.dataset.date) {
+      if (
+        button.dataset.date &&
+        state.route === "calendar"
+      ) {
         state.selectedDate =
           button.dataset.date;
 
