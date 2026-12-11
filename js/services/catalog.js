@@ -1,0 +1,499 @@
+/**
+ * HÔM BEAUTY APP
+ * Catalog Service
+ * Version 0.2
+ */
+
+import { openDB } from "../db.js";
+
+import {
+  createId,
+  now
+} from "../utils.js";
+
+import {
+  ValidationError,
+  validateRequiredText,
+  validateOptionalText,
+  validateMoney,
+  validateQuantity,
+  validateId,
+  validateBoolean
+} from "../validation.js";
+
+/* DEFAULT CATALOG */
+
+const DEFAULT_GROUPS = [
+  "Gội thư giãn",
+  "Cắt & tạo kiểu",
+  "Uốn tóc",
+  "Duỗi tóc",
+  "Nhuộm tóc",
+  "Chăm sóc & phục hồi",
+  "Nâng cấp",
+  "Chỉnh sửa tóc"
+];
+
+const DEFAULT_EXPENSE_CATEGORIES = [
+  "Vật tư & hóa chất",
+  "Mặt bằng & phí quản lý",
+  "Điện nước & Internet",
+  "Marketing",
+  "Thiết bị & dụng cụ",
+  "Nhân công",
+  "Vận hành",
+  "Chi phí khác"
+];
+
+const CATALOG_STORES = [
+  "serviceGroups",
+  "services",
+  "serviceVariants",
+  "expenseCategories"
+];
+
+const ENTITY_TYPES = {
+  serviceGroups: "serviceGroup",
+  services: "service",
+  serviceVariants: "serviceVariant",
+  expenseCategories: "expenseCategory"
+};
+
+const SEED_KEY = "catalogSeedV1";
+
+/* ATOMIC CATALOG TRANSACTION */
+
+async function runCatalog(mode, action) {
+  const db = await openDB();
+
+  return new Promise((resolve, reject) => {
+    const names = [
+      ...CATALOG_STORES,
+      "settings"
+    ];
+
+    if (mode === "readwrite") {
+      names.push("auditLogs");
+    }
+
+    const tx = db.transaction(names, mode);
+
+    const data = {};
+
+    let remaining = CATALOG_STORES.length + 1;
+    let result;
+    let failure = null;
+
+    tx.oncomplete = () => resolve(result);
+
+    tx.onabort = () => reject(
+      failure ||
+      tx.error ||
+      new Error("Thao tác danh mục bị hủy")
+    );
+
+    function abort(error) {
+      failure = error;
+      tx.abort();
+    }
+
+    function receive(key, value) {
+      data[key] = value;
+      remaining--;
+
+      if (remaining !== 0) return;
+
+      try {
+        result = action(tx, data);
+      } catch (error) {
+        abort(error);
+      }
+    }
+
+    for (const name of CATALOG_STORES) {
+      const request = tx
+        .objectStore(name)
+        .getAll();
+
+      request.onsuccess = () => {
+        receive(name, request.result);
+      };
+    }
+
+    const seedRequest = tx
+      .objectStore("settings")
+      .get(SEED_KEY);
+
+    seedRequest.onsuccess = () => {
+      receive("seed", seedRequest.result);
+    };
+  });
+}
+
+/* AUDIT LOG */
+
+function writeAudit(
+  tx,
+  storeName,
+  action,
+  before,
+  after
+) {
+  tx.objectStore("auditLogs").add({
+    id: createId(),
+    entityType: ENTITY_TYPES[storeName],
+    entityId: after?.id ?? before?.id,
+    action,
+    before: before ?? null,
+    after: after ?? null,
+    createdAt: now()
+  });
+}
+
+/* INITIAL RECORD */
+
+function createDefaultRecord(
+  name,
+  sortOrder,
+  extra = {}
+) {
+  const timestamp = now();
+
+  return {
+    id: createId(),
+    name,
+    sortOrder,
+    isActive: true,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    ...extra
+  };
+}
+
+/* INITIALIZE CATALOG */
+
+export async function initCatalog() {
+  return runCatalog(
+    "readwrite",
+    (tx, data) => {
+
+      if (data.seed?.value === true) {
+        return false;
+      }
+
+      const definitions = [
+        [
+          "serviceGroups",
+          DEFAULT_GROUPS
+        ],
+        [
+          "expenseCategories",
+          DEFAULT_EXPENSE_CATEGORIES
+        ]
+      ];
+
+      for (const [storeName, defaults]
+        of definitions) {
+
+        if (data[storeName].length > 0) {
+          continue;
+        }
+
+        const store = tx.objectStore(storeName);
+
+        defaults.forEach((name, index) => {
+          const extra =
+            storeName === "expenseCategories"
+              ? { icon: "" }
+              : {};
+
+          const record = createDefaultRecord(
+            name,
+            index + 1,
+            extra
+          );
+
+          store.add(record);
+
+          writeAudit(
+            tx,
+            storeName,
+            "create",
+            null,
+            record
+          );
+        });
+      }
+
+      tx.objectStore("settings").put({
+        key: SEED_KEY,
+        value: true,
+        updatedAt: now()
+      });
+
+      return true;
+    }
+  );
+}
+
+/* SORT CATALOG */
+
+function sortRecords(records) {
+  return [...records].sort((a, b) => {
+    return (
+      a.sortOrder - b.sortOrder ||
+      a.name.localeCompare(b.name, "vi") ||
+      a.id.localeCompare(b.id)
+    );
+  });
+}
+
+/* READ CATALOG */
+
+export async function getCatalog() {
+  await initCatalog();
+
+  return runCatalog(
+    "readonly",
+    (tx, data) => ({
+      serviceGroups: sortRecords(
+        data.serviceGroups
+      ),
+
+      services: sortRecords(
+        data.services
+      ),
+
+      serviceVariants: sortRecords(
+        data.serviceVariants
+      ),
+
+      expenseCategories: sortRecords(
+        data.expenseCategories
+      )
+    })
+  );
+}
+
+/* VALIDATE STORE */
+
+function validateStoreName(storeName) {
+  if (!CATALOG_STORES.includes(storeName)) {
+    throw new ValidationError(
+      "Danh mục không hợp lệ"
+    );
+  }
+}
+
+/* SAVE CATALOG RECORD */
+
+export async function saveCatalogItem(
+  storeName,
+  input
+) {
+  validateStoreName(storeName);
+
+  await initCatalog();
+
+  return runCatalog(
+    "readwrite",
+    (tx, data) => {
+
+      const records = data[storeName];
+
+      const editing = input.id != null;
+
+      const id = editing
+        ? validateId(input.id)
+        : createId();
+
+      const before = editing
+        ? records.find(item => item.id === id)
+        : null;
+
+      if (editing && !before) {
+        throw new ValidationError(
+          "Không tìm thấy danh mục"
+        );
+      }
+
+      const maxOrder = records.reduce(
+        (max, item) =>
+          Math.max(max, item.sortOrder),
+        0
+      );
+
+      const timestamp = now();
+
+      const record = {
+        ...(before || {}),
+
+        id,
+
+        name: validateRequiredText(
+          input.name ?? before?.name,
+          "Tên",
+          200
+        ),
+
+        sortOrder: validateQuantity(
+          input.sortOrder ??
+          before?.sortOrder ??
+          maxOrder + 1,
+          "Thứ tự",
+          true
+        ),
+
+        isActive: validateBoolean(
+          input.isActive ??
+          before?.isActive ??
+          true
+        ),
+
+        createdAt:
+          before?.createdAt ?? timestamp,
+
+        updatedAt: timestamp
+      };
+
+      /* SERVICE */
+
+      if (storeName === "services") {
+        record.groupId = validateId(
+          input.groupId ?? before?.groupId,
+          "Nhóm dịch vụ"
+        );
+
+        const group = data.serviceGroups.find(
+          item => item.id === record.groupId
+        );
+
+        if (!group) {
+          throw new ValidationError(
+            "Nhóm dịch vụ không tồn tại"
+          );
+        }
+
+        record.defaultPrice = validateMoney(
+          input.defaultPrice ??
+          before?.defaultPrice,
+          "Đơn giá",
+          true
+        );
+      }
+
+      /* SERVICE VARIANT */
+
+      if (storeName === "serviceVariants") {
+        record.serviceId = validateId(
+          input.serviceId ?? before?.serviceId,
+          "Dịch vụ"
+        );
+
+        const service = data.services.find(
+          item => item.id === record.serviceId
+        );
+
+        if (!service) {
+          throw new ValidationError(
+            "Dịch vụ không tồn tại"
+          );
+        }
+
+        record.defaultPrice = validateMoney(
+          input.defaultPrice ??
+          before?.defaultPrice,
+          "Đơn giá",
+          true
+        );
+      }
+
+      /* EXPENSE CATEGORY */
+
+      if (storeName === "expenseCategories") {
+        record.icon = validateOptionalText(
+          input.icon ?? before?.icon,
+          "Biểu tượng",
+          64
+        );
+      }
+
+      const store = tx.objectStore(storeName);
+
+      if (editing) {
+        store.put(record);
+      } else {
+        store.add(record);
+      }
+
+      writeAudit(
+        tx,
+        storeName,
+        editing ? "update" : "create",
+        before,
+        record
+      );
+
+      return record;
+    }
+  );
+}
+
+/* HIDE OR RESTORE CATALOG ITEM */
+
+export function setCatalogItemActive(
+  storeName,
+  id,
+  isActive
+) {
+  return saveCatalogItem(storeName, {
+    id: validateId(id),
+    isActive: validateBoolean(isActive)
+  });
+}
+
+/* ACTIVE SERVICE OPTIONS */
+
+export async function getActiveCatalog() {
+  const catalog = await getCatalog();
+
+  const serviceGroups =
+    catalog.serviceGroups.filter(
+      item => item.isActive
+    );
+
+  const groupIds = new Set(
+    serviceGroups.map(item => item.id)
+  );
+
+  const services = catalog.services.filter(
+    item =>
+      item.isActive &&
+      groupIds.has(item.groupId)
+  );
+
+  const serviceIds = new Set(
+    services.map(item => item.id)
+  );
+
+  const serviceVariants =
+    catalog.serviceVariants.filter(
+      item =>
+        item.isActive &&
+        serviceIds.has(item.serviceId)
+    );
+
+  const expenseCategories =
+    catalog.expenseCategories.filter(
+      item => item.isActive
+    );
+
+  return {
+    serviceGroups,
+    services,
+    serviceVariants,
+    expenseCategories
+  };
+}
+
+/* END CATALOG SERVICE */
