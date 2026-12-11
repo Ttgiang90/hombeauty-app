@@ -5,7 +5,7 @@
  */
 
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.1.1";
+const CACHE_NAME = CACHE_PREFIX + "v0.1.2";
 
 const BASE_URL = new URL("./", self.location.href);
 
@@ -26,6 +26,7 @@ const APP_FILES = [
   "./js/config.js",
   "./js/utils.js",
   "./js/db.js",
+  "./js/migrations.js",
   "./js/app.js"
 ].map(path => new URL(path, BASE_URL).href);
 
