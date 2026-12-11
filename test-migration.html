@@ -116,8 +116,11 @@
           .objectStore(storeName)
           .get(key);
 
-        request.onsuccess = () =>
-          resolve(request.result);
+ transaction.oncomplete = () =>
+  resolve(request.result);
+
+transaction.onabort = () =>
+  reject(transaction.error);
 
         request.onerror = () =>
           reject(request.error);
@@ -149,8 +152,13 @@
         request.onerror = () =>
           reject(request.error);
 
-        request.onblocked = () =>
-          reject(new Error("Không thể dọn database test"));
+       request.onblocked = () => {
+  setTimeout(() => {
+    reject(new Error(
+      "Database test vẫn bị khóa"
+    ));
+  }, 5000);
+};
       });
     }
 
