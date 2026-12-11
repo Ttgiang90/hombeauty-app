@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1">
+
+  <title>Hôm Beauty - Validation Test</title>
+
+  <style>
+    body {
+      font-family: -apple-system, sans-serif;
+      background: #f7f8f4;
+      color: #263329;
+      padding: 20px;
+      line-height: 1.6;
+    }
+
+    h1 { font-size: 24px; }
+    h3 { margin-bottom: 8px; }
+    .pass { color: #32845b; }
+    .fail { color: #c54d55; }
+
+    #results {
+      background: white;
+      padding: 16px;
+      border-radius: 16px;
+      overflow-wrap: anywhere;
+    }
+
+    .summary {
+      font-size: 18px;
+      font-weight: bold;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Hôm Beauty</h1>
+  <p>Data Validation Test - V0.1</p>
+
+  <div id="results"></div>
+
+  <script type="module">
+
+    import {
+      ValidationError,
+      validateRequiredText,
+      validateOptionalText,
+      validateMoney,
+      validateQuantity,
+      validateDate,
+      validateMonth,
+      validateTime,
+      validateId,
+      validateEnum,
+      validateBoolean,
+      validateMoneyTotal
+    } from "./js/validation.js";
+
+    const output = document.getElementById(
+      "results"
+    );
+
+    let passed = 0;
+    let failed = 0;
+
+    function log(message, success = true) {
+      const line = document.createElement("div");
+
+      line.className =
+        success ? "pass" : "fail";
+
+      line.textContent =
+        (success ? "✓ " : "✗ ") + message;
+
+      output.appendChild(line);
+    }
+
+    function section(name) {
+      const title = document.createElement("h3");
+      title.textContent = name;
+      output.appendChild(title);
+    }
+
+    function accept(name, action, expected) {
+      try {
+        const result = action();
+
+        if (!Object.is(result, expected)) {
+          throw new Error("Kết quả không đúng");
+        }
+
+        passed++;
+        log(name);
+
+      } catch (error) {
+        failed++;
+        log(name + ": " + error.message, false);
+      }
+    }
+
+    function reject(name, action) {
+      try {
+        action();
+
+        failed++;
+        log(name + ": Dữ liệu không bị từ chối", false);
+
+      } catch (error) {
+        if (error instanceof ValidationError) {
+          passed++;
+          log(name);
+        } else {
+          failed++;
+          log(name + ": " + error.message, false);
+        }
+      }
+    }
+
+    /* MONEY */
+
+    section("1. Số tiền");
+
+    accept(
+      "Chấp nhận 50.000đ",
+      () => validateMoney(50000),
+      50000
+    );
+
+    accept(
+      "Chấp nhận 0đ khi được phép",
+      () => validateMoney(0, "Số tiền", true),
+      0
+    );
+
+    reject(
+      "Từ chối 0đ khi không được phép",
+      () => validateMoney(0)
+    );
+
+    reject(
+      "Từ chối số tiền âm",
+      () => validateMoney(-50000)
+    );
+
+    reject(
+      "Từ chối số tiền lẻ",
+      () => validateMoney(50.5)
+    );
+
+    reject(
+      "Từ chối chuỗi thay cho số",
+      () => validateMoney("50000")
+    );
+
+    reject(
+      "Từ chối NaN",
+      () => validateMoney(NaN)
+    );
+
+    reject(
+      "Từ chối Infinity",
+      () => validateMoney(Infinity)
+    );
+
+    reject(
+      "Từ chối số vượt giới hạn",
+      () => validateMoney(
+        Number.MAX_SAFE_INTEGER + 1
+      )
+    );
+
+    /* MONEY TOTAL */
+
+    section("2. Tổng số tiền");
+
+    accept(
+      "Tính tổng 50K + 100K + 200K",
+      () => validateMoneyTotal([
+        50000, 100000, 200000
+      ]),
+      350000
+    );
+
+    accept(
+      "Danh sách trống có tổng bằng 0",
+      () => validateMoneyTotal([]),
+      0
+    );
+
+    reject(
+      "Từ chối thành phần âm",
+      () => validateMoneyTotal([
+        100000, -50000
+      ])
+    );
+
+    reject(
+      "Từ chối tổng vượt giới hạn",
+      () => validateMoneyTotal([
+        Number.MAX_SAFE_INTEGER, 1
+      ])
+    );
+
+    /* DATE */
+
+    section("3. Ngày tháng");
+
+    accept(
+      "Chấp nhận ngày hợp lệ",
+      () => validateDate("2026-12-12"),
+      "2026-12-12"
+    );
+
+    accept(
+      "Chấp nhận ngày nhuận 2028",
+      () => validateDate("2028-02-29"),
+      "2028-02-29"
+    );
+
+    accept(
+      "Chấp nhận ngày nhuận năm 2000",
+      () => validateDate("2000-02-29"),
+      "2000-02-29"
+    );
+
+    reject(
+      "Từ chối 29/02 năm 2026",
+      () => validateDate("2026-02-29")
+    );
+
+    reject(
+      "Từ chối 29/02 năm 1900",
+      () => validateDate("1900-02-29")
+    );
+
+    reject(
+      "Từ chối ngày 31/04",
+      () => validateDate("2026-04-31")
+    );
+
+    reject(
+      "Từ chối tháng 13",
+      () => validateDate("2026-13-01")
+    );
+
+    reject(
+      "Từ chối sai định dạng ngày",
+      () => validateDate("12/12/2026")
+    );
+
+    reject(
+      "Từ chối năm 0000",
+      () => validateDate("0000-01-01")
+    );
+
+    /* MONTH AND TIME */
+
+    section("4. Tháng và giờ");
+
+    accept(
+      "Chấp nhận tháng hợp lệ",
+      () => validateMonth("2026-12"),
+      "2026-12"
+    );
+
+    reject(
+      "Từ chối tháng không tồn tại",
+      () => validateMonth("2026-00")
+    );
+
+    accept(
+      "Chấp nhận giờ 09:30",
+      () => validateTime("09:30"),
+      "09:30"
+    );
+
+    accept(
+      "Chấp nhận giờ 23:59",
+      () => validateTime("23:59"),
+      "23:59"
+    );
+
+    reject(
+      "Từ chối giờ 24:00",
+      () => validateTime("24:00")
+    );
+
+    reject(
+      "Từ chối phút 60",
+      () => validateTime("09:60")
+    );
+
+    /* TEXT */
+
+    section("5. Nội dung văn bản");
+
+    accept(
+      "Loại bỏ khoảng trắng thừa",
+      () => validateRequiredText("  Hôm Beauty  "),
+      "Hôm Beauty"
+    );
+
+    reject(
+      "Từ chối nội dung bắt buộc bị trống",
+      () => validateRequiredText("   ")
+    );
+
+    reject(
+      "Từ chối nội dung quá dài",
+      () => validateRequiredText(
+        "abcdef", "Tên", 5
+      )
+    );
+
+    accept(
+      "Cho phép ghi chú không bắt buộc",
+      () => validateOptionalText(null),
+      ""
+    );
+
+    reject(
+      "Từ chối nội dung sai kiểu",
+      () => validateOptionalText(123)
+    );
+
+    /* QUANTITY */
+
+    section("6. Số lượng");
+
+    accept(
+      "Chấp nhận số lượng 2",
+      () => validateQuantity(2),
+      2
+    );
+
+    accept(
+      "Chấp nhận số lượng 0 khi được phép",
+      () => validateQuantity(
+        0, "Số lượng", true
+      ),
+      0
+    );
+
+    reject(
+      "Từ chối số lượng âm",
+      () => validateQuantity(-1)
+    );
+
+    reject(
+      "Từ chối số lượng lẻ",
+      () => validateQuantity(1.5)
+    );
+
+    /* ID AND STATUS */
+
+    section("7. Mã định danh và trạng thái");
+
+    accept(
+      "Chấp nhận mã định danh hợp lệ",
+      () => validateId("customer-001"),
+      "customer-001"
+    );
+
+    accept(
+      "Cho phép khách hàng chưa xác định",
+      () => validateId(
+        null, "Khách hàng", true
+      ),
+      null
+    );
+
+    reject(
+      "Từ chối mã bắt buộc bị trống",
+      () => validateId("")
+    );
+
+    accept(
+      "Chấp nhận trạng thái hợp lệ",
+      () => validateEnum(
+        "pending",
+        ["pending", "completed", "cancelled"]
+      ),
+      "pending"
+    );
+
+    reject(
+      "Từ chối trạng thái không hợp lệ",
+      () => validateEnum(
+        "unknown",
+        ["pending", "completed", "cancelled"]
+      )
+    );
+
+    accept(
+      "Chấp nhận Boolean",
+      () => validateBoolean(true),
+      true
+    );
+
+    reject(
+      "Từ chối Boolean dạng chuỗi",
+      () => validateBoolean("true")
+    );
+
+    /* FINAL RESULT */
+
+    const summary = document.createElement("div");
+
+    summary.className =
+      "summary " +
+      (failed === 0 ? "pass" : "fail");
+
+    summary.textContent =
+      "HOÀN THÀNH: " +
+      passed + "/" +
+      (passed + failed) +
+      " kiểm thử thành công";
+
+    output.appendChild(summary);
+
+  </script>
+
+</body>
+</html>
