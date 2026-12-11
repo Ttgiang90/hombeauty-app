@@ -1,0 +1,164 @@
+/* HÔM BEAUTY – FOUNDATION V0.1 */
+/* Application themes */
+
+/* 01 – OLIVE */
+
+:root[data-theme="olive"] {
+  --background: #f7f8f4;
+  --surface: #ffffff;
+  --surface-secondary: #eef1e9;
+
+  --primary: #819575;
+  --primary-dark: #53694a;
+  --primary-soft: #e5ebdf;
+  --on-primary: #182516;
+
+  --text: #29332b;
+  --text-secondary: #626d62;
+  --border: #e3e7df;
+}
+
+/* 02 – PINK */
+
+:root[data-theme="pink"] {
+  --background: #fdf7f9;
+  --surface: #ffffff;
+  --surface-secondary: #f8edf1;
+
+  --primary: #c68b9f;
+  --primary-dark: #92536b;
+  --primary-soft: #f4e2e9;
+  --on-primary: #38202a;
+
+  --text: #392c32;
+  --text-secondary: #79636c;
+  --border: #eedfe5;
+}
+
+/* 03 – LAVENDER */
+
+:root[data-theme="lavender"] {
+  --background: #f9f7fc;
+  --surface: #ffffff;
+  --surface-secondary: #f0ebf7;
+
+  --primary: #9c8abb;
+  --primary-dark: #69558e;
+  --primary-soft: #ebe4f5;
+  --on-primary: #251b38;
+
+  --text: #352e40;
+  --text-secondary: #70677f;
+  --border: #e7e0ef;
+}
+
+/* 04 – BLUE */
+
+:root[data-theme="blue"] {
+  --background: #f5f9fd;
+  --surface: #ffffff;
+  --surface-secondary: #eaf2f9;
+
+  --primary: #83a9ca;
+  --primary-dark: #416b91;
+  --primary-soft: #e2edf7;
+  --on-primary: #172e42;
+
+  --text: #293947;
+  --text-secondary: #607486;
+  --border: #dfe8f0;
+}
+
+/* 05 – CARAMEL */
+
+:root[data-theme="caramel"] {
+  --background: #fcf8f3;
+  --surface: #ffffff;
+  --surface-secondary: #f5ede4;
+
+  --primary: #bb936f;
+  --primary-dark: #89603e;
+  --primary-soft: #f1e5d8;
+  --on-primary: #342419;
+
+  --text: #40342a;
+  --text-secondary: #796b5e;
+  --border: #ece2d6;
+}
+
+/* 06 – TEAL */
+
+:root[data-theme="teal"] {
+  --background: #f4faf8;
+  --surface: #ffffff;
+  --surface-secondary: #e8f3f0;
+
+  --primary: #78aaa2;
+  --primary-dark: #356e68;
+  --primary-soft: #dcefeb;
+  --on-primary: #183530;
+
+  --text: #293c38;
+  --text-secondary: #5d746f;
+  --border: #dceae6;
+}
+
+/* FINANCIAL COLORS */
+/* Consistent across all themes */
+
+:root {
+  --income: #32845b;
+  --expense: #c56b70;
+
+  --income-soft: #e8f4ec;
+  --expense-soft: #fbecee;
+
+  --danger: #b94a50;
+  --warning: #a67835;
+}
+
+/* THEME PREVIEW COLORS */
+
+[data-theme-preview="olive"] {
+  --preview-primary: #819575;
+  --preview-dark: #53694a;
+  --preview-soft: #e5ebdf;
+  --preview-background: #f7f8f4;
+}
+
+[data-theme-preview="pink"] {
+  --preview-primary: #c68b9f;
+  --preview-dark: #92536b;
+  --preview-soft: #f4e2e9;
+  --preview-background: #fdf7f9;
+}
+
+[data-theme-preview="lavender"] {
+  --preview-primary: #9c8abb;
+  --preview-dark: #69558e;
+  --preview-soft: #ebe4f5;
+  --preview-background: #f9f7fc;
+}
+
+[data-theme-preview="blue"] {
+  --preview-primary: #83a9ca;
+  --preview-dark: #416b91;
+  --preview-soft: #e2edf7;
+  --preview-background: #f5f9fd;
+}
+
+[data-theme-preview="caramel"] {
+  --preview-primary: #bb936f;
+  --preview-dark: #89603e;
+  --preview-soft: #f1e5d8;
+  --preview-background: #fcf8f3;
+}
+
+[data-theme-preview="teal"] {
+  --preview-primary: #78aaa2;
+  --preview-dark: #356e68;
+  --preview-soft: #dcefeb;
+  --preview-background: #f4faf8;
+}
+
+/* END THEMES */
