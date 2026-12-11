@@ -1,6 +1,6 @@
 /**
  * HÔM BEAUTY APP
- * Finance Screens - V0.3.3
+ * Finance Screens - V0.3.3.1
  */
 
 import { today, formatMoney, normalizeText } from "../utils.js";
@@ -68,79 +68,237 @@ function option(value, text) {
   return n;
 }
 
-/* SHARED CUSTOMER PICKER */
+/* DIRECT CUSTOMER PICKER */
 
 export function buildCustomerPicker(
   form, records, initialId = null
 ) {
-  const search = input("search");
-  search.placeholder = "Tìm tên, SĐT, Zalo, Facebook";
-  search.maxLength = 200;
+  let selected = initialId || null;
 
-  const picker = el("select");
-  let selected = initialId || "";
+  const wrap = el("div", "form-group");
+  const content = el("div");
 
-  function label(row) {
-    const details = [
-      row.phone,
-      ...(row.channels || [])
-        .map(c => c.accountName),
-      row.note?.replace(/\s+/g, " ").slice(0, 35)
-    ].filter(Boolean);
+  wrap.append(
+    el("span", "form-label", "Khách hàng"),
+    content
+  );
 
+  form.append(wrap);
+
+  function selectedRecord() {
+    return records.find(row => row.id === selected);
+  }
+
+  function details(row) {
     return [
-      row.name,
       row.isKnownCustomer ? "Khách quen" : "",
-      ...details
+      row.phone,
+      ...(row.channels || []).map(c => c.accountName),
+      row.note?.replace(/\s+/g, " ").slice(0, 60)
     ].filter(Boolean).join(" · ");
   }
 
-  function fill() {
-    picker.replaceChildren(
-      option("", "Khách lẻ")
-    );
+  function customerRow(row, action) {
+    const button = el("button", "list-item");
+    button.type = "button";
 
-    const found = records.filter(row =>
-      row.id === selected ||
-      matchesCustomer(row, search.value)
-    );
+    const initials = row.name.trim()
+      .split(/\s+/)
+      .slice(-2)
+      .map(word => Array.from(word)[0] || "")
+      .join("")
+      .toUpperCase();
 
-    for (const row of found) {
-      picker.append(option(row.id, label(row)));
+    const avatar = el("span", "list-item-icon", initials);
+    avatar.style.borderRadius = "50%";
+
+    const info = el("div", "list-item-content");
+    info.append(el("div", "list-item-title", row.name));
+
+    const subtitle = details(row);
+
+    if (subtitle) {
+      info.append(el(
+        "div", "list-item-description", subtitle
+      ));
     }
 
-    if (
-      selected &&
-      !records.some(row => row.id === selected)
-    ) {
-      picker.append(
-        option(selected, "Hồ sơ không khả dụng")
-      );
-    }
+    button.append(
+      avatar,
+      info,
+      el("span", "list-item-arrow", "›")
+    );
 
-    picker.value = selected;
+    button.addEventListener("click", action);
+
+    return button;
   }
 
-  picker.addEventListener("change", () => {
-    selected = picker.value;
-  });
+  function choose(id) {
+    const changed = selected !== id;
+    selected = id;
 
-  search.addEventListener("input", fill);
-  fill();
+    showSelected();
 
-  form.append(
-    field("Tìm khách hàng", search),
-    field("Khách hàng", picker)
-  );
+    if (changed) {
+      form.dispatchEvent(new Event(
+        "change", { bubbles: true }
+      ));
+    }
+  }
 
-  if (!records.length) {
-    form.append(el(
-      "p", "form-hint",
-      "Chưa có hồ sơ. Có thể ghi thu khách lẻ và bổ sung sau."
+  function showSelected() {
+    content.replaceChildren();
+
+    const row = selectedRecord();
+
+    const box = el("div", "card");
+    box.style.display = "flex";
+    box.style.alignItems = "center";
+    box.style.justifyContent = "space-between";
+    box.style.gap = "10px";
+
+    const info = el("div");
+    info.style.minWidth = "0";
+    info.style.overflowWrap = "anywhere";
+
+    info.append(el(
+      "strong", "",
+      row?.name ||
+      (selected ? "Hồ sơ không khả dụng" : "Khách lẻ")
     ));
+
+    if (row) {
+      const subtitle = details(row);
+
+      if (subtitle) {
+        info.append(el(
+          "div", "list-item-description", subtitle
+        ));
+      }
+    } else if (!selected) {
+      info.append(el(
+        "div", "list-item-description",
+        "Không gắn hồ sơ khách hàng"
+      ));
+    }
+
+    const change = btn(
+      "Đổi khách",
+      "btn-secondary",
+      () => showSearch(true)
+    );
+
+    change.style.flexShrink = "0";
+
+    box.append(info, change);
+    content.append(box);
   }
 
-  return () => selected || null;
+  function showSearch(focus = false) {
+    content.replaceChildren();
+
+    const search = input("search");
+    search.placeholder = "Tìm tên, SĐT, Zalo, Facebook";
+    search.maxLength = 200;
+    search.autocomplete = "off";
+
+    search.setAttribute(
+      "aria-label", "Tìm khách hàng"
+    );
+
+    const current = el(
+      "p", "form-hint",
+      "Đang chọn: " +
+      (
+        selectedRecord()?.name ||
+        (selected ? "Hồ sơ không khả dụng" : "Khách lẻ")
+      )
+    );
+
+    const list = el("div", "list");
+
+    list.style.maxHeight = "240px";
+    list.style.overflowY = "auto";
+    list.style.overscrollBehavior = "contain";
+    list.style.marginTop = "8px";
+
+    const guest = btn(
+      "Khách lẻ",
+      "btn-secondary btn-block",
+      () => choose(null)
+    );
+
+    guest.style.marginTop = "8px";
+
+    const close = btn(
+      "Thu gọn",
+      "btn-text btn-block",
+      showSelected
+    );
+
+    function refresh() {
+      const keyword = search.value.trim();
+
+      const found = records.filter(row =>
+        matchesCustomer(row, keyword)
+      );
+
+      list.replaceChildren();
+
+      if (!found.length) {
+        list.append(el(
+          "p", "form-hint",
+          keyword
+            ? "Không tìm thấy khách phù hợp"
+            : "Chưa có hồ sơ khách hàng"
+        ));
+        return;
+      }
+
+      for (const row of found.slice(0, 30)) {
+        list.append(customerRow(
+          row,
+          () => choose(row.id)
+        ));
+      }
+
+      if (found.length > 30) {
+        list.append(el(
+          "p", "form-hint",
+          "Còn kết quả khác. Gõ thêm để tìm chính xác."
+        ));
+      }
+    }
+
+    search.addEventListener("input", refresh);
+
+    search.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+      }
+    });
+
+    content.append(
+      current,
+      search,
+      guest,
+      list,
+      close
+    );
+
+    refresh();
+
+    if (focus) search.focus();
+  }
+
+  if (selected) {
+    showSelected();
+  } else {
+    showSearch();
+  }
+
+  return () => selected;
 }
 
 /* FINANCE ENTRY */
@@ -156,12 +314,17 @@ export function renderFinanceEntry(
   let dirty = false;
 
   const heading = el("div", "screen-heading");
+
   heading.append(
     el("h2", "screen-title", income ? "Ghi thu" : "Ghi chi"),
     routeButton("‹ Quay lại", "add", "btn-text")
   );
 
-  const loading = el("p", "text-secondary", "Đang tải danh mục...");
+  const loading = el(
+    "p", "text-secondary",
+    "Đang tải danh mục..."
+  );
+
   root.append(heading, loading);
 
   async function load() {
@@ -174,13 +337,16 @@ export function renderFinanceEntry(
       if (!root.isConnected) return;
 
       const form = el("form", "card");
+
       const date = input("date", today());
       date.required = true;
 
       const note = el("textarea");
+
       note.placeholder = income
         ? "Tình trạng tóc, công thức, ghi chú..."
         : "Ghi chú nếu cần";
+
       note.maxLength = 5000;
 
       form.append(field("Ngày giao dịch", date));
@@ -202,11 +368,17 @@ export function renderFinanceEntry(
         "button", "btn btn-primary btn-block",
         income ? "Lưu khoản thu" : "Lưu khoản chi"
       );
+
       save.type = "submit";
       form.append(save);
 
-      form.addEventListener("input", () => { dirty = true; });
-      form.addEventListener("change", () => { dirty = true; });
+      form.addEventListener("input", () => {
+        dirty = true;
+      });
+
+      form.addEventListener("change", () => {
+        dirty = true;
+      });
 
       form.addEventListener("submit", async event => {
         event.preventDefault();
@@ -224,6 +396,7 @@ export function renderFinanceEntry(
           if (income) {
             data.customerId = getCustomerId();
           }
+
         } catch (error) {
           toast(error.message, true);
           return;
@@ -254,13 +427,17 @@ export function renderFinanceEntry(
           toast(error.message || "Không thể lưu giao dịch", true);
         } finally {
           busy = false;
+
           controls.forEach((n, i) => {
             n.disabled = disabled[i];
           });
         }
 
         if (saved) {
-          toast(income ? "Đã lưu khoản thu" : "Đã lưu khoản chi");
+          toast(
+            income ? "Đã lưu khoản thu" : "Đã lưu khoản chi"
+          );
+
           onSaved(data.businessDate);
         }
       });
@@ -270,8 +447,10 @@ export function renderFinanceEntry(
 
     } catch {
       if (!root.isConnected) return;
+
       loading.textContent =
         "Không thể tải dữ liệu. Vui lòng quay lại và thử lại.";
+
       toast("Lỗi tải dữ liệu", true);
     }
   }
@@ -326,7 +505,9 @@ export function renderFinanceEntry(
         }
       });
 
-      if (Array.from(picker.options).some(o => o.value === previous)) {
+      if (Array.from(picker.options).some(
+        o => o.value === previous
+      )) {
         picker.value = previous;
       }
     }
@@ -362,7 +543,9 @@ export function renderFinanceEntry(
           const amount = calculateLineTotal(
             item.quantity, item.unitPrice
           );
+
           rows[index].total.textContent = formatMoney(amount);
+
           return amount;
         });
 
@@ -372,8 +555,10 @@ export function renderFinanceEntry(
         if (autoActual) {
           actual.value = String(total);
         }
+
       } catch {
-        subtotal.textContent = "Kiểm tra lại số lượng và giá";
+        subtotal.textContent =
+          "Kiểm tra lại số lượng và giá";
       }
     }
 
@@ -381,18 +566,26 @@ export function renderFinanceEntry(
       const box = el("div", "card");
       const qty = numeric("1");
       const price = numeric(choice.price);
-      const total = el("strong", "text-primary", formatMoney(choice.price));
+
+      const total = el(
+        "strong", "text-primary",
+        formatMoney(choice.price)
+      );
 
       const row = { choice, qty, price, total };
       rows.push(row);
 
-      const remove = btn("Bỏ dịch vụ", "btn-text", () => {
-        const index = rows.indexOf(row);
-        if (index >= 0) rows.splice(index, 1);
-        box.remove();
-        dirty = true;
-        refresh();
-      });
+      const remove = btn(
+        "Bỏ dịch vụ", "btn-text",
+        () => {
+          const index = rows.indexOf(row);
+          if (index >= 0) rows.splice(index, 1);
+
+          box.remove();
+          dirty = true;
+          refresh();
+        }
+      );
 
       qty.addEventListener("input", refresh);
       price.addEventListener("input", refresh);
@@ -411,7 +604,9 @@ export function renderFinanceEntry(
     }
 
     const add = btn(
-      "+ Thêm dịch vụ", "btn-secondary btn-block", () => {
+      "+ Thêm dịch vụ",
+      "btn-secondary btn-block",
+      () => {
         if (picker.value === "") {
           toast("Hãy chọn dịch vụ", true);
           return;
@@ -426,7 +621,9 @@ export function renderFinanceEntry(
     );
 
     const reset = btn(
-      "Dùng tổng giá dịch vụ", "btn-text btn-block", () => {
+      "Dùng tổng giá dịch vụ",
+      "btn-text btn-block",
+      () => {
         autoActual = true;
         dirty = true;
         refresh();
@@ -435,10 +632,15 @@ export function renderFinanceEntry(
 
     if (!choices.length) {
       form.append(
-        el("p", "text-secondary", "Chưa có dịch vụ đang hoạt động."),
+        el(
+          "p", "text-secondary",
+          "Chưa có dịch vụ đang hoạt động."
+        ),
+
         routeButton(
           "Thiết lập danh mục dịch vụ",
-          "service-catalog", "btn-secondary btn-block"
+          "service-catalog",
+          "btn-secondary btn-block"
         )
       );
     }
@@ -466,7 +668,9 @@ export function renderFinanceEntry(
     const category = el("select");
     category.required = true;
 
-    category.append(option("", "Chọn danh mục chi phí"));
+    category.append(
+      option("", "Chọn danh mục chi phí")
+    );
 
     for (const item of catalog.expenseCategories) {
       category.append(option(item.id, item.name));
@@ -479,7 +683,8 @@ export function renderFinanceEntry(
     if (!catalog.expenseCategories.length) {
       form.append(routeButton(
         "Thiết lập danh mục chi phí",
-        "expense-catalog", "btn-secondary btn-block"
+        "expense-catalog",
+        "btn-secondary btn-block"
       ));
     }
 
