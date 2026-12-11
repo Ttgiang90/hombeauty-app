@@ -1,10 +1,5 @@
-/**
- * HÔM BEAUTY APP
- * Service Worker - V0.3.3.1
- */
-
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.3.3.1";
+const CACHE_NAME = CACHE_PREFIX + "v0.3.3.2";
 
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;
@@ -13,32 +8,25 @@ const APP_FILES = [
   "./",
   "./index.html",
   "./manifest.json",
-
   "./css/base.css",
   "./css/themes.css",
   "./css/components.css",
   "./css/screens.css",
-
   "./js/config.js",
   "./js/utils.js",
   "./js/db.js",
   "./js/migrations.js",
   "./js/validation.js",
-
   "./js/services/catalog.js",
   "./js/services/finance.js",
   "./js/services/finance-maintenance.js",
   "./js/services/customers.js",
-
   "./js/screens/catalog.js",
   "./js/screens/finance.js",
   "./js/screens/ledger.js",
   "./js/screens/customers.js",
-
   "./js/app.js"
 ].map(path => new URL(path, BASE_URL).href);
-
-/* INSTALL */
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -51,8 +39,6 @@ self.addEventListener("install", event => {
     );
   })());
 });
-
-/* ACTIVATE */
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
@@ -69,15 +55,11 @@ self.addEventListener("activate", event => {
   })());
 });
 
-/* CONTROLLED UPDATE */
-
 self.addEventListener("message", event => {
   if (event.data?.type === "SKIP_WAITING") {
     event.waitUntil(self.skipWaiting());
   }
 });
-
-/* FETCH */
 
 self.addEventListener("fetch", event => {
   const request = event.request;
@@ -111,5 +93,3 @@ self.addEventListener("fetch", event => {
     return cached || fetch(request);
   })());
 });
-
-/* END SERVICE WORKER */
