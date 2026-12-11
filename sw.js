@@ -1,10 +1,10 @@
 /**
  * HÔM BEAUTY APP
- * Service Worker - V0.3.3
+ * Service Worker - V0.3.3.1
  */
 
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.3.3";
+const CACHE_NAME = CACHE_PREFIX + "v0.3.3.1";
 
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;
