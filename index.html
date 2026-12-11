@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="olive">
+<head>
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+  <meta name="theme-color" content="#819575">
+
+  <meta name="apple-mobile-web-app-capable"
+        content="yes">
+
+  <meta name="apple-mobile-web-app-status-bar-style"
+        content="default">
+
+  <meta name="apple-mobile-web-app-title"
+        content="Hôm Beauty">
+
+  <meta name="description"
+        content="Sổ tay quản lý kinh doanh Hôm Beauty">
+
+  <title>Hôm Beauty</title>
+
+  <link rel="manifest" href="./manifest.json">
+
+  <link rel="apple-touch-icon"
+        href="./assets/icons/icon-192.png">
+
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/themes.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/screens.css">
+</head>
+
+<body>
+
+  <div id="app" class="app-shell">
+
+    <header id="app-header" class="app-header">
+      <div class="brand">
+        <span class="brand-name">Hôm Beauty</span>
+        <span class="brand-subtitle">Sổ tay kinh doanh</span>
+      </div>
+
+      <button id="header-action"
+              class="icon-button"
+              type="button"
+              aria-label="Cài đặt"
+              data-route="settings">
+        <span aria-hidden="true">⚙</span>
+      </button>
+    </header>
+
+    <div id="connection-status"
+         class="connection-status"
+         role="status"
+         hidden>
+      Đang ngoại tuyến
+    </div>
+
+    <main id="main-content"
+          class="main-content"
+          tabindex="-1">
+
+      <div id="startup-screen"
+           class="startup-screen">
+
+        <div class="startup-logo">H</div>
+
+        <h1>Hôm Beauty</h1>
+
+        <p>Sổ tay kinh doanh của Hôm</p>
+
+        <p id="startup-status"
+           role="status">
+          Đang khởi tạo ứng dụng...
+        </p>
+
+      </div>
+
+    </main>
+
+    <nav id="bottom-nav"
+         class="bottom-nav"
+         aria-label="Điều hướng chính">
+
+      <button class="nav-item active"
+              type="button"
+              data-route="calendar"
+              aria-current="page">
+
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7"
+             aria-hidden="true">
+          <rect x="3" y="5"
+                width="18" height="16"
+                rx="3"/>
+          <path d="M7 3v4M17 3v4M3 10h18"/>
+          <path d="M8 14h2M14 14h2M8 17h2"/>
+        </svg>
+
+        <span>Thu chi</span>
+
+      </button>
+
+      <button class="nav-item"
+              type="button"
+              data-route="customers">
+
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7"
+             aria-hidden="true">
+          <circle cx="12" cy="8" r="4"/>
+          <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+        </svg>
+
+        <span>Khách hàng</span>
+
+      </button>
+
+      <button class="nav-item nav-add"
+              type="button"
+              data-route="add">
+
+        <span class="add-circle">
+          <svg viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="2"
+               aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </span>
+
+        <span>Thêm mới</span>
+
+      </button>
+
+      <button class="nav-item"
+              type="button"
+              data-route="reports">
+
+        <svg viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.7"
+             aria-hidden="true">
+          <path d="M3 3v18h18"/>
+          <rect x="7" y="12"
+                width="3" height="6"
+                rx="1"/>
+          <rect x="12" y="8"
+                width="3" height="10"
+                rx="1"/>
+          <rect x="17" y="4"
+                width="3" height="14"
+                rx="1"/>
+        </svg>
+
+        <span>Báo cáo</span>
+
+      </button>
+
+      <button class="nav-item"
+              type="button"
+              data-route="more">
+
+        <svg viewBox="0 0 24 24"
+             fill="currentColor"
+             aria-hidden="true">
+          <circle cx="5" cy="12" r="1.8"/>
+          <circle cx="12" cy="12" r="1.8"/>
+          <circle cx="19" cy="12" r="1.8"/>
+        </svg>
+
+        <span>Khác</span>
+
+      </button>
+
+    </nav>
+
+  </div>
+
+  <div id="modal-root"></div>
+
+  <div id="toast-root"
+       class="toast-root"
+       role="status"
+       aria-live="polite">
+  </div>
+
+  <div id="update-banner"
+       class="update-banner"
+       hidden>
+
+    <p>Đã có phiên bản mới.</p>
+
+    <button id="update-button"
+            type="button">
+      Cập nhật
+    </button>
+
+    <button id="update-later"
+            type="button">
+      Để sau
+    </button>
+
+  </div>
+
+  <noscript>
+    Ứng dụng cần JavaScript để hoạt động.
+    Vui lòng bật JavaScript trong trình duyệt.
+  </noscript>
+
+  <script type="module" src="./js/app.js"></script>
+
+</body>
+</html>
