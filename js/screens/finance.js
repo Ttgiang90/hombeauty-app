@@ -1,6 +1,6 @@
 /**
  * HÔM BEAUTY APP
- * Finance Screens - V0.3.3.1
+ * Finance Screens - V0.3.3.4
  */
 
 import { today, formatMoney, normalizeText } from "../utils.js";
@@ -55,10 +55,13 @@ function integer(value, label) {
   if (!/^\d+$/.test(value.trim())) {
     throw new Error(label + " không hợp lệ");
   }
+
   const n = Number(value);
+
   if (!Number.isSafeInteger(n)) {
     throw new Error(label + " vượt giới hạn");
   }
+
   return n;
 }
 
@@ -113,7 +116,10 @@ export function buildCustomerPicker(
     avatar.style.borderRadius = "50%";
 
     const info = el("div", "list-item-content");
-    info.append(el("div", "list-item-title", row.name));
+
+    info.append(
+      el("div", "list-item-title", row.name)
+    );
 
     const subtitle = details(row);
 
@@ -153,12 +159,14 @@ export function buildCustomerPicker(
     const row = selectedRecord();
 
     const box = el("div", "card");
+
     box.style.display = "flex";
     box.style.alignItems = "center";
     box.style.justifyContent = "space-between";
     box.style.gap = "10px";
 
     const info = el("div");
+
     info.style.minWidth = "0";
     info.style.overflowWrap = "anywhere";
 
@@ -199,6 +207,7 @@ export function buildCustomerPicker(
     content.replaceChildren();
 
     const search = input("search");
+
     search.placeholder = "Tìm tên, SĐT, Zalo, Facebook";
     search.maxLength = 200;
     search.autocomplete = "off";
@@ -301,13 +310,234 @@ export function buildCustomerPicker(
   return () => selected;
 }
 
+/* SHARED DIRECT SERVICE PICKER */
+
+export function buildServicePicker(
+  form,
+  catalog,
+  onSelect
+) {
+  const choices = [];
+
+  for (const group of catalog.serviceGroups) {
+    for (const service of catalog.services.filter(
+      s => s.groupId === group.id
+    )) {
+      const label =
+        group.name + " · " + service.name;
+
+      choices.push({
+        serviceId: service.id,
+        variantId: null,
+        title: service.name,
+        groupName: group.name,
+        label,
+        name: label,
+        price: service.defaultPrice
+      });
+
+      for (const variant of catalog.serviceVariants.filter(
+        v => v.serviceId === service.id
+      )) {
+        const variantLabel =
+          label + " · " + variant.name;
+
+        choices.push({
+          serviceId: service.id,
+          variantId: variant.id,
+          title: service.name + " · " + variant.name,
+          groupName: group.name,
+          label: variantLabel,
+          name: variantLabel,
+          price: variant.defaultPrice
+        });
+      }
+    }
+  }
+
+  const wrap = el("div", "form-group");
+
+  const search = input("search");
+
+  search.placeholder = "Tìm tên dịch vụ...";
+  search.autocomplete = "off";
+  search.maxLength = 200;
+
+  search.setAttribute(
+    "aria-label", "Tìm dịch vụ"
+  );
+
+  const list = el("div", "list");
+
+  list.style.maxHeight = "240px";
+  list.style.overflowY = "auto";
+  list.style.overscrollBehavior = "contain";
+
+  const hint = el("p", "form-hint");
+
+  function collapse() {
+    list.hidden = true;
+    hint.hidden = true;
+    close.hidden = true;
+    more.hidden = false;
+  }
+
+  function expand() {
+    list.hidden = false;
+    hint.hidden = false;
+    close.hidden = false;
+    more.hidden = true;
+
+    refresh();
+  }
+
+  const more = btn(
+    "+ Chọn thêm dịch vụ",
+    "btn-secondary btn-block",
+    expand
+  );
+
+  const close = btn(
+    "Thu gọn",
+    "btn-text btn-block",
+    () => {
+      search.blur();
+      collapse();
+    }
+  );
+
+  function choose(choice) {
+    onSelect(choice);
+
+    search.value = "";
+    search.blur();
+
+    collapse();
+  }
+
+  function refresh() {
+    const keyword = normalizeText(search.value);
+
+    const words = keyword
+      .split(/\s+/)
+      .filter(Boolean);
+
+    const found = choices.filter(choice => {
+      const text = normalizeText(choice.label);
+
+      return words.every(word =>
+        text.includes(word)
+      );
+    });
+
+    list.replaceChildren();
+
+    if (!found.length) {
+      hint.textContent = choices.length
+        ? "Không tìm thấy dịch vụ phù hợp"
+        : "Chưa có dịch vụ đang hoạt động";
+
+      return;
+    }
+
+    hint.textContent =
+      found.length + " dịch vụ · Chạm để thêm";
+
+    for (const choice of found.slice(0, 50)) {
+      const row = el("button", "list-item");
+
+      row.type = "button";
+      row.style.textAlign = "left";
+
+      const info = el("div", "list-item-content");
+
+      info.style.minWidth = "0";
+      info.style.overflowWrap = "anywhere";
+
+      info.append(
+        el(
+          "div",
+          "list-item-title",
+          choice.title
+        ),
+
+        el(
+          "div",
+          "list-item-description",
+          choice.groupName
+        )
+      );
+
+      const price = el(
+        "span",
+        "text-income money",
+        formatMoney(choice.price)
+      );
+
+      price.style.flexShrink = "0";
+
+      row.append(
+        info,
+        price,
+        el("span", "list-item-arrow", "+")
+      );
+
+      row.addEventListener(
+        "click",
+        () => choose(choice)
+      );
+
+      list.append(row);
+    }
+
+    if (found.length > 50) {
+      hint.textContent =
+        "Hiện 50/" + found.length +
+        " dịch vụ. Gõ thêm để tìm chính xác.";
+    }
+
+    list.scrollTop = 0;
+  }
+
+  search.addEventListener("focus", expand);
+  search.addEventListener("input", expand);
+
+  search.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+    }
+  });
+
+  wrap.append(
+    el("span", "form-label", "Dịch vụ"),
+    search,
+    hint,
+    list,
+    close,
+    more
+  );
+
+  form.append(wrap);
+
+  if (!choices.length) {
+    form.append(routeButton(
+      "Thiết lập danh mục dịch vụ",
+      "service-catalog",
+      "btn-secondary btn-block"
+    ));
+  }
+
+  expand();
+}
+
 /* FINANCE ENTRY */
 
 export function renderFinanceEntry(
-  main, kind, toast, onSaved
+  main, kind, toast, onSaved, options = {}
 ) {
   const income = kind === "income";
   const root = el("section", "screen");
+
   main.replaceChildren(root);
 
   let busy = false;
@@ -316,8 +546,16 @@ export function renderFinanceEntry(
   const heading = el("div", "screen-heading");
 
   heading.append(
-    el("h2", "screen-title", income ? "Ghi thu" : "Ghi chi"),
-    routeButton("‹ Quay lại", "add", "btn-text")
+    el(
+      "h2", "screen-title",
+      income ? "Ghi thu" : "Ghi chi"
+    ),
+
+    routeButton(
+      "‹ Quay lại",
+      options.returnRoute || "add",
+      "btn-text"
+    )
   );
 
   const loading = el(
@@ -331,14 +569,21 @@ export function renderFinanceEntry(
     try {
       const [catalog, records] = await Promise.all([
         getActiveCatalog(),
-        income ? listCustomers() : Promise.resolve([])
+
+        income
+          ? listCustomers()
+          : Promise.resolve([])
       ]);
 
       if (!root.isConnected) return;
 
       const form = el("form", "card");
 
-      const date = input("date", today());
+      const date = input(
+        "date",
+        options.initialDate || today()
+      );
+
       date.required = true;
 
       const note = el("textarea");
@@ -349,7 +594,9 @@ export function renderFinanceEntry(
 
       note.maxLength = 5000;
 
-      form.append(field("Ngày giao dịch", date));
+      form.append(
+        field("Ngày giao dịch", date)
+      );
 
       const getCustomerId = income
         ? buildCustomerPicker(form, records)
@@ -365,11 +612,13 @@ export function renderFinanceEntry(
       ));
 
       const save = el(
-        "button", "btn btn-primary btn-block",
+        "button",
+        "btn btn-primary btn-block",
         income ? "Lưu khoản thu" : "Lưu khoản chi"
       );
 
       save.type = "submit";
+
       form.append(save);
 
       form.addEventListener("input", () => {
@@ -382,6 +631,7 @@ export function renderFinanceEntry(
 
       form.addEventListener("submit", async event => {
         event.preventDefault();
+
         if (busy) return;
 
         let data;
@@ -405,11 +655,18 @@ export function renderFinanceEntry(
         busy = true;
 
         const controls = Array.from(
-          root.querySelectorAll("input,button,select,textarea")
+          root.querySelectorAll(
+            "input,button,select,textarea"
+          )
         );
 
-        const disabled = controls.map(n => n.disabled);
-        controls.forEach(n => { n.disabled = true; });
+        const disabled = controls.map(
+          n => n.disabled
+        );
+
+        controls.forEach(n => {
+          n.disabled = true;
+        });
 
         let saved = false;
 
@@ -424,7 +681,12 @@ export function renderFinanceEntry(
           dirty = false;
 
         } catch (error) {
-          toast(error.message || "Không thể lưu giao dịch", true);
+          toast(
+            error.message ||
+            "Không thể lưu giao dịch",
+            true
+          );
+
         } finally {
           busy = false;
 
@@ -435,7 +697,9 @@ export function renderFinanceEntry(
 
         if (saved) {
           toast(
-            income ? "Đã lưu khoản thu" : "Đã lưu khoản chi"
+            income
+              ? "Đã lưu khoản thu"
+              : "Đã lưu khoản chi"
           );
 
           onSaved(data.businessDate);
@@ -458,68 +722,15 @@ export function renderFinanceEntry(
   /* INCOME FORM */
 
   function buildIncome(form, catalog) {
-    const choices = [];
-
-    for (const group of catalog.serviceGroups) {
-      for (const service of catalog.services.filter(
-        s => s.groupId === group.id
-      )) {
-        const label = group.name + " · " + service.name;
-
-        choices.push({
-          serviceId: service.id,
-          variantId: null,
-          price: service.defaultPrice,
-          label
-        });
-
-        for (const variant of catalog.serviceVariants.filter(
-          v => v.serviceId === service.id
-        )) {
-          choices.push({
-            serviceId: service.id,
-            variantId: variant.id,
-            price: variant.defaultPrice,
-            label: label + " · " + variant.name
-          });
-        }
-      }
-    }
-
-    const search = input("search");
-    search.placeholder = "Tìm tên dịch vụ...";
-    const picker = el("select");
-
-    function fillPicker() {
-      const keyword = normalizeText(search.value);
-      const previous = picker.value;
-
-      picker.replaceChildren(option("", "Chọn dịch vụ"));
-
-      choices.forEach((choice, i) => {
-        if (normalizeText(choice.label).includes(keyword)) {
-          picker.append(option(
-            String(i),
-            choice.label + " · " + formatMoney(choice.price)
-          ));
-        }
-      });
-
-      if (Array.from(picker.options).some(
-        o => o.value === previous
-      )) {
-        picker.value = previous;
-      }
-    }
-
-    search.addEventListener("input", fillPicker);
-    fillPicker();
-
     const rows = [];
     const lineList = el("div");
-    const subtotal = el("h3", "text-primary", "0 đ");
+
+    const subtotal = el(
+      "h3", "text-primary", "0 đ"
+    );
 
     const actual = numeric("0");
+
     actual.className = "amount-input";
 
     let autoActual = true;
@@ -539,17 +750,22 @@ export function renderFinanceEntry(
 
     function refresh() {
       try {
-        const totals = collectItems().map((item, index) => {
-          const amount = calculateLineTotal(
-            item.quantity, item.unitPrice
-          );
+        const totals = collectItems().map(
+          (item, index) => {
+            const amount = calculateLineTotal(
+              item.quantity,
+              item.unitPrice
+            );
 
-          rows[index].total.textContent = formatMoney(amount);
+            rows[index].total.textContent =
+              formatMoney(amount);
 
-          return amount;
-        });
+            return amount;
+          }
+        );
 
         const total = validateMoneyTotal(totals);
+
         subtotal.textContent = formatMoney(total);
 
         if (autoActual) {
@@ -564,6 +780,7 @@ export function renderFinanceEntry(
 
     function addLine(choice) {
       const box = el("div", "card");
+
       const qty = numeric("1");
       const price = numeric(choice.price);
 
@@ -572,17 +789,26 @@ export function renderFinanceEntry(
         formatMoney(choice.price)
       );
 
-      const row = { choice, qty, price, total };
+      const row = {
+        choice, qty, price, total
+      };
+
       rows.push(row);
 
       const remove = btn(
-        "Bỏ dịch vụ", "btn-text",
+        "Bỏ dịch vụ",
+        "btn-text",
         () => {
           const index = rows.indexOf(row);
-          if (index >= 0) rows.splice(index, 1);
+
+          if (index >= 0) {
+            rows.splice(index, 1);
+          }
 
           box.remove();
+
           dirty = true;
+
           refresh();
         }
       );
@@ -599,26 +825,11 @@ export function renderFinanceEntry(
       );
 
       lineList.append(box);
+
       dirty = true;
+
       refresh();
     }
-
-    const add = btn(
-      "+ Thêm dịch vụ",
-      "btn-secondary btn-block",
-      () => {
-        if (picker.value === "") {
-          toast("Hãy chọn dịch vụ", true);
-          return;
-        }
-
-        const choice = choices[Number(picker.value)];
-        if (!choice) return;
-
-        addLine(choice);
-        picker.value = "";
-      }
-    );
 
     const reset = btn(
       "Dùng tổng giá dịch vụ",
@@ -626,39 +837,34 @@ export function renderFinanceEntry(
       () => {
         autoActual = true;
         dirty = true;
+
         refresh();
       }
     );
 
-    if (!choices.length) {
-      form.append(
-        el(
-          "p", "text-secondary",
-          "Chưa có dịch vụ đang hoạt động."
-        ),
-
-        routeButton(
-          "Thiết lập danh mục dịch vụ",
-          "service-catalog",
-          "btn-secondary btn-block"
-        )
-      );
-    }
+    buildServicePicker(
+      form,
+      catalog,
+      addLine
+    );
 
     form.append(
-      field("Tìm dịch vụ", search),
-      field("Dịch vụ", picker),
-      add,
       lineList,
+
       el("p", "form-label", "Tổng giá"),
+
       subtotal,
+
       field("Thực thu (đ)", actual),
+
       reset
     );
 
     return () => ({
       items: collectItems(),
-      receivedAmount: integer(actual.value, "Thực thu")
+      receivedAmount: integer(
+        actual.value, "Thực thu"
+      )
     });
   }
 
@@ -666,6 +872,7 @@ export function renderFinanceEntry(
 
   function buildExpense(form, catalog) {
     const category = el("select");
+
     category.required = true;
 
     category.append(
@@ -673,10 +880,13 @@ export function renderFinanceEntry(
     );
 
     for (const item of catalog.expenseCategories) {
-      category.append(option(item.id, item.name));
+      category.append(
+        option(item.id, item.name)
+      );
     }
 
     const amount = numeric();
+
     amount.placeholder = "0";
     amount.className = "amount-input";
 
@@ -695,7 +905,9 @@ export function renderFinanceEntry(
 
     return () => ({
       categoryId: category.value,
-      amount: integer(amount.value, "Số tiền chi")
+      amount: integer(
+        amount.value, "Số tiền chi"
+      )
     });
   }
 
