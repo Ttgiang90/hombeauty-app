@@ -1,0 +1,991 @@
+/**
+ * HÔM BEAUTY APP
+ * Customer Screens - V0.3.2
+ */
+
+import {
+  CUSTOMER_CHANNELS,
+  listCustomers,
+  getCustomer,
+  saveCustomer
+} from "../services/customers.js";
+
+import {
+  formatNumber
+} from "../utils.js";
+
+/* DOM HELPERS */
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+
+  if (cls) n.className = cls;
+
+  if (text != null) {
+    n.textContent = text;
+  }
+
+  return n;
+}
+
+function button(text, style, action) {
+  const n = el(
+    "button",
+    "btn " + style,
+    text
+  );
+
+  n.type = "button";
+
+  if (action) {
+    n.addEventListener("click", action);
+  }
+
+  return n;
+}
+
+function input(type, value = "") {
+  const n = el("input");
+  n.type = type;
+  n.value = value;
+  return n;
+}
+
+function field(label, control) {
+  const n = el("label", "form-group");
+
+  n.append(
+    el("span", "form-label", label),
+    control
+  );
+
+  return n;
+}
+
+function option(value, text) {
+  const n = el("option", "", text);
+  n.value = value;
+  return n;
+}
+
+function checkField(label, checked) {
+  const wrap = el("label", "form-group");
+
+  wrap.style.flexDirection = "row";
+  wrap.style.alignItems = "center";
+  wrap.style.gap = "10px";
+
+  const control = input("checkbox");
+
+  control.checked = checked;
+  control.style.width = "20px";
+  control.style.minHeight = "20px";
+  control.style.height = "20px";
+  control.style.flexShrink = "0";
+
+  wrap.append(
+    control,
+    el("span", "form-label", label)
+  );
+
+  return { wrap, control };
+}
+
+function heading(title, action, label) {
+  const n = el("div", "screen-heading");
+
+  n.append(
+    el("h2", "screen-title", title)
+  );
+
+  if (action) {
+    n.append(
+      button(
+        label || "‹ Quay lại",
+        "btn-text",
+        action
+      )
+    );
+  }
+
+  return n;
+}
+
+function initials(name) {
+  return name.trim()
+    .split(/\s+/)
+    .slice(-2)
+    .map(word =>
+      Array.from(word)[0] || ""
+    )
+    .join("")
+    .toUpperCase();
+}
+
+function avatar(name) {
+  const n = el(
+    "span",
+    "list-item-icon",
+    initials(name)
+  );
+
+  n.style.borderRadius = "50%";
+
+  return n;
+}
+
+function channelLabel(type) {
+  return CUSTOMER_CHANNELS.find(
+    row => row.type === type
+  )?.label || type;
+}
+
+function dateLabel(date) {
+  return date
+    ? date.split("-").reverse().join("/")
+    : "Chưa ghi nhận";
+}
+
+function shortNote(value) {
+  const text = String(value || "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return text.length > 85
+    ? text.slice(0, 85) + "…"
+    : text;
+}
+
+/* CUSTOMER WORKSPACE */
+
+export function renderCustomerScreen(
+  main,
+  toast
+) {
+  const root = el("section", "screen");
+
+  main.replaceChildren(root);
+
+  const filters = {
+    keyword: "",
+    knownOnly: false,
+    channel: "",
+    sortBy: "recent"
+  };
+
+  let dirty = false;
+  let busy = false;
+  let revision = 0;
+
+  function alive() {
+    return root.isConnected;
+  }
+
+  function canLeave() {
+    if (busy) {
+      toast("Đang lưu hồ sơ", true);
+      return false;
+    }
+
+    return !dirty || window.confirm(
+      "Bỏ nội dung hồ sơ chưa lưu?"
+    );
+  }
+
+  function changeView() {
+    revision++;
+    root.replaceChildren();
+
+    dirty = false;
+
+    window.scrollTo(0, 0);
+  }
+
+  /* CUSTOMER LIST */
+
+  function showList() {
+    changeView();
+
+    root.append(
+      heading("Khách hàng")
+    );
+
+    root.append(
+      button(
+        "+ Thêm khách hàng",
+        "btn-primary btn-block",
+        () => showEditor(null)
+      )
+    );
+
+    const search = input(
+      "search",
+      filters.keyword
+    );
+
+    search.placeholder =
+      "Tìm tên, SĐT, tên tài khoản";
+
+    search.maxLength = 200;
+
+    const filterCard = el("div", "card");
+
+    const known = checkField(
+      "Chỉ khách quen",
+      filters.knownOnly
+    );
+
+    const channel = el("select");
+
+    channel.append(
+      option("", "Tất cả kênh")
+    );
+
+    for (
+      const item of CUSTOMER_CHANNELS
+    ) {
+      channel.append(
+        option(item.type, item.label)
+      );
+    }
+
+    channel.value = filters.channel;
+
+    const sort = el("select");
+
+    sort.append(
+      option("recent", "Lần đến gần nhất"),
+      option("name", "Theo tên A–Z")
+    );
+
+    sort.value = filters.sortBy;
+
+    filterCard.append(
+      field("Tìm khách hàng", search),
+      known.wrap,
+      field("Kênh liên hệ", channel),
+      field("Sắp xếp", sort)
+    );
+
+    const count = el(
+      "p",
+      "text-secondary",
+      "Đang tải..."
+    );
+
+    const list = el("div", "list");
+
+    root.append(
+      filterCard,
+      count,
+      list
+    );
+
+    let requestNumber = 0;
+
+    const viewRevision = revision;
+
+    async function refresh() {
+      const request = ++requestNumber;
+
+      filters.keyword = search.value;
+      filters.knownOnly =
+        known.control.checked;
+
+      filters.channel = channel.value;
+      filters.sortBy = sort.value;
+
+      try {
+        const records =
+          await listCustomers({
+            ...filters
+          });
+
+        if (
+          !alive() ||
+          viewRevision !== revision ||
+          request !== requestNumber
+        ) return;
+
+        count.textContent =
+          formatNumber(records.length) +
+          " khách hàng";
+
+        list.replaceChildren();
+
+        if (!records.length) {
+          list.append(
+            el(
+              "div",
+              "card text-center text-secondary",
+              "Không có khách hàng phù hợp"
+            )
+          );
+
+          return;
+        }
+
+        for (const customer of records) {
+          const row = el(
+            "button",
+            "list-item"
+          );
+
+          row.type = "button";
+
+          const info = el(
+            "div",
+            "list-item-content"
+          );
+
+          info.append(
+            el(
+              "div",
+              "list-item-title",
+              customer.name
+            )
+          );
+
+          const tags = [];
+
+          if (customer.isKnownCustomer) {
+            tags.push("Khách quen");
+          }
+
+          tags.push(
+            ...(customer.channels || [])
+              .map(c =>
+                channelLabel(c.type)
+              )
+          );
+
+          if (tags.length) {
+            info.append(
+              el(
+                "div",
+                "list-item-description",
+                tags.join(" · ")
+              )
+            );
+          }
+
+          if (customer.phone) {
+            info.append(
+              el(
+                "div",
+                "list-item-description",
+                customer.phone
+              )
+            );
+          }
+
+          if (customer.note) {
+            info.append(
+              el(
+                "div",
+                "list-item-description",
+                shortNote(customer.note)
+              )
+            );
+          }
+
+          const visitText =
+            formatNumber(
+              customer.visitCount
+            ) + " lượt đến";
+
+          info.append(
+            el(
+              "div",
+              "list-item-description",
+              customer.lastVisitDate
+                ? visitText + " · " +
+                  dateLabel(
+                    customer.lastVisitDate
+                  )
+                : visitText
+            )
+          );
+
+          row.append(
+            avatar(customer.name),
+            info,
+            el(
+              "span",
+              "list-item-arrow",
+              "›"
+            )
+          );
+
+          row.addEventListener(
+            "click",
+            () => showProfile(
+              customer.id
+            )
+          );
+
+          list.append(row);
+        }
+
+      } catch (error) {
+        if (
+          !alive() ||
+          viewRevision !== revision ||
+          request !== requestNumber
+        ) return;
+
+        count.textContent =
+          "Không thể tải khách hàng";
+
+        list.replaceChildren(
+          button(
+            "Thử lại",
+            "btn-outline btn-block",
+            refresh
+          )
+        );
+
+        toast(error.message, true);
+      }
+    }
+
+    search.addEventListener(
+      "input", refresh
+    );
+
+    known.control.addEventListener(
+      "change", refresh
+    );
+
+    channel.addEventListener(
+      "change", refresh
+    );
+
+    sort.addEventListener(
+      "change", refresh
+    );
+
+    refresh();
+  }
+
+  /* CUSTOMER PROFILE */
+
+  async function showProfile(id) {
+    changeView();
+
+    const current = revision;
+
+    root.append(
+      heading(
+        "Hồ sơ khách hàng",
+        showList
+      )
+    );
+
+    const content = el(
+      "div",
+      "text-secondary",
+      "Đang tải hồ sơ..."
+    );
+
+    root.append(content);
+
+    try {
+      const records =
+        await listCustomers();
+
+      if (
+        !alive() ||
+        current !== revision
+      ) return;
+
+      const customer = records.find(
+        row => row.id === id
+      );
+
+      if (!customer) {
+        throw new Error(
+          "Không tìm thấy khách hàng"
+        );
+      }
+
+      content.remove();
+
+      const profile = el("div", "card");
+
+      const identity = el(
+        "div",
+        "card-header"
+      );
+
+      const nameBox = el("div");
+
+      nameBox.append(
+        el(
+          "h2",
+          "card-title",
+          customer.name
+        ),
+
+        el(
+          "p",
+          "text-secondary",
+          customer.isKnownCustomer
+            ? "Khách quen"
+            : "Khách hàng"
+        )
+      );
+
+      identity.append(
+        avatar(customer.name),
+        nameBox
+      );
+
+      profile.append(identity);
+
+      if (customer.phone) {
+        profile.append(
+          el("p", "", customer.phone)
+        );
+      }
+
+      profile.append(
+        button(
+          "Sửa hồ sơ",
+          "btn-secondary btn-block",
+          () => showEditor(id)
+        )
+      );
+
+      root.append(profile);
+
+      /* CONTACT CHANNELS */
+
+      const contact = el("div", "card");
+
+      contact.append(
+        el(
+          "h3",
+          "card-title",
+          "Kênh chăm sóc"
+        )
+      );
+
+      if (!customer.channels?.length) {
+        contact.append(
+          el(
+            "p",
+            "text-secondary",
+            "Chưa khai báo"
+          )
+        );
+      }
+
+      for (
+        const item of
+        customer.channels || []
+      ) {
+        contact.append(
+          el(
+            "p",
+            "",
+            channelLabel(item.type) +
+            " · " +
+            (
+              item.accountName ||
+              customer.name
+            )
+          )
+        );
+      }
+
+      root.append(contact);
+
+      /* GENERAL NOTE */
+
+      const noteCard = el("div", "card");
+
+      const note = el(
+        "p",
+        "text-secondary",
+        customer.note || "Chưa có ghi chú"
+      );
+
+      note.style.whiteSpace = "pre-wrap";
+      note.style.overflowWrap = "anywhere";
+
+      noteCard.append(
+        el(
+          "h3",
+          "card-title",
+          "Ghi chú chung"
+        ),
+        note
+      );
+
+      root.append(noteCard);
+
+      /* VISIT STATISTICS */
+
+      const stats = el("div", "card");
+
+      stats.append(
+        el(
+          "h3",
+          "card-title",
+          "Thông tin chăm sóc"
+        ),
+
+        el(
+          "p",
+          "",
+          "Lượt đến: " +
+          formatNumber(
+            customer.visitCount
+          )
+        ),
+
+        el(
+          "p",
+          "",
+          "Lần đầu: " +
+          dateLabel(
+            customer.firstVisitDate
+          )
+        ),
+
+        el(
+          "p",
+          "",
+          "Gần nhất: " +
+          dateLabel(
+            customer.lastVisitDate
+          )
+        )
+      );
+
+      root.append(stats);
+
+      root.append(
+        el(
+          "p",
+          "text-secondary",
+          "Liên kết giao dịch, tổng chi tiêu " +
+          "và lịch sử dịch vụ sẽ được " +
+          "bổ sung trong V0.3."
+        )
+      );
+
+    } catch (error) {
+      if (
+        !alive() ||
+        current !== revision
+      ) return;
+
+      content.textContent =
+        error.message ||
+        "Không thể tải hồ sơ";
+    }
+  }
+
+  /* CUSTOMER EDITOR */
+
+  async function showEditor(id) {
+    changeView();
+
+    const current = revision;
+
+    function back() {
+      if (!canLeave()) return;
+
+      if (id) {
+        showProfile(id);
+      } else {
+        showList();
+      }
+    }
+
+    root.append(
+      heading(
+        id
+          ? "Sửa hồ sơ"
+          : "Thêm khách hàng",
+        back
+      )
+    );
+
+    const loading = el(
+      "p",
+      "text-secondary",
+      "Đang tải..."
+    );
+
+    root.append(loading);
+
+    try {
+      const record = id
+        ? await getCustomer(id)
+        : null;
+
+      if (
+        !alive() ||
+        current !== revision
+      ) return;
+
+      if (id && !record) {
+        throw new Error(
+          "Không tìm thấy khách hàng"
+        );
+      }
+
+      loading.remove();
+
+      const form = el("form", "card");
+
+      const name = input(
+        "text",
+        record?.name || ""
+      );
+
+      name.required = true;
+      name.maxLength = 200;
+      name.placeholder = "Tên khách hàng";
+
+      const phone = input(
+        "tel",
+        record?.phone || ""
+      );
+
+      phone.maxLength = 40;
+      phone.placeholder = "Không bắt buộc";
+
+      const known = checkField(
+        "Khách quen",
+        record?.isKnownCustomer || false
+      );
+
+      const note = el("textarea");
+
+      note.value = record?.note || "";
+      note.maxLength = 5000;
+
+      note.placeholder =
+        "Thông tin nhận diện, sở thích...";
+
+      form.append(
+        field("Tên khách hàng", name),
+        field("Số điện thoại", phone),
+        known.wrap,
+        field("Ghi chú chung", note)
+      );
+
+      form.append(
+        el(
+          "h3",
+          "card-title",
+          "Kênh chăm sóc"
+        ),
+
+        el(
+          "p",
+          "form-hint",
+          "Có thể chọn nhiều kênh. " +
+          "Chỉ nhập tên tài khoản nếu " +
+          "khác tên khách hàng."
+        )
+      );
+
+      const channelFields = [];
+
+      for (
+        const channel of CUSTOMER_CHANNELS
+      ) {
+        const previous =
+          (record?.channels || [])
+            .find(
+              row =>
+                row.type === channel.type
+            );
+
+        const checked = checkField(
+          channel.label,
+          Boolean(previous)
+        );
+
+        const accountName = input(
+          "text",
+          previous?.accountName || ""
+        );
+
+        accountName.maxLength = 200;
+
+        accountName.placeholder =
+          "Tên tài khoản (nếu khác)";
+
+        const accountWrap = field(
+          "Tên tài khoản",
+          accountName
+        );
+
+        accountName.disabled =
+          !checked.control.checked;
+
+        accountWrap.hidden =
+          !checked.control.checked;
+
+        checked.control.addEventListener(
+          "change",
+          () => {
+            accountName.disabled =
+              !checked.control.checked;
+
+            accountWrap.hidden =
+              !checked.control.checked;
+
+            accountWrap.style.display =
+              checked.control.checked
+                ? ""
+                : "none";
+          }
+        );
+
+        if (accountWrap.hidden) {
+          accountWrap.style.display =
+            "none";
+        }
+
+        channelFields.push({
+          type: channel.type,
+          checked: checked.control,
+          accountName
+        });
+
+        form.append(
+          checked.wrap,
+          accountWrap
+        );
+      }
+
+      const save = el(
+        "button",
+        "btn btn-primary btn-block",
+        "Lưu hồ sơ"
+      );
+
+      save.type = "submit";
+
+      form.append(save);
+
+      form.addEventListener(
+        "input",
+        () => { dirty = true; }
+      );
+
+      form.addEventListener(
+        "change",
+        () => { dirty = true; }
+      );
+
+      form.addEventListener(
+        "submit",
+        async event => {
+          event.preventDefault();
+
+          if (busy) return;
+
+          const data = {
+            id: record?.id,
+
+            expectedUpdatedAt:
+              record?.updatedAt,
+
+            name: name.value,
+            phone: phone.value,
+
+            isKnownCustomer:
+              known.control.checked,
+
+            note: note.value,
+
+            channels: channelFields
+              .filter(
+                row => row.checked.checked
+              )
+              .map(row => ({
+                type: row.type,
+
+                accountName:
+                  row.accountName.value
+              }))
+          };
+
+          busy = true;
+
+          const controls = Array.from(
+            root.querySelectorAll(
+              "button,input,textarea,select"
+            )
+          );
+
+          const previousStates =
+            controls.map(n => n.disabled);
+
+          controls.forEach(
+            n => { n.disabled = true; }
+          );
+
+          let saved = null;
+
+          try {
+            saved = await saveCustomer(data);
+
+            dirty = false;
+
+            toast("Đã lưu hồ sơ khách hàng");
+
+          } catch (error) {
+            toast(
+              error.message ||
+              "Không thể lưu hồ sơ",
+              true
+            );
+
+          } finally {
+            busy = false;
+
+            controls.forEach((n, i) => {
+              n.disabled =
+                previousStates[i];
+            });
+          }
+
+          if (
+            saved &&
+            alive() &&
+            current === revision
+          ) {
+            showProfile(saved.id);
+          }
+        }
+      );
+
+      root.append(form);
+
+    } catch (error) {
+      if (
+        !alive() ||
+        current !== revision
+      ) return;
+
+      loading.textContent =
+        error.message ||
+        "Không thể mở hồ sơ";
+    }
+  }
+
+  showList();
+
+  return canLeave;
+}
+
+/* END CUSTOMER SCREENS */
