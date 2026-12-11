@@ -1,11 +1,16 @@
 /**
  * HÔM BEAUTY APP
  * Application Controller
- * Version 0.1.0
+ * Version 0.2.1
  */
 
 import { CONFIG } from "./config.js";
 import { today } from "./utils.js";
+
+import {
+  renderCatalogScreen
+} from "./screens/catalog.js";
+
 import {
   openDB,
   getById,
@@ -117,7 +122,9 @@ function navigate(route) {
     "add",
     "reports",
     "more",
-    "settings"
+    "settings",
+    "service-catalog",
+    "expense-catalog"
   ];
 
   if (!routes.includes(route)) return;
@@ -132,7 +139,12 @@ function updateNavigation() {
   document.querySelectorAll(
     ".bottom-nav .nav-item"
   ).forEach(button => {
-    const route = state.route === "settings"
+
+    const route = [
+      "settings",
+      "service-catalog",
+      "expense-catalog"
+    ].includes(state.route)
       ? "more"
       : state.route;
 
@@ -356,8 +368,8 @@ function renderAdd() {
 function renderMore() {
   const items = [
     ["Lịch hẹn", "◷"],
-    ["Danh mục dịch vụ", "✂"],
-    ["Danh mục chi phí", "▦"],
+    ["Danh mục dịch vụ", "✂", "service-catalog"],
+    ["Danh mục chi phí", "▦", "expense-catalog"],
     ["Thẻ dịch vụ", "♡"],
     ["Mục tiêu doanh thu", "◎"],
     ["Sao lưu dữ liệu", "↑"],
@@ -389,8 +401,11 @@ function renderMore() {
           <span class="list-item-arrow">›</span>
         </button>
 
-        ${items.map(([name, icon]) => `
-          <button class="list-item" data-unavailable>
+        ${items.map(([name, icon, route]) => `
+          <button class="list-item"
+            ${route
+              ? `data-route="${route}"`
+              : "data-unavailable"}>
             <span class="list-item-icon">
               ${icon}
             </span>
@@ -459,6 +474,7 @@ function renderSettings() {
 
 function render() {
   switch (state.route) {
+
     case "calendar":
       main.innerHTML = renderCalendar();
       break;
@@ -489,6 +505,22 @@ function render() {
 
     case "settings":
       main.innerHTML = renderSettings();
+      break;
+
+    case "service-catalog":
+      renderCatalogScreen(
+        main,
+        "service",
+        toast
+      );
+      break;
+
+    case "expense-catalog":
+      renderCatalogScreen(
+        main,
+        "expense",
+        toast
+      );
       break;
   }
 
@@ -561,6 +593,7 @@ async function init() {
 }
 
 init();
+
 /* PWA SERVICE WORKER */
 
 async function registerServiceWorker() {
@@ -648,3 +681,5 @@ async function registerServiceWorker() {
 }
 
 registerServiceWorker();
+
+/* END APPLICATION CONTROLLER */
