@@ -1,7 +1,6 @@
 /**
  * HÔM BEAUTY APP
- * Application Controller
- * Version 0.3.2
+ * Application Controller - V0.3.3.4
  */
 
 import { CONFIG } from "./config.js";
@@ -49,7 +48,8 @@ const state = {
   selectedDate: today(),
   month: today().slice(0, 7),
   savingTheme: false,
-  editTarget: null
+  editTarget: null,
+  financeOptions: null
 };
 
 let leaveGuard = null;
@@ -80,17 +80,15 @@ async function loadTheme() {
     "settings", "theme"
   );
 
-  applyTheme(
-    setting?.value || "olive"
-  );
+  applyTheme(setting?.value || "olive");
 }
 
 async function saveTheme(theme) {
   if (state.savingTheme) return;
 
-  if (
-    !THEMES.some(t => t.id === theme)
-  ) return;
+  if (!THEMES.some(t => t.id === theme)) {
+    return;
+  }
 
   state.savingTheme = true;
 
@@ -151,9 +149,127 @@ function updateConnection() {
   status.hidden = navigator.onLine;
 }
 
+/* QUICK FINANCE ACTIONS */
+
+function updateHeader() {
+  let actions = document.getElementById(
+    "header-quick-actions"
+  );
+
+  if (!actions) {
+    const oldButton =
+      document.getElementById("header-action");
+
+    actions = document.createElement("div");
+
+    actions.id = "header-quick-actions";
+
+    actions.style.display = "flex";
+    actions.style.alignItems = "center";
+    actions.style.gap = "6px";
+    actions.style.flexShrink = "0";
+
+    actions.setAttribute(
+      "aria-label",
+      "Ghi thu chi nhanh"
+    );
+
+    function quickButton(
+      kind, label, color, background
+    ) {
+      const btn =
+        document.createElement("button");
+
+      btn.type = "button";
+      btn.className = "btn";
+
+      btn.dataset.quickFinance = kind;
+
+      btn.style.minWidth = "62px";
+      btn.style.minHeight = "46px";
+      btn.style.padding = "5px 8px";
+
+      btn.style.display = "flex";
+      btn.style.flexDirection = "column";
+      btn.style.gap = "2px";
+
+      btn.style.fontSize = "11px";
+      btn.style.fontWeight = "650";
+      btn.style.whiteSpace = "nowrap";
+      btn.style.lineHeight = "1.2";
+
+      btn.style.color = color;
+      btn.style.background = background;
+
+      const svg = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "svg"
+      );
+
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "2");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.setAttribute("aria-hidden", "true");
+
+      const path = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "path"
+      );
+
+      path.setAttribute(
+        "d",
+        kind === "income"
+          ? "M19 5L5 19M5 9v10h10"
+          : "M5 19L19 5M9 5h10v10"
+      );
+
+      svg.append(path);
+
+      const text =
+        document.createElement("span");
+
+      text.textContent = label;
+
+      btn.append(svg, text);
+
+      return btn;
+    }
+
+    actions.append(
+      quickButton(
+        "income",
+        "Ghi thu",
+        "var(--income)",
+        "#e5f1e9"
+      ),
+
+      quickButton(
+        "expense",
+        "Ghi chi",
+        "var(--expense)",
+        "#f8e6e8"
+      )
+    );
+
+    if (oldButton) {
+      oldButton.replaceWith(actions);
+    } else {
+      document.getElementById(
+        "app-header"
+      ).append(actions);
+    }
+  }
+
+  actions.hidden =
+    state.route !== "calendar";
+}
+
 /* NAVIGATION */
 
-function navigate(route) {
+function navigate(route, financeOptions = null) {
   const routes = [
     "calendar",
     "customers",
@@ -176,11 +292,18 @@ function navigate(route) {
     !state.editTarget
   ) return;
 
-  if (leaveGuard && !leaveGuard()) return;
+  if (leaveGuard && !leaveGuard()) {
+    return;
+  }
 
   leaveGuard = null;
 
   state.route = route;
+
+  state.financeOptions =
+    ["income", "expense"].includes(route)
+      ? financeOptions
+      : null;
 
   if (route !== "edit-finance") {
     state.editTarget = null;
@@ -206,7 +329,11 @@ function updateNavigation() {
   if (
     ["income", "expense"].includes(route)
   ) {
-    route = "add";
+    route =
+      state.financeOptions?.returnRoute ===
+        "calendar"
+        ? "calendar"
+        : "add";
   }
 
   if (route === "edit-finance") {
@@ -227,7 +354,6 @@ function updateNavigation() {
       button.setAttribute(
         "aria-current", "page"
       );
-
     } else {
       button.removeAttribute(
         "aria-current"
@@ -241,11 +367,7 @@ function changeMonth(offset) {
     state.month.split("-").map(Number);
 
   const date = new Date(
-    Date.UTC(
-      year,
-      month - 1 + offset,
-      1
-    )
+    Date.UTC(year, month - 1 + offset, 1)
   );
 
   state.month =
@@ -262,9 +384,7 @@ function changeMonth(offset) {
 /* PLACEHOLDER */
 
 function renderPlaceholder(
-  title,
-  icon,
-  description
+  title, icon, description
 ) {
   return `
     <section class="screen">
@@ -313,18 +433,19 @@ function renderAdd() {
           ↗ Ghi chi
         </button>
 
-        <button class="transaction-type"
+        <button
+          class="transaction-type"
           data-unavailable>
           ♡ Bán thẻ
         </button>
 
-        <button class="transaction-type"
+        <button
+          class="transaction-type"
           data-unavailable>
           ＋ Đặt lịch
         </button>
 
       </div>
-
     </section>
   `;
 }
@@ -464,7 +585,9 @@ function renderSettings() {
             }"
             data-theme-choice="${theme.id}"
             data-theme-preview="${theme.id}"
-            aria-pressed="${state.theme === theme.id}">
+            aria-pressed="${
+              state.theme === theme.id
+            }">
 
             <span class="theme-preview">
 
@@ -484,8 +607,10 @@ function renderSettings() {
 
             <span class="theme-option-name">
               ${theme.name}
-              ${state.theme === theme.id
-                ? " ✓" : ""}
+              ${
+                state.theme === theme.id
+                  ? " ✓" : ""
+              }
             </span>
 
           </button>
@@ -517,6 +642,8 @@ function onEditFinance(kind, id) {
 /* MAIN RENDER */
 
 function render() {
+  updateHeader();
+
   switch (state.route) {
 
     case "calendar":
@@ -545,7 +672,8 @@ function render() {
         main,
         state.route,
         toast,
-        onFinanceSaved
+        onFinanceSaved,
+        state.financeOptions || {}
       );
       break;
 
@@ -566,12 +694,11 @@ function render() {
       break;
 
     case "reports":
-      main.innerHTML =
-        renderPlaceholder(
-          "Báo cáo",
-          "▥",
-          "Báo cáo kinh doanh sẽ được hoàn thiện trong V0.6."
-        );
+      main.innerHTML = renderPlaceholder(
+        "Báo cáo",
+        "▥",
+        "Báo cáo kinh doanh sẽ được hoàn thiện trong V0.6."
+      );
       break;
 
     case "more":
@@ -611,10 +738,36 @@ function bindEvents() {
       const button =
         event.target.closest("button");
 
-      if (!button || button.disabled) return;
+      if (!button || button.disabled) {
+        return;
+      }
+
+      /* Quick entry from calendar */
+
+      if (
+        button.dataset.quickFinance &&
+        state.route === "calendar"
+      ) {
+        const kind =
+          button.dataset.quickFinance;
+
+        if (
+          ["income", "expense"].includes(kind)
+        ) {
+          navigate(kind, {
+            initialDate: state.selectedDate,
+            returnRoute: "calendar"
+          });
+        }
+
+        return;
+      }
+
+      /* Standard navigation */
 
       if (button.dataset.route) {
         navigate(button.dataset.route);
+
         return;
       }
 
@@ -625,6 +778,7 @@ function bindEvents() {
         changeMonth(
           Number(button.dataset.month)
         );
+
         return;
       }
 
@@ -661,11 +815,13 @@ function bindEvents() {
   );
 
   window.addEventListener(
-    "online", updateConnection
+    "online",
+    updateConnection
   );
 
   window.addEventListener(
-    "offline", updateConnection
+    "offline",
+    updateConnection
   );
 }
 
@@ -760,7 +916,9 @@ async function registerServiceWorker() {
     updateButton.addEventListener(
       "click",
       () => {
-        if (!registration.waiting) return;
+        if (!registration.waiting) {
+          return;
+        }
 
         if (
           leaveGuard &&
