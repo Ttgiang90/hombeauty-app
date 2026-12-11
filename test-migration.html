@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1">
+
+  <title>Hôm Beauty - Migration Test</title>
+
+  <style>
+    body {
+      font-family: -apple-system, sans-serif;
+      background: #f7f8f4;
+      color: #263329;
+      padding: 20px;
+      line-height: 1.6;
+    }
+
+    h1 { font-size: 24px; }
+    .pass { color: #32845b; }
+    .fail { color: #c54d55; }
+
+    #results {
+      background: white;
+      padding: 16px;
+      border-radius: 16px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Hôm Beauty</h1>
+  <p>Database Migration Test - V1 → V2</p>
+
+  <div id="results"></div>
+
+  <script type="module">
+
+    import {
+      STORES,
+      runMigrations
+    } from "./js/migrations.js";
+
+    const output = document.getElementById(
+      "results"
+    );
+
+    const TEST_DB =
+      "HomBeautyMigrationTest-" +
+      crypto.randomUUID();
+
+    let passed = 0;
+    let db = null;
+
+    function log(message, success = true) {
+      const line = document.createElement("div");
+
+      line.className = success ? "pass" : "fail";
+      line.textContent =
+        (success ? "✓ " : "✗ ") + message;
+
+      output.appendChild(line);
+    }
+
+    function check(condition, message) {
+      if (!condition) {
+        throw new Error(message);
+      }
+
+      passed++;
+      log(message);
+    }
+
+    function open(version, upgrade) {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(
+          TEST_DB,
+          version
+        );
+
+        request.onupgradeneeded = event => {
+          try {
+            upgrade(
+              request.result,
+              request.transaction,
+              event.oldVersion,
+              event.newVersion
+            );
+          } catch (error) {
+            request.transaction.abort();
+          }
+        };
+
+        request.onsuccess = () =>
+          resolve(request.result);
+
+        request.onerror = () =>
+          reject(request.error);
+
+        request.onblocked = () =>
+          reject(new Error("Database bị khóa"));
+      });
+    }
+
+    function read(database, storeName, key) {
+      return new Promise((resolve, reject) => {
+        const transaction = database.transaction(
+          storeName,
+          "readonly"
+        );
+
+        const request = transaction
+          .objectStore(storeName)
+          .get(key);
+
+        request.onsuccess = () =>
+          resolve(request.result);
+
+        request.onerror = () =>
+          reject(request.error);
+      });
+    }
+
+    function hasIndex(storeName, indexName) {
+      const transaction = db.transaction(
+        storeName,
+        "readonly"
+      );
+
+      const store = transaction.objectStore(
+        storeName
+      );
+
+      return store.indexNames.contains(
+        indexName
+      );
+    }
+
+    function cleanup() {
+      return new Promise((resolve, reject) => {
+        const request =
+          indexedDB.deleteDatabase(TEST_DB);
+
+        request.onsuccess = resolve;
+
+        request.onerror = () =>
+          reject(request.error);
+
+        request.onblocked = () =>
+          reject(new Error("Không thể dọn database test"));
+      });
+    }
+
+    async function run() {
+
+      try {
+
+        /* CREATE LEGACY DATABASE V1 */
+
+        db = await open(1, database => {
+          for (const name of STORES) {
+            database.createObjectStore(name, {
+              keyPath: "id"
+            });
+          }
+        });
+
+        check(
+          db.version === 1,
+          "Tạo database thử nghiệm V1"
+        );
+
+        /* SEED TEST RECORDS */
+
+        await new Promise((resolve, reject) => {
+          const transaction = db.transaction(
+            STORES,
+            "readwrite"
+          );
+
+          transaction.oncomplete = resolve;
+
+          transaction.onerror = () =>
+            reject(transaction.error);
+
+          transaction.onabort = () =>
+            reject(transaction.error);
+
+          for (const name of STORES) {
+
+            const record = {
+              id: "test-" + name,
+              marker: "preserve-data"
+            };
+
+            if (name === "monthlyGoals") {
+              record.month = "2026-12";
+            }
+
+            transaction
+              .objectStore(name)
+              .add(record);
+          }
+
+          transaction
+            .objectStore("settings")
+            .add({
+              id: "theme",
+              key: "theme",
+              value: "lavender"
+            });
+
+          transaction
+            .objectStore("customers")
+            .add({
+              id: "customer-test",
+              name: "Khách thử nghiệm"
+            });
+        });
+
+        check(
+          true,
+          "Ghi dữ liệu giả vào 15 nhóm lưu trữ"
+        );
+
+        db.close();
+
+        /* MIGRATE TO V2 */
+
+        db = await open(2, runMigrations);
+
+        check(
+          db.version === 2,
+          "Migration V1 → V2 thành công"
+        );
+
+        check(
+          db.objectStoreNames.length === 15 &&
+          STORES.every(name =>
+            db.objectStoreNames.contains(name)
+          ),
+          "Đủ 15 nhóm lưu trữ"
+        );
+
+        /* VERIFY PRESERVED DATA */
+
+        let preserved = true;
+
+        for (const name of STORES) {
+          const record = await read(
+            db,
+            name,
+            "test-" + name
+          );
+
+          if (
+            record?.marker !== "preserve-data"
+          ) {
+            preserved = false;
+          }
+        }
+
+        check(
+          preserved,
+          "Bảo toàn dữ liệu của cả 15 nhóm"
+        );
+
+        const customer = await read(
+          db,
+          "customers",
+          "customer-test"
+        );
+
+        check(
+          customer?.name === "Khách thử nghiệm",
+          "Bảo toàn hồ sơ khách hàng"
+        );
+
+        const theme = await read(
+          db,
+          "settings",
+          "theme"
+        );
+
+        check(
+          theme?.value === "lavender",
+          "Bảo toàn màu giao diện"
+        );
+
+        const settingsStore = db
+          .transaction("settings", "readonly")
+          .objectStore("settings");
+
+        check(
+          settingsStore.keyPath === "key",
+          "Chuẩn hóa settings keyPath"
+        );
+
+        /* VERIFY INDEXES */
+
+        const indexes = {
+          customers: [
+            "name", "phone"
+          ],
+
+          services: [
+            "groupId"
+          ],
+
+          serviceVariants: [
+            "serviceId"
+          ],
+
+          transactions: [
+            "businessDate",
+            "customerId",
+            "type",
+            "appointmentId",
+            "relatedTransactionId"
+          ],
+
+          transactionItems: [
+            "transactionId",
+            "groupId",
+            "serviceId",
+            "variantId"
+          ],
+
+          expenses: [
+            "businessDate",
+            "categoryId"
+          ],
+
+          cards: [
+            "customerId",
+            "serviceId",
+            "saleTransactionId"
+          ],
+
+          cardUsages: [
+            "cardId",
+            "transactionId",
+            "businessDate"
+          ],
+
+          appointments: [
+            "businessDate",
+            "customerId",
+            "status"
+          ],
+
+          monthlyGoals: [
+            "month"
+          ],
+
+          auditLogs: [
+            "entityId",
+            "createdAt"
+          ],
+
+          restoreSnapshots: [
+            "createdAt"
+          ]
+        };
+
+        let validIndexes = true;
+
+        for (
+          const [store, names]
+          of Object.entries(indexes)
+        ) {
+          for (const name of names) {
+            if (!hasIndex(store, name)) {
+              validIndexes = false;
+            }
+          }
+        }
+
+        check(
+          validIndexes,
+          "Đầy đủ các index theo thiết kế"
+        );
+
+        const goalIndex = db
+          .transaction("monthlyGoals", "readonly")
+          .objectStore("monthlyGoals")
+          .index("month");
+
+        check(
+          goalIndex.unique === true,
+          "KPI không trùng tháng"
+        );
+
+        /* REOPEN DATABASE */
+
+        db.close();
+
+        db = await open(2, runMigrations);
+
+        const savedTheme = await read(
+          db,
+          "settings",
+          "theme"
+        );
+
+        check(
+          savedTheme?.value === "lavender",
+          "Dữ liệu được giữ sau khi mở lại"
+        );
+
+        /* CLEANUP TEST DATABASE */
+
+        db.close();
+        db = null;
+
+        await cleanup();
+
+        check(
+          true,
+          "Dọn sạch database thử nghiệm"
+        );
+
+        log(
+          "HOÀN THÀNH: " +
+          passed +
+          "/12 kiểm thử thành công"
+        );
+
+      } catch (error) {
+
+        if (db) db.close();
+
+        log(
+          "KIỂM THỬ THẤT BẠI: " +
+          error.message,
+          false
+        );
+      }
+    }
+
+    run();
+
+  </script>
+
+</body>
+</html>
