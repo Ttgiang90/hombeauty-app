@@ -1,27 +1,24 @@
+/**
+ * HÔM BEAUTY APP
+ * Database Controller
+ * Version 0.1
+ */
+
 import { CONFIG } from "./config.js";
 
-const STORES = [
-  "customers",
-  "serviceGroups",
-  "services",
-  "serviceVariants",
-  "transactions",
-  "transactionItems",
-  "expenseCategories",
-  "expenses",
-  "cards",
-  "cardUsages",
-  "appointments",
-  "monthlyGoals",
-  "settings",
-  "auditLogs",
-  "restoreSnapshots"
-];
+import {
+  STORES,
+  runMigrations
+} from "./migrations.js";
 
 let databasePromise = null;
 
+/* OPEN DATABASE */
+
 export function openDB() {
-  if (databasePromise) return databasePromise;
+  if (databasePromise) {
+    return databasePromise;
+  }
 
   databasePromise = new Promise((resolve, reject) => {
     const request = indexedDB.open(
@@ -29,23 +26,45 @@ export function openDB() {
       CONFIG.DB_VERSION
     );
 
-    request.onupgradeneeded = () => {
-      const db = request.result;
+    let blocked = false;
+    let migrationError = null;
 
-      for (const name of STORES) {
-        if (!db.objectStoreNames.contains(name)) {
-          db.createObjectStore(name, {
-            keyPath: "id"
-          });
+    request.onupgradeneeded = event => {
+      const transaction = request.transaction;
+
+      try {
+        if (blocked) {
+          transaction.abort();
+          return;
         }
+
+        runMigrations(
+          request.result,
+          transaction,
+          event.oldVersion,
+          event.newVersion
+        );
+
+      } catch (error) {
+        migrationError = error;
+        transaction.abort();
       }
     };
 
     request.onsuccess = () => {
       const db = request.result;
 
+      if (blocked) {
+        db.close();
+        return;
+      }
+
       db.onversionchange = () => {
         db.close();
+        databasePromise = null;
+      };
+
+      db.onclose = () => {
         databasePromise = null;
       };
 
@@ -53,12 +72,22 @@ export function openDB() {
     };
 
     request.onerror = () => {
-      reject(request.error);
+      reject(
+        migrationError ||
+        request.error ||
+        new Error("Không thể mở cơ sở dữ liệu")
+      );
     };
 
     request.onblocked = () => {
-      console.warn("Database upgrade blocked");
+      blocked = true;
+
+      reject(new Error(
+        "Cơ sở dữ liệu đang được sử dụng. " +
+        "Vui lòng đóng các cửa sổ ứng dụng khác."
+      ));
     };
+
   }).catch(error => {
     databasePromise = null;
     throw error;
@@ -67,7 +96,19 @@ export function openDB() {
   return databasePromise;
 }
 
-async function execute(storeName, mode, action) {
+/* DATABASE OPERATIONS */
+
+async function execute(
+  storeName,
+  mode,
+  action
+) {
+  if (!STORES.includes(storeName)) {
+    throw new Error(
+      "Nhóm dữ liệu không hợp lệ: " + storeName
+    );
+  }
+
   const db = await openDB();
 
   return new Promise((resolve, reject) => {
@@ -76,24 +117,45 @@ async function execute(storeName, mode, action) {
       mode
     );
 
-    const store = transaction.objectStore(storeName);
-    const request = action(store);
+    const store = transaction.objectStore(
+      storeName
+    );
+
+    let request;
+    let operationError = null;
 
     transaction.oncomplete = () => {
-      resolve(request.result);
+      resolve(request?.result);
     };
 
     transaction.onerror = () => {
-      reject(transaction.error);
+      reject(
+        operationError ||
+        transaction.error ||
+        request?.error ||
+        new Error("Lỗi xử lý dữ liệu")
+      );
     };
 
     transaction.onabort = () => {
-      reject(transaction.error || new Error(
-        "Transaction aborted"
-      ));
+      reject(
+        operationError ||
+        transaction.error ||
+        new Error("Giao dịch đã bị hủy")
+      );
     };
+
+    try {
+      request = action(store);
+
+    } catch (error) {
+      operationError = error;
+      transaction.abort();
+    }
   });
 }
+
+/* READ ALL RECORDS */
 
 export function getAll(storeName) {
   return execute(
@@ -103,6 +165,8 @@ export function getAll(storeName) {
   );
 }
 
+/* READ ONE RECORD */
+
 export function getById(storeName, id) {
   return execute(
     storeName,
@@ -111,7 +175,12 @@ export function getById(storeName, id) {
   );
 }
 
-export function addRecord(storeName, record) {
+/* ADD RECORD */
+
+export function addRecord(
+  storeName,
+  record
+) {
   return execute(
     storeName,
     "readwrite",
@@ -119,7 +188,12 @@ export function addRecord(storeName, record) {
   );
 }
 
-export function updateRecord(storeName, record) {
+/* UPDATE RECORD */
+
+export function updateRecord(
+  storeName,
+  record
+) {
   return execute(
     storeName,
     "readwrite",
@@ -127,7 +201,12 @@ export function updateRecord(storeName, record) {
   );
 }
 
-export function deleteRecord(storeName, id) {
+/* DELETE RECORD */
+
+export function deleteRecord(
+  storeName,
+  id
+) {
   return execute(
     storeName,
     "readwrite",
@@ -135,6 +214,10 @@ export function deleteRecord(storeName, id) {
   );
 }
 
+/* STORE INFORMATION */
+
 export function getStoreNames() {
   return [...STORES];
 }
+
+/* END DATABASE CONTROLLER */
