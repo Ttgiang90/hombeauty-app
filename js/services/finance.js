@@ -1,7 +1,6 @@
 /**
  * HÔM BEAUTY APP
- * Core Finance Service
- * Version 0.2
+ * Core Finance Service - V0.3.3
  */
 
 import { openDB } from "../db.js";
@@ -17,8 +16,6 @@ import {
   validateOptionalText
 } from "../validation.js";
 
-/* VALIDATION */
-
 function fail(message) {
   throw new ValidationError(message);
 }
@@ -26,13 +23,10 @@ function fail(message) {
 /* REVENUE ALLOCATION */
 
 export function allocateRevenue(
-  lineTotals,
-  receivedAmount
+  lineTotals, receivedAmount
 ) {
   const received = validateMoney(
-    receivedAmount,
-    "Thực thu",
-    true
+    receivedAmount, "Thực thu", true
   );
 
   const subtotal = validateMoneyTotal(
@@ -59,28 +53,20 @@ export function allocateRevenue(
         amount: Number(
           numerator / denominator
         ),
-        remainder:
-          numerator % denominator
+        remainder: numerator % denominator
       };
     }
   );
 
-  let remaining = received -
+  const remaining = received -
     allocations.reduce(
-      (sum, row) => sum + row.amount,
-      0
+      (sum, row) => sum + row.amount, 0
     );
 
   const ranked = [...allocations].sort(
     (a, b) => {
-      if (a.remainder > b.remainder) {
-        return -1;
-      }
-
-      if (a.remainder < b.remainder) {
-        return 1;
-      }
-
+      if (a.remainder > b.remainder) return -1;
+      if (a.remainder < b.remainder) return 1;
       return a.index - b.index;
     }
   );
@@ -95,17 +81,12 @@ export function allocateRevenue(
 /* LINE TOTAL */
 
 export function calculateLineTotal(
-  quantity,
-  unitPrice
+  quantity, unitPrice
 ) {
-  const qty = validateQuantity(
-    quantity
-  );
+  const qty = validateQuantity(quantity);
 
   const price = validateMoney(
-    unitPrice,
-    "Đơn giá",
-    true
+    unitPrice, "Đơn giá", true
   );
 
   const total = BigInt(qty) * BigInt(price);
@@ -117,34 +98,50 @@ export function calculateLineTotal(
   return Number(total);
 }
 
-/* ATOMIC DATABASE OPERATIONS */
+/* CUSTOMER LINK */
+
+export function validateCustomerLink(
+  customerId, records
+) {
+  const id = validateId(
+    customerId, "Khách hàng", true
+  );
+
+  if (id === null) return null;
+
+  const customer = records.find(
+    row => row.id === id && !row.deletedAt
+  );
+
+  if (!customer) {
+    fail("Khách hàng không còn khả dụng");
+  }
+
+  return id;
+}
+
+/* FINANCE SERVICE */
 
 export function createFinanceService(
   databaseProvider = openDB
 ) {
   async function atomic(
-    readStores,
-    writeStores,
-    action
+    readStores, writeStores, action
   ) {
     const db = await databaseProvider();
 
     return new Promise((resolve, reject) => {
-      const stores = [
-        ...new Set([
-          ...readStores,
-          ...writeStores,
-          "auditLogs"
-        ])
-      ];
+      const stores = [...new Set([
+        ...readStores,
+        ...writeStores,
+        "auditLogs"
+      ])];
 
       const tx = db.transaction(
-        stores,
-        "readwrite"
+        stores, "readwrite"
       );
 
       const data = {};
-
       let remaining = readStores.length;
       let result;
       let failure;
@@ -160,14 +157,13 @@ export function createFinanceService(
       function execute() {
         try {
           result = action(tx, data);
-
         } catch (error) {
           failure = error;
           tx.abort();
         }
       }
 
-      if (remaining === 0) {
+      if (!remaining) {
         execute();
         return;
       }
@@ -180,9 +176,7 @@ export function createFinanceService(
         request.onsuccess = () => {
           data[name] = request.result;
 
-          remaining--;
-
-          if (remaining === 0) {
+          if (--remaining === 0) {
             execute();
           }
         };
@@ -190,15 +184,9 @@ export function createFinanceService(
     });
   }
 
-  /* AUDIT LOG */
-
   function audit(
-    tx,
-    entityType,
-    entityId,
-    action,
-    before,
-    after
+    tx, entityType, entityId,
+    action, before, after
   ) {
     tx.objectStore("auditLogs").add({
       id: createId(),
@@ -211,17 +199,14 @@ export function createFinanceService(
     });
   }
 
-  /* BUILD SERVICE ITEM */
+  /* SERVICE ITEM */
 
   function buildItem(
-    input,
-    catalog,
-    transactionId,
-    timestamp
+    input, catalog,
+    transactionId, timestamp
   ) {
     const serviceId = validateId(
-      input.serviceId,
-      "Dịch vụ"
+      input.serviceId, "Dịch vụ"
     );
 
     const service = catalog.services.find(
@@ -241,9 +226,7 @@ export function createFinanceService(
     }
 
     const variantId = validateId(
-      input.variantId,
-      "Biến thể",
-      true
+      input.variantId, "Biến thể", true
     );
 
     let variant = null;
@@ -269,8 +252,7 @@ export function createFinanceService(
       input.unitPrice ??
       variant?.defaultPrice ??
       service.defaultPrice,
-      "Đơn giá",
-      true
+      "Đơn giá", true
     );
 
     return {
@@ -289,15 +271,15 @@ export function createFinanceService(
       unitPrice,
 
       lineTotal: calculateLineTotal(
-        quantity,
-        unitPrice
+        quantity, unitPrice
       ),
 
       allocatedRevenue: 0,
       cardUsageId: null,
 
       createdAt: timestamp,
-      updatedAt: timestamp
+      updatedAt: timestamp,
+      deletedAt: null
     };
   }
 
@@ -309,13 +291,12 @@ export function createFinanceService(
     );
 
     const note = validateOptionalText(
-      input.note,
-      "Ghi chú"
+      input.note, "Ghi chú"
     );
 
     if (
       !Array.isArray(input.items) ||
-      input.items.length === 0
+      !input.items.length
     ) {
       fail("Vui lòng chọn dịch vụ");
     }
@@ -324,42 +305,47 @@ export function createFinanceService(
       [
         "serviceGroups",
         "services",
-        "serviceVariants"
+        "serviceVariants",
+        "customers"
       ],
       [
         "transactions",
         "transactionItems"
       ],
       (tx, catalog) => {
+        const customerId =
+          validateCustomerLink(
+            input.customerId,
+            catalog.customers
+          );
+
         const timestamp = now();
         const transactionId = createId();
 
         const items = input.items.map(
-          item => buildItem(
-            item,
-            catalog,
-            transactionId,
-            timestamp
-          )
+          (item, position) => ({
+            ...buildItem(
+              item, catalog,
+              transactionId, timestamp
+            ),
+            position
+          })
         );
 
         const totals = items.map(
           item => item.lineTotal
         );
 
-        const subtotal = validateMoneyTotal(
-          totals
-        );
+        const subtotal =
+          validateMoneyTotal(totals);
 
         const receivedAmount = validateMoney(
           input.receivedAmount ?? subtotal,
-          "Thực thu",
-          true
+          "Thực thu", true
         );
 
         const allocations = allocateRevenue(
-          totals,
-          receivedAmount
+          totals, receivedAmount
         );
 
         items.forEach((item, index) => {
@@ -369,8 +355,7 @@ export function createFinanceService(
 
         const transaction = {
           id: transactionId,
-
-          customerId: null,
+          customerId,
           businessDate,
 
           type: "service",
@@ -378,7 +363,6 @@ export function createFinanceService(
 
           subtotal,
           receivedAmount,
-
           note,
 
           appointmentId: null,
@@ -398,12 +382,9 @@ export function createFinanceService(
         }
 
         audit(
-          tx,
-          "transaction",
-          transactionId,
-          "create",
-          null,
-          { transaction, items }
+          tx, "transaction",
+          transactionId, "create",
+          null, { transaction, items }
         );
 
         return { transaction, items };
@@ -419,18 +400,15 @@ export function createFinanceService(
     );
 
     const categoryId = validateId(
-      input.categoryId,
-      "Danh mục chi phí"
+      input.categoryId, "Danh mục chi phí"
     );
 
     const amount = validateMoney(
-      input.amount,
-      "Số tiền chi"
+      input.amount, "Số tiền chi"
     );
 
     const note = validateOptionalText(
-      input.note,
-      "Ghi chú"
+      input.note, "Ghi chú"
     );
 
     return atomic(
@@ -468,12 +446,8 @@ export function createFinanceService(
           .add(expense);
 
         audit(
-          tx,
-          "expense",
-          expense.id,
-          "create",
-          null,
-          expense
+          tx, "expense", expense.id,
+          "create", null, expense
         );
 
         return expense;
@@ -486,8 +460,6 @@ export function createFinanceService(
     createExpense
   });
 }
-
-/* DEFAULT FINANCE SERVICE */
 
 export const finance = createFinanceService();
 
