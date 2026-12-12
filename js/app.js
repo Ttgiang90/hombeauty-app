@@ -272,7 +272,7 @@ function updateHeader() {
 
 function navigate(route, options = null) {
   const routes = [
-    "cards", "card-detail", "sell-card",
+    "cards", "use-card", "card-detail", "sell-card",
     "calendar",
     "customers",
     "add",
@@ -319,7 +319,7 @@ function navigate(route, options = null) {
 
 function updateNavigation() {
   let route = state.route;
-  if (route === "sell-card" || route === "card-detail") {
+  if (route === "use-card" || route === "sell-card" || route === "card-detail") {
     route = state.cardOrigin || "add";
   }
 
@@ -664,7 +664,7 @@ function render(options) {
         state,
         toast,
         onEditFinance,
-        saleId => navigate("card-detail", { saleId, origin: { route: "calendar" } })
+        link => navigate("card-detail", { ...link, origin: { route: "calendar" } })
       );
       break;
 
@@ -684,6 +684,7 @@ function render(options) {
       break;
 
     case "cards":
+    case "use-card":
     case "sell-card":
     case "card-detail":
       leaveGuard = renderCardScreen(main, state.route, options, navigate, toast);

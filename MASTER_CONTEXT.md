@@ -2,7 +2,7 @@
 
 Ngày chốt: 12/12/2026
 
-Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4.1-dev** đã vào main qua [PR #4](https://github.com/Ttgiang90/hombeauty-app/pull/4) tại `2f7c240`. Chủ sản phẩm đã nghiệm thu Engine trên iPhone 34/34, dữ liệu cũ nguyên vẹn. Tổng kiểm thử tự động tích lũy đạt **195/195**. **V0.4.2-dev và milestone V0.4 chưa nghiệm thu.**
+Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4.1-dev** đã vào main qua [PR #4](https://github.com/Ttgiang90/hombeauty-app/pull/4) tại `2f7c240`. Chủ sản phẩm đã nghiệm thu Engine trên iPhone 34/34, dữ liệu cũ nguyên vẹn. V0.4.2-dev đã vào main qua PR #5 tại `b1d2a2f`, nghiệm thu trên iPhone 12/12. Kiểm thử tự động đạt 195/195 ca cũ và 33/33 ca sử dụng thẻ. **V0.4.3-dev và milestone V0.4 chưa nghiệm thu.**
 
 **Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Thẻ dịch vụ, lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền và hủy thẻ, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
@@ -361,12 +361,16 @@ Sao chép báo cáo:
 
 ## 6. THIẾT KẾ GIAO DIỆN
 
-### Giao diện thẻ V0.4.2-dev đang chờ kiểm thử trên iPhone
+### Giao diện thẻ V0.4.2-dev đã nghiệm thu trên iPhone 12/12
 
 - Bán thẻ từ Thêm mới, danh sách trong Khác hoặc tab Thẻ dịch vụ trong hồ sơ. Khách bắt buộc, chỉ một dịch vụ hoặc biến thể. Nhập giá bán thủ công. Thực thu mặc định bằng giá bán và có thể chỉnh.
 - Mở chi tiết sau khi lưu. Quay lại màn hình xuất phát. Khoản bán trong Thu chi mở chi tiết thẻ.
 - Thẻ còn hiệu lực đứng trước theo ngày mua từ cũ đến mới. Danh sách khách hiển thị lượt riêng từng thẻ còn hiệu lực.
-- Chuyển thao tác sử dụng và sao chép theo mẫu QT02 sang V0.4.3.
+
+### V0.4.3-dev đang kiểm thử
+
+- Từ chi tiết thẻ còn hiệu lực, trừ một hoặc nhiều lượt cho một lần đến. Có thể nâng cấp và thêm dịch vụ trong cùng giao dịch. Thu chi mở chi tiết thẻ.
+- Sao chép theo QT02, có ô chọn văn bản thủ công nếu trình duyệt từ chối clipboard. Cần nghiệm thu trực tiếp trên iPhone, gồm sử dụng ngoại tuyến và kiểm tra nội dung dán.
 
 ### Giao diện đã nghiệm thu đến V0.3
 

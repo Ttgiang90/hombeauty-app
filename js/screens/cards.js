@@ -1,4 +1,4 @@
-import { cards } from "../services/cards.js";
+import { cards, cardMessage } from "../services/cards.js";
 import { listCustomers } from "../services/customers.js";
 import { getActiveCatalog } from "../services/catalog.js";
 import { today, formatDate, formatMoney, normalizeText } from "../utils.js";
@@ -94,7 +94,164 @@ export function renderCardList(root, navigate, customer = null, keyword = "") {
   });
 }
 
-function showDetail(root, options) {
+function copyControl(box, card, toast) {
+  const manual = el("textarea");
+  manual.readOnly = true;
+  manual.rows = 7;
+  manual.setAttribute("aria-label", "Nội dung gửi khách");
+  manual.hidden = true;
+  box.append(btn("Sao chép gửi khách", "btn-secondary btn-block", async () => {
+    const text = cardMessage(card);
+    try {
+      await navigator.clipboard.writeText(text);
+      manual.hidden = true;
+      toast("Đã sao chép");
+    } catch {
+      manual.value = text;
+      manual.hidden = false;
+      manual.focus();
+      manual.select();
+      manual.setSelectionRange(0, text.length);
+      toast("Chọn Sao chép để sao chép thủ công");
+    }
+  }), manual);
+}
+
+function usageForm(root, toast, id, onSaved) {
+  let busy = false;
+  let dirty = false;
+  loadInto(root, async () => {
+    const [card, catalog] = await Promise.all([cards.getCard(id), getActiveCatalog()]);
+    if (!root.isConnected) return;
+    if (card?.effectiveStatus !== "active") throw new Error("Thẻ không khả dụng");
+    const form = el("form", "card card-sale card-use");
+    const count = numeric(1);
+    const balance = el("output");
+    const date = input("date", today());
+    date.required = true;
+    date.min = card.purchaseDate;
+    if (card.expiryDate) date.max = card.expiryDate;
+    const note = el("textarea");
+    note.rows = 2;
+    note.maxLength = 5000;
+    note.placeholder = "Có thể ghi tên người dùng chung";
+    const actual = numeric(0);
+    const difference = numeric(0);
+    const save = el("button", "btn btn-primary btn-block", "Xác nhận sử dụng");
+    save.type = "submit";
+    const rows = [];
+    let upgrade = null;
+    let auto = true;
+
+    function refresh() {
+      const n = Number(count.value);
+      const valid = Number.isInteger(n) && n > 0 && n <= card.remainingSessions;
+      balance.textContent = valid ? "Sau khi dùng còn " + (card.remainingSessions - n) + " lượt"
+        : "Chọn từ 1 đến " + card.remainingSessions + " lượt";
+      save.disabled = !valid;
+      const total = rows.reduce((sum, row) => sum + Number(row.qty.value) * Number(row.price.value),
+        upgrade ? Number(difference.value) : 0);
+      actual.readOnly = !rows.length && !upgrade;
+      if (actual.readOnly) auto = true;
+      if (auto) actual.value = Number.isSafeInteger(total) ? total : "";
+    }
+    function change() {
+      dirty = true;
+      refresh();
+    }
+    function step(delta) {
+      count.value = Math.min(card.remainingSessions, Math.max(1, (Number(count.value) || 0) + delta));
+      change();
+    }
+    const controls = el("div", "usage-count");
+    controls.append(btn("−", "btn-secondary", () => step(-1)), field("Số lượt sử dụng", count),
+      btn("+", "btn-secondary", () => step(1)));
+    form.append(el("h3", "card-title", card.ownerName), el("p", "", serviceName(card)),
+      el("strong", "text-primary", "Còn " + card.remainingSessions + " lượt"), controls, balance,
+      field("Ngày sử dụng", date), field("Ghi chú", note));
+
+    function section(title) {
+      const panel = el("details");
+      panel.append(el("summary", "", title));
+      form.append(panel);
+      return panel;
+    }
+    const replacement = section("Nâng cấp dịch vụ dùng thẻ");
+    const fee = field("Tổng tiền chênh lệch (đ)", difference);
+    function resetUpgrade() {
+      upgrade = null;
+      difference.value = 0;
+      replacement.replaceChildren(replacement.firstChild);
+      buildServicePicker(replacement, catalog, choice => {
+        upgrade = choice;
+        fee.hidden = cancel.hidden = false;
+        replacement.firstChild.textContent = "Nâng cấp · " + choice.title;
+        change();
+      }, { single: true });
+      const cancel = btn("Bỏ nâng cấp", "btn-text", () => {
+        resetUpgrade();
+        change();
+      });
+      replacement.firstChild.textContent = "Nâng cấp dịch vụ dùng thẻ";
+      fee.hidden = cancel.hidden = true;
+      replacement.append(fee, cancel);
+    }
+    resetUpgrade();
+    const extra = section("Thêm dịch vụ ngoài thẻ");
+    const lines = el("div");
+    extra.append(lines);
+    function updateExtras() {
+      extra.firstChild.textContent = "Thêm dịch vụ ngoài thẻ" + (rows.length ? " (" + rows.length + ")" : "");
+      change();
+    }
+    buildServicePicker(extra, catalog, choice => {
+      const line = el("div", "card");
+      const row = { choice, qty: numeric(1), price: numeric(choice.price) };
+      rows.push(row);
+      line.append(el("strong", "", choice.title), field("Số lượng", row.qty),
+        field("Đơn giá (đ)", row.price), btn("Bỏ dịch vụ", "btn-text", () => {
+          rows.splice(rows.indexOf(row), 1);
+          line.remove();
+          updateExtras();
+        }));
+      lines.append(line);
+      updateExtras();
+    });
+    actual.oninput = () => { auto = false; };
+    form.oninput = form.onchange = event => {
+      if (event.target.type !== "search") change();
+    };
+    form.append(field("Thực thu (đ)", actual), save);
+    refresh();
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (busy) return;
+      busy = form.inert = save.disabled = true;
+      try {
+        await cards.useCard({
+          cardId: id, businessDate: date.value, note: note.value,
+          sessionsUsed: integer(count.value, "Số lượt"), upgrade,
+          surcharge: integer(difference.value, "Chênh lệch"),
+          extras: rows.map(({ choice, qty, price }) => ({
+            ...choice, quantity: integer(qty.value, "Số lượng"), unitPrice: integer(price.value, "Đơn giá")
+          })),
+          receivedAmount: integer(actual.value, "Thực thu")
+        });
+        dirty = false;
+      } catch (error) {
+        toast(error.message || "Không thể trừ lượt", true);
+        return;
+      } finally {
+        busy = form.inert = save.disabled = false;
+      }
+      onSaved();
+    };
+    root.append(form);
+  });
+  return guardForm(() => busy, () => dirty);
+}
+
+function showDetail(root, options, navigate, toast) {
   loadInto(root, async () => {
     const card = options.saleId
       ? await cards.getCardBySale(options.saleId)
@@ -103,6 +260,11 @@ function showDetail(root, options) {
     const box = el("article", "card card-detail");
     box.append(el("h3", "card-title", card.ownerName), el("p", "", serviceName(card)),
       el("h2", "text-primary", "Còn " + card.remainingSessions + "/" + card.totalSessions + " lượt"));
+    if (card.effectiveStatus === "active") {
+      box.append(btn("Sử dụng thẻ", "btn-primary btn-block", () =>
+        navigate("use-card", { id: card.id, origin: options.origin })));
+    }
+    copyControl(box, card, toast);
     for (const [label, value] of [
       ["Trạng thái", statusLabels[card.effectiveStatus]],
       ["Gói thẻ", card.purchasedSessions + " mua + " + card.bonusSessions + " tặng"],
@@ -119,13 +281,17 @@ function showDetail(root, options) {
     box.append(el("p", "profile-note", "Ghi chú: " + (card.note || "—")));
     const history = el("section", "profile-entry");
     card.usages.sort((a, b) => String(a.businessDate).localeCompare(String(b.businessDate)));
+    let latest;
     for (const usage of card.usages) {
       try { validateDate(usage.businessDate); } catch { continue; }
-      history.append(el("p", "", formatDate(usage.businessDate) + " · " + usage.sessionsUsed + " lượt"));
+      latest = formatDate(usage.businessDate);
+      history.append(el("p", "", latest + " · " + usage.sessionsUsed + " lượt · " +
+        (serviceName(usage) || serviceName(card))));
+      if (usage.note) history.append(el("p", "profile-note", usage.note));
     }
     if (history.childElementCount) {
       history.prepend(el("h3", "card-title", "Lịch sử sử dụng"));
-      box.append(history);
+      box.append(el("strong", "", "Dùng gần nhất: " + latest), history);
     }
     root.append(box);
   });
@@ -221,15 +387,19 @@ function saleForm(root, toast, initialId, onSaved) {
     };
     root.append(form);
   });
+  return guardForm(() => busy, () => dirty);
+}
+
+function guardForm(isBusy, isDirty) {
   function warnBeforeUnload(event) {
-    if (busy || dirty) {
+    if (isBusy() || isDirty()) {
       event.preventDefault();
       event.returnValue = true;
     }
   }
   window.addEventListener("beforeunload", warnBeforeUnload);
   return () => {
-    if (busy || (dirty && !window.confirm("Bỏ nội dung thẻ chưa lưu?"))) return false;
+    if (isBusy() || (isDirty() && !window.confirm("Bỏ nội dung thẻ chưa lưu?"))) return false;
     window.removeEventListener("beforeunload", warnBeforeUnload);
     return true;
   };
@@ -237,9 +407,11 @@ function saleForm(root, toast, initialId, onSaved) {
 
 export function renderCardScreen(main, route, options, navigate, toast) {
   const origin = options?.origin || { route: route === "cards" ? "more" : "add" };
-  const titles = { cards: "Thẻ dịch vụ", "sell-card": "Bán thẻ", "card-detail": "Chi tiết thẻ" };
-  const root = screen(main, titles[route], () => navigate(origin.route, origin));
+  const titles = { "use-card": "Sử dụng thẻ", cards: "Thẻ dịch vụ", "sell-card": "Bán thẻ", "card-detail": "Chi tiết thẻ" };
+  const detail = () => navigate("card-detail", { id: options.id, origin });
+  const root = screen(main, titles[route], route === "use-card" ? detail : () => navigate(origin.route, origin));
+  if (route === "use-card") return usageForm(root, toast, options.id, detail);
   if (route === "cards") renderCardList(root, navigate, null, options?.keyword);
-  else if (route === "card-detail") showDetail(root, options);
+  else if (route === "card-detail") showDetail(root, options, navigate, toast);
   else return saleForm(root, toast, origin.customerId, id => navigate("card-detail", { id, origin }));
 }
