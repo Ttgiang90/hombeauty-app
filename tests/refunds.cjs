@@ -58,7 +58,7 @@ async function run(browser) {
       items: [{ serviceId: "s" }] });
     return [a.id, b.id, transaction.id];
   });
-  if (process.env.BACKUP_OUTPUT && !process.env.UPDATE_073) {
+  if (process.env.BACKUP_OUTPUT && !process.env.UPDATE_073 && !process.env.UPDATE_074) {
     const prior = await page.evaluate(async () => {
       const {createBackup}=await import("/js/services/backup.js");
       return await (await createBackup()).text();
