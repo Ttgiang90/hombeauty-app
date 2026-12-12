@@ -1,9 +1,9 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.8
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.9
 
 Ngày: 12/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.8 và ROADMAP.md V1.9
+Tham chiếu: MASTER_CONTEXT.md V1.9 và ROADMAP.md V1.10
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4-dev – Customer Reports & Customer Ranking** đang chờ nghiệm thu iPhone.
+**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5-dev – KPI & Report Export** đang chờ nghiệm thu iPhone. Milestone V0.6 vẫn mở.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
@@ -591,7 +591,7 @@ Chỉ bán thẻ không tính lượt khách.
 - `js/screens/cards.js` dùng chung bộ chọn với Ghi thu. Bán thẻ bắt buộc chọn hồ sơ. Bán thẻ và nâng cấp đều chọn một dịch vụ. Lưu qua `cards.sellCard`, khóa form, chặn chuyển màn hình và kích hoạt bản cập nhật trong lúc ghi.
 - `getCard` và `getCardBySale` đọc chủ thẻ, giao dịch và lượt dùng trong cùng snapshot. Giá bán lấy từ subtotal và thực thu lấy từ receivedAmount. Không tự tạo lịch sử khi thiếu ngày sử dụng.
 - Sắp thẻ active trước, hết lượt cuối. Trong từng nhóm sắp tăng dần theo ngày mua, createdAt và id. Bộ lọc khách còn thẻ chỉ lấy active.
-- Cache `hombeauty-app-v0.6.4` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
+- Cache `hombeauty-app-v0.6.5-b2` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
 - Chạy `node tests/card-ui.cjs` và `node tests/customer-profile.cjs` từ thư mục gốc với Playwright và Chromium (biến CHROMIUM nếu cần). Máy chủ localhost thay tên DB cho TEST. Bộ đầu chạy 12 trang HTML rồi thử giao diện thẻ, bộ sau kiểm tra nâng cấp từ bản cũ và hồ sơ khách. Kết quả Chromium không thay thế nghiệm thu iPhone.
 
 ### 9.2. Sử dụng thẻ
@@ -824,13 +824,13 @@ Tính trực tiếp từ bản ghi và dòng chi tiết hợp lệ, không duy t
 
 V0.6.1-dev chỉ bổ sung hàm tính tài chính, dịch vụ, khách hàng và KPI. Giữ nguyên điều hướng và màn hình khách hàng. Giao diện báo cáo, hiển thị hạng, nhập mục tiêu và sao chép thuộc V0.6.2–V0.6.5.
 
-- `readReport(options, provider)` trong `js/services/reports.js` đọc customers, transactions, transactionItems và expenses trong một giao dịch readonly, đợi hoàn tất rồi gọi `buildReport(data, options)`. Không ghi dữ liệu, không tạo bảng tổng hợp. APP_VERSION `0.6.4-dev`, DB_VERSION 2, 15 object stores. Service Worker lưu cả reports.js và report-period.js.
+- `readReport(options, provider)` trong `js/services/reports.js` đọc customers, transactions, transactionItems, expenses và mục tiêu theo chỉ mục month của monthlyGoals trong một giao dịch readonly, đợi hoàn tất rồi gọi `buildReport(data, options)`. Không ghi dữ liệu, không tạo bảng tổng hợp. APP_VERSION `0.6.5-dev`, DB_VERSION 2, 15 object stores. Service Worker lưu cả reports.js và report-period.js.
 - `reportPeriod` nhận `reference` theo ngày nghiệp vụ Việt Nam, `type` (day/week/month/year/custom), `date` hoặc `start` và `end` dạng YYYY-MM-DD. Kỳ hoàn toàn tương lai trả actual và previous bằng null. Với custom, độ dài đối chiếu theo toàn khoảng đã chọn.
 - `current` gồm finance, services và customers. Bật `compare` để nhận cả `previous` và chênh lệch thu, chi, thu trừ chi trong `changes`. Số tiền và lượng dịch vụ dùng BigInt. Bình quân, tỷ trọng và phần trăm giữ phân số `{ numerator, denominator }` kiểu BigInt hoặc null khi không xác định. Nếu đồng hạng cao/thấp, trả ngày đầu tiên.
 - `compareMetric(current, previous)` nhận số nguyên an toàn, BigInt hoặc phân số BigInt có mẫu dương, kể cả hai đầu vào khác kiểu. Nếu một trong hai là null, hàm trả null. Với hai số nguyên, `difference` vẫn là BigInt. Nếu có phân số, `difference` là phân số có dấu. Quy về a/b và c/d, chênh lệch bằng (a×d − c×b)/(b×d). Khi c > 0, `growth` là phần trăm dạng phân số 100×(a×d − c×b)/(b×c). Khi c ≤ 0, `growth` là null. Không làm tròn trung gian. Áp dụng trực tiếp cho `finance.calendarAverage`, `customers.perDay` và `customers.perVisit` của hai kỳ.
 - `sort` nhận revenue hoặc performed. Gộp theo ID trong từng cấp, dùng tên snapshot gặp đầu tiên, không tra danh mục hiện tại. Kiểm tra liên kết gốc, refundBasis, tổng phân bổ và hạn mức từng dòng. Báo lỗi khi dữ liệu không khớp.
 - `profiles` là Map tạm tính đến reference. Xếp lượt theo businessDate, createdAt rồi ID. `profileRank(count, starred)` trả null, new, returning hoặc regular. Chỉ lượt không gắn hồ sơ thuộc walkIn. Bình quân lượt gốc trừ cả khoản hoàn sau kỳ đến hết reference.
-- `kpiDate` chọn tháng KPI độc lập với bộ lọc, mặc định tháng chứa reference. Truyền `target` là số nguyên VND dương hoặc bỏ trống/null. Không lưu mục tiêu.
+- `kpiDate` chọn tháng KPI độc lập với bộ lọc, mặc định tháng chứa reference. Truyền `target` là số nguyên VND dương hoặc bỏ trống/null. Hàm thuần `buildReport` không ghi dữ liệu. `readReport` dùng mục tiêu đã lưu khi không truyền số tiền.
 - Chạy `node tests/reports.mjs` với Node 24 và `node tests/refunds.cjs` với Playwright/Chromium. Bộ tích hợp nâng từ 64eca6d, đọc offline khi có ghi đồng thời và đối chiếu giao dịch TEST thực qua IndexedDB.
 
 - Engine mặc định tháng hiện tại. Từ V0.6.2, giao diện mở tab Tài chính và giữ bộ lọc khi chuyển tab. Chọn ngày, tuần bắt đầu thứ Hai, tháng, năm hoặc khoảng tùy chọn. Tính cả hai đầu khoảng.
@@ -895,7 +895,17 @@ Chỉ tính mức cần đạt mỗi ngày khi còn ngày trong tháng và đã 
 
 ### 13.6. Sao chép báo cáo V0.6.5
 
+Trong Tài chính, bộ lọc tháng dùng tháng đang xem. Các kỳ khác luôn ghi rõ KPI tháng hiện tại. Có thể bỏ mục tiêu. Mỗi tháng chỉ có một mục tiêu nguyên dương VND, không tự tạo hay sao chép. Doanh thu thực tế không gồm giao dịch tương lai.
+
+`saveMonthlyGoal` tra chỉ mục duy nhất `month` (YYYY-MM), ghi hoặc xóa khi nhận null và thêm audit trước/sau trong cùng giao dịch readwrite. Lỗi ghi hủy toàn bộ giao dịch. Không đổi schema.
+
+Nút sao chép chỉ xuất hiện khi đã đọc thành công kỳ mới nhất. Dùng cùng snapshot và định dạng của ba tab, chỉ lấy các dòng tổng hợp, tên nhóm, dịch vụ và phân loại. Gọi `navigator.clipboard.writeText` trực tiếp khi bấm, chỉ báo thành công sau khi Promise hoàn tất. Nếu không hỗ trợ hoặc bị từ chối, hiển thị văn bản chỉ đọc để chọn và sao chép offline.
+
 Một nút sao chép văn bản tiếng Việt tổng hợp cả ba tab cho kỳ đã chọn. Bao gồm phạm vi thời gian, tài chính, doanh thu dịch vụ, lượt thực hiện, tổng lượt và bốn nhóm lượt khách, thực thu bình quân/lượt, KPI nếu có và so sánh kỳ trước nếu bật. Loại mọi thông tin nhận diện khách hàng và ghi chú riêng tư. Không tích hợp AI trực tiếp. Không đưa tên khách, số điện thoại hay tài khoản mạng xã hội vào văn bản.
+
+Khi `period.actual === null`, bản sao ghi kỳ đã chọn và “Kỳ chưa diễn ra, chưa có dữ liệu thực tế.” Bỏ cả ba phần số liệu kinh doanh, đối chiếu và tiến độ KPI. Nếu đã đặt mục tiêu, chỉ bổ sung tháng KPI và số tiền. Bộ lọc tháng ghi “Mục tiêu dự kiến”, các bộ lọc khác ghi “Mục tiêu tháng hiện tại” để tránh gán mục tiêu cho kỳ tương lai.
+
+Khi đã có phạm vi thực tế nhưng không có giao dịch, vẫn xuất phạm vi và đủ ba phần báo cáo. Giữ số 0 cho chỉ số xác định và dấu — cho chỉ số không xác định theo giao diện.
 
 ## 14. GIAO DIỆN
 
@@ -1330,4 +1340,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.8
+END OF TECHNICAL SPECIFICATION V1.9

@@ -7,7 +7,7 @@ const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const quickCustomers = require("./quick-customers.js");
-const base = "dd2dc75";
+const base = "a5bebb0";
 let legacy = true;
 const server = http.createServer((req, res) => {
   const file = req.url === "/" ? "index.html" : req.url.slice(1);
@@ -37,7 +37,7 @@ async function run(browser) {
   await page.goto(url);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   const oldCaches = await page.evaluate(() => caches.keys());
-  assert.deepEqual(oldCaches, ["hombeauty-app-v0.6.3-b2"]);
+  assert.deepEqual(oldCaches, ["hombeauty-app-v0.6.4"]);
   const ids = await page.evaluate(async () => {
     const { openDB, addRecord } = await import("/js/db.js");
     if ((await openDB()).name !== "HomBeautyRefundTEST") throw Error("Wrong DB");
@@ -59,7 +59,7 @@ async function run(browser) {
   await Promise.all([page.waitForEvent("load"), page.click("#update-button")]);
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.6.4"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.6.5-b2"]);
   await nav("calendar");
   await click("Chi tiết / Hoàn tiền ›");
   await click("Hoàn tiền");
@@ -110,7 +110,7 @@ async function run(browser) {
     let reads = 0, write;
     const provider = () => ({
       transaction(names, mode) {
-        check(mode === "readonly" && names.length === 4, "single snapshot");
+        check(mode === "readonly" && names.length === 5 && names.includes("monthlyGoals"), "single snapshot");
         reads++;
         const tx = db.transaction(names, mode);
         write = updateRecord("customers", { ...reportCustomer, isKnownCustomer: true });
@@ -288,6 +288,7 @@ async function run(browser) {
   await require("./financial-reports.cjs")(page);
   await require("./service-reports.cjs")(page);
   await require("./customer-reports.cjs")(page);
+  await require("./kpi.cjs")(page);
   assert.deepEqual(errors, []);
   console.log("Allocation, conflict, restore, locks, appointments, cards, customer, audit and rollback OK");
 }
