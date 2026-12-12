@@ -1191,7 +1191,9 @@ export function renderTrash(main, toast) {
             const unlock = lockControls(root);
 
             try {
-              if (row.kind === "income" && row.record.cardUsageId) {
+              if (row.kind === "income" && row.record.type === "card_sale") {
+                await cards.restoreSale(row.record.id, row.record.updatedAt);
+              } else if (row.kind === "income" && row.record.cardUsageId) {
                 await cards.restoreUsage(row.record.id, row.record.updatedAt);
               } else {
                 await maintenance.restoreRecord(row.kind, row.record.id, row.record.updatedAt);

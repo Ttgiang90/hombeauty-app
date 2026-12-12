@@ -324,7 +324,7 @@ export function buildServicePicker(
   form,
   catalog,
   onSelect,
-  { single = false } = {}
+  { single = false, initial = null } = {}
 ) {
   const choices = [];
 
@@ -384,7 +384,7 @@ export function buildServicePicker(
 
   const hint = el("p", "form-hint");
 
-  let chosen = null;
+  let chosen = initial;
 
   function collapse() {
     if (single) search.hidden = Boolean(chosen);
@@ -548,7 +548,8 @@ export function buildServicePicker(
     ));
   }
 
-  if (single && choices.length) {
+  if (initial) more.textContent = initial.title + " · Đổi";
+  if (single && (choices.length || initial)) {
     collapse();
   } else expand();
 }

@@ -3,7 +3,7 @@
 Ngày cập nhật: 12/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
-Phiên bản đang phát triển: V0.4.4-dev
+Phiên bản đang phát triển: V0.4.5-dev
 Database version: 2
 
 Tài liệu tham chiếu:
@@ -347,13 +347,13 @@ Tiêu chí nghiệm thu:
 - V0.4.2-dev đã nghiệm thu trên iPhone 12/12. Có giao diện bán, danh sách, chi tiết thẻ, bộ lọc khách còn thẻ và liên kết sổ thu chi. Kiểm thử tích hợp Playwright tính riêng.
 - V0.4.3-dev đã nghiệm thu iPhone 13/13 về sử dụng, lịch sử và sao chép gửi khách theo QT02.
 
-Chủ sản phẩm loại nhập thẻ chuyển tiếp khỏi V1.0 vì còn ít thẻ cũ. Giữ các trường dự phòng `openingUsedSessions` và `isTransferred`, DB_VERSION 2 và 15 object stores.
+V1.0 không bao gồm nhập thẻ chuyển tiếp, tặng thêm lượt sau bán, gia hạn, hủy thẻ hoặc hoàn tiền thẻ. Khi bán vẫn cho chọn lượt tặng và thời hạn. Giữ quy tắc hoàn tiền giao dịch thông thường, trường dự phòng `openingUsedSessions`, `isTransferred`, DB_VERSION 2 và 15 object stores.
 
-- V0.4.4 làm phần sửa, xóa mềm và khôi phục giao dịch sử dụng thẻ.
-- V0.4.5 bổ sung tặng thêm lượt và gia hạn.
-- V0.4.6 hoàn thiện nghiệp vụ thẻ, hủy, hoàn tiền và nghiệm thu sau khi xác nhận quy tắc.
+- V0.4.4-dev đã nghiệm thu iPhone 4/4 cho sửa, xóa mềm và khôi phục giao dịch sử dụng thẻ.
+- V0.4.5-dev dự kiến kết thúc V0.4 sau nghiệm thu. Sửa thẻ nhập sai ngay trong biểu mẫu bán. Khi chưa có lịch sử, được đổi khách, dịch vụ, biến thể, lượt mua, lượt tặng và hạn. Khi đã có lịch sử kể cả lượt xóa mềm, chỉ sửa giá bán, thực thu, ngày bán và ghi chú. Ngày bán không sau hạn hoặc bất kỳ lượt dùng nào.
+- Chỉ xóa thẻ chưa từng dùng. Xác nhận số thực thu bị loại khỏi doanh thu. Xóa mềm và khôi phục cùng giao dịch bán từ thùng rác chung, không tạo hoàn tiền hoặc lượt đến.
 
-Các bước sau áp dụng QT02 trong MASTER_CONTEXT, gồm dùng chung, trừ nhiều lượt, nâng cấp, tặng thêm lượt, gia hạn và sao chép mẫu năm dòng với ngày D/M. Cần chủ sản phẩm xác nhận sửa thẻ đã sử dụng, hủy, hoàn tiền ngoại lệ và dùng nhiều thẻ trong cùng giao dịch trước khi lập trình các phần đó.
+- Cần xác nhận riêng việc dùng nhiều thẻ trong cùng giao dịch.
 
 Mục tiêu:
 Quản lý thẻ dịch vụ trả trước.
@@ -373,12 +373,7 @@ Công việc:
 - [ ] Sửa, xóa và khôi phục giao dịch sử dụng thẻ.
 - [ ] Kiểm soát thẻ hết lượt.
 - [ ] Kiểm soát thẻ hết hạn.
-- [ ] Hoàn tiền và hủy thẻ.
-
-Điều kiện:
-Xác nhận nghiệp vụ hoàn tiền,
-hủy thẻ và các trường hợp liên quan
-trước khi triển khai chức năng tương ứng.
+- [ ] Nghiệm thu sửa, xóa mềm và khôi phục thẻ nhập sai trên iPhone.
 
 Tiêu chí nghiệm thu:
 
@@ -693,7 +688,7 @@ GitHub Pages:
 https://ttgiang90.github.io/hombeauty-app/
 
 Phiên bản đang phát triển:
-V0.4.4-dev.
+V0.4.5-dev.
 
 Database:
 HomBeautyApp.
@@ -721,9 +716,9 @@ Tổng V0.1–V0.3 đạt **161/161 kiểm thử tự động** và **68/68 bư�
 
 Trong PR #2, Codex báo cáo đã bổ sung kiểm thử tích hợp bằng Playwright trên Chromium, kiểm tra sáu theme, nhiều chiều rộng màn hình, điều hướng, cập nhật Service Worker và hoạt động ngoại tuyến. Kết quả này được ghi riêng, không cộng vào tổng trên và không thay thế nghiệm thu trên iPhone của chủ sản phẩm.
 
-Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4.1-dev** đã vào main qua [PR #4](https://github.com/Ttgiang90/hombeauty-app/pull/4) tại `2f7c240`. Chủ sản phẩm đã nghiệm thu Engine trên iPhone 34/34, dữ liệu cũ nguyên vẹn. V0.4.2-dev đã vào main qua PR #5 tại `b1d2a2f`, nghiệm thu trên iPhone 12/12. Kiểm thử tự động đạt 195/195 ca cũ và 33/33 ca sử dụng thẻ. V0.4.3-dev đã vào main qua PR #6 tại `91e64e7`, nghiệm thu iPhone 13/13, kiểm thử tự động 228/228. **V0.4.4-dev và milestone V0.4 chưa nghiệm thu.**
+Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4.1-dev** đã vào main qua [PR #4](https://github.com/Ttgiang90/hombeauty-app/pull/4) tại `2f7c240`. Chủ sản phẩm đã nghiệm thu Engine trên iPhone 34/34, dữ liệu cũ nguyên vẹn. V0.4.2-dev đã vào main qua PR #5 tại `b1d2a2f`, nghiệm thu trên iPhone 12/12. Kiểm thử tự động đạt 195/195 ca cũ và 33/33 ca sử dụng thẻ. V0.4.3-dev đã vào main qua PR #6 tại `91e64e7`, nghiệm thu iPhone 13/13, kiểm thử tự động 228/228. V0.4.4-dev đã vào main qua PR #7 tại `6e1a730`, nghiệm thu iPhone 4/4, kiểm thử tự động 261/261. **V0.4.5-dev và milestone V0.4 chưa nghiệm thu.**
 
-**Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Thẻ dịch vụ, lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền và hủy thẻ, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Thẻ dịch vụ, lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền giao dịch thông thường, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 Không cam kết ngày phát hành
 khi chưa có kết quả triển khai và kiểm thử.

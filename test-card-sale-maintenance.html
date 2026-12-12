@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>HÔM BEAUTY – TEST thẻ</title>
+<h1>Card Sale Maintenance V0.4.5</h1>
+<pre id="results"></pre>
+<script type="module">
+import { runMigrations } from "./js/migrations.js";
+import { createCardService } from "./js/services/cards.js";
+import { createCustomerHistoryService } from "./js/services/customer-history.js";
+import { createMaintenanceService } from "./js/services/finance-maintenance.js";
+
+const output = document.querySelector("#results");
+const name = "HomBeautySaleTEST-" + crypto.randomUUID();
+const request = indexedDB.open(name, 2);
+request.onupgradeneeded = e =>
+  runMigrations(request.result, request.transaction, e.oldVersion, e.newVersion);
+
+function result(req) {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+const db = await result(request);
+const provider = () => db;
+const api = createCardService(provider);
+const ledger = createMaintenanceService(provider);
+const put = (store, row) => result(db.transaction(store, "readwrite").objectStore(store).put(row));
+const all = store => result(db.transaction(store).objectStore(store).getAll());
+let passed = 0;
+function check(ok, label) {
+  if (!ok) throw Error(label);
+  output.textContent += "✅ " + label + "\n";
+  passed++;
+}
+async function rejects(action, label, pattern = /./) {
+  try {
+    await action();
+  } catch (error) {
+    check(pattern.test(error.message), label);
+    return;
+  }
+  throw Error(label);
+}
+
+try {
+  await put("customers", { id: "c", name: "TEST" });
+  await put("customers", { id: "deleted", deletedAt: "2026-01-01" });
+  await put("serviceGroups", { id: "g", name: "Nhóm TEST", isActive: true });
+  const service = { id: "s", name: "TEST", groupId: "g", isActive: true };
+  await put("services", service);
+  await put("serviceVariants", { id: "v", name: "TEST V", serviceId: "s", isActive: true });
+  const input = {
+    customerId: "c", serviceId: "s", variantId: "v", businessDate: "2026-01-01",
+    purchasedSessions: 10, bonusSessions: 1, salePrice: 100000, receivedAmount: 90000
+  };
+  const { card, transaction } = await api.sellCard(input);
+  const detail = () => api.getCard(card.id);
+  const use = changes => api.useCard({ cardId: card.id, businessDate: "2026-03-01", ...changes });
+  const history = createCustomerHistoryService(provider);
+  const stats = async () => (await history.getCustomerHistory("c")).stats;
+  const id = transaction.id;
+  const edit = (row, changes) => api.editSale(id, { expectedUpdatedAt: row.updatedAt, ...changes });
+  await put("customers", { id: "b", name: "B" });
+  await put("services", { ...service, id: "new", name: "Mới" });
+  const moved = await edit(card, { customerId: "b", serviceId: "new", variantId: null,
+    purchasedSessions: 3, bonusSessions: 2, expiryDate: "2026-04-01" });
+  check(moved.card.id === card.id && moved.transaction.id === id &&
+    moved.items[0].serviceNameSnapshot === "Mới" && (await detail()).remainingSessions === 5 &&
+    (await stats()).totalSpent === 0n, "Đổi chủ, gói và dịch vụ, giữ ID");
+  await rejects(() => edit(card, {}), "Chặn phiên cũ", /thay đổi/);
+  const current = (await edit(moved.card, input)).card;
+  await rejects(() => edit(current, { purchasedSessions: 0 }), "Không có lượt mua");
+  await rejects(() => edit(current, { bonusSessions: -1 }), "Lượt tặng âm");
+  await rejects(() => edit(current, { businessDate: "2026-04-02" }), "Sau hạn");
+  await rejects(() => edit(current, { businessDate: "2026-02-30" }), "Sai ngày");
+  await put("services", { ...service, isActive: false, name: "Ẩn" });
+  const saved = await edit(current, { businessDate: "2026-02-01", salePrice: 80, receivedAmount: 60, note: "Sửa" });
+  check(saved.items[0].allocatedRevenue === 60 && saved.items[0].lineTotal === 80 &&
+    saved.card.serviceNameSnapshot === "TEST" && saved.transaction.note === "Sửa" &&
+    (await stats()).totalSpent === 60n && !(await stats()).visitCount &&
+    (await all("transactions")).length === 1, "Giá, doanh thu, snapshot ẩn và lượt đến");
+  const remove = () => api.deleteSale(id, saved.card.updatedAt);
+  const snapshot = async () => JSON.stringify(await Promise.all(
+    ["cards", "transactions", "transactionItems", "cardUsages", "auditLogs"].map(all)));
+  const before = await snapshot();
+  const original = IDBObjectStore.prototype.add;
+  const [log] = await all("auditLogs");
+  try {
+    IDBObjectStore.prototype.add = function(row, ...args) {
+      if (this.transaction.db === db && this.name === "auditLogs" && row.entityType === "card")
+        row = { ...row, id: log.id };
+      return original.call(this, row, ...args);
+    };
+    await rejects(() => edit(saved.card, { salePrice: 99 }), "Lỗi ghi audit", /constraint|key/i);
+  } finally {
+    IDBObjectStore.prototype.add = original;
+  }
+  check(before === await snapshot(), "Rollback toàn bộ khi lỗi ghi");
+  const deleted = await remove();
+  await api.deleteSale(id, deleted.card.updatedAt);
+  const [trash] = await ledger.listTrash();
+  check(!await detail() && !(await api.listCards()).length && !(await api.listCustomerCards("c")).length &&
+    trash.items[0].allocatedRevenue === 60 && (await stats()).totalSpent === 0n, "Xóa mềm, giữ dòng, loại doanh thu");
+  await rejects(use, "Chặn dùng thẻ đã xóa");
+  await rejects(() => ledger.restoreRecord("income", id, trash.record.updatedAt), "Chặn API thường");
+  const restore = () => api.restoreSale(id, trash.record.updatedAt);
+  await put("customers", { id: "c", deletedAt: "2026-01-01" });
+  await rejects(restore, "Chủ thẻ đã xóa");
+  await put("customers", { id: "c", name: "TEST" });
+  await put("transactionItems", { ...trash.items[0], allocatedRevenue: 0 });
+  await rejects(restore, "Dữ liệu không khớp");
+  await put("transactionItems", trash.items[0]);
+  const restored = (await restore()).card;
+  await api.restoreSale(id, restored.updatedAt);
+  check((await stats()).totalSpent === 60n && restored.purchaseDate === "2026-02-01" &&
+    restored.serviceNameSnapshot === "TEST" && restored.bonusSessions === 1 &&
+    (await detail()).salePrice === 80, "Khôi phục lặp, không cần danh mục");
+  const race = await Promise.allSettled([use(), edit(restored, { customerId: "b" }),
+    api.deleteSale(id, restored.updatedAt)]);
+  check(race[0].status === "fulfilled" && race.slice(1).every(r => r.status === "rejected"),
+    "Sử dụng trước sửa và xóa trong cùng hàng đợi");
+  const visit = race[0].value.transaction;
+  const change = changes => edit(restored, changes);
+  await rejects(() => change({ purchasedSessions: 5 }), "Khóa lượt");
+  await rejects(() => change({ variantId: null }), "Khóa biến thể");
+  await rejects(() => change({ expiryDate: null }), "Khóa thời hạn");
+  await api.deleteUsage(visit.id, visit.updatedAt);
+  await rejects(() => change({ businessDate: "2026-03-02" }), "Sau lượt đã xóa");
+  await rejects(() => change({ customerId: "b" }), "Khóa chủ dù đã xóa lượt");
+  await rejects(() => api.deleteSale(id, restored.updatedAt), "Chặn xóa dù đã xóa lượt");
+  await change({ salePrice: 100, receivedAmount: 90, businessDate: "2026-03-01", note: "Mới" });
+  const row = (await ledger.listTrash())[0].record;
+  await api.restoreUsage(row.id, row.updatedAt);
+  check((await stats()).visitCount === 1 && (await stats()).totalSpent === 90n &&
+    (await detail()).remainingSessions === 10, "Bảo toàn giao dịch sử dụng");
+  check((await all("auditLogs")).some(r => r.entityId === card.id && r.action === "restore"),
+    "Audit khôi phục");
+  output.textContent += "PASS " + passed;
+} catch (error) {
+  output.textContent += "FAIL " + error.stack;
+} finally {
+  db.close();
+  indexedDB.deleteDatabase(name);
+}
+</script>
+</html>
