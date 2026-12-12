@@ -3,10 +3,12 @@
  * Customer Service - V0.3.1
  */
 
+import { isProfileVisit, profileRank } from "./reports.js";
 import { openDB } from "../db.js";
 
 import {
   createId,
+  today,
   now,
   normalizeText
 } from "../utils.js";
@@ -376,18 +378,14 @@ export function createCustomerService(
 
       tx.oncomplete = () => {
         try {
+          const reference = today();
           const stats = new Map();
 
           for (
             const row of
             transactionReq.result
           ) {
-            if (
-              row.deletedAt ||
-              !row.customerId ||
-              row.isVisit !== true ||
-              row.type === "refund"
-            ) {
+            if (!row.customerId || !isProfileVisit(row, reference)) {
               continue;
             }
 
@@ -432,11 +430,6 @@ export function createCustomerService(
               )
 
               .filter(row =>
-                !knownOnly ||
-                row.isKnownCustomer
-              )
-
-              .filter(row =>
                 !channel ||
                 (row.channels || []).some(
                   item => item.type === channel
@@ -446,12 +439,15 @@ export function createCustomerService(
               .map(row => ({
                 ...row,
 
+                rank: profileRank(stats.get(row.id)?.visitCount ?? 0, row.isKnownCustomer),
                 ...(stats.get(row.id) || {
                   visitCount: 0,
                   firstVisitDate: null,
                   lastVisitDate: null
                 })
-              }));
+              }))
+              .filter(row => !knownOnly || row.rank === "regular")
+              .filter(row => !options.rank || (row.rank ?? "unranked") === options.rank);
 
           customers.sort((a, b) => {
             if (sortBy === "recent") {

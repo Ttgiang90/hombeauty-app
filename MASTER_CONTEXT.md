@@ -1,10 +1,10 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.7
+# HÔM BEAUTY – MASTER CONTEXT V1.8
 
 Ngày chốt: 12/12/2026
 
-Tham chiếu: TECHNICAL_SPEC.md V1.7 và ROADMAP.md V1.8
+Tham chiếu: TECHNICAL_SPEC.md V1.8 và ROADMAP.md V1.9
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3-dev – Service Reports** đang chờ nghiệm thu iPhone.
+**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4-dev – Customer Reports & Customer Ranking** đang chờ nghiệm thu iPhone.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
@@ -365,7 +365,7 @@ V0.6.1-dev chỉ bổ sung hàm tính tài chính, dịch vụ, khách hàng và
 
 #### V0.6.2 – Financial Reports
 
-Mở Báo cáo để đọc lại dữ liệu tháng hiện tại. Ba tab dùng chung kỳ và tùy chọn so sánh. Khách hàng chỉ hiển thị thông báo chưa triển khai. Chạm cột để xem ngày và số tiền đầy đủ, vuốt ngang để xem kỳ dài.
+Mở Báo cáo để đọc lại dữ liệu tháng hiện tại. Ba tab dùng chung kỳ và tùy chọn so sánh. Chạm cột để xem ngày và số tiền đầy đủ, vuốt ngang để xem kỳ dài.
 
 - Hiển thị doanh thu sau hoàn tiền, biểu đồ doanh thu ròng từng ngày, chi phí và chênh lệch thu chi (doanh thu trừ chi phí). Giữ nguyên số âm.
 - Bình quân ngày lịch bằng tổng doanh thu ròng chia số ngày lịch trong kỳ, gồm ngày nghỉ và hôm nay nếu thuộc kỳ, loại ngày tương lai khỏi cả tử và mẫu.
@@ -381,6 +381,8 @@ Tab Dịch vụ giữ kỳ và trạng thái so sánh khi chuyển tab. Chạm n
 - Mặc định xếp giảm dần theo doanh thu, cho phép xếp theo số lượt thực hiện. Chỉ hiển thị tỷ trọng doanh thu khi tổng doanh thu dương.
 
 #### V0.6.4 – Customer Reports & Customer Ranking
+
+Tab Khách hàng giữ kỳ và trạng thái so sánh. Cả bảy chỉ số hiển thị kỳ trước và chênh lệch khi xác định được. Chỉ tính tỷ lệ khi kỳ trước dương. Bộ lọc Khách quen gồm cả hồ sơ tự đạt hạng và hồ sơ có nhãn ★ thủ công.
 
 - Hiển thị tổng lượt phục vụ và lượt bình quân/ngày. Xác định thứ tự từng lượt trong toàn bộ lịch sử hợp lệ của từng hồ sơ trước khi lọc kỳ. Lượt 1–2 là khách mới, 3–5 là khách quay lại, từ lượt 6 là khách quen. Không áp ngược hạng tự động hiện tại.
 - Dấu sao xác nhận khách quen có sẵn nên toàn bộ lịch sử của hồ sơ được tính là khách quen. Bỏ sao thì phân loại lại từng lượt theo thứ tự thực tế. Lượt không gắn hồ sơ là khách lẻ. Tổng bốn nhóm phải bằng tổng lượt phục vụ.
@@ -663,9 +665,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.7
-- TECHNICAL_SPEC.md V1.7
-- ROADMAP.md V1.8
+- MASTER_CONTEXT.md V1.8
+- TECHNICAL_SPEC.md V1.8
+- ROADMAP.md V1.9
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -678,4 +680,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.7
+END OF MASTER CONTEXT V1.8

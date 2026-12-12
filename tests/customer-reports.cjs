@@ -1,0 +1,99 @@
+const assert = require("node:assert/strict");
+
+module.exports = async function customerReports(page) {
+  await page.evaluate(async () => {
+    const { openDB, updateRecord } = await import("/js/db.js");
+    const db = await openDB();
+    if (db.name !== "HomBeautyRefundTEST" || db.version !== 2 || db.objectStoreNames.length !== 15)
+      throw Error("Unexpected TEST database");
+    const { saveCustomer, listCustomers } = await import("/js/services/customers.js");
+    const { getCustomerHistory } = await import("/js/services/customer-history.js");
+    const { createIncome } = await import("/js/services/finance.js");
+    const { readReport } = await import("/js/services/reports.js");
+    const { today } = await import("/js/utils.js");
+    const { id } = await saveCustomer({ name: "Mai Anh", channels: [{ type: "zalo" }] });
+    const other = await saveCustomer({ name: "Mai Lan", isKnownCustomer: true });
+    const sale = (businessDate, customerId) => createIncome({ customerId, businessDate, items: [{ serviceId: "s" }] });
+    for (let i = 0; i < 6; i++) await sale(i < 2 ? "2019-02-02" : "2019-03-04", id);
+    await sale("2019-03-04", null);
+    const first = (await getCustomerHistory(id)).history[0].transaction;
+    async function checkRanks(a, b) {
+      const rows = await listCustomers({ keyword: "Mai" });
+      if (rows.find(c => c.id === id).rank !== a || rows.find(c => c.id === other.id).rank !== b)
+        throw Error("Unexpected ranks after mutation");
+    }
+    await saveCustomer({ ...other, isKnownCustomer: false });
+    await checkRanks("regular", null);
+    await updateRecord("transactions", { ...first, customerId: other.id });
+    await checkRanks("returning", "new");
+    await updateRecord("transactions", { ...first, deletedAt: new Date().toISOString() });
+    await checkRanks("returning", null);
+    await updateRecord("transactions", first);
+    await saveCustomer(other);
+    await checkRanks("regular", "regular");
+    const report = await readReport({ date: "2019-03-04", reference: today(), type: "month" });
+    const { stats } = await getCustomerHistory(id);
+    const [row] = await listCustomers({ keyword: "Mai Anh", channel: "zalo", rank: "regular" });
+    if (row.isKnownCustomer || row.visitCount !== 6 || stats.visitCount !== report.profiles.get(id).count ||
+        row.visitCount !== stats.visitCount) throw Error("Profile mismatch");
+  });
+  const tap = selector => page.locator(selector).tap();
+  const shot = async name => {
+    if (!process.env.SHOTS) return;
+    await page.evaluate(() => document.activeElement.blur());
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.setViewportSize({ width: 390, height });
+    await page.screenshot({ path: process.env.SHOTS + "/customers-" + name + ".png" });
+    await page.setViewportSize({ width: 390, height: 844 });
+  };
+  async function themes() {
+    for (const theme of ["pink", "lavender", "blue", "caramel", "teal", "olive"]) {
+      await page.setViewportSize({ width: 320, height: 812 });
+      assert(await page.evaluate(t => {
+        document.documentElement.dataset.theme = t;
+        return document.documentElement.scrollWidth <= innerWidth;
+      }, theme));
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
+  await tap('[data-tab="2"]');
+  const metric = key => page.locator('[data-metric="' + key + '"]');
+  assert.equal(await metric("perVisit").locator("strong").innerText(), "—");
+  await tap('[data-type="month"]');
+  await page.fill(".reports input", "2019-03-04");
+  await tap('[data-action="compare"]');
+  await tap('[data-tab="0"]');
+  await tap('[data-tab="2"]');
+  assert.match(await metric("visits").innerText(), /5 lượt[\s\S]*2 lượt[\s\S]*3 lượt.*150,0%/);
+  assert.match(await metric("perDay").innerText(), /0,16 lượt/);
+  assert.match(await metric("perVisit").innerText(), /50.000/);
+  for (const [key, n] of Object.entries({ new: 0, returning: 3, regular: 1, walkIn: 1 })) {
+    assert.equal(await metric(key).locator("strong").innerText(), n + " lượt");
+    if (n) assert.doesNotMatch(await metric(key).innerText(), /%/);
+  }
+  await themes();
+  await shot("compare");
+  await tap('[data-action="compare"]');
+  await metric("visits").waitFor();
+  await shot("report");
+  await tap('.bottom-nav [data-route="customers"]');
+  await page.getByLabel("Tìm khách hàng").fill("Mai");
+  await page.getByLabel("Phân hạng").selectOption("regular");
+  const titles = page.locator("main .list-item-title");
+  await page.getByText("★ Khách quen · Thủ công", { exact: true }).waitFor();
+  assert.equal(await titles.count(), 2);
+  await themes();
+  await shot("list");
+  await page.getByLabel("Kênh liên hệ").selectOption("zalo");
+  await page.getByText("Mai Lan", { exact: true }).waitFor({ state: "hidden" });
+  await page.getByLabel("Còn thẻ").check();
+  await titles.first().waitFor({ state: "hidden" });
+  await page.getByLabel("Còn thẻ").uncheck();
+  await page.getByText("Mai Anh", { exact: true }).tap();
+  await page.locator(".profile-history").waitFor();
+  assert.equal(await page.locator("main .badge").first().innerText(), "Khách quen");
+  await themes();
+  await shot("profile");
+  console.log("Customer reports, ranks, combined filters and offline themes OK");
+};

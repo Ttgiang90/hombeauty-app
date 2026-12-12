@@ -1015,3 +1015,14 @@ summary.rp-service { cursor: pointer; }
 .rp-service strong, .rp-service span { display: block; margin-top: 5px; }
 .rp-service span { font-size: 14px; }
 .rp-services details > :not(summary) { margin-left: 6px; padding-left: 10px; border-left: 2px solid var(--primary-soft); }
+
+.rp-customers .rp-metric {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--primary-soft);
+}
+.rp-customers strong { color: var(--primary-dark); }
+.rp-customers small { grid-column: 1 / -1; }
