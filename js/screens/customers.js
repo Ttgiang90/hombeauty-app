@@ -1,6 +1,6 @@
 /**
  * HÔM BEAUTY APP
- * Customer Screens - V0.3.2
+ * Customer Screens - V0.3.4
  */
 
 import {
@@ -10,7 +10,10 @@ import {
   saveCustomer
 } from "../services/customers.js";
 
+import { getCustomerHistory } from "../services/customer-history.js";
+
 import {
+  formatMoney,
   formatNumber
 } from "../utils.js";
 
@@ -156,11 +159,78 @@ function shortNote(value) {
     : text;
 }
 
+function profileStats(stats) {
+  const grid = el("div", "customer-stats");
+
+  for (const [label, value, prominent] of [
+    ["Tổng chi tiêu trên app", formatMoney(stats.totalSpent), true],
+    ["Tổng lượt đến", formatNumber(stats.visitCount), true],
+    ["Lần đầu", dateLabel(stats.firstVisitDate)],
+    ["Gần nhất", dateLabel(stats.lastVisitDate)]
+  ]) {
+    const cell = el("div", "customer-stat");
+    cell.append(
+      el("div", "customer-stat-label", label),
+      el("div", prominent ? "customer-stat-value" : "", value)
+    );
+    grid.append(cell);
+  }
+
+  return grid;
+}
+
+function profileHistory(history) {
+  const section = el("section", "card profile-history");
+  section.append(el("h3", "card-title", "Lịch sử giao dịch"));
+
+  if (!history.length) {
+    section.append(el("p", "text-secondary", "Chưa có giao dịch"));
+  }
+
+  for (const { transaction, items, netAmount } of history) {
+    const entry = el("article", "profile-entry");
+    const header = el("div", "profile-entry-header");
+    header.append(
+      el("strong", "", dateLabel(transaction.businessDate)),
+      el("strong", "text-primary", "Thực thu " + formatMoney(netAmount))
+    );
+    entry.append(header);
+
+    let label;
+    if (transaction.type === "refund") label = "Hoàn tiền";
+    else if (transaction.type === "card_sale") label = "Bán thẻ";
+    else if (items.some(item => item.cardUsageId)) label = "Sử dụng thẻ";
+    else if (netAmount === 0n) label = "Miễn phí";
+
+    if (label) entry.append(el("strong", "text-primary", label));
+
+    for (const item of items) {
+      const name = [item.serviceNameSnapshot, item.variantNameSnapshot]
+        .filter(Boolean).join(" · ");
+      const quantity = item.quantity > 1 ? " × " + formatNumber(item.quantity) : "";
+      entry.append(el("p", "", name + quantity));
+    }
+
+    if (transaction.note) {
+      entry.append(
+        el("div", "customer-stat-label", "Ghi chú lần phục vụ"),
+        el("p", "profile-note", transaction.note)
+      );
+    }
+
+    section.append(entry);
+  }
+
+  return section;
+}
+
 /* CUSTOMER WORKSPACE */
 
 export function renderCustomerScreen(
   main,
-  toast
+  toast,
+  onIncome,
+  initialCustomerId
 ) {
   const root = el("section", "screen");
 
@@ -195,6 +265,7 @@ export function renderCustomerScreen(
   function changeView() {
     revision++;
     root.replaceChildren();
+    root.classList.remove("profile-view");
 
     dirty = false;
 
@@ -472,6 +543,7 @@ export function renderCustomerScreen(
 
   async function showProfile(id) {
     changeView();
+    root.classList.add("profile-view");
 
     const current = revision;
 
@@ -491,24 +563,20 @@ export function renderCustomerScreen(
     root.append(content);
 
     try {
-      const records =
-        await listCustomers();
+      const result = await getCustomerHistory(id);
 
       if (
         !alive() ||
         current !== revision
       ) return;
 
-      const customer = records.find(
-        row => row.id === id
-      );
-
-      if (!customer) {
+      if (!result) {
         throw new Error(
           "Không tìm thấy khách hàng"
         );
       }
 
+      const { customer, stats, history } = result;
       content.remove();
 
       const profile = el("div", "card");
@@ -549,15 +617,18 @@ export function renderCustomerScreen(
         );
       }
 
-      profile.append(
+      const actions = el("div", "profile-actions");
+      actions.append(
+        button("Ghi thu", "btn-primary", () => onIncome(id)),
         button(
           "Sửa hồ sơ",
-          "btn-secondary btn-block",
+          "btn-secondary",
           () => showEditor(id)
         )
       );
 
-      root.append(profile);
+      profile.append(actions);
+      root.append(profile, profileStats(stats));
 
       /* CONTACT CHANNELS */
 
@@ -625,56 +696,7 @@ export function renderCustomerScreen(
 
       root.append(noteCard);
 
-      /* VISIT STATISTICS */
-
-      const stats = el("div", "card");
-
-      stats.append(
-        el(
-          "h3",
-          "card-title",
-          "Thông tin chăm sóc"
-        ),
-
-        el(
-          "p",
-          "",
-          "Lượt đến: " +
-          formatNumber(
-            customer.visitCount
-          )
-        ),
-
-        el(
-          "p",
-          "",
-          "Lần đầu: " +
-          dateLabel(
-            customer.firstVisitDate
-          )
-        ),
-
-        el(
-          "p",
-          "",
-          "Gần nhất: " +
-          dateLabel(
-            customer.lastVisitDate
-          )
-        )
-      );
-
-      root.append(stats);
-
-      root.append(
-        el(
-          "p",
-          "text-secondary",
-          "Liên kết giao dịch, tổng chi tiêu " +
-          "và lịch sử dịch vụ sẽ được " +
-          "bổ sung trong V0.3."
-        )
-      );
+      root.append(profileHistory(history));
 
     } catch (error) {
       if (
@@ -983,7 +1005,8 @@ export function renderCustomerScreen(
     }
   }
 
-  showList();
+  if (initialCustomerId) showProfile(initialCustomerId);
+  else showList();
 
   return canLeave;
 }

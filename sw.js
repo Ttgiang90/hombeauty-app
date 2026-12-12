@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.3.3.4";
+const CACHE_NAME = CACHE_PREFIX + "v0.3.4";
 
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;
@@ -21,6 +21,7 @@ const APP_FILES = [
   "./js/services/finance.js",
   "./js/services/finance-maintenance.js",
   "./js/services/customers.js",
+  "./js/services/customer-history.js",
   "./js/screens/catalog.js",
   "./js/screens/finance.js",
   "./js/screens/ledger.js",

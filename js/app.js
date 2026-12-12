@@ -1,6 +1,6 @@
 /**
  * HÔM BEAUTY APP
- * Application Controller - V0.3.3.4
+ * Application Controller - V0.3.4
  */
 
 import { CONFIG } from "./config.js";
@@ -269,7 +269,7 @@ function updateHeader() {
 
 /* NAVIGATION */
 
-function navigate(route, financeOptions = null) {
+function navigate(route, options = null) {
   const routes = [
     "calendar",
     "customers",
@@ -302,14 +302,14 @@ function navigate(route, financeOptions = null) {
 
   state.financeOptions =
     ["income", "expense"].includes(route)
-      ? financeOptions
+      ? options
       : null;
 
   if (route !== "edit-finance") {
     state.editTarget = null;
   }
 
-  render();
+  render(options);
 
   window.scrollTo(0, 0);
 }
@@ -329,11 +329,7 @@ function updateNavigation() {
   if (
     ["income", "expense"].includes(route)
   ) {
-    route =
-      state.financeOptions?.returnRoute ===
-        "calendar"
-        ? "calendar"
-        : "add";
+    route = state.financeOptions?.returnRoute || "add";
   }
 
   if (route === "edit-finance") {
@@ -624,7 +620,16 @@ function renderSettings() {
 
 /* FINANCE CALLBACKS */
 
-function onFinanceSaved(date) {
+function openProfile(customerId) {
+  navigate("customers", { customerId });
+}
+
+function onFinanceSaved(date, customerId) {
+  if (state.financeOptions?.initialCustomerId && customerId) {
+    openProfile(customerId);
+    return;
+  }
+
   leaveGuard = null;
 
   state.selectedDate = date;
@@ -641,7 +646,7 @@ function onEditFinance(kind, id) {
 
 /* MAIN RENDER */
 
-function render() {
+function render(options) {
   updateHeader();
 
   switch (state.route) {
@@ -658,7 +663,13 @@ function render() {
     case "customers":
       leaveGuard = renderCustomerScreen(
         main,
-        toast
+        toast,
+        id => navigate("income", {
+          initialCustomerId: id,
+          returnRoute: "customers",
+          onBack: () => openProfile(id)
+        }),
+        options?.customerId
       );
       break;
 

@@ -1,6 +1,6 @@
 /**
  * HÔM BEAUTY APP
- * Finance Screens - V0.3.3.4
+ * Finance Screens - V0.3.4
  */
 
 import { today, formatMoney, normalizeText } from "../utils.js";
@@ -551,11 +551,9 @@ export function renderFinanceEntry(
       income ? "Ghi thu" : "Ghi chi"
     ),
 
-    routeButton(
-      "‹ Quay lại",
-      options.returnRoute || "add",
-      "btn-text"
-    )
+    options.onBack
+      ? btn("‹ Quay lại", "btn-text", options.onBack)
+      : routeButton("‹ Quay lại", options.returnRoute || "add", "btn-text")
   );
 
   const loading = el(
@@ -599,7 +597,7 @@ export function renderFinanceEntry(
       );
 
       const getCustomerId = income
-        ? buildCustomerPicker(form, records)
+        ? buildCustomerPicker(form, records, options.initialCustomerId)
         : null;
 
       const collect = income
@@ -668,19 +666,20 @@ export function renderFinanceEntry(
           n.disabled = true;
         });
 
-        let saved = false;
+        let saved;
 
         try {
           if (income) {
-            await createIncome(data);
+            saved = await createIncome(data);
           } else {
-            await createExpense(data);
+            saved = await createExpense(data);
           }
 
-          saved = true;
+          if (!root.isConnected) return;
           dirty = false;
 
         } catch (error) {
+          if (!root.isConnected) return;
           toast(
             error.message ||
             "Không thể lưu giao dịch",
@@ -690,7 +689,7 @@ export function renderFinanceEntry(
         } finally {
           busy = false;
 
-          controls.forEach((n, i) => {
+          if (root.isConnected) controls.forEach((n, i) => {
             n.disabled = disabled[i];
           });
         }
@@ -702,7 +701,7 @@ export function renderFinanceEntry(
               : "Đã lưu khoản chi"
           );
 
-          onSaved(data.businessDate);
+          onSaved(data.businessDate, saved.transaction?.customerId);
         }
       });
 
