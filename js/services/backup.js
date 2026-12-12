@@ -19,7 +19,7 @@ async function snapshot() {
 }
 
 // Write keys directly so numeric-looking keys also follow UTF-16 order.
-function canonical(value) {
+export function canonical(value) {
   if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
   if (value !== null && typeof value === "object") {
     return "{" + Object.keys(value).sort().map(key =>

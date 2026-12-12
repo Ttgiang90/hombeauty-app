@@ -7,7 +7,7 @@ const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const quickCustomers = require("./quick-customers.js");
-const base = "daabcbe";
+const base = "5b01ee7";
 let legacy = true;
 const server = http.createServer((req, res) => {
   const file = req.url === "/" ? "index.html" : req.url.slice(1);
@@ -37,7 +37,7 @@ async function run(browser) {
   await page.goto(url);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   const oldCaches = await page.evaluate(() => caches.keys());
-  assert.deepEqual(oldCaches, ["hombeauty-app-v0.6.5.1-b1"]);
+  assert.deepEqual(oldCaches, ["hombeauty-app-v0.7.1-b1"]);
   const ids = await page.evaluate(async () => {
     const { openDB, addRecord } = await import("/js/db.js");
     if ((await openDB()).name !== "HomBeautyRefundTEST") throw Error("Wrong DB");
@@ -61,7 +61,7 @@ async function run(browser) {
   await Promise.all([page.waitForEvent("load", { timeout: 45000 }), page.click("#update-button")]);
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.1-b1"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.2-b1"]);
   await page.evaluate(async () => {
     const { readReport, saveMonthlyGoal } = await import("/js/services/reports.js");
     if ((await readReport({ kpiDate: "2017-01-01" })).kpi.goal !== 123456n) throw Error("lost goal");

@@ -1081,3 +1081,27 @@ summary.rp-service { cursor: pointer; }
 .backup-warning {
   color: var(--danger);
 }
+
+.backup-panel [data-result] {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.backup-panel [data-result][hidden] {
+  display: none;
+}
+
+.backup-panel dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 6px 0 0;
+}
+
+.backup-panel dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

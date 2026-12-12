@@ -1,3 +1,4 @@
+import { validateBackup } from "../services/backup-validation.js";
 import { CONFIG } from "../config.js";
 import { getById, updateRecord } from "../db.js";
 import { backupStatus, createBackup } from "../services/backup.js";
@@ -43,12 +44,20 @@ export function renderBackup(main) {
         <button class="btn btn-secondary" hidden>Hủy</button>
       </div>
       <div class="card backup-panel">
+        <strong>Kiểm tra bản sao</strong>
+        <p>Chọn file từ Tệp hoặc iCloud Drive. Ứng dụng chỉ đọc trên thiết bị, tối đa 16 MiB.</p>
+        <input type="file" hidden>
+        <button class="btn btn-secondary" data-validate>Kiểm tra file sao lưu</button>
+        <div data-result aria-live="polite" hidden></div>
+      </div>
+      <div class="card backup-panel">
         <strong>Lưu vào iCloud Drive</strong>
         <p>Tạo file, chọn Chia sẻ → Lưu vào Tệp → iCloud Drive → Lưu. Nếu tải xuống, hãy chuyển file từ mục Tải về sang iCloud Drive.</p>
         <p>Kiểm tra file trong Tệp. Ứng dụng không xác minh được nơi lưu hoặc đồng bộ iCloud.</p>
         <strong class="backup-warning">File chứa dữ liệu cá nhân và chưa được mã hóa. Chỉ lưu ở nơi riêng tư.</strong>
       </div>
     </section>`;
+  setupValidation(main);
   const panel = main.querySelector(".backup-panel");
   const [action, cancel] = panel.querySelectorAll("button");
   const message = panel.querySelector("[role=status]");
@@ -103,5 +112,54 @@ export function renderBackup(main) {
     } finally {
       busy = action.disabled = cancel.disabled = false;
     }
+  };
+}
+
+function setupValidation(main) {
+  const picker = main.querySelector('input[type="file"]');
+  const result = main.querySelector("[data-result]");
+  let selection = 0;
+  main.querySelector("[data-validate]").onclick = () => picker.click();
+  picker.oncancel = () => {
+    selection++;
+    result.hidden = true;
+    result.replaceChildren();
+  };
+  picker.onchange = async () => {
+    const file = picker.files[0];
+    picker.value = "";
+    if (!file) return picker.oncancel();
+    const token = ++selection;
+    result.hidden = false;
+    result.textContent = "Đang kiểm tra…";
+    const info = await validateBackup(file);
+    if (token !== selection || !result.isConnected) return;
+    const title = document.createElement("strong");
+    result.replaceChildren(title);
+    if (!info.ok) {
+      title.className = "backup-warning";
+      title.textContent = "Không thể xác nhận file";
+      const reason = document.createElement("p");
+      reason.textContent = info.message;
+      result.append(reason);
+      return;
+    }
+    title.className = "text-primary";
+    title.textContent = "File hợp lệ theo các quy tắc kiểm tra hiện tại. Chưa thực hiện khôi phục dữ liệu.";
+    const date = new Date(info.exportedAt).toLocaleString(CONFIG.LOCALE, { timeZone: CONFIG.TIMEZONE });
+    for (const line of [file.name, "Xuất lúc " + date, "Ứng dụng " + info.appVersion + " · Sao lưu v" + info.backupVersion]) {
+      const p = document.createElement("p");
+      p.textContent = line;
+      result.append(p);
+    }
+    const counts = document.createElement("dl");
+    for (const [label, count] of info.counts) {
+      const key = document.createElement("dt");
+      const value = document.createElement("dd");
+      key.textContent = label;
+      value.textContent = count.toLocaleString(CONFIG.LOCALE);
+      counts.append(key, value);
+    }
+    result.append(counts);
   };
 }

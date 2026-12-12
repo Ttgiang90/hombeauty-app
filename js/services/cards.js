@@ -52,7 +52,7 @@ function hasExternalLink(data, record) {
     data.transactions.some(row => row.relatedTransactionId === record.id && !(row.type === "refund" && row.deletedAt));
 }
 
-function readUsage(data, id, expected) {
+export function readUsage(data, id, expected) {
   const transaction = data.transactions.find(row => row.id === id);
   if (!transaction || !expected || transaction.updatedAt !== expected) {
     throw new ValidationError("Giao dịch đã thay đổi. Vui lòng tải lại.");
@@ -104,7 +104,7 @@ export function validateRefundUsage(data, source) {
   readSale(data, card);
 }
 
-function readSale(data, card) {
+export function readSale(data, card) {
   const cardId = card.id;
   const { customerId, saleTransactionId } = card;
   validateId(customerId, "Chủ thẻ");

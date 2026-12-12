@@ -1,6 +1,6 @@
-// V0.7.1-dev: JSON backup and export.
+// V0.7.2-dev: Local backup validation.
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.7.1-b1";
+const CACHE_NAME = CACHE_PREFIX + "v0.7.2-b1";
 
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;
@@ -19,6 +19,7 @@ const APP_FILES = [
   "./js/migrations.js",
   "./js/validation.js",
   "./js/services/backup.js",
+  "./js/services/backup-validation.js",
   "./js/screens/backup.js",
   "./js/services/catalog.js",
   "./js/services/finance.js",

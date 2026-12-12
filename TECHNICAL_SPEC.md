@@ -1,11 +1,13 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.11
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.12
 
 Ngày: 12/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.11 và ROADMAP.md V1.12
+Tham chiếu: MASTER_CONTEXT.md V1.12 và ROADMAP.md V1.13
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
-**V0.7.1-dev** chờ nghiệm thu iPhone. Chỉ triển khai xuất JSON và nhắc sao lưu. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
+**V0.7.1 – Backup Engine & Export** đã vào `main` qua PR #23 tại `5b01ee7`. Chủ sản phẩm nghiệm thu iPhone 2/2.
+
+**V0.7.2-dev – Backup Validation** chờ nghiệm thu iPhone. Kiểm tra JSON cục bộ, giữ nguyên origin, BACKUP_VERSION 1, DB_VERSION 2 và 15 object stores. Không khôi phục, tạo snapshot, xuất CSV hoặc mã hóa file.
 
 Lộ trình V0.7
 
@@ -17,7 +19,7 @@ Lộ trình V0.7
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Còn phải kiểm tra file sao lưu, triển khai khôi phục toàn bộ dữ liệu và xuất CSV. Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Còn phải nghiệm thu kiểm tra file sao lưu, triển khai khôi phục toàn bộ dữ liệu và xuất CSV. Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 **Lịch sử V0.1–V0.4**
 
@@ -601,7 +603,7 @@ Chỉ bán thẻ không tính lượt khách.
 - `js/screens/cards.js` dùng chung bộ chọn với Ghi thu. Bán thẻ bắt buộc chọn hồ sơ. Bán thẻ và nâng cấp đều chọn một dịch vụ. Lưu qua `cards.sellCard`, khóa form, chặn chuyển màn hình và kích hoạt bản cập nhật trong lúc ghi.
 - `getCard` và `getCardBySale` đọc chủ thẻ, giao dịch và lượt dùng trong cùng snapshot. Giá bán lấy từ subtotal và thực thu lấy từ receivedAmount. Không tự tạo lịch sử khi thiếu ngày sử dụng.
 - Sắp thẻ active trước, hết lượt cuối. Trong từng nhóm sắp tăng dần theo ngày mua, createdAt và id. Bộ lọc khách còn thẻ chỉ lấy active.
-- Cache `hombeauty-app-v0.7.1-b1` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
+- Cache `hombeauty-app-v0.7.2-b1` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
 - Chạy `node tests/card-ui.cjs` và `node tests/customer-profile.cjs` từ thư mục gốc với Playwright và Chromium (biến CHROMIUM nếu cần). Máy chủ localhost thay tên DB cho TEST. Bộ đầu chạy 12 trang HTML rồi thử giao diện thẻ, bộ sau kiểm tra nâng cấp từ bản cũ và hồ sơ khách. Kết quả Chromium không thay thế nghiệm thu iPhone.
 
 ### 9.2. Sử dụng thẻ
@@ -1069,7 +1071,7 @@ Backup envelope gồm:
 - data
 - checksum
 
-V0.7.1-dev dùng `appId` cố định `hombeauty` kể cả trên TEST, `backupVersion` 1, `dbVersion` 2, `appVersion` lấy từ CONFIG và `exportedAt` UTC theo Date.toISOString().
+Từ V0.7.1, ứng dụng dùng `appId` cố định `hombeauty` kể cả trên TEST, `backupVersion` 1, `dbVersion` 2, `appVersion` lấy từ CONFIG và `exportedAt` UTC theo Date.toISOString().
 
 `js/services/backup.js` gọi getAll() theo thứ tự khóa chính trong một transaction readonly duy nhất cho customers, serviceGroups, services, serviceVariants, transactions, transactionItems, expenseCategories, expenses, cards, cardUsages, appointments, monthlyGoals, settings và auditLogs. Mỗi store là một mảng trong data, kể cả khi rỗng. Chờ transaction hoàn tất. Không lọc bản ghi, không lấy restoreSnapshots hoặc cache. settings phản ánh thời điểm trước khi ghi nhận lần xuất mới.
 
@@ -1084,7 +1086,7 @@ Checksum phát hiện lỗi dữ liệu. Nó không mã hóa, không ký và kh�
 
 ### 16.2. Xuất file
 
-Tên file dùng cùng thời điểm exportedAt chuyển sang Asia/Ho_Chi_Minh theo giờ 00–23. Cache v0.7.1-b1 chứa cả js/services/backup.js và js/screens/backup.js.
+Tên file dùng cùng thời điểm exportedAt chuyển sang Asia/Ho_Chi_Minh theo giờ 00–23. Cache v0.7.2-b1 chứa cả js/services/backup.js và js/screens/backup.js.
 
 Tạo File application/json trước. Lần chạm Chia sẻ gọi navigator.share đồng bộ trong sự kiện click nếu canShare hỗ trợ file. Chỉ ghi settings bản ghi key lastBackupAt với value ISO UTC khi Promise hoàn thành hoặc người dùng xác nhận đã lưu sau tải xuống. Hủy hoặc lỗi giữ nguyên thời điểm cũ. Trong Khác, thiếu giá trị hiển thị chưa từng sao lưu, quá 604800000 ms thì nhắc nhẹ.
 
@@ -1112,7 +1114,22 @@ Không phụ thuộc thông báo nền iOS.
 
 Không làm gián đoạn giao dịch đang nhập.
 
-## 17. KHÔI PHỤC
+### 16.4. Kiểm tra file V0.7.2-dev
+
+`js/services/backup-validation.js` chỉ xử lý một File trong bộ nhớ. Không mở database, migration, gửi file, tự sửa hoặc lưu kết quả. Service Worker `hombeauty-app-v0.7.2-b1` lưu cả module này. File trên iCloud cần được tải sẵn để chọn khi mất mạng.
+
+- Kiểm tra tối đa 16 MiB trước khi đọc UTF-8, độ sâu tối đa 32 và tổng số dấu mở mảng, mở object và dấu phẩy ngoài chuỗi tối đa 500.000. Giới hạn này bảo vệ bộ nhớ và có thể loại file lớn hợp lệ. Từ chối số không hữu hạn, khóa trùng và các khóa `__proto__`, `prototype`, `constructor`. Dùng JSON.parse và Map. Không suy luận từ tên, đuôi hay MIME.
+- Đúng bảy trường mục 16.1, appId hombeauty, backupVersion 1, dbVersion 2, appVersion gồm ba hoặc bốn thành phần số, có thể kèm -dev, tối đa 64 ký tự. exportedAt UTC dạng ISO có mili giây. So sánh checksum bằng chính hàm xuất. Chỉ nhận đúng 14 mảng, không nhận restoreSnapshots.
+- Kiểm tra khóa từng nhóm, thời điểm, loại và trường nghiệp vụ mục 5. Chấp nhận settings cũ có id trùng key và thiếu updatedAt. Kiểm tra giá trị theme, catalogSeedV1, lastBackupAt, firstLaunchAt, installationId. Các khóa cài đặt khác chỉ kiểm tra cấu trúc. Nhật ký kiểm tra metadata, hành động và dạng before/after, không phát lại lịch sử hoặc yêu cầu bản ghi đích còn tồn tại.
+- Đối chiếu nhóm, dịch vụ, biến thể và danh mục chi bằng ID. Không buộc tên, giá hoặc quan hệ cha tại thời điểm chụp phải giống danh mục hiện tại. Danh mục ẩn vẫn có thể xuất hiện trong lịch sử. Kiểm tra khách hàng, lịch đã hoàn thành và giao dịch hai chiều. Khi xóa giao dịch, lịch có thể mở lại, sửa, hủy hoặc được phục vụ lần khác.
+- Tiền VND nguyên an toàn. Kiểm tra số lượng, tích, tổng và phân bổ theo phần dư lớn nhất. Sửa thứ tự có thể giữ kết quả làm tròn cũ nếu phần dư bằng nhau. Tính trên bộ dòng chưa lưu trữ kể cả khi giao dịch nằm trong thùng rác. Dòng đã thay thế chỉ kiểm tra cấu trúc, phép nhân và liên kết. Chấp nhận ngày phục vụ tương lai. Mục tiêu tháng dương và duy nhất.
+- Kiểm tra bán thẻ, chủ thẻ, giao dịch, lượt dùng, dòng được thẻ chi trả và phụ thu. Tính số dư từ lượt mua, tặng và lượt dùng còn hiệu lực. Chấp nhận hết hạn, hết lượt, nâng cấp và lượt đã xóa bị khóa khôi phục sau đổi chủ hoặc dịch vụ. Không áp hạn mới lên lượt đã xóa. Chưa hỗ trợ thẻ chuyển tiếp.
+- Kiểm tra ngày hoàn, số tiền dương, tổng phân bổ và từng dòng theo refundBasis. Với khoản còn hiệu lực, đối chiếu thêm giao dịch gốc chưa xóa, snapshot và giới hạn cộng dồn mỗi dòng, do đó tổng hoàn không vượt thực thu. Khoản đã xóa có thể khác giao dịch hiện tại và không chiếm hạn mức.
+- Giao diện chỉ hiển thị lỗi đầu tiên, nhóm và số thứ tự nếu xác định được. Không ghi log nội dung file. Dùng textContent và số thứ tự lần chọn để bỏ kết quả cũ. Không có bước ghi nhận khôi phục. SHA-256 không xác thực tác giả, không phát hiện mọi thay đổi đã tính lại checksum.
+
+Kiểm thử bằng `node tests/backup-validation.cjs` với Playwright và Chromium. Xuất từ commit `5b01ee7` trên HomBeautyValidationTEST, cập nhật PWA rồi kiểm tra offline và so sánh đủ 15 store. Ảnh TEST [hợp lệ](docs/v072/valid.png) và [lỗi](docs/v072/invalid.png).
+
+## 17. KHÔI PHỤC (kế hoạch V0.7.3)
 
 Quy trình:
 1. Chọn file.
@@ -1359,4 +1376,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.11
+END OF TECHNICAL SPECIFICATION V1.12

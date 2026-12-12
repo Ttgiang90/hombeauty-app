@@ -1,16 +1,16 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.12
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.13
 
 Ngày cập nhật: 12/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
-Phiên bản hiện tại: V0.7.1-dev
+Phiên bản hiện tại: V0.7.2-dev
 Database version: 2
 
 Đã hoàn thành V0.1–V0.6. Đã nghiệm thu V0.5.4. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3.
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.11
-- TECHNICAL_SPEC.md V1.11
+- MASTER_CONTEXT.md V1.12
+- TECHNICAL_SPEC.md V1.12
 
 ## 1. NGUYÊN TẮC TRIỂN KHAI
 
@@ -548,11 +548,17 @@ Một nút sao chép văn bản tiếng Việt tổng hợp cả ba tab cho kỳ
 - V0.7.4 – CSV Export.
 - V0.7.5 – Data Safety & Security Review.
 
-V0.7.1-dev
+V0.7.1
 
 - [x] Đọc 14 store trong cùng giao dịch, tạo SHA-256 và xuất JSON offline.
 - [x] Chia sẻ hoặc tải xuống có xác nhận. Ghi thời điểm và nhắc trong Khác.
-- [ ] Nghiệm thu trên iPhone sau cập nhật PWA. Thử offline, hủy chia sẻ, lưu vào Tệp và kiểm tra thời điểm ghi nhận.
+- [x] Chủ sản phẩm nghiệm thu iPhone 2/2 qua PR #23 tại `5b01ee7`.
+
+V0.7.2-dev
+
+- [x] Kiểm tra cục bộ JSON, phiên bản, SHA-256, cấu trúc và liên kết 14 nhóm theo mục 16.4.
+- [x] Hiển thị kết quả, cho chọn lại, không thay đổi dữ liệu hoặc lần sao lưu gần nhất.
+- [ ] Nghiệm thu iPhone sau cập nhật PWA. Chọn file TEST hợp lệ từ Tệp hoặc iCloud Drive, kiểm tra phiên bản và số bản ghi, thử file lỗi và hủy chọn khi offline. Đối chiếu lần sao lưu gần nhất.
 
 Mục tiêu:
 Hoàn thiện bảo vệ và chuyển đổi dữ liệu.
@@ -565,11 +571,11 @@ Không đợi đến milestone này mới xử lý.
 Công việc:
 
 - [x] Xuất JSON đầy đủ.
-- [ ] Lưu file bên ngoài ứng dụng.
-- [ ] Kiểm tra checksum.
-- [ ] Kiểm tra cấu trúc backup.
-- [ ] Kiểm tra liên kết dữ liệu.
-- [ ] Kiểm tra phiên bản backup.
+- [x] Lưu file bên ngoài ứng dụng.
+- [x] Kiểm tra checksum.
+- [x] Kiểm tra cấu trúc backup.
+- [x] Kiểm tra liên kết dữ liệu.
+- [x] Kiểm tra phiên bản backup.
 - [ ] Snapshot trước khôi phục.
 - [ ] Khôi phục nguyên tử.
 - [ ] Xử lý khôi phục thất bại.
@@ -787,7 +793,7 @@ GitHub Pages:
 https://ttgiang90.github.io/hombeauty-app/
 
 Phiên bản hiện tại:
-V0.7.1-dev.
+V0.7.2-dev.
 
 Database:
 HomBeautyApp.
@@ -822,11 +828,13 @@ Trong PR #2, Codex báo cáo đã bổ sung kiểm thử tích hợp bằng Play
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
-**V0.7.1-dev** chờ nghiệm thu iPhone. Chỉ triển khai xuất JSON và nhắc sao lưu. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
+**V0.7.1 – Backup Engine & Export** đã vào `main` qua PR #23 tại `5b01ee7`. Chủ sản phẩm nghiệm thu iPhone 2/2.
+
+**V0.7.2-dev – Backup Validation** chờ nghiệm thu iPhone. Kiểm tra JSON cục bộ, giữ nguyên origin, BACKUP_VERSION 1, DB_VERSION 2 và 15 object stores. Không khôi phục, tạo snapshot, xuất CSV hoặc mã hóa file.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Còn phải kiểm tra file sao lưu, triển khai khôi phục toàn bộ dữ liệu và xuất CSV. Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Còn phải nghiệm thu kiểm tra file sao lưu, triển khai khôi phục toàn bộ dữ liệu và xuất CSV. Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 **Lịch sử V0.1–V0.4**
 
@@ -839,4 +847,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.12
+END OF DEVELOPMENT ROADMAP V1.13
