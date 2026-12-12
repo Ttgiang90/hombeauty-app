@@ -344,7 +344,7 @@ function showDetail(root, options, navigate, toast, origin) {
     if (card.status === "active" && !card.isTransferred) {
       box.append(btn("Sửa thông tin thẻ", "btn-secondary btn-block", () =>
         navigate("sell-card", { id: card.id, origin })));
-      if (!card.hasHistory) box.append(btn("Xóa thẻ", "btn-text btn-block", async () => {
+      if (!card.hasActiveUsage) box.append(btn("Xóa thẻ", "btn-text btn-block", async () => {
         if (busy || !window.confirm("Xóa thẻ và loại " + formatMoney(card.receivedAmount) +
             " khỏi doanh thu? Có thể khôi phục từ thùng rác.")) return;
         busy = box.inert = true;
@@ -377,8 +377,8 @@ function saleForm(root, toast, initialId, onSaved, id) {
     form.autocomplete = "off";
     let service = card;
     let getCustomer = () => card.customerId;
-    if (card?.hasHistory) {
-      form.append(el("p", "form-hint", "Đã có lịch sử sử dụng. Khóa chủ thẻ, dịch vụ, số lượt và thời hạn."),
+    if (card?.hasActiveUsage) {
+      form.append(el("p", "form-hint", "Còn lượt sử dụng chưa xóa. Khóa chủ thẻ, dịch vụ, số lượt và thời hạn."),
         el("strong", "", card.ownerName), el("p", "", serviceName(card)));
     } else {
       getCustomer = buildCustomerPicker(form, customers, card?.customerId ?? initialId, { required: true });
@@ -441,7 +441,7 @@ function saleForm(root, toast, initialId, onSaved, id) {
       limited.onchange();
       note.value = card.note ?? "";
       save.textContent = "Lưu thay đổi";
-      if (card.hasHistory) bought.disabled = bonus.disabled = limited.disabled = expiry.disabled = true;
+      if (card.hasActiveUsage) bought.disabled = bonus.disabled = limited.disabled = expiry.disabled = true;
     }
     form.oninput = form.onchange = event => {
       if (event.target.type !== "search") dirty = true;

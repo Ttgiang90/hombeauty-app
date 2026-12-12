@@ -3,7 +3,7 @@
 Ngày cập nhật: 12/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
-Phiên bản đang phát triển: V0.4.5-dev
+Phiên bản đang phát triển: V0.4.5.1-dev
 Database version: 2
 
 Tài liệu tham chiếu:
@@ -350,8 +350,8 @@ Tiêu chí nghiệm thu:
 V1.0 không bao gồm nhập thẻ chuyển tiếp, tặng thêm lượt sau bán, gia hạn, hủy thẻ hoặc hoàn tiền thẻ. Khi bán vẫn cho chọn lượt tặng và thời hạn. Giữ quy tắc hoàn tiền giao dịch thông thường, trường dự phòng `openingUsedSessions`, `isTransferred`, DB_VERSION 2 và 15 object stores.
 
 - V0.4.4-dev đã nghiệm thu iPhone 4/4 cho sửa, xóa mềm và khôi phục giao dịch sử dụng thẻ.
-- V0.4.5-dev dự kiến kết thúc V0.4 sau nghiệm thu. Sửa thẻ nhập sai ngay trong biểu mẫu bán. Khi chưa có lịch sử, được đổi khách, dịch vụ, biến thể, lượt mua, lượt tặng và hạn. Khi đã có lịch sử kể cả lượt xóa mềm, chỉ sửa giá bán, thực thu, ngày bán và ghi chú. Ngày bán không sau hạn hoặc bất kỳ lượt dùng nào.
-- Chỉ xóa thẻ chưa từng dùng. Xác nhận số thực thu bị loại khỏi doanh thu. Xóa mềm và khôi phục cùng giao dịch bán từ thùng rác chung, không tạo hoàn tiền hoặc lượt đến.
+- V0.4.5.1-dev đang chờ nghiệm thu. Khi còn lượt sử dụng chưa xóa, chỉ sửa giá bán, thực thu, ngày bán và ghi chú. Ngày bán không sau hạn hoặc lượt dùng còn hiệu lực. Khi không còn lượt dùng, được sửa toàn bộ. Đổi chủ, dịch vụ hoặc biến thể sẽ chặn khôi phục các lượt cũ, giữ nguyên lịch sử và ghi lý do vào cardUsages.restoreBlockedReason cùng audit. Khôi phục lượt phải kiểm tra thẻ còn hoạt động, liên kết, ngày và số lượt.
+- Chỉ xóa thẻ khi không còn lượt sử dụng chưa xóa. Xác nhận số thực thu bị loại khỏi doanh thu. Xóa mềm và khôi phục cùng giao dịch bán từ thùng rác chung, không tạo hoàn tiền hoặc lượt đến.
 
 - Cần xác nhận riêng việc dùng nhiều thẻ trong cùng giao dịch.
 
@@ -374,6 +374,7 @@ Công việc:
 - [ ] Kiểm soát thẻ hết lượt.
 - [ ] Kiểm soát thẻ hết hạn.
 - [ ] Nghiệm thu sửa, xóa mềm và khôi phục thẻ nhập sai trên iPhone.
+- [ ] Trên iPhone, dùng một lượt thẻ 10+1 rồi xóa lượt đó. Kiểm tra số dư 11/11, sửa toàn bộ, xóa và khôi phục thẻ. Thử khôi phục lượt cũ khi thẻ bị xóa và sau khi đổi chủ hoặc dịch vụ.
 
 Tiêu chí nghiệm thu:
 
@@ -688,7 +689,7 @@ GitHub Pages:
 https://ttgiang90.github.io/hombeauty-app/
 
 Phiên bản đang phát triển:
-V0.4.5-dev.
+V0.4.5.1-dev.
 
 Database:
 HomBeautyApp.
@@ -716,7 +717,7 @@ Tổng V0.1–V0.3 đạt **161/161 kiểm thử tự động** và **68/68 bư�
 
 Trong PR #2, Codex báo cáo đã bổ sung kiểm thử tích hợp bằng Playwright trên Chromium, kiểm tra sáu theme, nhiều chiều rộng màn hình, điều hướng, cập nhật Service Worker và hoạt động ngoại tuyến. Kết quả này được ghi riêng, không cộng vào tổng trên và không thay thế nghiệm thu trên iPhone của chủ sản phẩm.
 
-Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4.1-dev** đã vào main qua [PR #4](https://github.com/Ttgiang90/hombeauty-app/pull/4) tại `2f7c240`. Chủ sản phẩm đã nghiệm thu Engine trên iPhone 34/34, dữ liệu cũ nguyên vẹn. V0.4.2-dev đã vào main qua PR #5 tại `b1d2a2f`, nghiệm thu trên iPhone 12/12. Kiểm thử tự động đạt 195/195 ca cũ và 33/33 ca sử dụng thẻ. V0.4.3-dev đã vào main qua PR #6 tại `91e64e7`, nghiệm thu iPhone 13/13, kiểm thử tự động 228/228. V0.4.4-dev đã vào main qua PR #7 tại `6e1a730`, nghiệm thu iPhone 4/4, kiểm thử tự động 261/261. **V0.4.5-dev và milestone V0.4 chưa nghiệm thu.**
+Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4.1-dev** đã vào main qua [PR #4](https://github.com/Ttgiang90/hombeauty-app/pull/4) tại `2f7c240`. Chủ sản phẩm đã nghiệm thu Engine trên iPhone 34/34, dữ liệu cũ nguyên vẹn. V0.4.2-dev đã vào main qua PR #5 tại `b1d2a2f`, nghiệm thu trên iPhone 12/12. Kiểm thử tự động đạt 195/195 ca cũ và 33/33 ca sử dụng thẻ. V0.4.3-dev đã vào main qua PR #6 tại `91e64e7`, nghiệm thu iPhone 13/13, kiểm thử tự động 228/228. V0.4.4-dev đã vào main qua PR #7 tại `6e1a730`, nghiệm thu iPhone 4/4, kiểm thử tự động 261/261. V0.4.5-dev đã vào main qua PR #8 tại `90430fb` và chưa được nghiệm thu. **V0.4.5.1-dev và milestone V0.4 chưa nghiệm thu.**
 
 **Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Thẻ dịch vụ, lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền giao dịch thông thường, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 

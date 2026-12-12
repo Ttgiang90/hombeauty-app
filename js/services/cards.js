@@ -126,7 +126,8 @@ function readSale(data, card) {
   for (const usage of data.cardUsages) {
     if (usage.cardId !== cardId) continue;
     const visit = visits.get(usage.transactionId);
-    if (!visit || visit.cardUsageId !== usage.id || visit.customerId !== customerId ||
+    if (!visit || visit.cardUsageId !== usage.id || (visit.customerId !== customerId && !(usage.deletedAt && usage.restoreBlockedReason)) ||
+        (!usage.deletedAt && usage.restoreBlockedReason) ||
         visit.deletedAt !== usage.deletedAt || visit.businessDate !== usage.businessDate) {
       throw new ValidationError("Liên kết lịch sử thẻ không hợp lệ");
     }
@@ -155,6 +156,9 @@ export function createCardService(databaseProvider = openDB) {
           input.sessionsUsed ?? 1, "Lượt sử dụng");
         const card = data.cards.find(row => row.id === cardId);
         if (!card || card.deletedAt) throw new ValidationError("Không tìm thấy thẻ");
+        if (action === "restore" && previous.usage.restoreBlockedReason) {
+          throw new ValidationError(previous.usage.restoreBlockedReason);
+        }
         const { customerId } = card;
         if ((old && old.customerId !== customerId) || (input.cardId !== undefined && input.cardId !== cardId) ||
             (input.customerId !== undefined && old && input.customerId !== customerId)) {
@@ -341,7 +345,8 @@ export function createCardService(databaseProvider = openDB) {
             Boolean(old.variantId) !== Boolean(old.variantNameSnapshot)) {
           throw new ValidationError("Dữ liệu bán thẻ không nhất quán");
         }
-        const history = data.cardUsages.filter(row => row.cardId === old.id);
+        const usages = data.cardUsages.filter(row => row.cardId === old.id);
+        const history = usages.filter(row => !row.deletedAt);
         const editing = action === "update";
         if (editing && old.deletedAt) throw new ValidationError("Thẻ đã xóa");
         const fields = ["customerId", "serviceId", "variantId", "purchasedSessions", "bonusSessions", "expiryDate"];
@@ -350,7 +355,7 @@ export function createCardService(databaseProvider = openDB) {
           if (input[key] !== undefined) card[key] = input[key];
         }
         if (history.length && (!editing || fields.some(key => card[key] !== old[key]))) {
-          throw new ValidationError("Thẻ đã có lịch sử sử dụng");
+          throw new ValidationError("Thẻ còn lượt sử dụng chưa xóa");
         }
         validateCustomerLink(validateId(card.customerId, "Khách hàng"), data.customers);
         card.purchaseDate = validateDate(input.businessDate === undefined ? old.purchaseDate : input.businessDate);
@@ -382,6 +387,20 @@ export function createCardService(databaseProvider = openDB) {
             updatedAt, unitPrice: price, lineTotal: price, allocatedRevenue };
           for (const key of ["groupId", "serviceId", "variantId", "serviceNameSnapshot", "variantNameSnapshot"]) {
             card[key] = item[key];
+          }
+          // Compare the original entitlement, since a visit may cover an upgrade.
+          const changes = [];
+          if (card.customerId !== old.customerId) changes.push("chủ thẻ");
+          if (!sameService(card, old)) changes.push("dịch vụ hoặc biến thể");
+          if (changes.length) {
+            const restoreBlockedReason = "Không thể khôi phục vì thẻ đã đổi " + changes.join(" và ");
+            for (const usage of usages) {
+              if (!usage.deletedAt || usage.restoreBlockedReason) continue;
+              // Preserve the visit and its paired timestamps, including deletedAt.
+              const blocked = { ...usage, restoreBlockedReason };
+              tx.objectStore("cardUsages").put(blocked);
+              audit(tx, "cardUsage", usage.id, "update", usage, blocked);
+            }
           }
           tx.objectStore("transactionItems").put(item);
         }
@@ -452,7 +471,7 @@ export function createCardService(databaseProvider = openDB) {
             card.ownerName = owner.result.name;
             card.salePrice = validateMoney(transaction.subtotal, "Giá bán", true);
             card.receivedAmount = validateMoney(transaction.receivedAmount, "Thực thu", true);
-            card.hasHistory = Boolean(card.openingUsedSessions || byCard.get(card.id)?.length);
+            card.hasActiveUsage = card.usedSessions > 0;
             card.usages = (byCard.get(card.id) || []).filter(row => !row.deletedAt);
           }
           resolve(result.sort((a, b) =>
