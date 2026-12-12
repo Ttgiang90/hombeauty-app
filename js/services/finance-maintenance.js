@@ -6,7 +6,7 @@ import { syncAppointment } from "./appointment-link.js";
  */
 
 import { openDB } from "../db.js";
-import { createId, now, today } from "../utils.js";
+import { createId, now, today, sameJson } from "../utils.js";
 
 import {
   allocateRevenue,
@@ -266,7 +266,7 @@ export function createMaintenanceService(
 
     for (const row of history) {
       if (row.deletedAt && row !== old) continue;
-      if (JSON.stringify(row.refundBasis) !== JSON.stringify(basis)) incompatible();
+      if (!sameJson(row.refundBasis, basis)) incompatible();
       if (row === old) continue;
       validateAllocations(row);
       row.allocations.forEach(({ amount }, index) => { remaining[index] -= amount; });

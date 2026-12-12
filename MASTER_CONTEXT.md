@@ -416,6 +416,8 @@ V0.7.2-dev bổ sung kiểm tra file JSON độc lập trong Khác → Sao lưu 
 
 V0.7.3: Khôi phục thay thế toàn bộ 14 store, không gộp. Hiển thị số bản ghi hiện tại và bản sao, yêu cầu xác nhận rõ ràng. Giữ một snapshot nội bộ gần nhất trước lần khôi phục thành công; có thể xuất ra Tệp. Lỗi ghi hoặc dữ liệu thay đổi sau preview phải hủy toàn bộ. Nên xuất file hiện tại ra iCloud và đóng cửa sổ khác trước khôi phục. Giữ DB v2, 15 stores.
 
+Chỉ cho xác nhận khi bản dự phòng của dữ liệu hiện tại có thể xuất và nhập lại qua bộ kiểm tra chính thức. Nếu vượt giới hạn file hoặc dữ liệu không hợp lệ, ứng dụng nêu lý do, giữ nguyên dữ liệu và bản dự phòng cũ. Thời điểm bản dự phòng là lúc chuẩn bị xem trước. Việc lưu bản này chỉ có hiệu lực khi khôi phục thành công.
+
 Yêu cầu toàn bộ milestone
 
 - Sao lưu toàn bộ dữ liệu trong một file JSON.

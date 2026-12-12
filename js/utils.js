@@ -79,3 +79,23 @@ export function sum(values = []) {
     return total + value;
   }, 0);
 }
+
+// JSON object order is immaterial. Optional undefined properties are omitted,
+// but explicit nulls and array positions carry information.
+export function sameJson(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (!sameJson(a[i] ?? null, b[i] ?? null)) return false;
+    }
+    return true;
+  }
+  if (Object.getPrototypeOf(a) !== Object.prototype ||
+      Object.getPrototypeOf(b) !== Object.prototype) return false;
+  const keys = obj => Object.keys(obj).filter(k => obj[k] !== undefined);
+  const left = keys(a);
+  return left.length === keys(b).length &&
+    left.every(k => Object.hasOwn(b, k) && sameJson(a[k], b[k]));
+}

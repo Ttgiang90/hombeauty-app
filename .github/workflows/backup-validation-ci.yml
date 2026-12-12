@@ -38,6 +38,7 @@ jobs:
           node tests/appointment-ui.cjs
           node tests/customer-profile.cjs
           mkdir -p "$RUNNER_TEMP/restore-fixtures"
+          EXPORT_071=1 BACKUP_OUTPUT="$RUNNER_TEMP/restore-fixtures" node tests/refunds.cjs
           BACKUP_OUTPUT="$RUNNER_TEMP/restore-fixtures" node tests/refunds.cjs
           node tests/restore.cjs "$RUNNER_TEMP/restore-fixtures"
           node tests/backup.cjs

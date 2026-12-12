@@ -1,4 +1,5 @@
 // Read-only validation of v1 JSON backup envelopes. Never opens IndexedDB.
+import { sameJson } from "../utils.js";
 import { CONFIG } from "../config.js";
 import { STORES } from "../migrations.js";
 import { checksum } from "./backup.js";
@@ -6,7 +7,7 @@ import { validateDate, validateTime, validateId, validateMoney, validateQuantity
   validateBoolean, validateMonth, validateEnum, validateRequiredText,
   validateOptionalText } from "../validation.js";
 import { allocateRevenue, calculateLineTotal } from "./finance.js";
-import { calculateCardSummary } from "./cards.js";
+import { calculateCardSummary, validateUsageSet } from "./cards.js";
 import { refundBasis } from "./finance-maintenance.js";
 
 export const MAX_BACKUP_BYTES = 64 * 1024 * 1024;
@@ -30,12 +31,13 @@ const optional = v => validateOptionalText(v);
 const clean = (obj, keys) => plain(obj) && Object.keys(obj).length === keys.length && keys.every(k => own(obj,k));
 
 // Bound traversal before recursive checksum, and reject ambiguous object keys.
-function checkJson(root) {
+export function checkJson(root) {
   const stack = [[root, 0]];
   let count = 0;
   while (stack.length) {
     const [value, depth] = stack.pop();
-    need(++count <= 2000000 && depth <= 64, "File", "Cấu trúc quá lớn hoặc quá sâu");
+    need(++count <= 2000000, "File", "Cấu trúc quá lớn (tối đa 2.000.000 nút)");
+    need(depth <= 64, "File", "Cấu trúc quá sâu (tối đa 64 cấp)");
     if (value && typeof value === "object") {
       need(Array.isArray(value) || plain(value), "File", "Cấu trúc không hợp lệ");
       for (const key of Object.keys(value)) {
@@ -178,11 +180,7 @@ export function validateRecords(data) {
       link("cards", row.cardId, false, active(row));
       const usage = link("cardUsages", row.cardUsageId);
       assert(usage.transactionId === row.id && usage.cardId === row.cardId);
-      assert(items[0].cardUsageId === usage.id && items[0].quantity === usage.sessionsUsed &&
-        items[0].unitPrice === 0 && items[0].allocatedRevenue === 0 && !items[0].isUpgradeSurcharge);
-      assert(items.slice(1).every(i => !i.cardUsageId));
-      assert(items.every((i,n) => !i.isUpgradeSurcharge || (n === 1 && i.quantity === 1 &&
-        i.unitPrice > 0 && ["groupId","serviceId","variantId","groupNameSnapshot","serviceNameSnapshot","variantNameSnapshot"].every(key => equal(i[key], items[0][key])))));
+      validateUsageSet(row, usage, items);
       visits.set(row.id,row);
     } else assert(items.every(i => !i.cardUsageId && !i.isUpgradeSurcharge));
     if (row.appointmentId != null) {
@@ -214,14 +212,8 @@ export function validateRecords(data) {
   each("cardUsages", row => {
     const card = link("cards",row.cardId,false,active(row));
     const tx = visits.get(row.transactionId);
-    const covered = lines(row.transactionId)[0];
-    assert(tx && covered && !used.has(tx.id)); used.add(tx.id);
+    assert(tx && tx.cardUsageId === row.id && !used.has(tx.id)); used.add(tx.id);
     validateDate(row.businessDate); validateQuantity(row.sessionsUsed); optional(row.note);
-    assert(tx.cardUsageId === row.id && tx.cardId === row.cardId && tx.businessDate === row.businessDate &&
-      equal(tx.deletedAt,row.deletedAt) && tx.updatedAt === row.updatedAt && tx.note === row.note);
-    assert(covered.quantity === row.sessionsUsed && covered.cardUsageId === row.id);
-    for (const key of ["serviceId","variantId","serviceNameSnapshot","variantNameSnapshot"])
-      assert(equal(row[key],covered[key]));
     if (row.restoreBlockedReason != null) { text(row.restoreBlockedReason); assert(!active(row)); }
     assert(tx.customerId === card.customerId || (!active(row) && row.restoreBlockedReason));
     if (active(row)) {
@@ -267,7 +259,7 @@ export function validateRecords(data) {
     if (!active(row)) return; // Historical split can differ from edited original.
     assert(original.customerId === row.customerId && original.businessDate <= row.businessDate);
     const items = lines(original.id);
-    assert(JSON.stringify(basis) === JSON.stringify(refundBasis(original,items)));
+    assert(sameJson(basis, refundBasis(original,items)));
     for (const [i,part] of row.allocations.entries()) {
       const amount = (refunded.get(part.itemId) || 0n) + BigInt(part.amount);
       assert(amount <= BigInt(items[i].allocatedRevenue)); refunded.set(part.itemId,amount);
@@ -300,8 +292,13 @@ export async function validateBackupText(source) {
   return (await readBackupText(source)).info;
 }
 
+export function checkBackupSize(file) {
+  need(file && Number.isSafeInteger(file.size), "File","File không hợp lệ");
+  need(file.size <= MAX_BACKUP_BYTES, "File","File vượt giới hạn 64 MiB");
+}
+
 export async function readBackupFile(file) {
-  need(file && Number.isSafeInteger(file.size) && file.size <= MAX_BACKUP_BYTES, "File","File quá lớn hoặc không hợp lệ");
+  checkBackupSize(file);
   return readBackupText(await file.text());
 }
 

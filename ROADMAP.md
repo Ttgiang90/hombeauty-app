@@ -554,14 +554,17 @@ V0.7.1-dev
 - [x] Chia sẻ hoặc tải xuống có xác nhận. Ghi thời điểm và nhắc trong Khác.
 - [x] Nghiệm thu iPhone 2/2 (PR #23, 5b01ee7).
 
-V0.7.3-dev (đang triển khai)
+V0.7.2-dev (PR #24)
 
 - [x] GitHub Actions run 49009143571 (head b233182): Backup Validation 5/5, Report Engine 17/17, regression 358/358, Playwright 5/5, git diff --check.
 - [x] CI cuối head 2489427, run 49009722492 và 49009726725 đều thành công.
 - [x] V0.7.2 nghiệm thu iPhone 2/2; PR #24, main 9e7d137.
 
-V0.7.3-dev
+V0.7.3-dev (PR #25)
 
+- [x] Chặn khôi phục nếu bản dự phòng không thể nhập lại. Kiểm tra lại dữ liệu khi xác nhận.
+- [x] Dùng chung kiểm tra dòng sử dụng thẻ và so sánh nội dung JSON của khoản hoàn.
+- [x] Bổ sung kiểm thử file V0.7.1 và V0.7.2, giới hạn UTF-8, cấu trúc, liên kết, thay đổi sau xem trước và lỗi trong transaction.
 - [ ] CI và review khôi phục, snapshot, rollback, offline, file thực tế và regression.
 - [ ] Nghiệm thu iPhone trên dữ liệu TEST.
 

@@ -1,5 +1,5 @@
 import { CONFIG } from "../config.js";
-import { prepareRestore, recoveryStatus, createRecoveryBackup } from "../services/restore.js";
+import { RecoveryError, prepareRestore, recoveryStatus, createRecoveryBackup } from "../services/restore.js";
 
 const formatTime = value => new Date(value).toLocaleString(CONFIG.LOCALE,{timeZone:CONFIG.TIMEZONE});
 const labels = {customers:"Khách hàng",serviceGroups:"Nhóm dịch vụ",services:"Dịch vụ",serviceVariants:"Phân loại",transactions:"Giao dịch",transactionItems:"Chi tiết giao dịch",expenseCategories:"Danh mục chi phí",expenses:"Chi phí",cards:"Thẻ dịch vụ",cardUsages:"Lịch sử dùng thẻ",appointments:"Lịch hẹn",monthlyGoals:"Mục tiêu tháng",settings:"Cài đặt",auditLogs:"Nhật ký"};
@@ -82,8 +82,8 @@ export function renderRestore(main) {
       add("Số bản ghi hiện tại → trong file (gồm lịch sử đã xóa):");
       for (const [name,count] of Object.entries(plan.info.counts)) add(labels[name]+": "+plan.currentCounts[name]+" → "+count);
       confirmation.hidden=false;
-    } catch {
-      if (fresh()) message.textContent="Không thể kiểm tra file. File không hợp lệ hoặc không đọc được dữ liệu hiện tại. Chưa thay đổi dữ liệu.";
+    } catch (error) {
+      if (fresh()) message.textContent=error instanceof RecoveryError ? error.message : "Không thể kiểm tra file. File không hợp lệ hoặc không đọc được dữ liệu hiện tại. Chưa thay đổi dữ liệu.";
     }
   };
   agree.onchange = () => { apply.disabled = !prepared || !agree.checked || busy; };

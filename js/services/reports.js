@@ -2,7 +2,7 @@ import { openDB } from "../db.js";
 import { validateBoolean, validateDate, validateId, validateMoney, validateQuantity, ValidationError } from "../validation.js";
 import { refundBasis } from "./finance-maintenance.js";
 import { reportPeriod, shiftDay } from "./report-period.js";
-import { createId, now, today } from "../utils.js";
+import { createId, now, today, sameJson } from "../utils.js";
 
 // A null amount explicitly removes the goal. Serialize lookup and audit with the write.
 export async function saveMonthlyGoal(month, targetAmount, provider = openDB) {
@@ -185,7 +185,7 @@ function history(data, reference) {
     const source = sources.get(row.relatedTransactionId);
     check(source?.row.isVisit && source.row.customerId === row.customerId &&
       source.row.businessDate <= row.businessDate &&
-      JSON.stringify(row.refundBasis) === JSON.stringify(refundBasis(source.row, source.items)) &&
+      sameJson(row.refundBasis, refundBasis(source.row, source.items)) &&
       Array.isArray(row.allocations) && row.allocations.length === source.items.length, row.id);
     const amounts = source.items.map((item, i) => {
       const part = row.allocations[i];

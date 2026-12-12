@@ -6,6 +6,7 @@ const http = require("node:http");
 const { chromium } = require("playwright");
 const dir=process.argv[2];
 if (!dir) throw Error("Pass the directory of real TEST backup fixtures");
+const legacy=fs.readFileSync(path.join(dir,"v071-original.json"),"utf8");
 const old=fs.readFileSync(path.join(dir,"v072-original.json"),"utf8");
 const fullName=fs.readdirSync(dir).find(n=>/^hombeauty-backup-.*\.json$/.test(n));
 if (!fullName) throw Error("Missing full linked TEST backup");
@@ -31,7 +32,7 @@ server.listen(0,"127.0.0.1",async()=>{
     await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated");
     await page.context().setOffline(true);
     await page.reload();
-    await page.evaluate(async({old,full})=>{
+    await page.evaluate(async({legacy,old,full})=>{
       const {openDB,getAll,getStoreNames,updateRecord}=await import("/js/db.js");
       const {prepareRestore,createRecoveryBackup,recoveryStatus}=await import("/js/services/restore.js");
       const {readBackupData,checksum,createBackup}=await import("/js/services/backup.js");
@@ -59,6 +60,8 @@ server.listen(0,"127.0.0.1",async()=>{
       const changed=await all();
       await reject(stale.apply());
       check(eq(await all(),changed),"Stale preview replaced data");
+      await (await prepareRestore(file(legacy))).apply();
+      check(eq(await readBackupData(),JSON.parse(legacy).data),"V0.7.1 export mismatch");
       const beforeOld=await readBackupData();
       const oldPlan=await prepareRestore(file(old));
       await oldPlan.apply();
@@ -69,6 +72,13 @@ server.listen(0,"127.0.0.1",async()=>{
       check(recovery.length===1&&eq(recovery[0].payload.data,beforeOld),"First snapshot mismatch");
       const recovered=await readBackupText(await (await createRecoveryBackup()).text());
       check(eq(recovered.envelope.data,beforeOld),"Recovery export mismatch");
+      const sameCount=await prepareRestore(file(full));
+      const customer=(await getAll("customers"))[0];
+      await updateRecord("customers",{...customer,name:"TEST changed"});
+      const changedCustomer=await all();
+      await reject(sameCount.apply());
+      check(eq(await all(),changedCustomer),"Same-count edit or snapshot lost");
+      await updateRecord("customers",customer);
       const beforeFull=await all();
       // Inject an actual duplicate-key request after clear and add are queued.
       function faultProvider(kind) {
@@ -78,7 +88,14 @@ server.listen(0,"127.0.0.1",async()=>{
           const objectStore=tx.objectStore.bind(tx);
           tx.objectStore=name=>{
             const store=objectStore(name);
-            if(name==="transactions"){
+            if(name==="restoreSnapshots" && kind.startsWith("snapshot")){
+              const add=store.add.bind(store);
+              store.add=row=>{
+                if(kind==="snapshot-write") add(row);
+                return add({...row,reason:"incorrect"});
+              };
+            }
+            if(name==="transactions" && !kind.startsWith("snapshot")){
               const add=store.add.bind(store);
               store.add=row=>{
                 if(kind==="duplicate"){const request=add(row);add(row);return request;}
@@ -90,11 +107,21 @@ server.listen(0,"127.0.0.1",async()=>{
           return tx;
         }});
       }
-      for(const kind of ["duplicate","mismatch"]){
+      for(const kind of ["duplicate","mismatch","snapshot-write","snapshot-mismatch"]){
         const plan=await prepareRestore(file(full),faultProvider(kind));
         await reject(plan.apply());
         check(eq(await all(),beforeFull),"Partial write or snapshot changed on "+kind);
       }
+      const reordered=JSON.parse(full);
+      const refund=reordered.data.transactions.find(r=>r.type==="refund" && !r.deletedAt);
+      refund.refundBasis=Object.fromEntries(Object.entries(refund.refundBasis).reverse());
+      check(await checksum(reordered)===reordered.checksum,"Digest changed");
+      await (await prepareRestore(file(JSON.stringify(reordered)))).apply();
+      const {maintenance}=await import("/js/services/finance-maintenance.js");
+      await readReport();
+      const deleted=await maintenance.deleteRecord("income",refund.id,refund.updatedAt);
+      await maintenance.restoreRecord("income",refund.id,deleted.updatedAt);
+      await readReport();
       const beforeFullData=await readBackupData();
       const fullPlan=await prepareRestore(file(full));
       await fullPlan.apply();
@@ -107,8 +134,8 @@ server.listen(0,"127.0.0.1",async()=>{
       check(!("restoreSnapshots" in exported.data),"Recursive snapshot exported");
       window.dump=all;
       window.currentData=readBackupData;
-    },{old,full});
-    console.log("Restore engine: actual older/full backup, stale preview, two injected rollback cases, snapshot and exact records OK");
+    },{legacy,old,full});
+    console.log("Restore engine: actual older/full backup, stale preview, four injected rollback cases, snapshot and exact records OK");
     const before=await page.evaluate(()=>window.dump());
     await page.locator('.bottom-nav [data-route="more"]').click();
     await page.locator('[data-route="restore"]').click();
@@ -149,6 +176,60 @@ server.listen(0,"127.0.0.1",async()=>{
     assert.match(download.suggestedFilename(),/^hombeauty-before-restore-/);
     const saved=JSON.parse(fs.readFileSync(await download.path()));
     assert.deepEqual(saved.data,JSON.parse(full).data);
+    // The current ledger must itself be recoverable. Keep an existing snapshot.
+    await page.evaluate(async()=>{
+      const {updateRecord,getAll,getStoreNames}=await import("/js/db.js");
+      window.dump=()=>Promise.all(getStoreNames().map(getAll));
+      await updateRecord("settings",{key:"theme",value:"invalid"});
+    });
+    const invalid=await page.evaluate(()=>window.dump());
+    await choose(old);
+    await panel.getByText(/Không thể nhập lại bản dự phòng.*settings/).waitFor();
+    assert.ok(await panel.locator("[data-confirm]").isHidden());
+    assert.deepEqual(await page.evaluate(()=>window.dump()),invalid);
+    await page.evaluate(async old=>{
+      const {updateRecord,getAll}=await import("/js/db.js");
+      const {prepareRestore,createRecoveryBackup,RecoveryError}=await import("/js/services/restore.js");
+      const {createBackup}=await import("/js/services/backup.js");
+      const {MAX_BACKUP_BYTES}=await import("/js/services/backup-validation.js");
+      const file=new File([old],"TEST.json");
+      const put=value=>updateRecord("settings",{key:"sizeTEST",value});
+      const reject=async pattern=>{
+        const before=JSON.stringify(await window.dump());
+        try { await prepareRestore(file); }
+        catch(e){
+          if(!(e instanceof RecoveryError) || !pattern.test(e.message)) throw e;
+          if(before!==JSON.stringify(await window.dump())) throw Error("Preflight wrote data");
+          return;
+        }
+        throw Error("Unsafe snapshot accepted");
+      };
+      await updateRecord("settings",{key:"theme",value:"olive"});
+      const line=(await getAll("transactionItems"))[0];
+      await updateRecord("transactionItems",{...line,transactionId:"missing"});
+      await reject(/transactionItems/);
+      await updateRecord("transactionItems",line);
+      let deep=0;
+      for(let i=0;i<65;i++) deep=[deep];
+      await put(deep);
+      await reject(/quá sâu/);
+      await put(Array.from({length:2000},()=>Array(1000).fill(0)));
+      await reject(/quá lớn/);
+      await put("");
+      const room=MAX_BACKUP_BYTES-(await createBackup()).size;
+      const exact="ệ".repeat(Math.floor(room/3))+"x".repeat(room%3);
+      await put(exact+"x");
+      await reject(/64 MiB/);
+      await put(exact);
+      const plan=await prepareRestore(file);
+      await plan.apply();
+      const recovery=await createRecoveryBackup();
+      if(recovery.size!==MAX_BACKUP_BYTES) throw Error("Wrong UTF-8 boundary");
+      await (await prepareRestore(recovery)).apply();
+      if((await getAll("settings")).find(r=>r.key==="sizeTEST").value!==exact)
+        throw Error("Unicode round trip");
+    },old);
+    console.log("Recovery preflight: invalid ledger, depth, nodes, 64 MiB UTF-8 and +1 byte OK");
     assert.deepEqual(errors,[]);
     console.log("Restore UI: offline, invalid file, cancel, confirmation, reload, recovery download and six themes OK");
   }catch(error){console.error(error);process.exitCode=1;}

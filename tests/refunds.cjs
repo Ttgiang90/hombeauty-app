@@ -7,7 +7,7 @@ const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const quickCustomers = require("./quick-customers.js");
-const base = "9e7d137";
+const base = process.env.EXPORT_071 ? "5b01ee7" : "9e7d137";
 let legacy = true;
 const server = http.createServer((req, res) => {
   const file = req.url === "/" ? "index.html" : req.url.slice(1);
@@ -38,7 +38,7 @@ async function run(browser) {
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
   const oldCaches = await page.evaluate(() => caches.keys());
-  assert.deepEqual(oldCaches, ["hombeauty-app-v0.7.2-b1"]);
+  assert.deepEqual(oldCaches, [process.env.EXPORT_071 ? "hombeauty-app-v0.7.1-b1" : "hombeauty-app-v0.7.2-b1"]);
   const ids = await page.evaluate(async () => {
     const { openDB, addRecord } = await import("/js/db.js");
     if ((await openDB()).name !== "HomBeautyRefundTEST") throw Error("Wrong DB");
@@ -63,7 +63,10 @@ async function run(browser) {
       const {createBackup}=await import("/js/services/backup.js");
       return await (await createBackup()).text();
     });
-    fs.writeFileSync(process.env.BACKUP_OUTPUT+"/v072-original.json",prior);
+    const version = process.env.EXPORT_071 ? "071" : "072";
+    assert.equal(JSON.parse(prior).appVersion, process.env.EXPORT_071 ? "0.7.1-dev" : "0.7.2-dev");
+    fs.writeFileSync(process.env.BACKUP_OUTPUT+"/v"+version+"-original.json",prior);
+    if (process.env.EXPORT_071) return;
   }
   legacy = false;
   await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
@@ -72,7 +75,7 @@ async function run(browser) {
   await Promise.all([page.waitForEvent("load", { timeout: 45000 }), page.click("#update-button")]);
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.3-b1"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.3-b2"]);
   await page.evaluate(async () => {
     const { readReport, saveMonthlyGoal } = await import("/js/services/reports.js");
     if ((await readReport({ kpiDate: "2017-01-01" })).kpi.goal !== 123456n) throw Error("lost goal");
