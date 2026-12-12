@@ -151,6 +151,7 @@ export function validateRecords(data) {
   each("transactions", row => {
     validateEnum(row.type, ["service","card_sale","refund"]); validateDate(row.businessDate);
     assert(row.isVisit === (row.type === "service"));
+    assert(row.customerId === null || typeof row.customerId === "string");
     link("customers", row.customerId, true, active(row));
     optional(row.note); money(row.receivedAmount);
     if (row.type === "refund") {
@@ -181,7 +182,7 @@ export function validateRecords(data) {
         items[0].unitPrice === 0 && items[0].allocatedRevenue === 0 && !items[0].isUpgradeSurcharge);
       assert(items.slice(1).every(i => !i.cardUsageId));
       assert(items.every((i,n) => !i.isUpgradeSurcharge || (n === 1 && i.quantity === 1 &&
-        i.unitPrice > 0 && i.serviceId === items[0].serviceId && equal(i.variantId, items[0].variantId))));
+        i.unitPrice > 0 && ["groupId","serviceId","variantId","groupNameSnapshot","serviceNameSnapshot","variantNameSnapshot"].every(key => equal(i[key], items[0][key])))));
       visits.set(row.id,row);
     } else assert(items.every(i => !i.cardUsageId && !i.isUpgradeSurcharge));
     if (row.appointmentId != null) {
@@ -203,7 +204,7 @@ export function validateRecords(data) {
     assert(sale && !sold.has(sale.id)); sold.add(sale.id);
     const item = lines(sale.id)[0];
     assert(equal(sale.deletedAt,row.deletedAt) && sale.customerId === row.customerId &&
-      sale.businessDate === row.purchaseDate && sale.note === row.note);
+      sale.businessDate === row.purchaseDate && sale.note === row.note && sale.updatedAt === row.updatedAt);
     for (const key of ["groupId","serviceId","variantId","serviceNameSnapshot","variantNameSnapshot"])
       assert(equal(row[key],item[key]));
     balances.set(row.id, BigInt(row.purchasedSessions) + BigInt(row.bonusSessions) - BigInt(row.openingUsedSessions));
