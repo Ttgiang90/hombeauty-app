@@ -101,6 +101,7 @@ module.exports = async function financialReports(page) {
   await action("back");
   await page.getByText(/Không thể đọc báo cáo/).waitFor();
   assert.equal(await bars.count(), 0);
+  assert.equal(await page.locator(".rp-copy").count(), 0);
   await page.evaluate(() => {
     for (const key of ["year", "month", "week", "day"])
       document.querySelector('[data-type="' + key + '"]').click();
@@ -146,6 +147,7 @@ module.exports = async function financialReports(page) {
     await limit.waitFor();
   }
   assert.equal(await bars.count(), 0);
+  assert.equal(await page.locator(".rp-copy").count(), 0);
   assert.deepEqual(await page.locator(".reports input").evaluateAll(els => els.map(el => el.value)),
     ["1000-01-01", "9998-12-31"]);
   await set("end", "");

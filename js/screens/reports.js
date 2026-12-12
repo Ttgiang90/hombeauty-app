@@ -1,5 +1,5 @@
 import { inclusiveDays, reportPeriod, shiftDay } from "../services/report-period.js";
-import { readReport, compareMetric } from "../services/reports.js";
+import { readReport, compareMetric, saveMonthlyGoal } from "../services/reports.js";
 import { formatMoney, formatDate, today } from "../utils.js";
 
 const types = { day: "Ngày", week: "Tuần", month: "Tháng", year: "Năm", custom: "Tùy chọn" };
@@ -125,6 +125,7 @@ function customerReport({ current, previous }) {
   const before = previous && flatten(previous);
   const count = n => n.toLocaleString("vi-VN") + " lượt";
   function daily(n) {
+    if (!n) return "—";
     const scaled = rounded(n, 100n);
     return `${n.numerator < 0n ? "-" : ""}${(scaled / 100n).toLocaleString("vi-VN")},${String(scaled % 100n).padStart(2, "0")} lượt`;
   }
@@ -183,7 +184,7 @@ function serviceReport(root, { current, previous }, sort, onSort) {
   select.onchange = () => onSort(select.value);
   if (!groups.length && !previous?.services.groups.length) return list.remove();
 
-  function append(parent, rows, earlier = []) {
+  function append(parent, rows, earlier = [], level = 0) {
     const old = new Map(earlier.map(row => [row.id, row]));
     const pairs = rows.map(row => {
       const prior = old.get(row.id);
@@ -201,6 +202,7 @@ function serviceReport(root, { current, previous }, sort, onSort) {
       const nested = row.children.length || prior?.children.length;
       const item = document.createElement(nested ? "details" : "div");
       const heading = document.createElement(nested ? "summary" : "div");
+      heading.dataset.level = level;
       heading.className = "rp-service";
       const share = now.revenue > 0n ? " · Tỷ trọng " + (percentage(row.share) || "0,0%") : "";
       heading.innerHTML = `<b></b><strong>${formatMoney(row.revenue)}${share}</strong>
@@ -210,10 +212,122 @@ function serviceReport(root, { current, previous }, sort, onSort) {
       heading.querySelector("b").textContent = row.name;
       item.append(heading);
       parent.append(item);
-      if (nested) append(item, row.children, prior?.children);
+      if (nested) append(item, row.children, prior?.children, level + 1);
     }
   }
   append(list, groups, previous?.services.groups);
+}
+
+function kpiRows(kpi) {
+  const rows = [["Doanh thu sau hoàn tiền", value(kpi.revenue)]];
+  if (kpi.goal !== null) {
+    rows.unshift(["Mục tiêu", value(kpi.goal)]);
+    rows.push(["Hoàn thành", percentage(kpi.completion)], ["Còn thiếu", value(kpi.shortfall)]);
+    if (kpi.remainingDays) rows.push(["Còn lại", value(kpi.remainingDays, true)],
+      ["Cần đạt / ngày", value(kpi.requiredPerDay)]);
+  }
+  return rows;
+}
+
+const kpiTitle = kpi => "KPI tháng " + kpi.month.split("-").reverse().join("/");
+
+function showGoal(root, kpi, save) {
+  const section = document.createElement("section");
+  section.className = "rp-kpi";
+  section.innerHTML = `<h3>${kpiTitle(kpi)}</h3>
+    ${kpiRows(kpi).map(([label, amount]) =>
+      `<div>${label}<strong>${amount}</strong></div>`).join("")}
+    <button>${kpi.goal === null ? "Đặt" : "Sửa"} mục tiêu</button>`;
+  root.querySelector(".rp-summary")?.after(section);
+  if (!section.parentNode) root.append(section);
+  const edit = section.querySelector("button");
+  edit.onclick = () => {
+    edit.hidden = true;
+    const form = document.createElement("form");
+    form.innerHTML = `<label>Mục tiêu (VND)<input inputmode="numeric" required pattern="[0-9]+" value="${kpi.goal ?? ""}"></label>
+      <small role="alert"></small><div><button>Lưu</button><button type="button">Hủy</button>
+      ${kpi.goal ? '<button type="button">Bỏ mục tiêu</button>' : ""}</div>`;
+    section.append(form);
+    const input = form.querySelector("input");
+    input.focus();
+    const [, cancel, remove] = form.querySelectorAll("button");
+    cancel.onclick = () => {
+      form.remove();
+      edit.hidden = false;
+    };
+    form.onsubmit = e => {
+      e.preventDefault();
+      const amount = Number(input.value);
+      if (Number.isSafeInteger(amount) && amount > 0) save(amount);
+      else form.querySelector("small").textContent = "Nhập số nguyên dương hợp lệ.";
+    };
+    if (remove) remove.onclick = () => {
+      if (confirm("Bỏ mục tiêu " + kpiTitle(kpi) + "?")) save(null);
+    };
+  };
+}
+
+// Render only aggregate rows into detached containers. Never read the live page,
+// profile map, chart, editor, notes or customer records into clipboard text.
+function reportText(report, type, sort) {
+  const { period, previous, kpi } = report;
+  const lines = ["HÔM BEAUTY · " + types[type] + " · " + span(period.selected),
+    "Thực tế " + (period.actual ? span(period.actual) : "Chưa đến kỳ này")];
+  if (previous) lines.push("Đối chiếu " + span(period.previous));
+  const root = document.createElement("div");
+  function metrics(title) {
+    for (const br of root.querySelectorAll("br")) br.replaceWith(" · ");
+    lines.push("", title);
+    for (const row of root.querySelectorAll(".rp-metric")) {
+      lines.push(row.firstChild.textContent.trim() + " · " + row.querySelector("strong").textContent);
+      const comparison = row.querySelector("small");
+      if (comparison) lines.push("  " + comparison.textContent);
+    }
+  }
+  root.innerHTML = finance(report);
+  metrics("TÀI CHÍNH");
+  serviceReport(root, report, sort);
+  metrics("DỊCH VỤ");
+  for (const row of root.querySelectorAll(".rp-service")) {
+    const level = Number(row.dataset.level);
+    const indent = "  ".repeat(level);
+    lines.push(indent + ["Nhóm", "Dịch vụ", "Phân loại"][level] + " · " + row.firstElementChild.textContent);
+    for (const item of Array.from(row.children).slice(1))
+      lines.push(indent + "  " + item.textContent);
+  }
+  root.innerHTML = customerReport(report);
+  metrics("KHÁCH HÀNG");
+  if (kpi.goal !== null) {
+    lines.push("", kpiTitle(kpi));
+    for (const row of kpiRows(kpi)) lines.push(row.join(" · "));
+  }
+  return lines.join("\n");
+}
+
+function showCopy(root, report, type, sort) {
+  const panel = document.createElement("div");
+  panel.className = "rp-copy";
+  panel.innerHTML = "<button>Sao chép báo cáo</button><div></div>";
+  root.prepend(panel);
+  const button = panel.firstElementChild;
+  const status = panel.lastElementChild;
+  button.onclick = async () => {
+    const text = reportText(report, type, sort);
+    button.disabled = true;
+    status.replaceChildren();
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = "Đã sao chép báo cáo.";
+    } catch {
+      status.innerHTML = '<label>Hãy chọn và sao chép thủ công<textarea readonly rows="6"></textarea></label>';
+      const field = status.querySelector("textarea");
+      field.value = text;
+      field.focus();
+      field.select();
+    } finally {
+      button.disabled = false;
+    }
+  };
 }
 
 export function renderReports(main) {
@@ -253,31 +367,44 @@ export function renderReports(main) {
       filter.querySelector("b").textContent = span(selected);
       filter.querySelector("small").textContent = actual ? "Thực tế " + span(actual) +
         (compare ? "\nĐối chiếu " + span(previous) : "") : "Chưa đến kỳ này";
-      if (!actual) {
-        result.textContent = "Chưa có dữ liệu thực tế.";
-        return;
-      }
       result.textContent = "Đang tải báo cáo…";
+      options.kpiDate = type === "month" ? date : options.reference;
       const report = await readReport(options);
       if (token !== request || !result.isConnected) return;
-      if (tab === 2) {
+      if (!actual) {
+        result.innerHTML = "<p>Chưa có dữ liệu thực tế.</p>";
+      } else if (tab === 2) {
         result.innerHTML = customerReport(report);
-        return;
-      }
-      if (tab === 1) {
+      } else if (tab === 1) {
         serviceReport(result, report, sort, key => {
           sort = key;
           refresh();
         });
-        return;
+      } else {
+        result.innerHTML = finance(report);
+        chart(result, report.current.finance.days);
       }
-      result.innerHTML = finance(report);
-      chart(result, report.current.finance.days);
+      if (tab === 0) showGoal(result, report.kpi, async amount => {
+        if (token !== request) return;
+        const saving = ++request;
+        result.textContent = "Đang lưu mục tiêu…";
+        try {
+          await saveMonthlyGoal(report.kpi.month, amount);
+          if (saving === request && result.isConnected) refresh();
+        } catch {
+          if (saving === request) result.textContent = "Không lưu được mục tiêu. Vui lòng chọn lại kỳ và thử lại.";
+        }
+      });
+      showCopy(result, report, type, sort);
     } catch {
       if (token === request) result.textContent = "Không thể đọc báo cáo. Kiểm tra kỳ đã chọn và thử lại.";
     }
   }
 
+  filter.oninput = () => {
+    ++request;
+    result.replaceChildren();
+  };
   filter.onchange = ({ target }) => {
     if (target.name === "date") date = target.value;
     if (target.name === "start") start = target.value;

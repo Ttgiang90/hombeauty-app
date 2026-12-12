@@ -2,18 +2,58 @@ import { openDB } from "../db.js";
 import { validateBoolean, validateDate, validateId, validateMoney, validateQuantity, ValidationError } from "../validation.js";
 import { refundBasis } from "./finance-maintenance.js";
 import { reportPeriod, shiftDay } from "./report-period.js";
+import { createId, now, today } from "../utils.js";
+
+// A null amount explicitly removes the goal. Serialize lookup and audit with the write.
+export async function saveMonthlyGoal(month, targetAmount, provider = openDB) {
+  if (typeof month !== "string" || !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month))
+    throw new ValidationError("Tháng không hợp lệ");
+  if (targetAmount !== null) validateMoney(targetAmount, "Mục tiêu");
+  const db = await provider();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(["monthlyGoals", "auditLogs"], "readwrite");
+    const goals = tx.objectStore("monthlyGoals");
+    const lookup = goals.index("month").get(month);
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error || new Error("Không lưu được mục tiêu"));
+    lookup.onsuccess = () => {
+      try {
+        const before = lookup.result ?? null;
+        if ((before?.targetAmount ?? null) === targetAmount) return;
+        const id = before?.id ?? createId();
+        const updatedAt = now();
+        const after = targetAmount === null ? null : {
+          id, month, targetAmount, createdAt: before?.createdAt ?? updatedAt, updatedAt
+        };
+        if (after) goals.put(after);
+        else goals.delete(id);
+        tx.objectStore("auditLogs").add({
+          id: createId(), entityType: "monthlyGoal", entityId: id,
+          action: !after ? "delete" : before ? "update" : "create",
+          before, after, createdAt: updatedAt
+        });
+      } catch {
+        tx.abort();
+      }
+    };
+  });
+}
 
 const stores = ["transactions", "transactionItems", "expenses", "customers"];
 
 export async function readReport(options = {}, provider = openDB) {
+  const reference = options.reference ?? today();
+  const kpiDate = options.kpiDate ?? reference;
   const db = await provider();
   const snapshot = await new Promise((resolve, reject) => {
-    const tx = db.transaction(stores, "readonly");
+    const tx = db.transaction([...stores, "monthlyGoals"], "readonly");
     const requests = stores.map(name => [name, tx.objectStore(name).getAll()]);
+    requests.push(["goal", tx.objectStore("monthlyGoals").index("month").get(kpiDate.slice(0, 7))]);
     tx.onabort = () => reject(tx.error || new Error("Không đọc được dữ liệu báo cáo"));
     tx.oncomplete = () => resolve(Object.fromEntries(requests.map(([k, r]) => [k, r.result])));
   });
-  return buildReport(snapshot, options);
+  if (snapshot.goal) validateMoney(snapshot.goal.targetAmount, "Mục tiêu");
+  return buildReport(snapshot, { ...options, reference, kpiDate, target: options.target ?? snapshot.goal?.targetAmount });
 }
 
 function check(ok, id) {

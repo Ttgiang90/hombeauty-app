@@ -294,3 +294,17 @@ test("only expand unclassified rows when a displayed period includes a variant",
     assert.equal(children(buildReport(data, { reference }).current).length, variant === 1 ? 1 : 0);
   }
 });
+
+test("monthly progress follows refund dates, ignores future sales and includes today", () => {
+  const data = empty();
+  const old = sale(data, "old", "2024-02-29", [150]);
+  sale(data, "new", "2024-03-01", [100]);
+  sale(data, "later", "2024-03-04", [500]);
+  const progress = () => buildReport(data, { reference, target: 100 }).kpi;
+  assert.equal(progress().remainingDays, 29);
+  assert.equal(progress().shortfall, 0n);
+  refund(data, old, "refund", "2024-03-03", [150]);
+  assert.equal(progress().revenue, -50n);
+  assert.deepEqual(progress().completion, fraction(-5000n, 100n));
+  assert.deepEqual(progress().requiredPerDay, fraction(150n, 29n));
+});
