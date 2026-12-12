@@ -1,0 +1,233 @@
+// Run from the checkout with node tests/appointment-ui.cjs (Playwright + Chromium).
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const http = require("node:http");
+const { chromium } = require("playwright");
+
+let offerUpdate = false;
+const server = http.createServer((req, res) => {
+  const file = req.url === "/" ? "index.html" : req.url.slice(1).split("?")[0];
+  const types = { html: "text/html", js: "text/javascript", css: "text/css", json: "application/json" };
+  if (!/^(?:(?:js|css|js\/services|js\/screens)\/)?[\w-]+\.(html|js|css|json)$/.test(file)
+      || !fs.existsSync(file)) return res.writeHead(404).end();
+  let body = fs.readFileSync(file, "utf8");
+  if (file === "sw.js" && offerUpdate) body = body.replace("hombeauty-app-", "hombeauty-app-next-");
+  if (file === "js/config.js") body = body.replace('"HomBeautyApp"', '"HomBeautyAppointmentUITEST"');
+  res.writeHead(200, { "Content-Type": types[file.split(".").pop()] + "; charset=utf-8" });
+  res.end(body);
+});
+
+server.listen(0, "127.0.0.1", async () => {
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
+    const url = "http://127.0.0.1:" + server.address().port + "/";
+    await appointmentUI(browser, url);
+  } catch (error) {
+    console.error(error);
+    process.exitCode = 1;
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+});
+
+async function appointmentUI(browser, url) {
+  const page = await browser.newPage({ viewport: { width: 320, height: 812 }, isMobile: true });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.setDefaultTimeout(5000);
+  const main = page.locator("main");
+  const click = text => main.getByText(text, { exact: true }).click();
+  const nav = route => page.locator('.bottom-nav [data-route="' + route + '"]').click();
+  const label = text => main.getByLabel(text, { exact: true });
+  async function widths() {
+    for (const width of [320, 360, 375, 390, 414, 430]) {
+      await page.setViewportSize({ width, height: 812 });
+      for (const theme of ["olive", "pink", "lavender", "blue", "caramel", "teal"]) {
+        const overflow = await page.evaluate(theme => {
+          document.documentElement.dataset.theme = theme;
+          return [...document.querySelectorAll("html, main, main *")]
+            .filter(n => n.clientWidth && n.scrollWidth > n.clientWidth + 1)
+            .map(n => n.tagName + "." + n.className);
+        }, theme);
+        assert.deepEqual(overflow, [], theme + " " + width + " " + overflow);
+      }
+    }
+  }
+  await page.goto(url);
+  const old = await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    const { openDB, addRecord } = await import("/js/db.js");
+    const db = await openDB();
+    if (db.name !== "HomBeautyAppointmentUITEST" || db.version !== 2 || db.objectStoreNames.length !== 15)
+      throw Error("Wrong test database");
+    const { saveCustomer } = await import("/js/services/customers.js");
+    await saveCustomer({ name: "TEST An" });
+    const customer = await saveCustomer({ name: "TEST Đào", note: "TEST cũ" });
+    await addRecord("serviceGroups", { id: "g", name: "TEST", isActive: true });
+    await addRecord("services", { id: "s", groupId: "g", name: "Gội TEST", defaultPrice: 50000, isActive: true });
+    await addRecord("serviceVariants", { id: "v", serviceId: "s", name: "Dài", defaultPrice: 60000, isActive: true });
+    return customer;
+  });
+  await page.reload();
+  offerUpdate = true;
+  await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
+  await page.locator("#update-button").waitFor();
+  await page.context().setOffline(true);
+  const today = await page.evaluate(async () => (await import("/js/utils.js")).today());
+  const records = store => page.evaluate(async name => (await import("/js/db.js")).getAll(name), store);
+  const day = label("Ngày hẹn");
+  const time = label("Giờ hẹn");
+  const guest = main.getByLabel(/Hoặc nhập/);
+  const back = () => click("‹ Quay lại");
+  const book = () => main.locator('[data-route=book]').click();
+  const rows = main.locator("button.appointment-row");
+  const dots = main.locator(".has-booking");
+  const save = () => click("Lưu lịch hẹn");
+  const open = async () => {
+    await nav("more");
+    await main.locator("[data-route=appointments]").click();
+  };
+  await open();
+  await main.getByText(/Chưa có lịch/).waitFor();
+  assert.equal(await dots.count(), 0);
+  await click("＋ Đặt lịch");
+  assert.equal(await day.inputValue(), today);
+  assert.equal(await time.inputValue(), "");
+  await save();
+  assert.equal(await guest.evaluate(n => n.validity.valueMissing), true);
+  await label("Tìm khách hàng").fill("dao");
+  await click("TEST Đào");
+  await save();
+  assert.equal(await time.evaluate(n => n.validity.valueMissing), true);
+  await day.fill("2030-12-31");
+  await time.fill("14:00");
+  await label("Tìm dịch vụ").fill("dai");
+  assert.equal(await main.locator(".money").count(), 0);
+  await click("Gội TEST · Dài");
+  await click("+ Chọn thêm dịch vụ");
+  await click("Gội TEST");
+  await main.locator(".appointment-services button").last().click();
+  await label("Tìm dịch vụ").fill("goi");
+  await click("Gội TEST");
+  await main.locator("textarea").fill("<img src=x> " + "a".repeat(100));
+  await widths();
+  page.once("dialog", d => d.dismiss());
+  await nav("customers");
+  page.once("dialog", d => d.dismiss());
+  await page.click("#update-button");
+  assert.equal(await day.inputValue(), "2030-12-31");
+  await main.locator("form").evaluate(form => {
+    form.requestSubmit();
+    form.requestSubmit();
+    document.querySelector(".bottom-nav [data-route=more]").click();
+  });
+  await rows.first().waitFor();
+  assert.equal(await rows.count(), 1);
+  assert.equal(await rows.locator("img").count(), 0);
+  assert.equal(await dots.count(), 1);
+  const [first] = await records("appointments");
+  assert.equal(first.customerId, old.id);
+  assert.equal(first.plannedServices.length, 2);
+  await widths();
+  const days = main.locator(".appointment-day");
+  assert.deepEqual(await days.locator("strong").allTextContents(), ["30", "31", "01", "02", "03", "04", "05"]);
+  await days.nth(2).click();
+  await main.getByText(/Chưa có lịch/).waitFor();
+  await main.getByText("Tháng 01/2031").waitFor();
+  await days.nth(1).click();
+  await label("Tuần sau").click();
+  await main.getByText("Tháng 01/2031").waitFor();
+  await label("Tuần trước").click();
+  await rows.first().click();
+  await page.evaluate(async () => {
+    const db = await import("/js/db.js");
+    await db.updateRecord("services", { ...await db.getById("services", "s"), name: "Mới", isActive: false });
+  });
+  await click("Sửa lịch");
+  assert.equal(await day.inputValue(), first.businessDate);
+  assert.equal(await time.inputValue(), first.startTime);
+  assert.equal(await main.locator("textarea").inputValue(), first.note);
+  await day.fill("2031-02-01");
+  await time.fill("07:00");
+  await save();
+  await rows.first().waitFor();
+  assert.match(await rows.innerText(), /07:00.*Gội TEST/s);
+  assert.deepEqual((await records("appointments"))[0].plannedServices, first.plannedServices);
+  await click("＋ Đặt lịch");
+  assert.equal(await day.inputValue(), "2031-02-01");
+  await day.fill("2031-03-01");
+  page.once("dialog", d => d.accept());
+  await back();
+  await rows.first().click();
+  page.once("dialog", d => d.dismiss());
+  await click("Hủy lịch");
+  page.once("dialog", d => d.accept());
+  await click("Hủy lịch");
+  await main.locator(".cancelled").waitFor();
+  assert.equal(await dots.count(), 0);
+  await rows.click();
+  assert.equal(await main.getByText(/Sửa lịch|Hủy lịch/).count(), 0);
+  await back();
+  await click("Hôm nay");
+  await main.locator('[aria-current=date][aria-pressed=true]').waitFor();
+  console.log("Offline week, validation, guards, snapshots, edit, cancel and mobile layout OK");
+
+  await nav("add");
+  await book();
+  assert.equal(await day.inputValue(), today);
+  await guest.fill("<b>Mai</b>");
+  await time.fill("09:00");
+  await day.fill("2031-02-01");
+  await save();
+  await rows.filter({ hasText: "Mai" }).waitFor();
+  assert.equal(await rows.locator("b").count(), 0);
+  await nav("customers");
+  await click("TEST Đào");
+  await click("Đặt lịch");
+  assert.equal(await day.inputValue(), today);
+  await click("Đổi khách");
+  await click("Nhập tên khách");
+  assert.equal(await guest.isVisible(), true);
+  await label("Tìm khách hàng").fill("an");
+  await click("TEST An");
+  await day.fill("2031-02-01");
+  await time.fill("09:00");
+  await save();
+  await rows.filter({ hasText: "TEST An" }).waitFor();
+  await back();
+  await main.locator(".profile-history").waitFor();
+  assert.equal(await main.locator("h2.card-title").innerText(), "TEST Đào");
+  await page.reload();
+  await nav("add");
+  await book();
+  await guest.fill("Linh");
+  await day.fill("2031-02-01");
+  await time.fill("08:00");
+  await save();
+  await rows.filter({ hasText: "Linh" }).waitFor();
+  assert.deepEqual(await rows.locator(".screen-heading strong").allTextContents(),
+    ["08:00", "09:00", "09:00", "07:00"]);
+  await rows.first().click();
+  await click("Sửa lịch");
+  await time.fill("08:30");
+  await page.evaluate(async () => {
+    const db = await import("/js/db.js");
+    const row = (await db.getAll("appointments")).find(r => r.guestName === "Linh");
+    await db.updateRecord("appointments", { ...row, status: "completed", updatedAt: "changed" });
+  });
+  await save();
+  await page.getByText(/Lịch hẹn đã thay đổi/).waitFor();
+  page.once("dialog", d => d.accept());
+  await back();
+  await main.locator(".completed").click();
+  assert.equal(await main.getByText(/Sửa lịch|Hủy lịch|Ghi thu/).count(), 0);
+  assert.equal((await records("appointments")).length, 4);
+  assert.deepEqual(await records("transactions"), []);
+  const customers = await records("customers");
+  assert.equal(customers.length, 2);
+  assert.deepEqual(customers.find(c => c.id === old.id), old);
+  assert.deepEqual(errors, []);
+  console.log("Guest, profile return, offline reload, ordering, conflict, completed and old data OK");
+}

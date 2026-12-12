@@ -3,7 +3,7 @@
 Ngày cập nhật: 12/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
-Phiên bản đang phát triển: V0.5.1-dev
+Phiên bản đang phát triển: V0.5.2-dev
 Database version: 2
 
 Tài liệu tham chiếu:
@@ -389,11 +389,11 @@ Tiêu chí nghiệm thu:
 
 ### APPOINTMENTS
 
-V0.5 đang phát triển. V0.5.1-dev và milestone V0.5 chưa nghiệm thu.
+Engine V0.5.1-dev đã vào main qua PR #10 tại `61167d6`, nghiệm thu trên iPhone 33/33. V0.5.2-dev và milestone V0.5 chưa nghiệm thu.
 Bộ test-appointments.html chạy trên database TEST riêng đạt 33/33. Tổng 13 bộ tự động trên Chromium đạt 327/327.
 
 - V0.5.1 triển khai engine lịch hẹn và kiểm tra cập nhật ứng dụng.
-- V0.5.2 dự kiến có lịch tuần, giao diện đặt, sửa và hủy lịch.
+- V0.5.2-dev triển khai lịch tuần từ thứ Hai đến Chủ nhật, đặt lịch từ Khác, Thêm mới và hồ sơ khách. Chỉ sửa hoặc hủy lịch chờ phục vụ chưa liên kết. Không phát sinh thu chi hay lượt đến.
 - V0.5.3 dự kiến liên kết giao dịch phục vụ với lịch hẹn.
 
 
@@ -697,7 +697,7 @@ GitHub Pages:
 https://ttgiang90.github.io/hombeauty-app/
 
 Phiên bản đang phát triển:
-V0.5.1-dev.
+V0.5.2-dev.
 
 Database:
 HomBeautyApp.

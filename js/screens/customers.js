@@ -657,6 +657,7 @@ export function renderCustomerScreen(
       );
 
       profile.append(actions);
+      profile.append(button("Đặt lịch", "btn-secondary btn-block profile-book", () => navigate("book", { customerId: id })));
       root.append(profile, profileStats(stats));
 
       /* CONTACT CHANNELS */

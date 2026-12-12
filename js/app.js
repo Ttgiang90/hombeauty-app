@@ -4,6 +4,7 @@
  */
 
 import { renderCardScreen } from "./screens/cards.js";
+import { renderAppointments } from "./screens/appointments.js";
 import { CONFIG } from "./config.js";
 import { today } from "./utils.js";
 
@@ -272,6 +273,7 @@ function updateHeader() {
 
 function navigate(route, options = null) {
   const routes = [
+    "appointments", "book",
     "cards", "use-card", "card-detail", "sell-card",
     "calendar",
     "customers",
@@ -312,6 +314,7 @@ function navigate(route, options = null) {
   }
 
   state.cardOrigin = options?.origin?.route;
+  state.bookingOrigin = options?.customerId ? "customers" : "add";
   render(options);
 
   window.scrollTo(0, 0);
@@ -319,6 +322,8 @@ function navigate(route, options = null) {
 
 function updateNavigation() {
   let route = state.route;
+  if (route === "appointments") route = "more";
+  if (route === "book") route = state.bookingOrigin;
   if (route === "use-card" || route === "sell-card" || route === "card-detail") {
     route = state.cardOrigin || "add";
   }
@@ -444,7 +449,7 @@ function renderAdd() {
 
         <button
           class="transaction-type"
-          data-unavailable>
+          data-route="book">
           ＋ Đặt lịch
         </button>
 
@@ -457,7 +462,7 @@ function renderAdd() {
 
 function renderMore() {
   const items = [
-    ["Lịch hẹn", "◷"],
+    ["Lịch hẹn", "◷", "appointments"],
 
     [
       "Danh mục dịch vụ",
@@ -666,6 +671,11 @@ function render(options) {
         onEditFinance,
         link => navigate(link.fromLedger ? "use-card" : "card-detail", { ...link, origin: { route: "calendar" } })
       );
+      break;
+
+    case "book":
+    case "appointments":
+      leaveGuard = renderAppointments(main, state.route, options, navigate, toast);
       break;
 
     case "customers":

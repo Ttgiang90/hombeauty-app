@@ -76,7 +76,7 @@ function option(value, text) {
 /* DIRECT CUSTOMER PICKER */
 
 export function buildCustomerPicker(
-  form, records, initialId = null, { required = false } = {}
+  form, records, initialId = null, { required = false, namedGuest = false } = {}
 ) {
   let selected = initialId || null;
 
@@ -293,6 +293,11 @@ export function buildCustomerPicker(
     if (required) {
       if (selected) content.append(current);
       content.append(search, list);
+      if (selected && namedGuest) content.append(btn("Nhập tên khách", "btn-secondary", () => {
+        selected = null;
+        showSearch();
+        form.dispatchEvent(new Event("change", { bubbles: true }));
+      }));
       if (selected) content.append(close);
       else if (records.length) {
         list.hidden = true;
@@ -324,7 +329,7 @@ export function buildServicePicker(
   form,
   catalog,
   onSelect,
-  { single = false, initial = null } = {}
+  { single = false, initial = null, planned = false } = {}
 ) {
   const choices = [];
 
@@ -496,7 +501,7 @@ export function buildServicePicker(
 
       price.style.flexShrink = "0";
 
-      if (single) row.append(info);
+      if (single || planned) row.append(info);
       else row.append(
         info,
         price,
@@ -530,7 +535,7 @@ export function buildServicePicker(
   });
 
   wrap.append(
-    el("span", "form-label", "Dịch vụ"),
+    el("span", "form-label", planned ? "Dịch vụ dự kiến (tùy chọn)" : "Dịch vụ"),
     search,
     hint,
     list,
@@ -549,7 +554,7 @@ export function buildServicePicker(
   }
 
   if (initial) more.textContent = initial.title + " · Đổi";
-  if (single && (choices.length || initial)) {
+  if (planned || (single && (choices.length || initial))) {
     collapse();
   } else expand();
 }
