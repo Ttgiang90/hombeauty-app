@@ -114,7 +114,7 @@ async function run(browser) {
   assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.7.5.2-dev");
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.2-b2"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.2-b2-r2"]);
   assert.deepEqual(await snapshot(), original);
   if (legacyTie) {
     assert.equal(JSON.parse(legacyTie).appVersion,"0.7.4-dev");
@@ -140,7 +140,7 @@ async function run(browser) {
   await page.evaluate(async () => {
     const { readReport, saveMonthlyGoal } = await import("/js/services/reports.js");
     if ((await readReport({ kpiDate: "2017-01-01" })).kpi.goal !== 123456n) throw Error("lost goal");
-    await saveMonthlyGoal("2017-01", null, (await (await import("/js/services/reports.js")).readReport({kpiDate:"2017-01-01"})).goalRevision);
+    await saveMonthlyGoal("2017-01", null, (await readReport({kpiDate:"2017-01-01"})).goalRevision);
   });
   await nav("calendar");
   await click("Chi tiết / Hoàn tiền ›");
@@ -192,7 +192,7 @@ async function run(browser) {
     let reads = 0, write;
     const provider = () => ({
       transaction(names, mode) {
-        check(mode === "readonly" && names.length === 5 && names.includes("monthlyGoals"), "single snapshot");
+        check(mode === "readonly" && names.length === 6 && names.includes("localState") && names.includes("monthlyGoals"), "single snapshot");
         reads++;
         const tx = db.transaction(names, mode);
         write = window.putFixture("customers", { ...reportCustomer, isKnownCustomer: true });
@@ -368,9 +368,10 @@ async function run(browser) {
   await page.setViewportSize({ width: 320, height: 812 });
   const sample = await page.evaluate(async () => {
     const { createBackup } = await import("/js/services/backup.js");
-    const { saveMonthlyGoal } = await import("/js/services/reports.js");
+    const { readReport, saveMonthlyGoal } = await import("/js/services/reports.js");
     const { getAll } = await import("/js/db.js");
-    await saveMonthlyGoal("2017-01", 123456);
+    const current = await readReport({kpiDate:"2017-01-01"});
+    await saveMonthlyGoal("2017-01", 123456, current.goalRevision);
     const file = await createBackup();
     const text = await file.text();
     const { data } = JSON.parse(text);
@@ -379,7 +380,7 @@ async function run(browser) {
         throw Error("Invalid backup of " + name);
     }
     if (!data.transactions.some(row => row.type === "refund")) throw Error("Missing refund");
-    await saveMonthlyGoal("2017-01", null, (await (await import("/js/services/reports.js")).readReport({kpiDate:"2017-01-01"})).goalRevision);
+    await saveMonthlyGoal("2017-01", null, (await readReport({kpiDate:"2017-01-01"})).goalRevision);
     return { name: file.name, text };
   });
   if (process.env.BACKUP_OUTPUT) fs.writeFileSync(process.env.BACKUP_OUTPUT + "/" + sample.name, sample.text);

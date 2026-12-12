@@ -1,6 +1,6 @@
 import { sameJson } from "../utils.js";
 import { CONFIG } from "../config.js";
-import { guarded, openDB, writeFailure } from "../db.js";
+import { guarded, openDB, rotateSession, writeFailure } from "../db.js";
 import { STORES } from "../migrations.js";
 import { backupName, verifiedFile, readBackupData } from "./backup.js";
 import { readBackupFile } from "./backup-validation.js";
@@ -56,7 +56,7 @@ function atomicReplace(db, incoming, snapshot, previous) {
           result = { changed:false };
           return;
         }
-        tx.objectStore("localState").put(crypto.randomUUID(), "session");
+        rotateSession(tx);
         const recovery = tx.objectStore("restoreSnapshots");
         recovery.clear();
         recovery.add(snapshot);

@@ -63,6 +63,16 @@ export function guarded(db, names, mode, reject, options) {
   return tx;
 }
 
+// Array keys keep per-month revisions separate from the string session key.
+export const goalRevisionKey = month => ["goalRevision", month];
+
+export function rotateSession(tx) {
+  const local = tx.objectStore("localState");
+  local.put(crypto.randomUUID(), "session");
+  // A changed restore starts a new revision history. Only clear KPI keys.
+  local.delete(IDBKeyRange.bound(goalRevisionKey(""), goalRevisionKey("\uffff")));
+}
+
 /* OPEN DATABASE */
 
 export function openDB() {

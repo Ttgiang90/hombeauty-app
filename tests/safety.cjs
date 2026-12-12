@@ -126,6 +126,33 @@ server.listen(0,"127.0.0.1",async()=>{
       check(before===await dump(),"stale edits");
     });
     console.log("Retry, intentional duplicate, two-window edits and clock rollback OK");
+    // Window B keeps its empty form while A creates and removes the same goal.
+    await other.evaluate(async()=>{
+      window.emptyRevision=(await readReport({kpiDate:"2027-01-01"})).goalRevision;
+      check(emptyRevision===null,"initially empty");
+    });
+    await page.evaluate(async()=>{
+      const clock=Date.now;
+      Date.now=()=>1;
+      try {
+        await saveMonthlyGoal("2027-01",300,null);
+        const created=await readReport({kpiDate:"2027-01-01"});
+        await saveMonthlyGoal("2027-01",null,created.goalRevision);
+      } finally { Date.now=clock; }
+    });
+    await other.evaluate(async()=>{
+      const before=await dump();
+      await rejects(saveMonthlyGoal("2027-01",400,emptyRevision),/đã thay đổi/);
+      check(before===await dump(),"stale empty form changed KPI or audit");
+      const fresh=await readReport({kpiDate:"2027-01-01"});
+      check(fresh.kpi.goal===null && fresh.goalRevision!==null,"missing deletion revision");
+      await saveMonthlyGoal("2027-01",400,fresh.goalRevision);
+      const recreated=await readReport({kpiDate:"2027-01-01"});
+      await saveMonthlyGoal("2027-01",null,recreated.goalRevision);
+      await rejects(saveMonthlyGoal("2027-01",500,fresh.goalRevision),/đã thay đổi/);
+      check((await readReport({kpiDate:"2027-02-01"})).goalRevision===null,"month isolation");
+    });
+    console.log("Two-window KPI empty → create → delete ABA rejected, fresh form accepted");
     const session=await context.newCDPSession(other);
     await session.send("Page.setWebLifecycleState",{state:"frozen"});
     await context.setOffline(true);
@@ -138,6 +165,10 @@ server.listen(0,"127.0.0.1",async()=>{
       tx.objectStore("restoreSnapshots").put({...row,revision:"changed"});
       await rejects(plan.apply(),/Bản dự phòng đã thay đổi/);
       const before=await dump();
+      const deletedRevision=async()=> (await readReport({kpiDate:"2027-01-01"})).goalRevision;
+      const revision=await deletedRevision();
+      const same=await prepareRestore(await createBackup());
+      check(revision && !(await same.apply()).changed && revision===await deletedRevision(),"no-op lost KPI revision");
       const quota=await prepareRestore(file(source));
       const add=IDBObjectStore.prototype.add;
       IDBObjectStore.prototype.add=function(...args){
@@ -146,7 +177,7 @@ server.listen(0,"127.0.0.1",async()=>{
       };
       try { await rejects(quota.apply(),/dung lượng/); }
       finally { IDBObjectStore.prototype.add=add; }
-      check(before===await dump(),"simulated quota rollback");
+      check(before===await dump() && revision===await deletedRevision(),"simulated quota rollback");
       const plans=await Promise.all([prepareRestore(file(source)),prepareRestore(file(source))]);
       const results=await Promise.allSettled(plans.map(p=>p.apply()));
       check(results.filter(r=>r.status==="fulfilled" && r.value.changed).length===1,"parallel confirmations");
@@ -176,6 +207,7 @@ server.listen(0,"127.0.0.1",async()=>{
     await page.reload();
     await page.evaluate(setup);
     await page.evaluate(async({a,b1})=>{
+      check((await readReport({kpiDate:"2027-01-01"})).goalRevision===null,"old revision survived restore");
       const current=await dump();
       const snapshot=JSON.parse(current).restoreSnapshots[0];
       delete a.restoreSnapshots;
@@ -197,6 +229,8 @@ server.listen(0,"127.0.0.1",async()=>{
       check(request.result && request.result!=="foreign-session","imported session");
       const before=await dump();
       const payload=JSON.parse(await (await createBackup()).text());
+      const restored=payload.data.monthlyGoals.find(row=>row.month===month);
+      check(await goal()===JSON.stringify([restored.id,restored.updatedAt]),"restored KPI fallback");
       for(const rows of Object.values(payload.data)) rows.reverse();
       payload.data.customers[0]=Object.fromEntries(Object.entries(payload.data.customers[0]).reverse());
       payload.checksum=await checksum(payload);

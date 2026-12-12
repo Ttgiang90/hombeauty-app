@@ -23,7 +23,7 @@ Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần t�
 
 ### V0.7.5B2 – Quy tắc hiện hành
 
-Các mô tả DB v2 và cache cũ dưới đây ghi lại từng đợt phát hành. B2 dùng cache `hombeauty-app-v0.7.5.2-b2`. Chỉ nâng DB vật lý. `FILE_DB_VERSION=2` và `BACKUP_VERSION=1` giữ khả năng đọc file V0.7.1 đến V0.7.5.1.
+Các mô tả DB v2 và cache cũ dưới đây ghi lại từng đợt phát hành. B2 dùng cache `hombeauty-app-v0.7.5.2-b2-r2`. Chỉ nâng DB vật lý. `FILE_DB_VERSION=2` và `BACKUP_VERSION=1` giữ khả năng đọc file V0.7.1 đến V0.7.5.1.
 
 **H2.** Preview đọc 14 nhóm dữ liệu và restoreSnapshots trong một transaction. So theo khóa chính IndexedDB (settings dùng key, còn lại dùng id), bỏ qua thứ tự thuộc tính object và thứ tự bản ghi cấp store, giữ thứ tự mảng bên trong. Nếu trùng, trả `changed:false` và giữ nguyên phiên cùng snapshot. Nếu khác, kiểm tra khả năng nhập lại dữ liệu hiện tại, cảnh báo thay thế và cho xuất bản cũ. Khi xác nhận, đọc lại dữ liệu và toàn bộ snapshot kể cả revision trong transaction ghi. Cách này cũng kiểm tra được snapshot B1 chưa có revision. Chỉ giữ một bản latest, có UUID mới mỗi lần thay. Kiểm tra lại từng bản ghi và snapshot trước commit. Lỗi hủy cả thay đổi phiên.
 
@@ -35,7 +35,7 @@ Khi tạo mới, mỗi biểu mẫu sinh một operationId làm khóa bản ghi 
 
 **M4.** Sau chia sẻ thành công hoặc xác nhận tải xuống, đọc lại file hợp lệ. lastBackupAt.value lấy exportedAt trong JSON, updatedAt ghi thời điểm chia sẻ hoàn tất hoặc yêu cầu tải. digest là SHA-256 của dữ liệu nghiệp vụ gồm audit, trừ settings. Khi mở Khác hoặc Sao lưu, so với dữ liệu hiện có để cảnh báo thay đổi kể cả đồng hồ lùi. Mốc cũ thiếu digest được ghi chú riêng. Cảnh báo mốc tương lai và nhắc sau 7 ngày. Tạo file, hủy, lỗi chia sẻ, CSV, cứu hộ và xuất snapshot không cập nhật mốc. Không xác minh đã lưu hay đồng bộ.
 
-**M5.** readReport trả goalRevision gồm ID và updatedAt, null khi chưa có mục tiêu. saveMonthlyGoal kiểm tra trong transaction kể cả bỏ mục tiêu. Sửa, ẩn, hiện danh mục và sửa khách yêu cầu expectedUpdatedAt. Thời điểm sửa ít nhất bằng mốc trước cộng 1 ms. Khi xung đột giữ biểu mẫu, không gộp hay ghi đè. Hàm put và delete tổng quát chỉ dùng cho settings.
+**M5.** readReport đọc mục tiêu và mốc sửa của tháng trong cùng transaction. goalRevision gồm ID (null nếu đã xóa) và mốc sửa. Chỉ trả null khi tháng trống chưa có mốc trong phiên hiện tại. saveMonthlyGoal kiểm tra phiên dữ liệu và goalRevision, rồi ghi mốc tăng đơn điệu vào localState theo tháng cùng transaction với mục tiêu và audit, kể cả khi xóa. Tạo rồi xóa không làm biểu mẫu trống cũ hợp lệ trở lại. Mục tiêu từ DB2, DB3 cũ hoặc file nhập dùng updatedAt làm mốc ban đầu. Không xuất mốc cục bộ vào backup. Restore có thay đổi xóa các mốc cùng lúc đổi phiên, còn restore trùng và rollback giữ nguyên mốc. Sửa, ẩn, hiện danh mục và sửa khách yêu cầu expectedUpdatedAt. Thời điểm sửa ít nhất bằng mốc trước cộng 1 ms. Khi xung đột giữ biểu mẫu, không gộp hay ghi đè. Hàm put và delete tổng quát chỉ dùng cho settings.
 
 **L2.** Màn hình sao lưu đọc persisted và estimate nếu có. Chỉ gọi persist khi người dùng bấm nút. Hạn mức do trình duyệt ước tính cho origin, không phản ánh dung lượng trống iPhone. Nếu API thiếu hoặc bị từ chối vẫn cho sao lưu. Khi lỗi ghi, transaction rollback và không tự dọn lịch sử, snapshot hay dữ liệu.
 
