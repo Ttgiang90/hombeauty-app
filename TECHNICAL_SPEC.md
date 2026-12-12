@@ -3,9 +3,9 @@
 Ngày: 12/12/2026
 Tham chiếu: MASTER_CONTEXT.md V1.1
 
-Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4.1-dev** đã vào main qua [PR #4](https://github.com/Ttgiang90/hombeauty-app/pull/4) tại `2f7c240`. Chủ sản phẩm đã nghiệm thu Engine trên iPhone 34/34, dữ liệu cũ nguyên vẹn. V0.4.2-dev đã vào main qua PR #5 tại `b1d2a2f`, nghiệm thu trên iPhone 12/12. Kiểm thử tự động đạt 195/195 ca cũ và 33/33 ca sử dụng thẻ. V0.4.3-dev đã vào main qua PR #6 tại `91e64e7`, nghiệm thu iPhone 13/13, kiểm thử tự động 228/228. V0.4.4-dev đã vào main qua PR #7 tại `6e1a730`, nghiệm thu iPhone 4/4, kiểm thử tự động 261/261. V0.4.5-dev đã vào main qua PR #8 tại `90430fb` và chưa được nghiệm thu. **V0.4.5.1-dev và milestone V0.4 chưa nghiệm thu.**
+Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4.1-dev** đã vào main qua [PR #4](https://github.com/Ttgiang90/hombeauty-app/pull/4) tại `2f7c240`. Chủ sản phẩm đã nghiệm thu Engine trên iPhone 34/34, dữ liệu cũ nguyên vẹn. V0.4.2-dev đã vào main qua PR #5 tại `b1d2a2f`, nghiệm thu trên iPhone 12/12. Kiểm thử tự động đạt 195/195 ca cũ và 33/33 ca sử dụng thẻ. V0.4.3-dev đã vào main qua PR #6 tại `91e64e7`, nghiệm thu iPhone 13/13, kiểm thử tự động 228/228. V0.4.4-dev đã vào main qua PR #7 tại `6e1a730`, nghiệm thu iPhone 4/4, kiểm thử tự động 261/261. V0.4.5-dev đã vào main qua PR #8 tại `90430fb` và chưa được nghiệm thu. **V0.4.5.1-dev** đã vào main qua [PR #9](https://github.com/Ttgiang90/hombeauty-app/pull/9) tại `6b70080`, nghiệm thu iPhone 4/4, kiểm thử tự động 294/294. Milestone V0.4 đã hoàn thành trong phạm vi thống nhất.
 
-**Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Thẻ dịch vụ, lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền giao dịch thông thường, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền giao dịch thông thường, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 Tổng V0.1–V0.3 đạt **161/161 kiểm thử tự động** và **68/68 bước kiểm thử thực tế** có số lượng xác nhận cụ thể. Các lần kiểm thử có thể trùng phạm vi. Tổng này không biểu thị số ca độc lập và không chứng nhận an toàn toàn hệ thống.
 
@@ -580,7 +580,7 @@ Bán thẻ không mặc định tính lượt khách.
 - `js/screens/cards.js` dùng chung bộ chọn với Ghi thu. Bán thẻ bắt buộc chọn hồ sơ. Bán thẻ và nâng cấp đều chọn một dịch vụ. Lưu qua `cards.sellCard`, khóa form, chặn chuyển màn hình và kích hoạt bản cập nhật trong lúc ghi.
 - `getCard` và `getCardBySale` đọc chủ thẻ, giao dịch và lượt dùng trong cùng snapshot. Giá bán lấy từ subtotal và thực thu lấy từ receivedAmount. Không tự tạo lịch sử khi thiếu ngày sử dụng.
 - Sắp thẻ active trước, hết lượt cuối. Trong từng nhóm sắp tăng dần theo ngày mua, createdAt và id. Bộ lọc khách còn thẻ chỉ lấy active.
-- Cache `hombeauty-app-v0.4.5.1` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
+- Cache `hombeauty-app-v0.5.1` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
 - Chạy `node tests/card-ui.cjs` và `node tests/customer-profile.cjs` từ thư mục gốc với Playwright và Chromium (biến CHROMIUM nếu cần). Máy chủ localhost thay tên DB cho TEST. Bộ đầu chạy 12 trang HTML rồi thử giao diện thẻ, bộ sau kiểm tra nâng cấp từ bản cũ và hồ sơ khách. Kết quả Chromium không thay thế nghiệm thu iPhone.
 
 ### 9.2. Sử dụng thẻ
@@ -617,7 +617,7 @@ Nếu có dịch vụ phát sinh:
 V1.0 không bao gồm nhập thẻ chuyển tiếp, tặng thêm lượt sau bán, gia hạn, hủy thẻ hoặc hoàn tiền thẻ. Khi bán vẫn cho chọn lượt tặng và thời hạn. Giữ quy tắc hoàn tiền giao dịch thông thường, trường dự phòng `openingUsedSessions`, `isTransferred`, DB_VERSION 2 và 15 object stores.
 
 - V0.4.4-dev đã nghiệm thu iPhone 4/4 cho sửa, xóa mềm và khôi phục giao dịch sử dụng thẻ.
-- V0.4.5.1-dev đang chờ nghiệm thu. Khi còn lượt sử dụng chưa xóa, chỉ sửa giá bán, thực thu, ngày bán và ghi chú. Ngày bán không sau hạn hoặc lượt dùng còn hiệu lực. Khi không còn lượt dùng, được sửa toàn bộ. Đổi chủ, dịch vụ hoặc biến thể sẽ chặn khôi phục các lượt cũ, giữ nguyên lịch sử và ghi lý do vào cardUsages.restoreBlockedReason cùng audit. Khôi phục lượt phải kiểm tra thẻ còn hoạt động, liên kết, ngày và số lượt.
+- V0.4.5.1-dev đã nghiệm thu iPhone 4/4. Khi còn lượt sử dụng chưa xóa, chỉ sửa giá bán, thực thu, ngày bán và ghi chú. Ngày bán không sau hạn hoặc lượt dùng còn hiệu lực. Khi không còn lượt dùng, được sửa toàn bộ. Đổi chủ, dịch vụ hoặc biến thể sẽ chặn khôi phục các lượt cũ, giữ nguyên lịch sử và ghi lý do vào cardUsages.restoreBlockedReason cùng audit. Khôi phục lượt phải kiểm tra thẻ còn hoạt động, liên kết, ngày và số lượt.
 - `maintainSale` kiểm tra lại các lượt chưa xóa trong transaction ghi. Khi đổi chủ hoặc dịch vụ, chỉ cập nhật lý do chặn trên lượt đã xóa và ghi audit cùng transaction. Giữ nguyên chủ giao dịch cũ, các dòng dịch vụ và thời điểm xóa. Khôi phục thẻ không tự khôi phục lượt dùng.
 - Chỉ xóa thẻ khi không còn lượt sử dụng chưa xóa. Xác nhận số thực thu bị loại khỏi doanh thu. Xóa mềm và khôi phục cùng giao dịch bán từ thùng rác chung, không tạo hoàn tiền hoặc lượt đến.
 
@@ -716,7 +716,24 @@ khi sửa lịch sử hoặc đánh dấu khách quen.
 
 ## 11. LỊCH HẸN
 
+V0.5 đang phát triển. V0.5.1-dev và milestone V0.5 chưa nghiệm thu.
+Bộ test-appointments.html chạy trên database TEST riêng đạt 33/33. Tổng 13 bộ tự động trên Chromium đạt 327/327.
+
+- V0.5.1 triển khai engine lịch hẹn và kiểm tra cập nhật ứng dụng.
+- V0.5.2 dự kiến có lịch tuần, giao diện đặt, sửa và hủy lịch.
+- V0.5.3 dự kiến liên kết giao dịch phục vụ với lịch hẹn.
+
+
 Lịch hẹn không tạo doanh thu.
+
+Module `js/services/appointments.js` dùng store appointments hiện có, DB_VERSION 2, 15 stores.
+
+- `createAppointment(input)` nhận businessDate (YYYY-MM-DD), startTime (HH:mm), một trong customerId hoặc guestName, note và plannedServices tùy chọn. Mỗi dịch vụ có serviceId và variantId tùy chọn. Lưu ID và tên nhóm, dịch vụ, biến thể tại lúc chọn. Giữ snapshot của liên kết không đổi.
+- `editAppointment(id, {...patch, expectedUpdatedAt})` và `cancelAppointment(id, expectedUpdatedAt)` chỉ nhận lịch pending chưa liên kết. Hủy chuyển sang cancelled. Mỗi lần ghi kèm audit trong cùng transaction. Không tạo hồ sơ, lượt đến hoặc thu chi.
+- `getAppointment(id)`, `listAppointments({businessDate, status})` hoặc `listAppointments({from, to, status})` gồm cả hai đầu, `listByCustomer(customerId, status)`. Lọc status tùy chọn, bỏ bản ghi xóa mềm. Cho phép trùng giờ, xếp theo ngày, giờ, createdAt và id.
+- App kiểm tra khi mở, trở lại foreground và có mạng lại, tối đa một lần mỗi phút, không chạy đồng thời. Chọn cập nhật sau sẽ ẩn thông báo cho cùng worker đến khi tải lại trang. Chỉ tải lại sau xác nhận, qua leaveGuard và khi controller thay đổi. Cần đợi GitHub Pages triển khai xong để nhận bản mới.
+
+### Liên kết dự kiến ở V0.5.3
 
 Khi tạo giao dịch từ lịch hẹn:
 - Điền sẵn khách hàng.
