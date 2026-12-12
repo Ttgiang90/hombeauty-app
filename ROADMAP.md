@@ -3,7 +3,7 @@
 Ngày cập nhật: 12/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
-Phiên bản hiện hành: V0.3.4-dev
+Phiên bản đang phát triển: V0.4.1-dev
 Database version: 2
 
 Tài liệu tham chiếu:
@@ -341,7 +341,9 @@ Tiêu chí nghiệm thu:
 
 ### SERVICE CARDS
 
-**Milestone tiếp theo.** Nghiệp vụ hoàn tiền và hủy thẻ còn cần xác nhận đầy đủ.
+**Đang phát triển, chưa nghiệm thu.** V0.4.1-dev chỉ có tầng nghiệp vụ bán thẻ, truy vấn, tính lượt và trạng thái, kiểm tra dữ liệu và audit log. Chưa có UI thẻ, thao tác dùng thẻ, nhập chuyển tiếp, sửa, xóa, hủy hoặc hoàn tiền.
+
+Các bước sau áp dụng QT02 trong MASTER_CONTEXT, gồm dùng chung, trừ nhiều lượt, nâng cấp, tặng thêm lượt, gia hạn và sao chép mẫu năm dòng với ngày D/M. Cần chủ sản phẩm xác nhận sửa thẻ đã sử dụng, hủy, hoàn tiền ngoại lệ và dùng nhiều thẻ trong cùng giao dịch trước khi lập trình các phần đó.
 
 Mục tiêu:
 Quản lý thẻ dịch vụ trả trước.
@@ -683,8 +685,8 @@ Ttgiang90/hombeauty-app.
 GitHub Pages:
 https://ttgiang90.github.io/hombeauty-app/
 
-Phiên bản ứng dụng:
-V0.3.4-dev.
+Phiên bản đang phát triển:
+V0.4.1-dev.
 
 Database:
 HomBeautyApp.
@@ -697,7 +699,7 @@ Milestone đã nghiệm thu trong phạm vi hiện hành:
 - V0.2 Core Finance.
 - V0.3 Customer Notebook.
 
-Milestone tiếp theo:
+Milestone đang phát triển:
 V0.4 – Service Cards.
 
 Kết quả kiểm thử do chủ sản phẩm xác nhận trên thiết bị thử nghiệm:
@@ -712,7 +714,7 @@ Tổng V0.1–V0.3 đạt **161/161 kiểm thử tự động** và **68/68 bư�
 
 Trong PR #2, Codex báo cáo đã bổ sung kiểm thử tích hợp bằng Playwright trên Chromium, kiểm tra sáu theme, nhiều chiều rộng màn hình, điều hướng, cập nhật Service Worker và hoạt động ngoại tuyến. Kết quả này được ghi riêng, không cộng vào tổng trên và không thay thế nghiệm thu trên iPhone của chủ sản phẩm.
 
-Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. Mốc tiếp theo là **V0.4 – Service Cards**.
+Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4 – Service Cards** đang phát triển ở V0.4.1-dev, chưa nghiệm thu.
 
 **Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Thẻ dịch vụ, lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền và hủy thẻ, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 

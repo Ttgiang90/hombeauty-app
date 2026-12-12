@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>HÔM BEAUTY – TEST thẻ</title>
+<h1>Service Cards V0.4.1</h1>
+<pre id="results"></pre>
+<script type="module">
+import { runMigrations } from "./js/migrations.js";
+import { createCardService } from "./js/services/cards.js";
+import { createCustomerHistoryService } from "./js/services/customer-history.js";
+import { createMaintenanceService } from "./js/services/finance-maintenance.js";
+
+const output = document.querySelector("#results");
+const name = "HomBeautyCardsTEST-" + crypto.randomUUID();
+const request = indexedDB.open(name, 2);
+request.onupgradeneeded = e =>
+  runMigrations(request.result, request.transaction, e.oldVersion, e.newVersion);
+
+function result(req) {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+const db = await result(request);
+const provider = () => db;
+const api = createCardService(provider);
+const ledger = createMaintenanceService(provider);
+const put = (store, row) => result(db.transaction(store, "readwrite").objectStore(store).put(row));
+const all = store => result(db.transaction(store).objectStore(store).getAll());
+let passed = 0;
+function check(ok, label) {
+  if (!ok) throw Error(label);
+  output.textContent += "✅ " + label + "\n";
+  passed++;
+}
+async function rejects(action, label, pattern = /./) {
+  try {
+    await action();
+  } catch (error) {
+    check(pattern.test(error.message), label);
+    return;
+  }
+  throw Error(label);
+}
+
+try {
+  await put("customers", { id: "c", name: "TEST" });
+  await put("customers", { id: "deleted", deletedAt: "2026-01-01" });
+  await put("serviceGroups", { id: "g", name: "Nhóm TEST", isActive: true });
+  const service = { id: "s", name: "TEST", groupId: "g", isActive: true };
+  await put("services", service);
+  await put("serviceVariants", { id: "v", name: "TEST V", serviceId: "s", isActive: true });
+  const input = {
+    customerId: "c", serviceId: "s", variantId: "v", businessDate: "2026-01-01",
+    purchasedSessions: 10, bonusSessions: 1, salePrice: 100000, receivedAmount: 90000
+  };
+  const { card, transaction } = await api.sellCard(input);
+  const detail = date => api.getCard(card.id, date);
+  const first = await detail();
+  check(first.totalSessions === 11 && first.remainingSessions === 11 &&
+    first.openingUsedSessions === 0 && first.expiryDate === null &&
+    first.effectiveStatus === "active", "10+1 không thời hạn");
+  check(transaction.type === "card_sale" && transaction.isVisit === false &&
+    transaction.id === card.saleTransactionId && transaction.businessDate === input.businessDate &&
+    !(await all("cardUsages")).length, "Ngày bán, không lượt đến, không trừ lượt");
+  await put("services", { ...service, name: "TEST mới" });
+  const entry = await ledger.getRecord("income", transaction.id);
+  const [item] = entry.items;
+  check(entry.items.length === 1 && entry.transaction.receivedAmount === 90000 &&
+    item.groupId === "g" && item.allocatedRevenue === 90000 && item.lineTotal === 100000 &&
+    item.serviceNameSnapshot === "TEST" && item.variantNameSnapshot === "TEST V",
+    "Sổ thu, nhóm, thực thu và snapshot");
+  const logs = await all("auditLogs");
+  check(logs.length === 2 && logs.some(x => x.entityId === card.id) &&
+    logs.some(x => x.entityId === transaction.id), "Audit thẻ và giao dịch");
+  const second = await api.sellCard({ ...input, variantId: null, bonusSessions: 0,
+    expiryDate: "2026-02-01", receivedAmount: undefined });
+  const other = date => api.getCard(second.card.id, date);
+  check(second.transaction.receivedAmount === 100000 &&
+    (await other("2026-02-01")).remainingSessions === 10, "Không tặng, mặc định thực thu");
+  check((await other("2026-02-01")).effectiveStatus === "active" &&
+    (await other("2026-02-02")).effectiveStatus === "expired", "Hết hạn sau ngày cuối");
+  check((await api.listCustomerCards("c")).length === 2 &&
+    !(await api.listCustomerCards("other")).length && card.id !== second.card.id,
+    "Nhiều thẻ độc lập, lọc theo khách");
+  const { stats } = await createCustomerHistoryService(provider).getCustomerHistory("c");
+  check(stats.totalSpent === 190000n && stats.visitCount === 0 &&
+    stats.transactionCount === 2, "Lịch sử không trùng doanh thu hoặc lượt đến");
+  await rejects(() => ledger.editIncome(transaction.id, {}), "Chặn sửa", /liên kết/);
+  await rejects(() => ledger.deleteRecord("income", transaction.id), "Chặn xóa", /liên kết/);
+  const usage = { id: "u", cardId: card.id, sessionsUsed: 3 };
+  await put("cardUsages", usage);
+  await put("cardUsages", { ...usage, id: "x", deletedAt: "2026-02-01" });
+  check((await detail()).remainingSessions === 8 && (await detail()).usedSessions === 3,
+    "Bỏ qua xóa mềm");
+  await put("cards", { ...card, openingUsedSessions: 2, isTransferred: true });
+  check((await detail()).usedSessions === 5, "Cộng lượt cũ");
+  await put("cardUsages", { ...usage, sessionsUsed: 9 });
+  const list = await api.listCards();
+  check(list[1].id === card.id && list[1].effectiveStatus === "exhausted" &&
+    !("remainingSessions" in (await all("cards"))[0]), "Hết lượt xếp cuối, không lưu số dư");
+  await put("cardUsages", { ...usage, sessionsUsed: 10 });
+  await rejects(detail, "Không trả số dư âm");
+  await put("cards", { ...card, status: "cancelled" });
+  check((await detail()).effectiveStatus === "cancelled", "Nhận diện đã hủy");
+
+  for (const change of [
+    { customerId: null }, { customerId: "missing" }, { customerId: "deleted" },
+    { serviceId: "missing" }, { variantId: "missing" }, { purchasedSessions: 0 },
+    { purchasedSessions: 1.5 }, { bonusSessions: -1 }, { bonusSessions: 0.5 },
+    { purchasedSessions: Number.MAX_SAFE_INTEGER }, { openingUsedSessions: 1 },
+    { salePrice: -1 }, { receivedAmount: 1.1 }, { receivedAmount: 2 ** 53 },
+    { salePrice: 0 }, { expiryDate: "2025-12-31" }, { expiryDate: "2026-02-29" }
+  ]) {
+    await rejects(() => api.sellCard({ ...input, ...change }), JSON.stringify(change));
+  }
+
+  // Force a real duplicate key on the last audit write, only in this TEST database.
+  const original = IDBObjectStore.prototype.add;
+  try {
+    IDBObjectStore.prototype.add = function(row, ...args) {
+      if (this.transaction.db === db && this.name === "auditLogs" && row.entityType === "card") {
+        row = { ...row, id: logs[0].id };
+      }
+      return original.call(this, row, ...args);
+    };
+    await rejects(() => api.sellCard(input), "Lỗi ghi audit", /constraint|key/i);
+  } finally {
+    IDBObjectStore.prototype.add = original;
+  }
+  check((await all("cards")).length === 2 && (await all("transactions")).length === 2 &&
+    (await all("transactionItems")).length === 2 && (await all("auditLogs")).length === 4,
+    "Rollback toàn bộ");
+  output.textContent += "PASS " + passed;
+} catch (error) {
+  output.textContent += "FAIL " + error.stack;
+} finally {
+  db.close();
+  indexedDB.deleteDatabase(name);
+}
+</script>
+</html>
