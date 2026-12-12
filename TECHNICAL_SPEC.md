@@ -1,13 +1,23 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.10
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.11
 
 Ngày: 12/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.10 và ROADMAP.md V1.11
+Tham chiếu: MASTER_CONTEXT.md V1.11 và ROADMAP.md V1.12
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1-dev – KPI Progress Tracking** chờ nghiệm thu iPhone. Milestone V0.6 vẫn mở.
+**Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
+
+**V0.7.1-dev** chờ nghiệm thu iPhone. Chỉ triển khai xuất JSON và nhắc sao lưu. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
+
+Lộ trình V0.7
+
+- V0.7.1 – Backup Engine & Export.
+- V0.7.2 – Backup Validation.
+- V0.7.3 – Restore Engine & UI.
+- V0.7.4 – CSV Export.
+- V0.7.5 – Data Safety & Security Review.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Còn phải kiểm tra file sao lưu, triển khai khôi phục toàn bộ dữ liệu và xuất CSV. Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 **Lịch sử V0.1–V0.4**
 
@@ -591,7 +601,7 @@ Chỉ bán thẻ không tính lượt khách.
 - `js/screens/cards.js` dùng chung bộ chọn với Ghi thu. Bán thẻ bắt buộc chọn hồ sơ. Bán thẻ và nâng cấp đều chọn một dịch vụ. Lưu qua `cards.sellCard`, khóa form, chặn chuyển màn hình và kích hoạt bản cập nhật trong lúc ghi.
 - `getCard` và `getCardBySale` đọc chủ thẻ, giao dịch và lượt dùng trong cùng snapshot. Giá bán lấy từ subtotal và thực thu lấy từ receivedAmount. Không tự tạo lịch sử khi thiếu ngày sử dụng.
 - Sắp thẻ active trước, hết lượt cuối. Trong từng nhóm sắp tăng dần theo ngày mua, createdAt và id. Bộ lọc khách còn thẻ chỉ lấy active.
-- Cache `hombeauty-app-v0.6.5.1-b1` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
+- Cache `hombeauty-app-v0.7.1-b1` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
 - Chạy `node tests/card-ui.cjs` và `node tests/customer-profile.cjs` từ thư mục gốc với Playwright và Chromium (biến CHROMIUM nếu cần). Máy chủ localhost thay tên DB cho TEST. Bộ đầu chạy 12 trang HTML rồi thử giao diện thẻ, bộ sau kiểm tra nâng cấp từ bản cũ và hồ sơ khách. Kết quả Chromium không thay thế nghiệm thu iPhone.
 
 ### 9.2. Sử dụng thẻ
@@ -1059,23 +1069,24 @@ Backup envelope gồm:
 - data
 - checksum
 
-appId xác định đúng ứng dụng.
+V0.7.1-dev dùng `appId` cố định `hombeauty` kể cả trên TEST, `backupVersion` 1, `dbVersion` 2, `appVersion` lấy từ CONFIG và `exportedAt` UTC theo Date.toISOString().
 
-data chứa các store nghiệp vụ,
-settings và auditLogs.
+`js/services/backup.js` gọi getAll() theo thứ tự khóa chính trong một transaction readonly duy nhất cho customers, serviceGroups, services, serviceVariants, transactions, transactionItems, expenseCategories, expenses, cards, cardUsages, appointments, monthlyGoals, settings và auditLogs. Mỗi store là một mảng trong data, kể cả khi rỗng. Chờ transaction hoàn tất. Không lọc bản ghi, không lấy restoreSnapshots hoặc cache. settings phản ánh thời điểm trước khi ghi nhận lần xuất mới.
 
-Không chứa cache Service Worker.
-Không chứa snapshot lồng nhau.
+Quy tắc checksum v1 cho V0.7.2
 
-Checksum SHA-256 trên payload
-được tuần tự hóa theo quy tắc ổn định.
+1. Dùng giá trị JSON của envelope. Bỏ duy nhất trường checksum cấp ngoài cùng.
+2. Đệ quy sắp tên khóa từng object theo thứ tự mã UTF-16 tăng dần của JavaScript Array.sort() mặc định, kể cả khóa trông như số. Ghi trực tiếp từng cặp tên và giá trị theo thứ tự này. Giữ nguyên thứ tự phần tử mảng.
+3. Dùng JSON.stringify của ECMAScript cho tên khóa và giá trị nguyên thủy. Dùng dấu phân cách JSON chuẩn, không khoảng trắng ngoài chuỗi, không chuẩn hóa Unicode, không xuống dòng cuối.
+4. Mã hóa UTF-8 bằng TextEncoder, không BOM. Tính SHA-256 bằng Web Crypto subtle.digest. Ghi checksum dưới dạng 64 chữ số hex thường, hai chữ số mỗi byte.
 
-Checksum dùng phát hiện lỗi dữ liệu,
-không phải chữ ký bảo mật.
+Checksum phát hiện lỗi dữ liệu. Nó không mã hóa, không ký và không xác thực nguồn file.
 
 ### 16.2. Xuất file
 
-Đọc các store trong snapshot nhất quán.
+Tên file dùng cùng thời điểm exportedAt chuyển sang Asia/Ho_Chi_Minh theo giờ 00–23. Cache v0.7.1-b1 chứa cả js/services/backup.js và js/screens/backup.js.
+
+Tạo File application/json trước. Lần chạm Chia sẻ gọi navigator.share đồng bộ trong sự kiện click nếu canShare hỗ trợ file. Chỉ ghi settings bản ghi key lastBackupAt với value ISO UTC khi Promise hoàn thành hoặc người dùng xác nhận đã lưu sau tải xuống. Hủy hoặc lỗi giữ nguyên thời điểm cũ. Trong Khác, thiếu giá trị hiển thị chưa từng sao lưu, quá 604800000 ms thì nhắc nhẹ.
 
 Tên file:
 hombeauty-backup-YYYYMMDD-HHmmss.json
@@ -1348,4 +1359,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.10
+END OF TECHNICAL SPECIFICATION V1.11

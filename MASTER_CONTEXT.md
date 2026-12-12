@@ -1,14 +1,24 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.10
+# HÔM BEAUTY – MASTER CONTEXT V1.11
 
 Ngày chốt: 12/12/2026
 
-Tham chiếu: TECHNICAL_SPEC.md V1.10 và ROADMAP.md V1.11
+Tham chiếu: TECHNICAL_SPEC.md V1.11 và ROADMAP.md V1.12
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1-dev – KPI Progress Tracking** chờ nghiệm thu iPhone. Milestone V0.6 vẫn mở.
+**Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
+
+**V0.7.1-dev** chờ nghiệm thu iPhone. Chỉ triển khai xuất JSON và nhắc sao lưu. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
+
+Lộ trình V0.7
+
+- V0.7.1 – Backup Engine & Export.
+- V0.7.2 – Backup Validation.
+- V0.7.3 – Restore Engine & UI.
+- V0.7.4 – CSV Export.
+- V0.7.5 – Data Safety & Security Review.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Còn phải kiểm tra file sao lưu, triển khai khôi phục toàn bộ dữ liệu và xuất CSV. Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 **Lịch sử V0.1–V0.4**
 
@@ -400,6 +410,10 @@ Một nút sao chép văn bản tiếng Việt tổng hợp cả ba tab cho kỳ
 
 ### QT12. Sao lưu và bảo vệ dữ liệu
 
+V0.7.1-dev cho phép vào Khác → Sao lưu dữ liệu → Tạo bản sao lưu JSON. Chọn Chia sẻ → Lưu vào Tệp → iCloud Drive hoặc tải xuống và xác nhận sau khi kiểm tra file. File chứa dữ liệu cá nhân chưa mã hóa. Ứng dụng không tự gửi file và không kiểm chứng đồng bộ iCloud. Hủy hoặc lỗi không đổi lần sao lưu gần nhất.
+
+Yêu cầu toàn bộ milestone
+
 - Sao lưu toàn bộ dữ liệu trong một file JSON.
 - Cho phép lưu file trên iCloud Drive.
 - Hiển thị thời điểm sao lưu gần nhất.
@@ -671,9 +685,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.10
-- TECHNICAL_SPEC.md V1.10
-- ROADMAP.md V1.11
+- MASTER_CONTEXT.md V1.11
+- TECHNICAL_SPEC.md V1.11
+- ROADMAP.md V1.12
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -686,4 +700,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.10
+END OF MASTER CONTEXT V1.11

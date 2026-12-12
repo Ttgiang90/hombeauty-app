@@ -7,7 +7,7 @@ const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const quickCustomers = require("./quick-customers.js");
-const base = "ae98769";
+const base = "daabcbe";
 let legacy = true;
 const server = http.createServer((req, res) => {
   const file = req.url === "/" ? "index.html" : req.url.slice(1);
@@ -37,7 +37,7 @@ async function run(browser) {
   await page.goto(url);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   const oldCaches = await page.evaluate(() => caches.keys());
-  assert.deepEqual(oldCaches, ["hombeauty-app-v0.6.5-b2"]);
+  assert.deepEqual(oldCaches, ["hombeauty-app-v0.6.5.1-b1"]);
   const ids = await page.evaluate(async () => {
     const { openDB, addRecord } = await import("/js/db.js");
     if ((await openDB()).name !== "HomBeautyRefundTEST") throw Error("Wrong DB");
@@ -61,7 +61,7 @@ async function run(browser) {
   await Promise.all([page.waitForEvent("load", { timeout: 45000 }), page.click("#update-button")]);
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.6.5.1-b1"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.1-b1"]);
   await page.evaluate(async () => {
     const { readReport, saveMonthlyGoal } = await import("/js/services/reports.js");
     if ((await readReport({ kpiDate: "2017-01-01" })).kpi.goal !== 123456n) throw Error("lost goal");
@@ -291,6 +291,23 @@ async function run(browser) {
     assert.equal(await main.getByRole("button", { name: "Hoàn tiền", exact: true }).count(), 0);
   }
   await page.setViewportSize({ width: 320, height: 812 });
+  const sample = await page.evaluate(async () => {
+    const { createBackup } = await import("/js/services/backup.js");
+    const { saveMonthlyGoal } = await import("/js/services/reports.js");
+    const { getAll } = await import("/js/db.js");
+    await saveMonthlyGoal("2017-01", 123456);
+    const file = await createBackup();
+    const text = await file.text();
+    const { data } = JSON.parse(text);
+    for (const name of ["cards", "cardUsages", "appointments", "transactions", "transactionItems", "monthlyGoals", "auditLogs"]) {
+      if (!data[name].length || JSON.stringify(data[name]) !== JSON.stringify(await getAll(name)))
+        throw Error("Invalid backup of " + name);
+    }
+    if (!data.transactions.some(row => row.type === "refund")) throw Error("Missing refund");
+    await saveMonthlyGoal("2017-01", null);
+    return { name: file.name, text };
+  });
+  if (process.env.BACKUP_OUTPUT) fs.writeFileSync(process.env.BACKUP_OUTPUT + "/" + sample.name, sample.text);
   await quickCustomers(page);
   await require("./financial-reports.cjs")(page);
   await require("./service-reports.cjs")(page);
