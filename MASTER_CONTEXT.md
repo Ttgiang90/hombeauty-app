@@ -4,11 +4,11 @@ Ngày chốt: 12/12/2026
 
 Tham chiếu: TECHNICAL_SPEC.md V1.3 và ROADMAP.md V1.4
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. Tiếp theo là **V0.5.4 – Refund Engine & UI**, một bước độc lập trước **V0.6 – Business Reports**. Không mở lại Appointments.
+**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4-dev – Refund Engine & UI** đang chờ chủ sản phẩm nghiệm thu. Đây là bước độc lập trước **V0.6 – Business Reports**. Không mở lại Appointments.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần chốt các chi tiết hoàn tiền còn mở, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần nghiệm thu hoàn tiền, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 **Lịch sử V0.1–V0.4**
 
@@ -167,9 +167,13 @@ Sắp từ cũ đến mới theo ngày đầy đủ trong database. Chỉ hiển
 
 - Khi nhập sai, sửa hoặc xóa giao dịch gốc theo điều kiện bảo trì. Khi thực sự trả tiền cho khách, tạo giao dịch `refund` riêng liên kết với giao dịch gốc. Không triển khai hoàn tiền thẻ dịch vụ.
 - Cho phép hoàn một phần, toàn bộ hoặc nhiều lần. Tổng các khoản hoàn hợp lệ không vượt thực thu gốc. Khóa cả sửa và xóa giao dịch gốc khi còn bất kỳ khoản hoàn hợp lệ nào.
-- Ghi giảm doanh thu vào ngày thực trả lại tiền, phân bổ theo tỷ trọng doanh thu gốc. Hoàn tiền không phải chi phí và không thay đổi số lượt phục vụ hay lượt thực hiện dịch vụ.
+- Ghi giảm doanh thu vào ngày thực trả lại tiền, phân bổ theo tỷ trọng doanh thu còn được hoàn của từng dòng. Hoàn tiền không phải chi phí và không thay đổi số lượt phục vụ hay lượt thực hiện dịch vụ.
+- Chỉ hoàn thực thu dương của lần phục vụ còn hiệu lực, gồm lịch hẹn và phần thu thêm khi dùng thẻ. Loại giao dịch bán thẻ, giao dịch đã xóa và chính khoản hoàn. Không trả lượt thẻ hay mở lại lịch.
+- Trong Thu chi, xem thực thu gốc, tổng đã hoàn, số còn lại và lịch sử. Xác nhận khi lưu. Cho sửa số tiền nguyên VND dương, ngày và ghi chú, giữ cố định giao dịch gốc. Ngày mặc định hôm nay, cho chọn từ ngày giao dịch đến hôm nay.
+- Xóa mềm vào thùng rác chung. Khi không còn khoản hoàn hiệu lực, bỏ khóa do hoàn tiền, giữ các khóa khác. Khôi phục giữ nguyên phân bổ đã lưu. Chỉ khôi phục khi bản gốc còn hợp lệ, tương thích và từng dòng đủ số dư. Giữ lịch sử và nhật ký kiểm toán.
+- Chia theo phần dư lớn nhất, cùng phần dư thì ưu tiên thứ tự dòng gốc. Tổng đúng đến từng đồng, không vượt doanh thu từng dòng. Hoàn hết đưa doanh thu ròng mọi dòng về 0.
 
-Bảo trì giao dịch gốc khi không bị khóa (không quy định cách bảo trì refund)
+Bảo trì giao dịch gốc khi không bị khóa
 
 - Cho phép sửa ngày giao dịch.
 - Cho phép bổ sung khách hàng vào giao dịch khách lẻ.
@@ -368,7 +372,7 @@ Chủ sản phẩm xác nhận ngày 12/12/2026. Triển khai năm bước dư�
 
 - Hiển thị tổng lượt phục vụ và lượt bình quân/ngày. Xác định thứ tự từng lượt trong toàn bộ lịch sử hợp lệ của từng hồ sơ trước khi lọc kỳ. Lượt 1–2 là khách mới, 3–5 là khách quay lại, từ lượt 6 là khách quen. Không áp ngược hạng tự động hiện tại.
 - Dấu sao xác nhận khách quen có sẵn nên toàn bộ lịch sử của hồ sơ được tính là khách quen. Bỏ sao thì phân loại lại từng lượt theo thứ tự thực tế. Lượt không gắn hồ sơ là khách lẻ. Tổng bốn nhóm phải bằng tổng lượt phục vụ.
-- Thực thu bình quân/lượt bằng thực thu từ giao dịch phục vụ sau khi trừ hoàn tiền tương ứng chia tổng lượt phục vụ. Loại bán thẻ đơn thuần khỏi cả hai vế. Mẫu số gồm cả lượt dùng thẻ và phục vụ miễn phí. Không có lượt thì hiển thị **—**. Cách xác định khoản hoàn tương ứng theo kỳ còn mở.
+- Thực thu bình quân/lượt bằng thực thu từ giao dịch phục vụ sau khi trừ hoàn tiền tương ứng chia tổng lượt phục vụ. Loại bán thẻ đơn thuần khỏi cả hai vế. Mẫu số gồm cả lượt dùng thẻ và phục vụ miễn phí. Không có lượt thì hiển thị **—**. Gắn toàn bộ khoản hoàn hợp lệ với lần phục vụ ban đầu khi tính bình quân, kể cả hoàn khác kỳ. Báo cáo tài chính và dịch vụ ghi giảm theo ngày hoàn thực tế.
 
 #### V0.6.5 – KPI & Report Export
 
@@ -429,7 +433,7 @@ Mở giao dịch từ Thu chi hoặc lịch sử thẻ. Giữ chủ thẻ, thẻ
 - Hiển thị đầy đủ số tiền và đơn vị đồng ở chi tiết giao dịch, tổng tiền và báo cáo. Hỗ trợ dấu phân cách hàng nghìn khi nhập tiền.
 - Database luôn lưu chính xác số nguyên VND. Quy tắc làm tròn khi rút gọn còn mở, tách biệt với làm tròn khi phân bổ doanh thu.
 
-Các mục dưới đây mô tả thiết kế tổng thể. Thẻ và lịch hẹn đã nghiệm thu theo phạm vi trên. Hoàn tiền và báo cáo thuộc kế hoạch.
+Các mục dưới đây mô tả thiết kế tổng thể. Thẻ và lịch hẹn đã nghiệm thu theo phạm vi trên. Hoàn tiền đang chờ nghiệm thu. Báo cáo thuộc kế hoạch V0.6.
 
 ### 6.1. Điều hướng
 
@@ -617,10 +621,6 @@ Dữ liệu và an toàn:
 
 - Cấu trúc database và quan hệ dữ liệu.
 - Giao dịch nguyên tử giữa thu chi và thẻ.
-- Quy tắc chi tiết khi sửa, xóa và khôi phục chính giao dịch `refund`.
-- Giới hạn ngày hoàn tiền.
-- Cách phân bổ phần dư khi hoàn nhiều lần.
-- Cách xác định khoản hoàn đưa vào thực thu bình quân/lượt theo kỳ, nhất là khi phục vụ và hoàn tiền khác kỳ.
 
 - Khôi phục giao dịch có liên kết.
 - Kiểm tra file sao lưu.

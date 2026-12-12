@@ -128,6 +128,10 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
     ]);
     if (appointment && card?.customerId !== ownerId) throw new Error("Chủ thẻ đã thay đổi");
     const record = edit?.transaction;
+    if (edit?.refunds.refunded) {
+      root.append(el("p", "card", "Đang khóa sửa và xóa lượt dùng vì còn khoản hoàn. Xem chi tiết trong Thu chi."));
+      return;
+    }
     const usage = edit && card?.usages.find(row => row.transactionId === transactionId);
     if (edit && (!usage || usage.updatedAt !== record.updatedAt || record.deletedAt ||
         record.cardId !== id || record.cardUsageId !== usage.id)) throw new Error("Liên kết không hợp lệ");

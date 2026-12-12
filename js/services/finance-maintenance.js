@@ -1,3 +1,4 @@
+import { validateRefundUsage } from "./cards.js";
 import { syncAppointment } from "./appointment-link.js";
 /**
  * HÔM BEAUTY APP
@@ -5,7 +6,7 @@ import { syncAppointment } from "./appointment-link.js";
  */
 
 import { openDB } from "../db.js";
-import { createId, now } from "../utils.js";
+import { createId, now, today } from "../utils.js";
 
 import {
   allocateRevenue,
@@ -173,7 +174,7 @@ export function createMaintenanceService(
 
       data.transactions.some(
         row =>
-          row.relatedTransactionId === record.id
+          row.relatedTransactionId === record.id && !(row.type === "refund" && row.deletedAt)
       ) ||
 
       data.cards.some(
@@ -199,15 +200,127 @@ export function createMaintenanceService(
     }
   }
 
-  /* READ RECORD */
+  // Include deleted refunds so even a create/delete cycle invalidates stale forms.
+  function refundState(data, record) {
+    const source = record.type === "refund"
+      ? find(data, "income", record.relatedTransactionId) : record;
+    const history = data.transactions.filter(row =>
+      row.type === "refund" && row.relatedTransactionId === source.id);
+    const version = JSON.stringify([source.id, source.updatedAt,
+      history.map(row => [row.id, row.updatedAt])]);
+    const items = getItems(data, source.id).sort((a, b) =>
+      a.position - b.position || a.id.localeCompare(b.id));
+    const refunded = history.reduce((sum, row) =>
+      row.deletedAt ? sum : sum + row.receivedAmount, 0);
+    return { source, items, history, version, refunded };
+  }
+
+  // Ignore maintenance timestamps and notes. Keep the identity, economics
+  // and historical names of each line independent of the current catalog.
+  function refundBasis(source, items) {
+    const { id, customerId, businessDate, receivedAmount, cardId,
+      cardUsageId, appointmentId } = source;
+    return { id, customerId, businessDate, receivedAmount, cardId,
+      cardUsageId, appointmentId,
+      items: items.map(({ updatedAt, deletedAt, ...line }) => line) };
+  }
+
+  function writeRefund(tx, data, action, record, input) {
+    const creating = action === "create";
+    const old = creating ? null : record;
+    if (!creating && (old.type !== "refund" || !input.expectedUpdatedAt ||
+        Boolean(old.deletedAt) !== (action === "restore"))) {
+      fail("Khoản hoàn đã thay đổi. Vui lòng tải lại.");
+    }
+    if (old) checkVersion(old, input.expectedUpdatedAt);
+    const { source, items, history, version } = refundState(data, record);
+    if ((creating && source !== record) || source.deletedAt ||
+        source.type !== "service" || source.isVisit !== true || source.relatedTransactionId ||
+        (input.relatedTransactionId !== undefined && input.relatedTransactionId !== source.id)) {
+      fail("Giao dịch gốc không hợp lệ");
+    }
+    if ((creating || action === "update") && input.version !== version) {
+      fail("Giao dịch đã thay đổi. Vui lòng tải lại.");
+    }
+    validateCustomerLink(source.customerId, data.customers);
+    // Validate the original links without treating its own refunds as
+    // external dependencies. The edit path only checks appointment links.
+    const linked = { ...data, transactions: data.transactions.filter(row =>
+      row.type !== "refund" || row.relatedTransactionId !== source.id) };
+    if (source.cardUsageId) validateRefundUsage(linked, source);
+    else checkIncome(linked, source);
+    syncAppointment(tx, data, audit, "edit", source);
+    const basis = refundBasis(source, items);
+    const incompatible = () => fail("Giao dịch gốc không còn tương thích");
+    const remaining = items.map(item => validateMoney(item.allocatedRevenue, "Doanh thu", true));
+    if (validateMoneyTotal(remaining) !== validateMoney(source.receivedAmount)) incompatible();
+
+    function validateAllocations(row) {
+      if (!Array.isArray(row.allocations) || row.allocations.length !== items.length ||
+          validateMoneyTotal(row.allocations.map(line => line?.amount)) !== row.receivedAmount) incompatible();
+      row.allocations.forEach(({ itemId, amount }, index) => {
+        if (itemId !== items[index].id) incompatible();
+        if (amount > remaining[index]) fail("Dòng dịch vụ không còn đủ số tiền để hoàn");
+      });
+    }
+
+    for (const row of history) {
+      if (row.deletedAt && row !== old) continue;
+      if (JSON.stringify(row.refundBasis) !== JSON.stringify(basis)) incompatible();
+      if (row === old) continue;
+      validateAllocations(row);
+      row.allocations.forEach(({ amount }, index) => { remaining[index] -= amount; });
+    }
+
+    const fields = creating || action === "update" ? input : old;
+    const receivedAmount = validateMoney(fields.receivedAmount, "Tiền hoàn");
+    const businessDate = validateDate(fields.businessDate ?? today());
+    if (businessDate < validateDate(source.businessDate) || businessDate > today()) {
+      fail("Ngày hoàn phải từ ngày giao dịch đến hôm nay");
+    }
+    if (receivedAmount > validateMoneyTotal(remaining)) fail("Vượt số tiền còn được hoàn");
+    // Restore the historical split only if every original line still covers it.
+    let allocations = old?.allocations;
+    if (action === "restore") {
+      validateAllocations(old);
+    } else if (creating || (action === "update" && old.receivedAmount !== receivedAmount)) {
+      const amounts = allocateRevenue(remaining, receivedAmount);
+      allocations = items.map((line, i) => ({ itemId: line.id, amount: amounts[i] }));
+    }
+    const timestamp = old
+      ? new Date(Math.max(Date.now(), Date.parse(old.updatedAt) + 1)).toISOString() : now();
+    const transaction = {
+      id: old?.id ?? createId(), type: "refund", isVisit: false,
+      customerId: source.customerId, relatedTransactionId: source.id,
+      businessDate, receivedAmount, note: validateOptionalText(fields.note, "Ghi chú"),
+      allocations, refundBasis: basis, createdAt: old?.createdAt ?? timestamp,
+      updatedAt: timestamp, deletedAt: action === "delete" ? timestamp : null
+    };
+    tx.objectStore("transactions")[creating ? "add" : "put"](transaction);
+    audit(tx, "transaction", transaction.id, action,
+      old && snapshot(data, "income", old), snapshot(data, "income", transaction));
+    return transaction;
+  }
+
+  function saveRefund(id, input) {
+    return run("readwrite", (tx, data) => {
+      const record = find(data, "income", id);
+      return writeRefund(tx, data, "create", record, input);
+    });
+  }
+
+  function editRefund(id, input) {
+    return run("readwrite", (tx, data) =>
+      writeRefund(tx, data, "update", find(data, "income", id), input));
+  }
 
   function getRecord(kind, id) {
-    return run("readonly", (_, data) =>
-      snapshot(
-        data, kind,
-        find(data, kind, id)
-      )
-    );
+    return run("readonly", (_, data) => {
+      const record = find(data, kind, id);
+      const result = snapshot(data, kind, record);
+      if (kind === "income") result.refunds = refundState(data, record);
+      return result;
+    });
   }
 
   /* READ TRASH */
@@ -560,6 +673,9 @@ export function createMaintenanceService(
       );
 
       if (kind === "income") {
+        if (record.type === "refund") {
+          return writeRefund(tx, data, deleted ? "delete" : "restore", record, { expectedUpdatedAt });
+        }
         checkIncome(data, record);
 
         if (!deleted) {
@@ -610,6 +726,8 @@ export function createMaintenanceService(
   return Object.freeze({
     getRecord,
     listTrash,
+    saveRefund,
+    editRefund,
     editIncome,
     editExpense,
 
