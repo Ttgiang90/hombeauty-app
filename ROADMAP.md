@@ -572,6 +572,7 @@ V0.7.4-dev – CSV Export
 
 - [x] Xuất riêng sáu bảng offline, giữ lịch sử và liên kết, bảo vệ trường văn bản.
 - [x] Bổ sung Playwright và GitHub Actions cho CSV và cập nhật PWA từ V0.7.3.
+- [x] PR #26 kiểm tra worker trước khi cập nhật, đối chiếu thu ròng trong kỳ có giao dịch đã xóa và kiểm tra các ô có nguy cơ thành công thức bằng trình phân tích CSV.
 - [ ] Nghiệm thu iPhone bằng dữ liệu TEST, gồm chia sẻ, hủy, lưu vào Tệp và kiểm tra nội dung.
 
 Mục tiêu:

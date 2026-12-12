@@ -74,13 +74,24 @@ async function run(browser) {
   });
   const original = await snapshot();
   legacy = false;
-  await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
-  await page.waitForFunction(async () => (await navigator.serviceWorker.ready).waiting?.state === "installed", null, { timeout: 45000 });
+  // Poll synchronously. A Promise returned by an async predicate is
+  // truthy even while registration.waiting is still empty. The banner
+  // alone can already be visible from the initial install.
+  const registration = await page.evaluateHandle(async () => {
+    const reg = await navigator.serviceWorker.ready;
+    await reg.update();
+    return reg;
+  });
+  await page.waitForFunction(reg => reg.waiting?.state === "installed" &&
+    reg.waiting !== navigator.serviceWorker.controller, registration, { timeout: 45000 });
+  await registration.dispose();
   await page.locator("#update-button").waitFor({ timeout: 45000 });
   await Promise.all([page.waitForEvent("load", { timeout: 45000 }), page.click("#update-button")]);
+  assert.equal(await page.evaluate(() => performance.getEntriesByType("navigation")[0].type), "reload");
+  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.7.4-dev");
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.4-b1"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.4-b2"]);
   assert.deepEqual(await snapshot(), original);
   if (process.env.UPDATE_073) {
     await require("./csv.cjs")(page);

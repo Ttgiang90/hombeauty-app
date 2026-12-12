@@ -51,7 +51,7 @@ function cell(value) {
   if (typeof value === "number") return String(value);
   if (typeof value === "boolean") return value ? "Có" : "Không";
   let text = String(value ?? "");
-  if (/^[\s\p{Cc}\p{Cf}]*[=+@\-＝＋＠－]/u.test(text)) text = "'" + text;
+  if (/^(?:[\t\r\n]|[\s\p{Cc}\p{Cf}]*[=+@\-＝＋＠－])/u.test(text)) text = "'" + text;
   return '"' + text.replaceAll('"', '""') + '"';
 }
 
@@ -71,7 +71,7 @@ function project(table, data) {
     switch (table) {
       case "transactions":
         return { ...common, kind: types[row.type], cardId: row.cardId ?? sales.get(row.id),
-          net: row.type === "refund" ? -row.receivedAmount : row.receivedAmount,
+          net: row.deletedAt ? 0 : row.type === "refund" ? -row.receivedAmount : row.receivedAmount,
           visits: !row.deletedAt && row.type === "service" && row.isVisit ? 1 : 0,
           split: row.allocations && JSON.stringify(row.allocations) };
       case "transactionItems":

@@ -414,7 +414,7 @@ V0.7.1-dev cho phép vào Khác → Sao lưu dữ liệu → Tạo bản sao lư
 
 V0.7.2-dev bổ sung kiểm tra file JSON độc lập trong Khác → Sao lưu dữ liệu, không ghi IndexedDB và không khôi phục. Kết quả kiểm tra không xác thực nguồn gốc file. Chỉ hỗ trợ backup v1/DB v2. Chỉ merge khi kiểm thử head cuối cùng đạt.
 
-V0.7.4-dev – Khác → Xuất dữ liệu CSV. Chọn một trong sáu bảng, tạo file, kiểm tra số bản ghi và tên file rồi chia sẻ hoặc tải xuống. CSV phục vụ phân tích, gồm cả lịch sử và dữ liệu cá nhân chưa mã hóa. Chỉ dùng JSON để khôi phục. Xuất CSV không thay đổi lastBackupAt hay dữ liệu. Chỉ nghiệm thu bằng dữ liệu TEST.
+V0.7.4-dev – Khác → Xuất dữ liệu CSV. Chọn một trong sáu bảng, tạo file, kiểm tra số bản ghi và tên file rồi chia sẻ hoặc tải xuống. CSV phục vụ phân tích, gồm cả lịch sử và dữ liệu cá nhân chưa mã hóa. Cộng cột Thu ròng theo ngày kinh doanh. Giao dịch đã xóa, kể cả hoàn tiền, giữ số tiền gốc và có thu ròng bằng 0. Chỉ dùng JSON để khôi phục. Xuất CSV không thay đổi lastBackupAt hay dữ liệu. Chỉ nghiệm thu bằng dữ liệu TEST.
 
 V0.7.3: Khôi phục thay thế toàn bộ 14 store, không gộp. Hiển thị số bản ghi hiện tại và bản sao, yêu cầu xác nhận rõ ràng. Giữ một snapshot nội bộ gần nhất trước lần khôi phục thành công; có thể xuất ra Tệp. Lỗi ghi hoặc dữ liệu thay đổi sau preview phải hủy toàn bộ. Nên xuất file hiện tại ra iCloud và đóng cửa sổ khác trước khôi phục. Giữ DB v2, 15 stores.
 

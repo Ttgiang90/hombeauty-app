@@ -1169,13 +1169,15 @@ prepareRestore đọc và xác thực file v1/DB v2 rồi đọc snapshot hiện
 
 ## 18. XUẤT CSV – V0.7.4-dev
 
-Cache v0.7.4-b1 chứa cả hai module csv-export.js. Giữ DB_VERSION 2, 15 stores và BACKUP_VERSION 1. Mỗi file lấy một snapshot riêng trong một transaction readonly, gồm bảng chọn và các bảng liên kết cần thiết. Không ghi settings, lastBackupAt hay audit. Hai file tạo ở hai thời điểm có thể khác nhau nếu có thao tác ghi xen giữa.
+Cache v0.7.4-b2 chứa cả hai module csv-export.js. Giữ DB_VERSION 2, 15 stores và BACKUP_VERSION 1. Mỗi file lấy một snapshot riêng trong một transaction readonly, gồm bảng chọn và các bảng liên kết cần thiết. Không ghi settings, lastBackupAt hay audit. Hai file tạo ở hai thời điểm có thể khác nhau nếu có thao tác ghi xen giữa.
 
-- transactions liên kết ngược qua cards.saleTransactionId. Chỉ cộng cột Thu ròng của giao dịch chưa xóa. Số tiền gốc của khoản hoàn dương, thu ròng âm. Chỉ giao dịch dịch vụ còn hiệu lực tính lượt đến. Bán thẻ tính một lần, dùng thẻ chỉ thu khoản phát sinh thực tế.
+- transactions liên kết ngược qua cards.saleTransactionId. Cộng trực tiếp cột Thu ròng theo ngày kinh doanh trong kỳ, kể cả khi file chứa dòng đã xóa. Mọi giao dịch đã xóa giữ số tiền gốc và có thu ròng bằng 0, kể cả hoàn tiền. Khoản hoàn còn hiệu lực có số tiền gốc dương và thu ròng âm. Chỉ giao dịch dịch vụ còn hiệu lực tính lượt đến. Bán thẻ tính một lần, dùng thẻ chỉ thu khoản phát sinh thực tế.
 - transactionItems giữ ID, phân bổ gốc, snapshot và phiên bản dòng. Ngày, khách hàng và thời điểm xóa giao dịch lấy từ bản ghi cha hiện tại. Loại dòng lưu trữ và giao dịch đã xóa khi đối chiếu. Không cộng phân bổ vào tổng thu lần nữa.
 - cards và cardUsages lấy nhóm từ dòng bán hoặc dòng dùng thẻ hiện hành. Giữ tên dịch vụ và biến thể theo snapshot, không tra danh mục hiện tại. expenses dùng tên danh mục đã lưu. customers tách từng kênh liên hệ.
-- File hombeauty-[table]-YYYYMMDD-HHmmss.csv theo giờ Việt Nam. CRLF cuối mỗi hàng, kể cả hàng tiêu đề khi bảng rỗng. Đặt văn bản trong ngoặc kép, nhân đôi ngoặc kép bên trong. Thêm dấu nháy đơn trước văn bản có nguy cơ thành công thức, kể cả sau khoảng trắng và ký tự điều khiển. Số nguyên VND xuất trực tiếp.
+- File hombeauty-[table]-YYYYMMDD-HHmmss.csv theo giờ Việt Nam. CRLF cuối mỗi hàng, kể cả hàng tiêu đề khi bảng rỗng. Đặt văn bản trong ngoặc kép, nhân đôi ngoặc kép bên trong. Thêm dấu nháy đơn trước văn bản có nguy cơ thành công thức, kể cả dấu công thức toàn chiều rộng (＝＋－＠) hoặc dấu đứng sau khoảng trắng, ký tự điều khiển hay ký tự định dạng ẩn. Cũng bảo vệ văn bản bắt đầu bằng tab, CR hoặc LF. Số nguyên VND xuất trực tiếp.
 - CSV giữ số 0 đầu nhưng Excel có thể tự chuyển kiểu. Nhập qua Dữ liệu → Từ văn bản/CSV và đặt cột điện thoại thành Văn bản. Tạo file trong bộ nhớ, sau đó chạm chia sẻ hoặc tải xuống. Không xác minh được nơi lưu cuối cùng.
+
+Kiểm thử CSV dùng Python 3.10+ với csv.reader ở chế độ strict để kiểm tra từng ô, giữ nguyên CR và LF trong trường. Đối chiếu tổng thu ròng theo tháng với giao dịch còn hiệu lực. Khi kiểm thử nâng cấp PWA, chờ đồng bộ trạng thái installed của worker đang đợi trước khi nhấn Cập nhật. Kiểm tra trang tự tải lại đúng phiên bản trước khi tải lại offline và so sánh 15 stores.
 
 Xuất các bảng dữ liệu phù hợp:
 - Giao dịch.

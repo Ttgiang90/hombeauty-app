@@ -1,6 +1,6 @@
 // V0.7.4-dev CSV export
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.7.4-b1";
+const CACHE_NAME = CACHE_PREFIX + "v0.7.4-b2";
 
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;
