@@ -21,11 +21,11 @@ async function regression(browser, url) {
   const page = await browser.newPage();
   for (const [name, count] of Object.entries({
     db: 7, migration: 12, validation: 44, finance: 20, maintenance: 20,
-    customers: 20, "customer-links": 18, "customer-history": 20, cards: 34, "card-usage": 33, "card-maintenance": 33
+    customers: 20, "customer-links": 18, "customer-history": 20, cards: 34, "card-usage": 33, "card-maintenance": 33, "card-sale-maintenance": 24
   })) {
     await page.goto(url + "test-" + name + ".html");
     const success = name === "db" ? "TẤT CẢ KIỂM THỬ ĐẠT" :
-      ["card-maintenance", "card-usage", "cards"].includes(name) ? "PASS " + count : "HOÀN THÀNH: " + count + "/" + count;
+      ["card-sale-maintenance", "card-maintenance", "card-usage", "cards"].includes(name) ? "PASS " + count : "HOÀN THÀNH: " + count + "/" + count;
     try {
       await page.waitForFunction(text => document.body.innerText.includes(text), success, { timeout: 6000 });
       if (name === "db") assert.equal((await page.locator("body").innerText()).split("✅").length - 1, count);
@@ -234,6 +234,52 @@ async function cardUI(browser, url) {
   assert.equal(await label("Tìm thẻ").inputValue(), "DAO GOI dai");
   console.log("Profile and list sales, sorting, search, six themes and mobile widths OK");
 
+  await rows.first().click();
+  await click("Sửa thông tin thẻ");
+  assert.equal(await label("Lượt mua").inputValue(), "5");
+  assert.equal(await label("Ngày hết hạn").inputValue(), "2099-01-01");
+  await main.getByText("Gội TEST · Dài · Đổi").waitFor();
+  await label("Thực thu (đ)").fill("82000");
+  await label("Ghi chú").fill("Sửa bán ngoại tuyến");
+  await widths();
+  page.once("dialog", d => d.dismiss());
+  await back();
+  await main.locator("form").evaluate(f => {
+    f.requestSubmit();
+    f.requestSubmit();
+    document.querySelector('.bottom-nav [data-route=more]').click();
+    document.querySelector("#update-button").click();
+    if (!f.isConnected || !f.inert || document.querySelector("#update-button").disabled)
+      throw Error("Left during edit");
+  });
+  await detail.getByText(/Sửa bán ngoại tuyến/).waitFor();
+  page.once("dialog", d => {
+    assert.match(d.message(), /82.000/);
+    d.accept();
+  });
+  await click("Xóa thẻ");
+  await main.locator(".card-results").waitFor();
+  assert.equal(await rows.count(), 0);
+  await nav("calendar");
+  assert.equal(await main.locator(".month-summary .summary-income").innerText(), "0 ₫");
+  await nav("more");
+  await main.locator("[data-route=trash]").click();
+  await main.getByText("Khôi phục").waitFor();
+  await widths();
+  page.once("dialog", d => d.accept());
+  await click("Khôi phục");
+  await main.getByText("Thùng rác trống").waitFor();
+  await nav("calendar");
+  assert.equal(await main.locator(".month-summary .summary-income").innerText(), "82.000 ₫");
+  await click("Chi tiết thẻ ›");
+  await click("Sửa thông tin thẻ");
+  await label("Thực thu (đ)").fill("85000");
+  await click("Lưu thay đổi");
+  await detail.waitFor();
+  await list();
+  await rows.nth(2).waitFor();
+  console.log("Offline sale edit, deletion and trash restore OK");
+
   const preserved = await page.evaluate(async id => {
     const { getById, getAll, addRecord, updateRecord } = await import("/js/db.js");
     const cards = await getAll("cards");
@@ -285,6 +331,14 @@ async function cardUI(browser, url) {
   });
   await detail.waitFor();
   assert.match(await detail.innerText(), /Còn 4\/6.*2 lượt · Gội TEST · Dài.*Dùng chung/s);
+  assert.equal(await detail.getByText("Xóa thẻ").count(), 0);
+  await click("Sửa thông tin thẻ");
+  for (const field of ["Lượt mua", "Lượt tặng", "Có ngày hết hạn", "Ngày hết hạn"])
+    assert.ok(await label(field).isDisabled());
+  assert.equal(await main.getByText("Đổi khách").count(), 0);
+  await widths();
+  await back();
+  await detail.waitFor();
   await page.evaluate(() => { delete navigator.clipboard; });
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await click("Sao chép gửi khách");
