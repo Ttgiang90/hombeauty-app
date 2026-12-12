@@ -3,6 +3,7 @@
  * Customer Screens - V0.3.4
  */
 
+import { profileRank } from "../services/reports.js";
 import {
   CUSTOMER_CHANNELS,
   listCustomers,
@@ -18,6 +19,12 @@ import {
   formatMoney,
   formatNumber
 } from "../utils.js";
+
+const ranks = { new: "Khách mới", returning: "Khách quay lại", regular: "Khách quen", unranked: "Chưa phân hạng" };
+
+function rankBadge(rank, manual) {
+  return el("span", "badge", manual ? "★ Khách quen · Thủ công" : ranks[rank ?? "unranked"]);
+}
 
 /* DOM HELPERS */
 
@@ -247,7 +254,7 @@ export function renderCustomerScreen(
 
   const filters = {
     keyword: "",
-    knownOnly: false,
+    rank: "",
     withCards: false,
     channel: "",
     sortBy: "recent"
@@ -311,14 +318,11 @@ export function renderCustomerScreen(
 
     const filterCard = el("div", "card");
 
-    const known = checkField(
-      "Chỉ khách quen",
-      filters.knownOnly
-    );
-
+    const rank = el("select");
+    rank.append(option("", "Tất cả"));
+    for (const [key, label] of Object.entries(ranks)) rank.append(option(key, label));
+    rank.value = filters.rank;
     const withCards = checkField("Còn thẻ", filters.withCards);
-    const toggles = el("div", "profile-entry-header");
-    toggles.append(known.wrap, withCards.wrap);
     const channel = el("select");
 
     channel.append(
@@ -346,7 +350,8 @@ export function renderCustomerScreen(
 
     filterCard.append(
       field("Tìm khách hàng", search),
-      toggles,
+      field("Phân hạng", rank),
+      withCards.wrap,
       field("Kênh liên hệ", channel),
       field("Sắp xếp", sort)
     );
@@ -382,8 +387,7 @@ export function renderCustomerScreen(
       const request = ++requestNumber;
 
       filters.keyword = search.value;
-      filters.knownOnly =
-        known.control.checked;
+      filters.rank = rank.value;
 
       filters.channel = channel.value;
       filters.sortBy = sort.value;
@@ -443,9 +447,7 @@ export function renderCustomerScreen(
 
           const tags = [];
 
-          if (customer.isKnownCustomer) {
-            tags.push("Khách quen");
-          }
+          info.append(rankBadge(customer.rank, customer.isKnownCustomer));
 
           tags.push(
             ...(customer.channels || [])
@@ -553,7 +555,7 @@ export function renderCustomerScreen(
     );
 
     withCards.control.addEventListener("change", refresh);
-    known.control.addEventListener(
+    rank.addEventListener(
       "change", refresh
     );
 
@@ -624,13 +626,7 @@ export function renderCustomerScreen(
           customer.name
         ),
 
-        el(
-          "p",
-          "text-secondary",
-          customer.isKnownCustomer
-            ? "Khách quen"
-            : "Khách hàng"
-        )
+        rankBadge(profileRank(stats.visitCount, customer.isKnownCustomer), customer.isKnownCustomer)
       );
 
       identity.append(
@@ -829,7 +825,7 @@ export function renderCustomerScreen(
       phone.placeholder = "Không bắt buộc";
 
       const known = checkField(
-        "Khách quen",
+        "★ Khách quen (thủ công)",
         record?.isKnownCustomer || false
       );
 

@@ -119,6 +119,38 @@ function chart(root, days) {
   select(plot.firstElementChild);
 }
 
+function customerReport({ current, previous }) {
+  const flatten = ({ customers }) => ({ ...customers, ...customers.categories });
+  const now = flatten(current);
+  const before = previous && flatten(previous);
+  const count = n => n.toLocaleString("vi-VN") + " lượt";
+  function daily(n) {
+    const scaled = rounded(n, 100n);
+    return `${n.numerator < 0n ? "-" : ""}${(scaled / 100n).toLocaleString("vi-VN")},${String(scaled % 100n).padStart(2, "0")} lượt`;
+  }
+  function metric(key, label, format = count) {
+    let comparison = "";
+    if (before) {
+      const change = compareMetric(now[key], before[key]);
+      comparison = `<small>Kỳ trước ${format(before[key])}<br>Thay đổi ${change ? format(change.difference) : "—"}${growth(change?.growth)}</small>`;
+    }
+    return `<div class="rp-metric" data-metric="${key}">${label}<strong>${format(now[key])}</strong>${comparison}</div>`;
+  }
+  return `<section class="rp-summary">
+    ${metric("visits", "Tổng lượt phục vụ")}
+    ${metric("perDay", "Bình quân / ngày lịch", daily)}
+    ${metric("perVisit", "Thực thu bình quân / lượt phục vụ", value)}
+    <small>Đã trừ tiền hoàn của các lượt trong kỳ, kể cả hoàn khác kỳ.</small>
+  </section>
+  <section class="rp-customers"><h3>Cơ cấu lượt khách</h3>
+    <small>Mỗi lần phục vụ tính một lượt. Một khách có thể đến nhiều lần.</small>
+    ${metric("new", "Khách mới")}
+    ${metric("returning", "Khách quay lại")}
+    ${metric("regular", "Khách quen")}
+    ${metric("walkIn", "Khách lẻ")}
+  </section>`;
+}
+
 function serviceReport(root, { current, previous }, sort, onSort) {
   const total = data => ({ revenue: data.finance.revenue, performed: data.services.performed });
   const now = total(current);
@@ -221,13 +253,17 @@ export function renderReports(main) {
       filter.querySelector("b").textContent = span(selected);
       filter.querySelector("small").textContent = actual ? "Thực tế " + span(actual) +
         (compare ? "\nĐối chiếu " + span(previous) : "") : "Chưa đến kỳ này";
-      if (tab === 2 || !actual) {
-        result.textContent = tab === 2 ? "Báo cáo " + tabs[tab] + " chưa triển khai." : "Chưa có dữ liệu thực tế.";
+      if (!actual) {
+        result.textContent = "Chưa có dữ liệu thực tế.";
         return;
       }
       result.textContent = "Đang tải báo cáo…";
       const report = await readReport(options);
       if (token !== request || !result.isConnected) return;
+      if (tab === 2) {
+        result.innerHTML = customerReport(report);
+        return;
+      }
       if (tab === 1) {
         serviceReport(result, report, sort, key => {
           sort = key;

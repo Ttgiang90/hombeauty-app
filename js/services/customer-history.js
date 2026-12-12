@@ -3,6 +3,8 @@
  * Customer History - V0.3.4
  */
 
+import { today } from "../utils.js";
+import { isProfileVisit } from "./reports.js";
 import { openDB } from "../db.js";
 
 import {
@@ -85,6 +87,7 @@ export function createCustomerHistoryService(
               .filter(row => !row.deletedAt);
 
           let totalSpent = 0n;
+          const reference = today();
           let visitCount = 0;
 
           let firstVisitDate = null;
@@ -122,9 +125,7 @@ export function createCustomerHistoryService(
 
             totalSpent += netAmount;
 
-            const isVisit =
-              record.isVisit === true &&
-              record.type !== "refund";
+            const isVisit = isProfileVisit(record, reference);
 
             if (isVisit) {
               visitCount++;

@@ -1,9 +1,9 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.7
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.8
 
 Ngày: 12/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.7 và ROADMAP.md V1.8
+Tham chiếu: MASTER_CONTEXT.md V1.8 và ROADMAP.md V1.9
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3-dev – Service Reports** đang chờ nghiệm thu iPhone.
+**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4-dev – Customer Reports & Customer Ranking** đang chờ nghiệm thu iPhone.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
@@ -591,7 +591,7 @@ Chỉ bán thẻ không tính lượt khách.
 - `js/screens/cards.js` dùng chung bộ chọn với Ghi thu. Bán thẻ bắt buộc chọn hồ sơ. Bán thẻ và nâng cấp đều chọn một dịch vụ. Lưu qua `cards.sellCard`, khóa form, chặn chuyển màn hình và kích hoạt bản cập nhật trong lúc ghi.
 - `getCard` và `getCardBySale` đọc chủ thẻ, giao dịch và lượt dùng trong cùng snapshot. Giá bán lấy từ subtotal và thực thu lấy từ receivedAmount. Không tự tạo lịch sử khi thiếu ngày sử dụng.
 - Sắp thẻ active trước, hết lượt cuối. Trong từng nhóm sắp tăng dần theo ngày mua, createdAt và id. Bộ lọc khách còn thẻ chỉ lấy active.
-- Cache `hombeauty-app-v0.6.3-b2` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
+- Cache `hombeauty-app-v0.6.4` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
 - Chạy `node tests/card-ui.cjs` và `node tests/customer-profile.cjs` từ thư mục gốc với Playwright và Chromium (biến CHROMIUM nếu cần). Máy chủ localhost thay tên DB cho TEST. Bộ đầu chạy 12 trang HTML rồi thử giao diện thẻ, bộ sau kiểm tra nâng cấp từ bản cũ và hồ sơ khách. Kết quả Chromium không thay thế nghiệm thu iPhone.
 
 ### 9.2. Sử dụng thẻ
@@ -824,7 +824,7 @@ Tính trực tiếp từ bản ghi và dòng chi tiết hợp lệ, không duy t
 
 V0.6.1-dev chỉ bổ sung hàm tính tài chính, dịch vụ, khách hàng và KPI. Giữ nguyên điều hướng và màn hình khách hàng. Giao diện báo cáo, hiển thị hạng, nhập mục tiêu và sao chép thuộc V0.6.2–V0.6.5.
 
-- `readReport(options, provider)` trong `js/services/reports.js` đọc customers, transactions, transactionItems và expenses trong một giao dịch readonly, đợi hoàn tất rồi gọi `buildReport(data, options)`. Không ghi dữ liệu, không tạo bảng tổng hợp. APP_VERSION `0.6.3-dev`, DB_VERSION 2, 15 object stores. Service Worker lưu cả reports.js và report-period.js.
+- `readReport(options, provider)` trong `js/services/reports.js` đọc customers, transactions, transactionItems và expenses trong một giao dịch readonly, đợi hoàn tất rồi gọi `buildReport(data, options)`. Không ghi dữ liệu, không tạo bảng tổng hợp. APP_VERSION `0.6.4-dev`, DB_VERSION 2, 15 object stores. Service Worker lưu cả reports.js và report-period.js.
 - `reportPeriod` nhận `reference` theo ngày nghiệp vụ Việt Nam, `type` (day/week/month/year/custom), `date` hoặc `start` và `end` dạng YYYY-MM-DD. Kỳ hoàn toàn tương lai trả actual và previous bằng null. Với custom, độ dài đối chiếu theo toàn khoảng đã chọn.
 - `current` gồm finance, services và customers. Bật `compare` để nhận cả `previous` và chênh lệch thu, chi, thu trừ chi trong `changes`. Số tiền và lượng dịch vụ dùng BigInt. Bình quân, tỷ trọng và phần trăm giữ phân số `{ numerator, denominator }` kiểu BigInt hoặc null khi không xác định. Nếu đồng hạng cao/thấp, trả ngày đầu tiên.
 - `compareMetric(current, previous)` nhận số nguyên an toàn, BigInt hoặc phân số BigInt có mẫu dương, kể cả hai đầu vào khác kiểu. Nếu một trong hai là null, hàm trả null. Với hai số nguyên, `difference` vẫn là BigInt. Nếu có phân số, `difference` là phân số có dấu. Quy về a/b và c/d, chênh lệch bằng (a×d − c×b)/(b×d). Khi c > 0, `growth` là phần trăm dạng phân số 100×(a×d − c×b)/(b×c). Khi c ≤ 0, `growth` là null. Không làm tròn trung gian. Áp dụng trực tiếp cho `finance.calendarAverage`, `customers.perDay` và `customers.perVisit` của hai kỳ.
@@ -867,6 +867,10 @@ Màn hình dùng `readReport` với `sort` là `revenue` hoặc `performed`, đ�
 Đối chiếu tổng doanh thu các nhóm với mục 13.2. Khi refund thuộc kỳ nhưng giao dịch gốc ngoài kỳ, dùng các dòng gốc để phân bổ khoản giảm, không cộng lại doanh thu hoặc lượt gốc.
 
 ### 13.4. V0.6.4 – Customer Reports & Customer Ranking
+
+Tab Khách hàng giữ kỳ và trạng thái so sánh. Cả bảy chỉ số hiển thị kỳ trước và chênh lệch khi xác định được. Chỉ tính tỷ lệ khi kỳ trước dương. Bộ lọc Khách quen gồm cả hồ sơ tự đạt hạng và hồ sơ có nhãn ★ thủ công.
+
+Danh sách gom lượt theo ID trong một giao dịch readonly. Danh sách và chi tiết dùng `isProfileVisit` cho giao dịch service còn hiệu lực có isVisit đến hết hôm nay, rồi gọi `profileRank`. Không ghi hạng hoặc bộ đếm vào IndexedDB. Tab đọc `current.customers` và `previous.customers`, dùng `compareMetric` trước khi làm tròn. Chạy `node tests/refunds.cjs` để kiểm tra nâng cấp từ dd2dc75 và `tests/customer-reports.cjs` trên HomBeautyRefundTEST.
 
 - Hiển thị tổng lượt phục vụ và lượt bình quân/ngày. Xác định thứ tự từng lượt trong toàn bộ lịch sử hợp lệ của từng hồ sơ trước khi lọc kỳ. Lượt 1–2 là khách mới, 3–5 là khách quay lại, từ lượt 6 là khách quen. Không áp ngược hạng tự động hiện tại.
 - Dấu sao xác nhận khách quen có sẵn nên toàn bộ lịch sử của hồ sơ được tính là khách quen. Bỏ sao thì phân loại lại từng lượt theo thứ tự thực tế. Lượt không gắn hồ sơ là khách lẻ. Tổng bốn nhóm phải bằng tổng lượt phục vụ.
@@ -1326,4 +1330,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.7
+END OF TECHNICAL SPECIFICATION V1.8

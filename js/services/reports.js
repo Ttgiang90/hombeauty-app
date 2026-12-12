@@ -48,6 +48,11 @@ export function compareMetric(current, previous) {
   };
 }
 
+export function isProfileVisit(row, reference) {
+  return !row.deletedAt && row.type === "service" && row.isVisit === true &&
+    row.businessDate <= reference;
+}
+
 export function profileRank(count, starred = false) {
   validateQuantity(count, "Số lượt", true);
   if (validateBoolean(starred) || count >= 6) return "regular";
