@@ -1,9 +1,21 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.0
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.1
 
 Ngày: 12/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.0
-Trạng thái: Đặc tả kỹ thuật trước triển khai.
-Chưa phải ứng dụng đã hoàn thành.
+Tham chiếu: MASTER_CONTEXT.md V1.1
+
+Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. Mốc tiếp theo là **V0.4 – Service Cards**.
+
+**Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Thẻ dịch vụ, lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền và hủy thẻ, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+
+Tổng V0.1–V0.3 đạt **161/161 kiểm thử tự động** và **68/68 bước kiểm thử thực tế** có số lượng xác nhận cụ thể. Các lần kiểm thử có thể trùng phạm vi. Tổng này không biểu thị số ca độc lập và không chứng nhận an toàn toàn hệ thống.
+
+Trong PR #2, Codex báo cáo đã bổ sung kiểm thử tích hợp bằng Playwright trên Chromium, kiểm tra sáu theme, nhiều chiều rộng màn hình, điều hướng, cập nhật Service Worker và hoạt động ngoại tuyến. Kết quả này được ghi riêng, không cộng vào tổng trên và không thay thế nghiệm thu trên iPhone của chủ sản phẩm. Xem [ROADMAP.md](ROADMAP.md) để đối chiếu từng đợt.
+
+Codex Cloud đã kết nối và kiểm thử thành công với `Ttgiang90/hombeauty-app`. Mỗi nhiệm vụ dùng một nhánh riêng từ `main` mới nhất. Codex không tự merge. Chỉ merge sau khi review đạt yêu cầu và chủ sản phẩm đồng ý. Chỉ đánh dấu milestone hoàn thành sau nghiệm thu thực tế.
+
+- Chủ sản phẩm quyết định nghiệp vụ, nghiệm thu trên iPhone và phê duyệt phát hành.
+- ChatGPT tư vấn kiến trúc, phân tích nghiệp vụ, lập đặc tả kỹ thuật, review mã nguồn và quản lý tiến độ.
+- Codex lập trình, kiểm thử, commit, push và tạo Pull Request.
 
 ## 1. KIẾN TRÚC HỆ THỐNG
 
@@ -24,6 +36,10 @@ Chưa phải ứng dụng đã hoàn thành.
 - Không đồng bộ tự động giữa thiết bị.
 
 ## 2. CẤU TRÚC MÃ NGUỒN
+
+Ở V0.3.4-dev, `js/app.js` điều hướng và quản lý trạng thái. Các module trong `js/services/` gồm catalog, finance, finance-maintenance, customers và customer-history. Các màn hình trong `js/screens/` gồm catalog, finance, ledger và customers. Service Worker lưu các module này trong cache `hombeauty-app-v0.3.4`.
+
+Cấu trúc mục tiêu dưới đây giữ cả các module dự kiến. Các đặc tả dữ liệu và quy trình phía sau bao gồm yêu cầu cho phiên bản tương lai.
 
 hombeauty-app/
   README.md
@@ -101,7 +117,7 @@ Nguyên tắc:
 
 ## 4. CƠ SỞ DỮ LIỆU
 
-Tên database đề xuất:
+Tên database hiện hành:
 HomBeautyApp
 
 Phiên bản schema khởi tạo:
@@ -136,7 +152,7 @@ Bản ghi hỗ trợ xóa mềm có thêm:
 
 ### 4.2. Object stores
 
-Danh sách đề xuất:
+Danh sách hiện hành ở version 2 theo `js/migrations.js`:
 1. customers
 2. serviceGroups
 3. services
@@ -609,6 +625,14 @@ trước khi triển khai chức năng này.
 
 ## 10. KHÁCH HÀNG
 
+### Cách đọc lịch sử đã triển khai ở V0.3.4
+
+`js/services/customer-history.js` đọc customers, transactions và transactionItems trong cùng một transaction IndexedDB chỉ đọc. Hàm `getCustomerHistory` trả về null nếu khách không tồn tại hoặc đã xóa mềm. Hàm lọc theo chỉ mục customerId, bỏ giao dịch đã xóa mềm và tra từng nhóm chi tiết theo transactionId.
+
+- Cộng receivedAmount bằng BigInt cho service và card_sale, trừ số tiền refund. Khả năng đọc các loại này chưa bao hàm quy trình bán thẻ và hoàn tiền.
+- Mỗi giao dịch có isVisit bằng true và khác refund tính một lượt. Ngày đầu và gần nhất lấy theo businessDate của các lượt này. Bên ghi dữ liệu phải đặt isVisit bằng false khi chỉ bán thẻ.
+- Sắp xếp giảm dần theo businessDate rồi createdAt, cuối cùng theo id tăng dần nếu trùng cả hai.
+
 ### 10.1. Tìm kiếm
 
 Hỗ trợ:
@@ -867,6 +891,25 @@ Không bao gồm:
 - Khác.
 
 Giữ thanh điều hướng dễ tiếp cận.
+
+### Luồng đã nghiệm thu ở V0.3
+
+Ưu tiên chức năng dùng thường xuyên, giảm số thao tác và hạn chế cuộn toàn màn hình.
+
+- Bỏ biểu tượng bánh xe trên header. Mở Cài đặt từ tab Khác.
+- Hai phím tắt **Ghi thu** và **Ghi chi** trên trang Thu chi lấy ngày đang chọn trên lịch. Cả hai luồng từ tab Thêm mới mặc định ngày hôm nay.
+- Khi tìm khách hoặc dịch vụ, hiển thị kết quả ngay khi nhập. Danh sách dài cuộn riêng và tự thu gọn khi chạm chọn. Ghi thu và sửa khoản thu dùng chung bộ chọn dịch vụ.
+- Hồ sơ hiển thị tổng chi tiêu, lượt đến, ngày đến đầu tiên và gần nhất, lịch sử dịch vụ và ghi chú kỹ thuật. Ghi thu từ hồ sơ tự chọn khách đang xem.
+- Sau khi lưu từ hồ sơ, mở hồ sơ khách thực tế gắn với giao dịch, kể cả khi người dùng đổi khách. Nếu lưu cho khách lẻ, trở về sổ thu chi.
+- Khi quay lại trước khi lưu, cảnh báo nếu có thay đổi. Nếu người dùng đồng ý bỏ thay đổi, trở về hồ sơ ban đầu.
+
+Trong `js/app.js`, initialDate nhận selectedDate từ lịch. initialCustomerId giữ khách ban đầu, còn onFinanceSaved nhận customerId thực tế sau lưu. Màn hình ledger dùng lại buildServicePicker từ `js/screens/finance.js`.
+
+**Quy chuẩn tiền tệ V0.8 đã chốt, chưa triển khai**
+
+- Dùng K/M trên lịch tháng, trong danh mục và bộ chọn dịch vụ. Ví dụ gồm 50K, 150K, 800K, 1M, 1,25M và 1,5M.
+- Hiển thị đầy đủ số tiền và đơn vị đồng ở chi tiết giao dịch, tổng tiền và báo cáo. Hỗ trợ dấu phân cách hàng nghìn khi nhập tiền.
+- Database luôn lưu chính xác số nguyên VND. Quy tắc làm tròn khi rút gọn còn mở, tách biệt với làm tròn khi phân bổ doanh thu.
 
 ### 14.3. Lịch tháng
 
@@ -1263,4 +1306,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.0
+END OF TECHNICAL SPECIFICATION V1.1

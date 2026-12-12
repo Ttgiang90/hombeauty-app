@@ -1,8 +1,14 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.0
+# HÔM BEAUTY – MASTER CONTEXT V1.1
 
 Ngày chốt: 12/12/2026
-Trạng thái: Đã thống nhất yêu cầu và thiết kế tổng thể.
-Giai đoạn: Chuẩn bị lập trình.
+
+Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. Mốc tiếp theo là **V0.4 – Service Cards**.
+
+**Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Thẻ dịch vụ, lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền và hủy thẻ, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+
+Tổng V0.1–V0.3 đạt **161/161 kiểm thử tự động** và **68/68 bước kiểm thử thực tế** có số lượng xác nhận cụ thể. Các lần kiểm thử có thể trùng phạm vi. Tổng này không biểu thị số ca độc lập và không chứng nhận an toàn toàn hệ thống.
+
+Trong PR #2, Codex báo cáo đã bổ sung kiểm thử tích hợp bằng Playwright trên Chromium, kiểm tra sáu theme, nhiều chiều rộng màn hình, điều hướng, cập nhật Service Worker và hoạt động ngoại tuyến. Kết quả này được ghi riêng, không cộng vào tổng trên và không thay thế nghiệm thu trên iPhone của chủ sản phẩm. Chi tiết từng phiên bản nằm trong [ROADMAP.md](ROADMAP.md).
 
 ## 1. MỤC TIÊU DỰ ÁN
 
@@ -330,6 +336,25 @@ Sao chép báo cáo:
 
 ## 6. THIẾT KẾ GIAO DIỆN
 
+### Giao diện đã nghiệm thu đến V0.3
+
+Ưu tiên chức năng dùng thường xuyên, giảm số thao tác và hạn chế cuộn toàn màn hình.
+
+- Bỏ biểu tượng bánh xe trên header. Mở Cài đặt từ tab Khác.
+- Hai phím tắt **Ghi thu** và **Ghi chi** trên trang Thu chi lấy ngày đang chọn trên lịch. Cả hai luồng từ tab Thêm mới mặc định ngày hôm nay.
+- Khi tìm khách hoặc dịch vụ, hiển thị kết quả ngay khi nhập. Danh sách dài cuộn riêng và tự thu gọn khi chạm chọn. Ghi thu và sửa khoản thu dùng chung bộ chọn dịch vụ.
+- Hồ sơ hiển thị tổng chi tiêu, lượt đến, ngày đến đầu tiên và gần nhất, lịch sử dịch vụ và ghi chú kỹ thuật. Ghi thu từ hồ sơ tự chọn khách đang xem.
+- Sau khi lưu từ hồ sơ, mở hồ sơ khách thực tế gắn với giao dịch, kể cả khi người dùng đổi khách. Nếu lưu cho khách lẻ, trở về sổ thu chi.
+- Khi quay lại trước khi lưu, cảnh báo nếu có thay đổi. Nếu người dùng đồng ý bỏ thay đổi, trở về hồ sơ ban đầu.
+
+**Quy chuẩn tiền tệ V0.8 đã chốt, chưa triển khai**
+
+- Dùng K/M trên lịch tháng, trong danh mục và bộ chọn dịch vụ. Ví dụ gồm 50K, 150K, 800K, 1M, 1,25M và 1,5M.
+- Hiển thị đầy đủ số tiền và đơn vị đồng ở chi tiết giao dịch, tổng tiền và báo cáo. Hỗ trợ dấu phân cách hàng nghìn khi nhập tiền.
+- Database luôn lưu chính xác số nguyên VND. Quy tắc làm tròn khi rút gọn còn mở, tách biệt với làm tròn khi phân bổ doanh thu.
+
+Các mục dưới đây mô tả thiết kế tổng thể. Các thao tác liên quan đến thẻ, đặt lịch và báo cáo vẫn thuộc kế hoạch.
+
 ### 6.1. Điều hướng
 
 Năm mục dưới cùng:
@@ -391,8 +416,7 @@ Nút cộng mở bốn lựa chọn:
 - Đặt lịch.
 
 Ghi thu:
-- Ngày mặc định là hôm nay.
-- Mặc định khách lẻ.
+- Từ Thêm mới, mặc định hôm nay và khách lẻ.
 - Chọn khách hàng nếu cần.
 - Chọn nhiều dịch vụ.
 - Chỉnh giá và số lượng.
@@ -413,7 +437,7 @@ Chọn dịch vụ:
 
 - Nhập số tiền.
 - Chọn danh mục bằng biểu tượng.
-- Ngày mặc định hôm nay.
+- Từ Thêm mới, mặc định hôm nay.
 - Ghi chú tùy chọn.
 - Lưu khoản chi.
 
@@ -534,6 +558,12 @@ Các nội dung này không được coi là đã hoàn thành chỉ vì có tro
 
 ## 10. QUẢN LÝ DỰ ÁN
 
+Codex Cloud đã kết nối và kiểm thử thành công với `Ttgiang90/hombeauty-app`. Mỗi nhiệm vụ dùng một nhánh riêng từ `main` mới nhất. Codex không tự merge. Chỉ merge sau khi review đạt yêu cầu và chủ sản phẩm đồng ý. Chỉ đánh dấu milestone hoàn thành sau nghiệm thu thực tế.
+
+- Chủ sản phẩm quyết định nghiệp vụ, nghiệm thu trên iPhone và phê duyệt phát hành.
+- ChatGPT tư vấn kiến trúc, phân tích nghiệp vụ, lập đặc tả kỹ thuật, review mã nguồn và quản lý tiến độ.
+- Codex lập trình, kiểm thử, commit, push và tạo Pull Request.
+
 Repository thử nghiệm:
 hombeauty-poc
 
@@ -556,4 +586,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.0
+END OF MASTER CONTEXT V1.1

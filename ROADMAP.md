@@ -1,9 +1,9 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.1
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.2
 
 Ngày cập nhật: 12/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
-Phiên bản hiện hành: V0.2.5-dev
+Phiên bản hiện hành: V0.3.4-dev
 Database version: 2
 
 Tài liệu tham chiếu:
@@ -23,7 +23,7 @@ Tài liệu tham chiếu:
 - Ưu tiên trải nghiệm trên iPhone.
 - Giảm số thao tác thủ công khi triển khai.
 - Duy trì tài liệu cùng mã nguồn.
-- Chỉ đánh dấu hoàn thành khi có kết quả kiểm thử.
+- Chỉ đánh dấu hoàn thành sau khi chủ sản phẩm nghiệm thu thực tế trên iPhone.
 
 ## 2. GIAI ĐOẠN ĐÃ HOÀN THÀNH
 
@@ -67,7 +67,7 @@ Không sử dụng POC để vận hành chính thức.
 
 ### FOUNDATION
 
-Trạng thái: HOÀN THÀNH PHẠM VI CƠ BẢN.
+Trạng thái: ĐÃ NGHIỆM THU PHẠM VI CƠ BẢN.
 
 Mục tiêu:
 Xây dựng bộ khung ứng dụng chính thức.
@@ -242,10 +242,10 @@ chỉnh sửa giao dịch và thùng rác.
 
 Finance screen phụ trách nhập thu chi.
 
-### Giới hạn hiện hành
+### Giới hạn tại thời điểm V0.2.5-dev
 
 - Chỉ hỗ trợ giao dịch thu chi thông thường.
-- Chưa triển khai khách hàng.
+- Khách hàng được triển khai sau mốc này, tại V0.3.
 - Chưa triển khai thẻ dịch vụ.
 - Chưa triển khai lịch hẹn.
 - Chưa triển khai hoàn tiền.
@@ -273,32 +273,59 @@ rollback và tính toàn vẹn liên kết.
 
 ### CUSTOMER NOTEBOOK
 
-Trạng thái: MILESTONE TIẾP THEO.
+**Đã nghiệm thu ngày 12/12/2026 trong phạm vi V0.3.4-dev.**
+
+| Phiên bản | Nội dung | Tự động | Thực tế trên iPhone |
+|---|---|---:|---:|
+| V0.3.1 | Customer Service | 20/20 | — |
+| V0.3.2 | Customer UI | — | 10/10 |
+| V0.3.3A | Customer Links | 18/18 | — |
+| V0.3.3B | Customer Links UI | — | 12/12 |
+| V0.3.3.1 đến V0.3.3.3 | Tối ưu chọn khách và sửa lỗi ô ngày trên iOS | — | — |
+| V0.3.3.4 | Phím tắt thu chi và bộ chọn dịch vụ trực tiếp | — | 10/10 |
+| V0.3.4A | Customer History | 20/20 | — |
+| V0.3.4B | Hoàn thiện hồ sơ | — | 10/10 |
+| **Tổng có số lượng xác nhận** | | **58/58** | **42/42** |
+
+Dấu — chỉ phần không có số lượng xác nhận riêng.
+
+#### Quyết định giao diện đã nghiệm thu
+
+Ưu tiên chức năng dùng thường xuyên, giảm số thao tác và hạn chế cuộn toàn màn hình.
+
+- Bỏ biểu tượng bánh xe trên header. Mở Cài đặt từ tab Khác.
+- Hai phím tắt **Ghi thu** và **Ghi chi** trên trang Thu chi lấy ngày đang chọn trên lịch. Cả hai luồng từ tab Thêm mới mặc định ngày hôm nay.
+- Khi tìm khách hoặc dịch vụ, hiển thị kết quả ngay khi nhập. Danh sách dài cuộn riêng và tự thu gọn khi chạm chọn. Ghi thu và sửa khoản thu dùng chung bộ chọn dịch vụ.
+- Hồ sơ hiển thị tổng chi tiêu, lượt đến, ngày đến đầu tiên và gần nhất, lịch sử dịch vụ và ghi chú kỹ thuật. Ghi thu từ hồ sơ tự chọn khách đang xem.
+- Sau khi lưu từ hồ sơ, mở hồ sơ khách thực tế gắn với giao dịch, kể cả khi người dùng đổi khách. Nếu lưu cho khách lẻ, trở về sổ thu chi.
+- Khi quay lại trước khi lưu, cảnh báo nếu có thay đổi. Nếu người dùng đồng ý bỏ thay đổi, trở về hồ sơ ban đầu.
+
+#### Phạm vi Customer Notebook
 
 Mục tiêu:
 Hoàn thành sổ tay chăm sóc khách hàng.
 
 Công việc:
 
-- [ ] Tạo hồ sơ khách hàng.
-- [ ] Sửa hồ sơ khách hàng.
-- [ ] Đánh dấu khách quen.
-- [ ] Ghi chú chung.
-- [ ] Quản lý nhiều kênh chăm sóc.
-- [ ] Tên tài khoản riêng từng kênh.
-- [ ] Tìm kiếm có dấu và không dấu.
-- [ ] Tìm kiếm theo SĐT.
-- [ ] Bộ lọc khách hàng.
-- [ ] Sắp xếp danh sách.
-- [ ] Liên kết giao dịch với khách.
-- [ ] Giao dịch khách lẻ.
-- [ ] Gắn khách vào giao dịch cũ.
-- [ ] Lịch sử dịch vụ.
-- [ ] Ghi chú kỹ thuật từng lần.
-- [ ] Tổng chi tiêu.
-- [ ] Tổng lượt đến.
-- [ ] Lần đầu và lần gần nhất.
-- [ ] Ghi thu trực tiếp từ hồ sơ.
+- [x] Tạo hồ sơ khách hàng.
+- [x] Sửa hồ sơ khách hàng.
+- [x] Đánh dấu khách quen.
+- [x] Ghi chú chung.
+- [x] Quản lý nhiều kênh chăm sóc.
+- [x] Tên tài khoản riêng từng kênh.
+- [x] Tìm kiếm có dấu và không dấu.
+- [x] Tìm kiếm theo SĐT.
+- [x] Bộ lọc khách hàng.
+- [x] Sắp xếp danh sách.
+- [x] Liên kết giao dịch với khách.
+- [x] Giao dịch khách lẻ.
+- [x] Gắn khách vào giao dịch cũ.
+- [x] Lịch sử dịch vụ.
+- [x] Ghi chú kỹ thuật từng lần.
+- [x] Tổng chi tiêu.
+- [x] Tổng lượt đến.
+- [x] Lần đầu và lần gần nhất.
+- [x] Ghi thu trực tiếp từ hồ sơ.
 
 Tiêu chí nghiệm thu:
 
@@ -313,6 +340,8 @@ Tiêu chí nghiệm thu:
 ## 6. MILESTONE 04 – V0.4
 
 ### SERVICE CARDS
+
+**Milestone tiếp theo.** Nghiệp vụ hoàn tiền và hủy thẻ còn cần xác nhận đầy đủ.
 
 Mục tiêu:
 Quản lý thẻ dịch vụ trả trước.
@@ -468,6 +497,12 @@ Tiêu chí nghiệm thu:
 
 ### UI REFINEMENT
 
+**Quy chuẩn tiền tệ V0.8 đã chốt, chưa triển khai**
+
+- Dùng K/M trên lịch tháng, trong danh mục và bộ chọn dịch vụ. Ví dụ gồm 50K, 150K, 800K, 1M, 1,25M và 1,5M.
+- Hiển thị đầy đủ số tiền và đơn vị đồng ở chi tiết giao dịch, tổng tiền và báo cáo. Hỗ trợ dấu phân cách hàng nghìn khi nhập tiền.
+- Database luôn lưu chính xác số nguyên VND. Quy tắc làm tròn khi rút gọn còn mở, tách biệt với làm tròn khi phân bổ doanh thu.
+
 Mục tiêu:
 Hoàn thiện trải nghiệm sử dụng thực tế.
 
@@ -582,6 +617,8 @@ Sau phát hành:
 
 ## 14. QUY TRÌNH MỖI PHIÊN BẢN
 
+Codex Cloud đã kết nối và kiểm thử thành công với `Ttgiang90/hombeauty-app`. Mỗi nhiệm vụ dùng một nhánh riêng từ `main` mới nhất. Codex không tự merge. Chỉ merge sau khi review đạt yêu cầu và chủ sản phẩm đồng ý. Chỉ đánh dấu milestone hoàn thành sau nghiệm thu thực tế.
+
 1. Xác định phạm vi.
 2. Kiểm tra tài liệu hiện hành.
 3. Viết mã nguồn.
@@ -610,7 +647,7 @@ mã nguồn nếu đã đọc được trên GitHub.
 
 ## 15. PHÂN CÔNG
 
-### Chủ dự án
+### Chủ sản phẩm (chủ dự án)
 
 - Xác nhận nghiệp vụ.
 - Thực hiện thao tác GitHub khi cần.
@@ -619,11 +656,11 @@ mã nguồn nếu đã đọc được trên GitHub.
 - Báo lỗi và xác nhận kết quả.
 - Quyết định phát hành chính thức.
 
-### Trợ lý AI
+### ChatGPT tư vấn
 
 - Phân tích nghiệp vụ.
 - Thiết kế kiến trúc.
-- Viết và rà soát mã nguồn.
+- Lập đặc tả kỹ thuật và review mã nguồn.
 - Xây dựng kịch bản kiểm thử.
 - Hướng dẫn triển khai.
 - Phân tích lỗi.
@@ -631,6 +668,10 @@ mã nguồn nếu đã đọc được trên GitHub.
 - Duy trì tài liệu.
 - Theo dõi tiến độ.
 - Không tự ý thay đổi quyết định đã chốt.
+
+### Codex
+
+- Lập trình, kiểm thử, commit, push và tạo Pull Request vào `main`.
 
 ## 16. TRẠNG THÁI HIỆN TẠI
 
@@ -643,7 +684,7 @@ GitHub Pages:
 https://ttgiang90.github.io/hombeauty-app/
 
 Phiên bản ứng dụng:
-V0.2.5-dev.
+V0.3.4-dev.
 
 Database:
 HomBeautyApp.
@@ -651,31 +692,29 @@ HomBeautyApp.
 Database version:
 2.
 
-Milestone đã nghiệm thu cơ bản:
+Milestone đã nghiệm thu trong phạm vi hiện hành:
 - V0.1 Foundation.
 - V0.2 Core Finance.
+- V0.3 Customer Notebook.
 
 Milestone tiếp theo:
-V0.3 Customer Notebook.
+V0.4 – Service Cards.
 
-Kết quả kiểm thử ghi nhận:
+Kết quả kiểm thử do chủ sản phẩm xác nhận trên thiết bị thử nghiệm:
 
 - V0.1: 63/63 kiểm thử tự động.
 - V0.2: 40/40 kiểm thử tự động.
 - V0.2: 26/26 bước kiểm thử trực tiếp.
+- V0.3: 58/58 kiểm thử tự động.
+- V0.3: 42/42 bước thực tế có số lượng xác nhận.
 
-Tổng cộng:
-129/129 mục kiểm thử và xác nhận
-theo các danh sách đã thực hiện.
+Tổng V0.1–V0.3 đạt **161/161 kiểm thử tự động** và **68/68 bước kiểm thử thực tế** có số lượng xác nhận cụ thể. Các lần kiểm thử có thể trùng phạm vi. Tổng này không biểu thị số ca độc lập và không chứng nhận an toàn toàn hệ thống.
 
-Các kết quả trên do chủ dự án
-xác nhận trên thiết bị thử nghiệm.
+Trong PR #2, Codex báo cáo đã bổ sung kiểm thử tích hợp bằng Playwright trên Chromium, kiểm tra sáu theme, nhiều chiều rộng màn hình, điều hướng, cập nhật Service Worker và hoạt động ngoại tuyến. Kết quả này được ghi riêng, không cộng vào tổng trên và không thay thế nghiệm thu trên iPhone của chủ sản phẩm.
 
-Không đồng nghĩa với 129 ca
-kiểm thử độc lập hoặc chứng nhận
-an toàn toàn hệ thống.
+Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. Mốc tiếp theo là **V0.4 – Service Cards**.
 
-Chưa đủ điều kiện nhập dữ liệu thật.
+**Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Thẻ dịch vụ, lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền và hủy thẻ, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 Không cam kết ngày phát hành
 khi chưa có kết quả triển khai và kiểm thử.
@@ -684,4 +723,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.1
+END OF DEVELOPMENT ROADMAP V1.2
