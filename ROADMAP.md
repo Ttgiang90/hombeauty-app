@@ -1,14 +1,16 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.2
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.3
 
 Ngày cập nhật: 12/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
-Phiên bản đang phát triển: V0.5.3-dev
+Phiên bản hiện tại: V0.5.3-dev
 Database version: 2
 
+Đã hoàn thành V0.1–V0.5. Milestone tiếp theo là V0.6 – Business Reports.
+
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md
-- TECHNICAL_SPEC.md
+- MASTER_CONTEXT.md V1.2
+- TECHNICAL_SPEC.md V1.2
 
 ## 1. NGUYÊN TẮC TRIỂN KHAI
 
@@ -389,9 +391,15 @@ Tiêu chí nghiệm thu:
 
 ### APPOINTMENTS
 
-Engine V0.5.1-dev đã vào main qua PR #10 tại `61167d6`, nghiệm thu trên iPhone 33/33. V0.5.2-dev đã vào main qua PR #11 tại `009c393`, nghiệm thu iPhone 8/8. **V0.5.3-dev và milestone V0.5 chưa nghiệm thu.**
-Bộ test-appointments.html chạy trên database TEST riêng đạt 33/33. Tổng 13 bộ tự động trên Chromium đạt 327/327.
-V0.5.3-dev bổ sung 31/31 ca liên kết, tổng 14 bộ đạt 358/358 trên Chromium. Ba bộ tích hợp Playwright đều đạt, tính riêng.
+**V0.5 – Appointments đã hoàn thành trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận ngày 12/12/2026.
+
+| Phiên bản | PR đã merge vào `main` | Commit | Nghiệm thu |
+| --- | --- | --- | --- |
+| V0.5.1-dev | PR #10 | `61167d6` | Đạt 33/33 trên iPhone |
+| V0.5.2-dev | PR #11 | `009c393` | Đạt 8/8 trên iPhone |
+| V0.5.3-dev | [PR #12](https://github.com/Ttgiang90/hombeauty-app/pull/12) | `356c514` | Nghiệm thu rút gọn 6/6 |
+
+Theo báo cáo Codex, **14 bộ kiểm thử tự động trên Chromium đạt 358/358**. Tổng này gồm 327/327 của 13 bộ trước đó (trong đó `test-appointments.html` đạt 33/33 trên database TEST riêng) và 31/31 ca liên kết lịch hẹn. Ba bộ tích hợp Playwright đều đạt và được tính riêng.
 
 - V0.5.1 triển khai engine lịch hẹn và kiểm tra cập nhật ứng dụng.
 - V0.5.2-dev triển khai lịch tuần từ thứ Hai đến Chủ nhật, đặt lịch từ Khác, Thêm mới và hồ sơ khách. Chỉ sửa hoặc hủy lịch chờ phục vụ chưa liên kết. Không phát sinh thu chi hay lượt đến.
@@ -411,9 +419,9 @@ Công việc:
 - [x] Đổi ngày và giờ.
 - [x] Hủy lịch.
 - [x] Đặt lịch từ hồ sơ khách.
-- [ ] Tạo giao dịch từ lịch hẹn.
-- [ ] Hoàn thành lịch tự động.
-- [ ] Xử lý giao dịch liên kết bị xóa.
+- [x] Tạo giao dịch từ lịch hẹn.
+- [x] Hoàn thành lịch tự động.
+- [x] Xử lý giao dịch liên kết bị xóa.
 
 Tiêu chí nghiệm thu:
 
@@ -634,12 +642,16 @@ Sau phát hành:
 
 Codex Cloud đã kết nối và kiểm thử thành công với `Ttgiang90/hombeauty-app`. Mỗi nhiệm vụ dùng một nhánh riêng từ `main` mới nhất. Codex không tự merge. Chỉ merge sau khi review đạt yêu cầu và chủ sản phẩm đồng ý. Chỉ đánh dấu milestone hoàn thành sau nghiệm thu thực tế.
 
+**Phương pháp nghiệm thu từ V0.5.3**
+
+Codex kiểm thử kỹ thuật, AI tư vấn rà soát mã nguồn và chủ sản phẩm nghiệm thu rút gọn các luồng thực tế trên iPhone.
+
 1. Xác định phạm vi.
 2. Kiểm tra tài liệu hiện hành.
 3. Viết mã nguồn.
-4. Kiểm thử kỹ thuật.
+4. Codex kiểm thử kỹ thuật và AI tư vấn rà soát mã nguồn.
 5. Triển khai phiên bản thử nghiệm.
-6. Kiểm thử trực tiếp trên iPhone.
+6. Chủ sản phẩm nghiệm thu rút gọn các luồng thực tế trên iPhone.
 7. Ghi nhận lỗi.
 8. Sửa lỗi.
 9. Kiểm thử lại.
@@ -698,7 +710,7 @@ Ttgiang90/hombeauty-app.
 GitHub Pages:
 https://ttgiang90.github.io/hombeauty-app/
 
-Phiên bản đang phát triển:
+Phiên bản hiện tại:
 V0.5.3-dev.
 
 Database:
@@ -711,11 +723,8 @@ Milestone đã nghiệm thu trong phạm vi hiện hành:
 - V0.1 Foundation.
 - V0.2 Core Finance.
 - V0.3 Customer Notebook.
-
 - V0.4 Service Cards.
-
-Milestone đang phát triển:
-V0.5 – Appointments.
+- V0.5 Appointments.
 
 Kết quả kiểm thử do chủ sản phẩm xác nhận trên thiết bị thử nghiệm:
 
@@ -729,9 +738,15 @@ Tổng V0.1–V0.3 đạt **161/161 kiểm thử tự động** và **68/68 bư�
 
 Trong PR #2, Codex báo cáo đã bổ sung kiểm thử tích hợp bằng Playwright trên Chromium, kiểm tra sáu theme, nhiều chiều rộng màn hình, điều hướng, cập nhật Service Worker và hoạt động ngoại tuyến. Kết quả này được ghi riêng, không cộng vào tổng trên và không thay thế nghiệm thu trên iPhone của chủ sản phẩm.
 
-Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4.1-dev** đã vào main qua [PR #4](https://github.com/Ttgiang90/hombeauty-app/pull/4) tại `2f7c240`. Chủ sản phẩm đã nghiệm thu Engine trên iPhone 34/34, dữ liệu cũ nguyên vẹn. V0.4.2-dev đã vào main qua PR #5 tại `b1d2a2f`, nghiệm thu trên iPhone 12/12. Kiểm thử tự động đạt 195/195 ca cũ và 33/33 ca sử dụng thẻ. V0.4.3-dev đã vào main qua PR #6 tại `91e64e7`, nghiệm thu iPhone 13/13, kiểm thử tự động 228/228. V0.4.4-dev đã vào main qua PR #7 tại `6e1a730`, nghiệm thu iPhone 4/4, kiểm thử tự động 261/261. V0.4.5-dev đã vào main qua PR #8 tại `90430fb` và chưa được nghiệm thu. **V0.4.5.1-dev** đã vào main qua [PR #9](https://github.com/Ttgiang90/hombeauty-app/pull/9) tại `6b70080`, nghiệm thu iPhone 4/4, kiểm thử tự động 294/294. Milestone V0.4 đã hoàn thành trong phạm vi thống nhất.
+**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. Milestone tiếp theo là **V0.6 – Business Reports**.
 
-**Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền giao dịch thông thường, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
+
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền giao dịch thông thường, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+
+**Lịch sử V0.1–V0.4**
+
+Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4.1-dev** đã vào main qua [PR #4](https://github.com/Ttgiang90/hombeauty-app/pull/4) tại `2f7c240`. Chủ sản phẩm đã nghiệm thu Engine trên iPhone 34/34, dữ liệu cũ nguyên vẹn. V0.4.2-dev đã vào main qua PR #5 tại `b1d2a2f`, nghiệm thu trên iPhone 12/12. Kiểm thử tự động đạt 195/195 ca cũ và 33/33 ca sử dụng thẻ. V0.4.3-dev đã vào main qua PR #6 tại `91e64e7`, nghiệm thu iPhone 13/13, kiểm thử tự động 228/228. V0.4.4-dev đã vào main qua PR #7 tại `6e1a730`, nghiệm thu iPhone 4/4, kiểm thử tự động 261/261. V0.4.5-dev đã vào main qua PR #8 tại `90430fb` và chưa được nghiệm thu. **V0.4.5.1-dev** đã vào main qua [PR #9](https://github.com/Ttgiang90/hombeauty-app/pull/9) tại `6b70080`, nghiệm thu iPhone 4/4, kiểm thử tự động 294/294. Milestone V0.4 đã hoàn thành trong phạm vi thống nhất.
 
 Không cam kết ngày phát hành
 khi chưa có kết quả triển khai và kiểm thử.
@@ -740,4 +755,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.2
+END OF DEVELOPMENT ROADMAP V1.3
