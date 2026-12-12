@@ -2,7 +2,7 @@
 
 Ngày chốt: 12/12/2026
 
-Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4.1-dev** đã vào main qua [PR #4](https://github.com/Ttgiang90/hombeauty-app/pull/4) tại `2f7c240`. Chủ sản phẩm đã nghiệm thu Engine trên iPhone 34/34, dữ liệu cũ nguyên vẹn. V0.4.2-dev đã vào main qua PR #5 tại `b1d2a2f`, nghiệm thu trên iPhone 12/12. Kiểm thử tự động đạt 195/195 ca cũ và 33/33 ca sử dụng thẻ. **V0.4.3-dev và milestone V0.4 chưa nghiệm thu.**
+Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4.1-dev** đã vào main qua [PR #4](https://github.com/Ttgiang90/hombeauty-app/pull/4) tại `2f7c240`. Chủ sản phẩm đã nghiệm thu Engine trên iPhone 34/34, dữ liệu cũ nguyên vẹn. V0.4.2-dev đã vào main qua PR #5 tại `b1d2a2f`, nghiệm thu trên iPhone 12/12. Kiểm thử tự động đạt 195/195 ca cũ và 33/33 ca sử dụng thẻ. V0.4.3-dev đã vào main qua PR #6 tại `91e64e7`, nghiệm thu iPhone 13/13, kiểm thử tự động 228/228. **V0.4.4-dev và milestone V0.4 chưa nghiệm thu.**
 
 **Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Thẻ dịch vụ, lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền và hủy thẻ, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
@@ -131,7 +131,7 @@ POC chưa đủ điều kiện vận hành chính thức.
 - Thẻ hết lượt vẫn nằm cuối danh sách và hiển thị mờ hơn. Không xây dựng chức năng lưu trữ riêng.
 - Thông thường không hoàn tiền thẻ. Chủ sản phẩm quyết định ngoại lệ, không tự tính tiền hoàn theo lượt còn lại.
 - Cần xác nhận chi tiết trước khi lập trình sửa thẻ đã sử dụng, hủy thẻ, hoàn tiền ngoại lệ hoặc dùng nhiều thẻ khác nhau trong cùng giao dịch.
-- Nhập thẻ chuyển tiếp chỉ ghi số lượt cũ, không tạo doanh thu hoặc lịch sử phục vụ giả.
+
 
 #### Mẫu sao chép gửi khách
 
@@ -145,7 +145,7 @@ Còn lại: 7 lượt
 Lịch sử: 10/11, 28/11, 5/12, 12/12
 ```
 
-Sắp từ cũ đến mới theo ngày đầy đủ trong database. Chỉ hiển thị D/M, không số 0 ở đầu, không thêm năm kể cả khi qua năm mới (10/12, 24/12, 1/1, 8/1). Cộng lượt cùng ngày thành 12/12 (×2). Không gộp hai ngày khác năm. Với thẻ chuyển tiếp, ghi rõ số lượt đã dùng trước đây ngay trong dòng lịch sử, không tạo ngày giả.
+Sắp từ cũ đến mới theo ngày đầy đủ trong database. Chỉ hiển thị D/M, không số 0 ở đầu, không thêm năm kể cả khi qua năm mới (10/12, 24/12, 1/1, 8/1). Cộng lượt cùng ngày thành 12/12 (×2). Không gộp hai ngày khác năm.
 
 ### QT03. Lượt khách
 
@@ -367,10 +367,20 @@ Sao chép báo cáo:
 - Mở chi tiết sau khi lưu. Quay lại màn hình xuất phát. Khoản bán trong Thu chi mở chi tiết thẻ.
 - Thẻ còn hiệu lực đứng trước theo ngày mua từ cũ đến mới. Danh sách khách hiển thị lượt riêng từng thẻ còn hiệu lực.
 
-### V0.4.3-dev đang kiểm thử
+### V0.4.3-dev đã nghiệm thu 13/13 trên iPhone
 
 - Từ chi tiết thẻ còn hiệu lực, trừ một hoặc nhiều lượt cho một lần đến. Có thể nâng cấp và thêm dịch vụ trong cùng giao dịch. Thu chi mở chi tiết thẻ.
-- Sao chép theo QT02, có ô chọn văn bản thủ công nếu trình duyệt từ chối clipboard. Cần nghiệm thu trực tiếp trên iPhone, gồm sử dụng ngoại tuyến và kiểm tra nội dung dán.
+- Sao chép theo QT02, có ô chọn văn bản thủ công nếu trình duyệt từ chối clipboard.
+
+### V0.4.4-dev và lộ trình thẻ
+
+Chủ sản phẩm loại nhập thẻ chuyển tiếp khỏi V1.0 vì còn ít thẻ cũ. Giữ các trường dự phòng `openingUsedSessions` và `isTransferred`, DB_VERSION 2 và 15 object stores.
+
+- V0.4.4 làm phần sửa, xóa mềm và khôi phục giao dịch sử dụng thẻ.
+- V0.4.5 bổ sung tặng thêm lượt và gia hạn.
+- V0.4.6 hoàn thiện nghiệp vụ thẻ, hủy, hoàn tiền và nghiệm thu sau khi xác nhận quy tắc.
+
+Mở giao dịch từ Thu chi hoặc lịch sử thẻ. Giữ chủ thẻ, thẻ và giao dịch bán gốc. Sửa không tạo lượt đến mới. Xóa trả lại lượt và loại thực thu khỏi doanh thu, không tạo hoàn tiền. Khôi phục từ thùng rác chung theo ngày gốc khi còn đủ lượt. Mẫu QT02 lấy lịch sử đang hoạt động.
 
 ### Giao diện đã nghiệm thu đến V0.3
 
@@ -553,8 +563,7 @@ Dữ liệu và an toàn:
 - Tổng chi tiêu bắt đầu từ dữ liệu mới.
 - Khách quen cũ được đánh dấu thủ công.
 - Không tạo giao dịch lịch sử giả.
-- Cần xử lý thẻ còn lượt từ hệ thống cũ mà không ghi nhận doanh thu lần hai.
-- Cách nhập thẻ chuyển tiếp sẽ được xác định trong đặc tả kỹ thuật.
+- Không nhập thẻ cũ trong V1.0.
 - Vận hành song song trước khi chuyển chính thức.
 
 ## 8. NGUYÊN TẮC PHÁT TRIỂN
@@ -580,7 +589,6 @@ Dữ liệu và an toàn:
 - Quy tắc làm tròn phân bổ doanh thu.
 - Phân loại khách mới và khách quay lại.
 - Xử lý giao dịch chỉ bán thẻ khi tính bình quân/lượt.
-- Nhập thẻ còn lượt từ hệ thống cũ.
 - Hoàn tiền và hủy thẻ.
 - Khôi phục giao dịch có liên kết.
 - Kiểm tra file sao lưu.

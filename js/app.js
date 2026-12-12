@@ -664,7 +664,7 @@ function render(options) {
         state,
         toast,
         onEditFinance,
-        link => navigate("card-detail", { ...link, origin: { route: "calendar" } })
+        link => navigate(link.fromLedger ? "use-card" : "card-detail", { ...link, origin: { route: "calendar" } })
       );
       break;
 
