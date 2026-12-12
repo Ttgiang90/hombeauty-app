@@ -9,6 +9,8 @@ import { createIncome, createExpense, calculateLineTotal } from "../services/fin
 import { listCustomers, matchesCustomer } from "../services/customers.js";
 import { validateMoneyTotal } from "../validation.js";
 
+export { el, btn, field, input, numeric, integer };
+
 function el(tag, cls, text) {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -74,7 +76,7 @@ function option(value, text) {
 /* DIRECT CUSTOMER PICKER */
 
 export function buildCustomerPicker(
-  form, records, initialId = null
+  form, records, initialId = null, { required = false } = {}
 ) {
   let selected = initialId || null;
 
@@ -288,13 +290,19 @@ export function buildCustomerPicker(
       }
     });
 
-    content.append(
-      current,
-      search,
-      guest,
-      list,
-      close
-    );
+    if (required) {
+      if (selected) content.append(current);
+      content.append(search, list);
+      if (selected) content.append(close);
+      else if (records.length) {
+        list.hidden = true;
+        const reveal = () => { list.hidden = false; };
+        search.addEventListener("focus", reveal);
+        search.addEventListener("input", reveal);
+      }
+    } else {
+      content.append(current, search, guest, list, close);
+    }
 
     refresh();
 
@@ -315,7 +323,8 @@ export function buildCustomerPicker(
 export function buildServicePicker(
   form,
   catalog,
-  onSelect
+  onSelect,
+  { single = false } = {}
 ) {
   const choices = [];
 
@@ -375,14 +384,18 @@ export function buildServicePicker(
 
   const hint = el("p", "form-hint");
 
+  let chosen = null;
+
   function collapse() {
+    if (single) search.hidden = Boolean(chosen);
     list.hidden = true;
     hint.hidden = true;
     close.hidden = true;
-    more.hidden = false;
+    more.hidden = single && !chosen;
   }
 
   function expand() {
+    search.hidden = false;
     list.hidden = false;
     hint.hidden = false;
     close.hidden = false;
@@ -392,9 +405,12 @@ export function buildServicePicker(
   }
 
   const more = btn(
-    "+ Chọn thêm dịch vụ",
+    single ? "Chọn dịch vụ" : "+ Chọn thêm dịch vụ",
     "btn-secondary btn-block",
-    expand
+    () => {
+      expand();
+      if (single) search.focus();
+    }
   );
 
   const close = btn(
@@ -408,6 +424,10 @@ export function buildServicePicker(
 
   function choose(choice) {
     onSelect(choice);
+    if (single) {
+      more.textContent = choice.title + " · Đổi";
+      chosen = choice;
+    }
 
     search.value = "";
     search.blur();
@@ -441,7 +461,7 @@ export function buildServicePicker(
     }
 
     hint.textContent =
-      found.length + " dịch vụ · Chạm để thêm";
+      found.length + (single ? " dịch vụ · Chạm để chọn" : " dịch vụ · Chạm để thêm");
 
     for (const choice of found.slice(0, 50)) {
       const row = el("button", "list-item");
@@ -476,7 +496,8 @@ export function buildServicePicker(
 
       price.style.flexShrink = "0";
 
-      row.append(
+      if (single) row.append(info);
+      else row.append(
         info,
         price,
         el("span", "list-item-arrow", "+")
@@ -527,7 +548,9 @@ export function buildServicePicker(
     ));
   }
 
-  expand();
+  if (single && choices.length) {
+    collapse();
+  } else expand();
 }
 
 /* FINANCE ENTRY */

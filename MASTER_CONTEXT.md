@@ -2,7 +2,7 @@
 
 Ngày chốt: 12/12/2026
 
-Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4 – Service Cards** đang phát triển ở V0.4.1-dev, chưa nghiệm thu.
+Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4.1-dev** đã vào main qua [PR #4](https://github.com/Ttgiang90/hombeauty-app/pull/4) tại `2f7c240`. Chủ sản phẩm đã nghiệm thu Engine trên iPhone 34/34, dữ liệu cũ nguyên vẹn. Tổng kiểm thử tự động tích lũy đạt **195/195**. **V0.4.2-dev và milestone V0.4 chưa nghiệm thu.**
 
 **Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Thẻ dịch vụ, lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền và hủy thẻ, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
@@ -124,7 +124,7 @@ POC chưa đủ điều kiện vận hành chính thức.
 
 #### Quyết định V0.4
 
-- Mỗi lần mua tạo một thẻ độc lập. Một khách có thể có nhiều thẻ. Lượt mua và lượt tặng tùy chỉnh. Bán thẻ không trừ lượt. Khi thiết kế giao diện mới quyết định có thêm ô “Sử dụng ngay” hay không.
+- Mỗi lần mua tạo một thẻ độc lập. Một khách có thể có nhiều thẻ. Lượt mua và lượt tặng tùy chỉnh. Bán thẻ không trừ lượt. V0.4.2 chưa có ô “Sử dụng ngay”.
 - Cho phép dùng chung. Lịch sử phục vụ thuộc hồ sơ chủ thẻ, có thể ghi chú người thực tế sử dụng. Không xây dựng chức năng chuyển nhượng riêng.
 - Mỗi giao dịch phục vụ tính một lượt đến dù trừ nhiều lượt trên thẻ. Mặc định trừ một lượt. Khi nâng cấp, trừ lượt, lưu dịch vụ thực tế và chỉ thu thêm chênh lệch nhập thủ công.
 - Tặng thêm lượt hoặc gia hạn phải lưu lý do và audit log, không phát sinh doanh thu.
@@ -360,6 +360,13 @@ Sao chép báo cáo:
 - Không cam kết IndexedDB lưu trữ vĩnh viễn.
 
 ## 6. THIẾT KẾ GIAO DIỆN
+
+### Giao diện thẻ V0.4.2-dev đang chờ kiểm thử trên iPhone
+
+- Bán thẻ từ Thêm mới, danh sách trong Khác hoặc tab Thẻ dịch vụ trong hồ sơ. Khách bắt buộc, chỉ một dịch vụ hoặc biến thể. Nhập giá bán thủ công. Thực thu mặc định bằng giá bán và có thể chỉnh.
+- Mở chi tiết sau khi lưu. Quay lại màn hình xuất phát. Khoản bán trong Thu chi mở chi tiết thẻ.
+- Thẻ còn hiệu lực đứng trước theo ngày mua từ cũ đến mới. Danh sách khách hiển thị lượt riêng từng thẻ còn hiệu lực.
+- Chuyển thao tác sử dụng và sao chép theo mẫu QT02 sang V0.4.3.
 
 ### Giao diện đã nghiệm thu đến V0.3
 

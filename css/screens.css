@@ -819,3 +819,58 @@
 .profile-note {
   white-space: pre-wrap;
 }
+
+/* Service cards */
+.card-view, .card-sale .btn, .service-card {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.service-card, .card-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  text-align: left;
+  width: 100%;
+}
+
+.service-card[data-status="exhausted"] {
+  box-shadow: none;
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.service-card[data-status="exhausted"] strong {
+  color: inherit;
+}
+
+.card-sale .form-group {
+  margin-bottom: 10px;
+}
+
+.card-sale .profile-actions {
+  margin-top: 8px;
+}
+
+.card-sale output, .expiry-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.expiry-toggle {
+  min-height: 44px;
+  margin-bottom: 8px;
+}
+
+.expiry-toggle input {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  accent-color: var(--primary);
+}
+
+.card-sale textarea {
+  min-height: 60px;
+}

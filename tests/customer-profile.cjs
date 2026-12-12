@@ -42,6 +42,8 @@ async function run(browser) {
   }
   await page.goto(url);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  const oldCaches = await page.evaluate(() => caches.keys());
+  assert.equal(oldCaches.length, 1);
   const ids = await page.evaluate(async () => {
     const { openDB, addRecord } = await import("/js/db.js");
     if ((await openDB()).name !== "HomBeautyProfileTEST") throw Error("Wrong DB");
@@ -61,7 +63,10 @@ async function run(browser) {
   await profile("TEST An");
   assert.match(await main.innerText(), /Chưa có giao dịch/);
   assert.match(await main.innerText(), /Ghi chú chung TEST/);
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.3.4"]);
+  const version = fs.readFileSync("js/config.js", "utf8").match(/APP_VERSION: "([0-9.]+)(?:-dev)?"/)[1];
+  const expectedCache = "hombeauty-app-v" + version;
+  assert.notEqual(oldCaches[0], expectedCache);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), [expectedCache]);
   console.log("Upgrade, offline, empty profile OK");
   const today = await page.evaluate(async () => (await import("/js/utils.js")).today());
   await click("Ghi thu");

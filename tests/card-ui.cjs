@@ -1,0 +1,285 @@
+// Run from the checkout with node tests/card-ui.cjs (Playwright + Chromium).
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const http = require("node:http");
+const { chromium } = require("playwright");
+
+let offerUpdate = false;
+const server = http.createServer((req, res) => {
+  const file = req.url === "/" ? "index.html" : req.url.slice(1).split("?")[0];
+  const types = { html: "text/html", js: "text/javascript", css: "text/css", json: "application/json" };
+  if (!/^(?:(?:js|css|js\/services|js\/screens)\/)?[\w-]+\.(html|js|css|json)$/.test(file)
+      || !fs.existsSync(file)) return res.writeHead(404).end();
+  let body = fs.readFileSync(file, "utf8");
+  if (file === "sw.js" && offerUpdate) body = body.replace("hombeauty-app-", "hombeauty-app-next-");
+  if (file === "js/config.js") body = body.replace('"HomBeautyApp"', '"HomBeautyCardUITEST"');
+  res.writeHead(200, { "Content-Type": types[file.split(".").pop()] + "; charset=utf-8" });
+  res.end(body);
+});
+
+async function regression(browser, url) {
+  const page = await browser.newPage();
+  for (const [name, count] of Object.entries({
+    db: 7, migration: 12, validation: 44, finance: 20, maintenance: 20,
+    customers: 20, "customer-links": 18, "customer-history": 20, cards: 34
+  })) {
+    await page.goto(url + "test-" + name + ".html");
+    const success = name === "db" ? "TẤT CẢ KIỂM THỬ ĐẠT" :
+      name === "cards" ? "PASS 34" : "HOÀN THÀNH: " + count + "/" + count;
+    try {
+      await page.waitForFunction(text => document.body.innerText.includes(text), success, { timeout: 6000 });
+      if (name === "db") assert.equal((await page.locator("body").innerText()).split("✅").length - 1, count);
+    } catch (error) {
+      console.error(await page.locator("body").innerText());
+      throw error;
+    }
+    console.log(name, count + "/" + count);
+  }
+  await page.close();
+}
+
+server.listen(0, "127.0.0.1", async () => {
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
+    const url = "http://127.0.0.1:" + server.address().port + "/";
+    await regression(browser, url);
+    await cardUI(browser, url);
+  } catch (error) {
+    console.error(error);
+    process.exitCode = 1;
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+});
+
+async function cardUI(browser, url) {
+  const page = await browser.newPage({ viewport: { width: 320, height: 812 }, isMobile: true });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.setDefaultTimeout(5000);
+  const main = page.locator("main");
+  const click = text => main.getByText(text, { exact: true }).click();
+  const nav = route => page.locator('.bottom-nav [data-route="' + route + '"]').click();
+  const label = text => main.getByLabel(text, { exact: true });
+  const rows = main.locator(".service-card");
+  const detail = main.locator(".card-detail");
+  const back = () => click("‹ Quay lại");
+  const list = async () => {
+    await nav("more");
+    await main.locator('[data-route=cards]').click();
+    await main.locator(".card-results").waitFor();
+  };
+  async function widths() {
+    for (const width of [320, 360, 375, 390, 414, 430]) {
+      await page.setViewportSize({ width, height: 812 });
+      for (const theme of ["olive", "pink", "lavender", "blue", "caramel", "teal"]) {
+        const overflow = await page.evaluate(theme => {
+          document.documentElement.dataset.theme = theme;
+          return [...document.querySelectorAll("html, main, main *")]
+            .filter(n => n.clientWidth && n.scrollWidth > n.clientWidth + 1)
+            .map(n => n.tagName + "." + n.className);
+        }, theme);
+        assert.deepEqual(overflow, [], theme + " " + width + " " + overflow);
+      }
+    }
+  }
+  async function chooseCustomer(name) {
+    await label("Tìm khách hàng").fill(name);
+    await click(name);
+    assert.equal(await label("Tìm khách hàng").count(), 0);
+  }
+  async function chooseService(variant = false) {
+    await label("Tìm dịch vụ").fill(variant ? "dai" : "goi");
+    await click(variant ? "Gội TEST · Dài" : "Gội TEST");
+    assert.ok(await label("Tìm dịch vụ").isHidden());
+    assert.equal(await label("Giá bán (đ)").inputValue(), "");
+  }
+  async function values() {
+    await label("Lượt mua").fill("5");
+    assert.equal(await label("Lượt tặng").inputValue(), "0");
+    await label("Giá bán (đ)").fill("100000");
+    assert.equal(await label("Thực thu (đ)").inputValue(), "100000");
+  }
+
+  await page.goto(url);
+  const old = await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    const { openDB, addRecord } = await import("/js/db.js");
+    const db = await openDB();
+    if (db.name !== "HomBeautyCardUITEST" || db.version !== 2 || db.objectStoreNames.length !== 15)
+      throw Error("Wrong test database");
+    const { saveCustomer } = await import("/js/services/customers.js");
+    await saveCustomer({ name: "TEST An" });
+    const customer = await saveCustomer({ name: "TEST Đào", note: "TEST cũ" });
+    await addRecord("serviceGroups", { id: "g", name: "TEST", isActive: true });
+    await addRecord("services", { id: "s", groupId: "g", name: "Gội TEST", defaultPrice: 50000, isActive: true });
+    await addRecord("serviceVariants", { id: "v", serviceId: "s", name: "Dài", defaultPrice: 60000, isActive: true });
+    return customer;
+  });
+  await page.reload();
+  offerUpdate = true;
+  await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
+  await page.locator("#update-button").waitFor();
+  await page.click("#update-later");
+  await page.context().setOffline(true);
+  await list();
+  assert.match(await main.innerText(), /Chưa có thẻ/);
+  await nav("add");
+  await main.locator('[data-route="sell-card"]').click();
+  await label("Lượt mua").waitFor();
+  assert.doesNotMatch(await main.textContent(), /Khách lẻ/);
+  assert.ok(await label("Ngày hết hạn").isHidden());
+  const today = await page.evaluate(async () => (await import("/js/utils.js")).today());
+  assert.equal(await label("Ngày bán").inputValue(), today);
+  await values();
+  await click("Lưu thẻ");
+  await page.getByText("Vui lòng chọn khách hàng").waitFor();
+  await label("Giá bán (đ)").fill("");
+  await chooseCustomer("TEST An");
+  await click("Đổi khách");
+  await chooseCustomer("TEST Đào");
+  await values();
+  await click("Lưu thẻ");
+  await page.getByText("Vui lòng chọn dịch vụ").waitFor();
+  await label("Giá bán (đ)").fill("");
+  await chooseService();
+  await click("Gội TEST · Đổi");
+  await chooseService(true);
+  await values();
+  await label("Lượt tặng").fill("1");
+  assert.equal(await main.locator("output").innerText(), "Tổng lượt: 6");
+  await label("Thực thu (đ)").fill("85000");
+  await label("Giá bán (đ)").fill("110000");
+  await label("Ghi chú").fill("<img> " + "x".repeat(150));
+  page.once("dialog", d => d.dismiss());
+  await back();
+  assert.equal(await label("Thực thu (đ)").inputValue(), "85000");
+  await label("Có ngày hết hạn").check();
+  await label("Ngày hết hạn").fill("2000-01-01");
+  await click("Lưu thẻ");
+  await page.getByText("Ngày hết hạn trước ngày bán").waitFor();
+  await label("Ngày hết hạn").fill("2099-01-01");
+  await widths();
+  await main.locator("form").evaluate(f => {
+    f.requestSubmit();
+    f.requestSubmit();
+    document.querySelector('.bottom-nav [data-route=more]').click();
+    const update = document.querySelector("#update-button");
+    update.click();
+    if (update.disabled) throw Error("Update accepted during save");
+    if (!f.isConnected || !f.inert) throw Error("Left during save");
+  });
+  await detail.waitFor();
+  assert.match(await detail.innerText(), /TEST Đào.*Gội TEST · Dài.*6\/6.*110.000.*85.000.*01\/01\/2099.*<img>/s);
+  assert.equal(await detail.locator("img").count(), 0);
+  assert.doesNotMatch(await detail.innerText(), /Lịch sử sử dụng/);
+  await widths();
+  await back();
+  await main.locator('[data-route="sell-card"]').waitFor();
+  await nav("calendar");
+  assert.equal(await main.locator(".month-summary .summary-income").innerText(), "85.000 ₫");
+  await click("Chi tiết thẻ ›");
+  await detail.waitFor();
+  await back();
+  await main.locator(".daily-section").waitFor();
+  console.log("Offline sale, validation, double submit, actual revenue and ledger OK");
+
+  await nav("customers");
+  await main.getByText("TEST Đào").waitFor();
+  await widths();
+  await label("Còn thẻ").check();
+  await main.getByText("TEST An").waitFor({ state: "hidden" });
+  assert.match(await main.innerText(), /Gội TEST · Dài · còn 6 lượt/);
+  await click("TEST Đào");
+  await main.locator(".profile-history").waitFor();
+  assert.deepEqual(await main.locator(".customer-stat-value").allInnerTexts(), ["85.000 ₫", "0"]);
+  await click("Thẻ dịch vụ");
+  await rows.first().waitFor();
+  await widths();
+  await click("+ Bán thẻ");
+  await label("Lượt mua").waitFor();
+  assert.match(await main.innerText(), /TEST Đào/);
+  await chooseService();
+  await values();
+  await label("Ngày bán").fill("2020-02-01");
+  await click("Lưu thẻ");
+  await detail.waitFor();
+  assert.match(await detail.innerText(), /Không giới hạn/);
+  await back();
+  await rows.nth(1).waitFor();
+  assert.match(await rows.first().innerText(), /01\/02\/2020/);
+  await rows.first().click();
+  await detail.waitFor();
+  await back();
+  await rows.nth(1).waitFor();
+  await list();
+  await click("+ Bán thẻ");
+  await chooseCustomer("TEST An");
+  await chooseService();
+  await values();
+  await label("Ngày bán").fill("2020-02-01");
+  await click("Lưu thẻ");
+  await detail.waitFor();
+  await back();
+  await rows.nth(2).waitFor();
+  assert.deepEqual((await rows.allInnerTexts()).map(s => s.split("\n")[0]), ["TEST Đào", "TEST An", "TEST Đào"]);
+  await widths();
+  await label("Tìm thẻ").fill("DAO GOI dai");
+  assert.equal(await rows.count(), 1);
+  await rows.first().click();
+  await detail.waitFor();
+  await back();
+  assert.equal(await label("Tìm thẻ").inputValue(), "DAO GOI dai");
+  console.log("Profile and list sales, sorting, search, six themes and mobile widths OK");
+
+  const preserved = await page.evaluate(async id => {
+    const { getById, getAll, addRecord, updateRecord } = await import("/js/db.js");
+    const cards = await getAll("cards");
+    const transactions = await getAll("transactions");
+    if (cards.length !== 3 || transactions.length !== 3 || transactions.some(t => t.isVisit))
+      throw Error("Duplicate or visit");
+    const exhausted = cards.find(c => c.customerId !== id);
+    await addRecord("cardUsages", { id: "test", cardId: exhausted.id, sessionsUsed: 5, businessDate: "2020-02-02" });
+    await addRecord("cardUsages", { id: "deleted", cardId: exhausted.id, sessionsUsed: 1,
+      businessDate: "2020-02-03", deletedAt: "2020-02-04" });
+    const expired = cards.find(c => c.customerId === id && !c.variantId);
+    await updateRecord("cards", { ...expired, expiryDate: "2020-03-01" });
+    return getById("customers", id);
+  }, old.id);
+  assert.deepEqual(preserved, old);
+  await page.reload();
+  await page.click("#update-later");
+  await list();
+  assert.deepEqual(await rows.evaluateAll(nodes => nodes.map(n => n.dataset.status)), ["active", "expired", "exhausted"]);
+  await rows.last().click();
+  await detail.waitFor();
+  assert.match(await detail.innerText(), /Hết lượt.*02\/02\/2020/s);
+  assert.doesNotMatch(await detail.innerText(), /03\/02\/2020/);
+  await nav("customers");
+  await click("TEST An");
+  await click("Thẻ dịch vụ");
+  await rows.first().waitFor();
+  assert.match(await rows.innerText(), /Hết lượt/);
+  await page.evaluate(async () => {
+    const { getAll, updateRecord } = await import("/js/db.js");
+    const card = (await getAll("cards")).find(c => c.variantId);
+    await updateRecord("cards", { ...card, status: "cancelled" });
+  });
+  await list();
+  await main.getByText("Đã hủy").click();
+  await detail.waitFor();
+  assert.match(await detail.innerText(), /Đã hủy/);
+  await page.evaluate(async () => {
+    const { getAll, updateRecord } = await import("/js/db.js");
+    const card = (await getAll("cards")).find(c => c.variantId);
+    await updateRecord("cards", { ...card, saleTransactionId: "missing" });
+  });
+  await back();
+  await main.getByText("Đã hủy").click();
+  await main.getByText(/Không thể đọc dữ liệu thẻ/).waitFor();
+  assert.equal(await detail.count(), 0);
+  assert.deepEqual(errors, []);
+  console.log("Existing records, expired and exhausted cards, usage history OK");
+}

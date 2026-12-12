@@ -10,6 +10,8 @@ import {
   saveCustomer
 } from "../services/customers.js";
 
+import { cards } from "../services/cards.js";
+import { renderCardList, serviceName } from "./cards.js";
 import { getCustomerHistory } from "../services/customer-history.js";
 
 import {
@@ -230,7 +232,9 @@ export function renderCustomerScreen(
   main,
   toast,
   onIncome,
-  initialCustomerId
+  initialCustomerId,
+  navigate,
+  cardsTab = false
 ) {
   const root = el("section", "screen");
 
@@ -239,6 +243,7 @@ export function renderCustomerScreen(
   const filters = {
     keyword: "",
     knownOnly: false,
+    withCards: false,
     channel: "",
     sortBy: "recent"
   };
@@ -306,6 +311,9 @@ export function renderCustomerScreen(
       filters.knownOnly
     );
 
+    const withCards = checkField("Còn thẻ", filters.withCards);
+    const toggles = el("div", "profile-entry-header");
+    toggles.append(known.wrap, withCards.wrap);
     const channel = el("select");
 
     channel.append(
@@ -333,7 +341,7 @@ export function renderCustomerScreen(
 
     filterCard.append(
       field("Tìm khách hàng", search),
-      known.wrap,
+      toggles,
       field("Kênh liên hệ", channel),
       field("Sắp xếp", sort)
     );
@@ -355,6 +363,15 @@ export function renderCustomerScreen(
     let requestNumber = 0;
 
     const viewRevision = revision;
+    const balances = cards.listCards().then(rows => {
+      const byOwner = new Map();
+      for (const card of rows) {
+        if (card.effectiveStatus !== "active") continue;
+        if (!byOwner.has(card.customerId)) byOwner.set(card.customerId, []);
+        byOwner.get(card.customerId).push(serviceName(card) + " · còn " + card.remainingSessions + " lượt");
+      }
+      return byOwner;
+    }).catch(() => null);
 
     async function refresh() {
       const request = ++requestNumber;
@@ -367,10 +384,11 @@ export function renderCustomerScreen(
       filters.sortBy = sort.value;
 
       try {
-        const records =
-          await listCustomers({
-            ...filters
-          });
+        filters.withCards = withCards.control.checked;
+        const [customers, active] = await Promise.all([listCustomers({ ...filters }), balances]);
+        const records = active && filters.withCards
+          ? customers.filter(customer => active.has(customer.id))
+          : customers;
 
         if (
           !alive() ||
@@ -380,7 +398,8 @@ export function renderCustomerScreen(
 
         count.textContent =
           formatNumber(records.length) +
-          " khách hàng";
+          " khách hàng" + (active ? "" : " · Không đọc được số lượt thẻ");
+        withCards.control.disabled = !active;
 
         list.replaceChildren();
 
@@ -478,6 +497,10 @@ export function renderCustomerScreen(
             )
           );
 
+          for (const balance of active?.get(customer.id) || []) {
+            info.append(el("div", "list-item-description", balance));
+          }
+
           row.append(
             avatar(customer.name),
             info,
@@ -524,6 +547,7 @@ export function renderCustomerScreen(
       "input", refresh
     );
 
+    withCards.control.addEventListener("change", refresh);
     known.control.addEventListener(
       "change", refresh
     );
@@ -541,7 +565,7 @@ export function renderCustomerScreen(
 
   /* CUSTOMER PROFILE */
 
-  async function showProfile(id) {
+  async function showProfile(id, showCards = false) {
     changeView();
     root.classList.add("profile-view");
 
@@ -670,8 +694,6 @@ export function renderCustomerScreen(
         );
       }
 
-      root.append(contact);
-
       /* GENERAL NOTE */
 
       const noteCard = el("div", "card");
@@ -694,9 +716,28 @@ export function renderCustomerScreen(
         note
       );
 
-      root.append(noteCard);
-
-      root.append(profileHistory(history));
+      const tabs = el("div", "profile-actions");
+      const panel = el("div", "screen");
+      const historyTab = button("Lịch sử", "", () => selectTab(false));
+      const cardTab = button("Thẻ dịch vụ", "", () => selectTab(true));
+      tabs.append(historyTab, cardTab);
+      root.append(tabs, panel);
+      function selectTab(selected) {
+        for (const tab of [historyTab, cardTab]) {
+          const active = (tab === cardTab) === selected;
+          tab.className = "btn " + (active ? "btn-primary" : "btn-secondary");
+          tab.setAttribute("aria-pressed", String(active));
+        }
+        panel.replaceChildren();
+        if (selected) {
+          const list = el("div", "screen");
+          panel.append(list);
+          renderCardList(list, navigate, customer);
+        } else {
+          panel.append(contact, noteCard, profileHistory(history));
+        }
+      }
+      selectTab(showCards);
 
     } catch (error) {
       if (
@@ -1005,7 +1046,7 @@ export function renderCustomerScreen(
     }
   }
 
-  if (initialCustomerId) showProfile(initialCustomerId);
+  if (initialCustomerId) showProfile(initialCustomerId, cardsTab);
   else showList();
 
   return canLeave;
