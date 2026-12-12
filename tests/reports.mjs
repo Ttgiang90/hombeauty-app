@@ -198,3 +198,51 @@ test("reference date excludes later refunds, deleted rows and future expenses", 
   assert.equal(previous.customers.receipts, 70001n);
   assert.deepEqual(current.customers.perDay, fraction(1n, 3n));
 });
+
+test("compare report averages across March 1–30 and leap February", () => {
+  const data = empty();
+  sale(data, "a", "2024-02-01", [4]);
+  sale(data, "b", "2024-02-15", [3]);
+  sale(data, "c", "2024-02-29", [3]);
+  sale(data, "d", "2024-03-01", [6]);
+  sale(data, "e", "2024-03-30", [5]);
+  const { current, previous } = buildReport(data, { reference: "2024-03-30", compare: true });
+
+  // 11/30 vs 10/29 VND per day
+  assert.deepEqual(compareMetric(current.finance.calendarAverage, previous.finance.calendarAverage), {
+    difference: fraction(19n, 870n), growth: fraction(1900n, 300n)
+  });
+  // 2/30 vs 3/29 visits per day
+  assert.deepEqual(compareMetric(current.customers.perDay, previous.customers.perDay), {
+    difference: fraction(-32n, 870n), growth: fraction(-3200n, 90n)
+  });
+  // 11/2 vs 10/3 VND per visit
+  assert.deepEqual(compareMetric(current.customers.perVisit, previous.customers.perVisit), {
+    difference: fraction(13n, 6n), growth: fraction(1300n, 20n)
+  });
+});
+
+test("compare mixed inputs, nonpositive baselines and undefined metrics", () => {
+  const half = fraction(1n, 2n);
+  assert.deepEqual(compareMetric(3, 2n), { difference: 1n, growth: fraction(100n, 2n) });
+  assert.deepEqual(compareMetric(1, half), { difference: fraction(1n, 2n), growth: fraction(100n, 1n) });
+  assert.deepEqual(compareMetric(half, 1n), { difference: fraction(-1n, 2n), growth: fraction(-100n, 2n) });
+  for (const n of [0n, -1n]) {
+    assert.deepEqual(compareMetric(half, fraction(n, 3n)), {
+      difference: fraction(3n - 2n * n, 6n), growth: null
+    });
+  }
+  const missing = buildReport(empty(), options).current.customers.perVisit;
+  assert.equal(compareMetric(missing, half), null);
+  assert.equal(compareMetric(half, missing), null);
+  assert.equal(compareMetric(null, null), null);
+  assert.throws(() => compareMetric(half, fraction(1n, 0n)));
+  assert.throws(() => compareMetric(Number.MAX_SAFE_INTEGER + 1, half));
+});
+
+test("preserve a one-unit cross product beyond floating point precision", () => {
+  const n = 10n ** 30n;
+  const result = compareMetric(fraction(n, n + 1n), fraction(n - 1n, n));
+  assert.deepEqual(result.difference, fraction(1n, n * (n + 1n)));
+  assert.deepEqual(result.growth, fraction(100n, n * n - 1n));
+});

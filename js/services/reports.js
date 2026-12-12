@@ -24,9 +24,28 @@ const money = value => BigInt(validateMoney(value, "Doanh thu", true));
 const ratio = (amount, count) => count ? { numerator: amount, denominator: BigInt(count) } : null;
 const percent = (value, total) => total > 0n ? ratio(value * 100n, total) : null;
 
+function metricFraction(value) {
+  if (typeof value === "bigint" || Number.isSafeInteger(value)) {
+    return { numerator: BigInt(value), denominator: 1n };
+  }
+  if (typeof value?.numerator !== "bigint" ||
+      typeof value.denominator !== "bigint" || value.denominator <= 0n) {
+    throw new ValidationError("Chỉ số so sánh không hợp lệ");
+  }
+  return value;
+}
+
 export function compareMetric(current, previous) {
-  const difference = BigInt(current) - BigInt(previous);
-  return { difference, growth: percent(difference, BigInt(previous)) };
+  if (current === null || previous === null) return null;
+  const { numerator: a, denominator: b } = metricFraction(current);
+  const { numerator: c, denominator: d } = metricFraction(previous);
+  const delta = a * d - c * b;
+  const fractional = typeof current === "object" || typeof previous === "object";
+  // (delta / (b*d)) / (c/d) = delta / (b*c). No intermediate division.
+  return {
+    difference: fractional ? ratio(delta, b * d) : delta,
+    growth: percent(delta, b * c)
+  };
 }
 
 export function profileRank(count, starred = false) {
