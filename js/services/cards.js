@@ -110,15 +110,26 @@ export function createCardService(databaseProvider = openDB) {
     validateDate(date);
     const db = await databaseProvider();
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(["cards", "cardUsages"]);
+      const detail = filter.id || filter.saleId;
+      const stores = ["cards", "cardUsages"];
+      if (detail) stores.push("transactions", "customers");
+      const tx = db.transaction(stores);
+      let owner, sale;
       const cards = tx.objectStore("cards");
       const usages = tx.objectStore("cardUsages");
-      const request = filter.customerId
+      const request = filter.saleId
+        ? cards.index("saleTransactionId").getAll(filter.saleId)
+        : filter.customerId
         ? cards.index("customerId").getAll(filter.customerId)
         : cards.getAll(filter.id);
       const byCard = new Map();
       request.onsuccess = () => {
-        if (filter.id || filter.customerId) {
+        if (detail && request.result.length === 1) {
+          const [card] = request.result;
+          if (card.customerId) owner = tx.objectStore("customers").get(card.customerId);
+          if (card.saleTransactionId) sale = tx.objectStore("transactions").get(card.saleTransactionId);
+        }
+        if (detail || filter.customerId) {
           for (const card of request.result) {
             const rows = usages.index("cardId").getAll(card.id);
             rows.onsuccess = () => byCard.set(card.id, rows.result);
@@ -139,9 +150,24 @@ export function createCardService(databaseProvider = openDB) {
           const result = request.result.map(card => ({
             ...card, ...calculateCardSummary(card, byCard.get(card.id) || [], date)
           }));
+          if (detail && result.length) {
+            const [card] = result;
+            const transaction = sale?.result;
+            if (result.length !== 1 || !owner?.result || owner.result.deletedAt ||
+                !transaction || transaction.deletedAt || transaction.type !== "card_sale" ||
+                transaction.customerId !== card.customerId || transaction.businessDate !== card.purchaseDate) {
+              throw new ValidationError("Liên kết thẻ không hợp lệ");
+            }
+            card.ownerName = owner.result.name;
+            card.salePrice = validateMoney(transaction.subtotal, "Giá bán", true);
+            card.receivedAmount = validateMoney(transaction.receivedAmount, "Thực thu", true);
+            card.usages = (byCard.get(card.id) || []).filter(row => !row.deletedAt);
+          }
           resolve(result.sort((a, b) =>
+            Number(a.effectiveStatus !== "active") - Number(b.effectiveStatus !== "active") ||
             Number(!a.remainingSessions) - Number(!b.remainingSessions) ||
-            b.purchaseDate?.localeCompare(a.purchaseDate) || 0
+            String(a.purchaseDate || "").localeCompare(b.purchaseDate || "") ||
+            String(a.createdAt || "").localeCompare(b.createdAt || "") || a.id.localeCompare(b.id)
           ));
         } catch (error) {
           reject(error);
@@ -155,6 +181,10 @@ export function createCardService(databaseProvider = openDB) {
     listCards: date => readCards({}, date),
     async listCustomerCards(customerId, date) {
       return readCards({ customerId: validateId(customerId, "Khách hàng") }, date);
+    },
+    async getCardBySale(saleId, date) {
+      const rows = await readCards({ saleId: validateId(saleId, "Giao dịch") }, date);
+      return rows[0] ?? null;
     },
     async getCard(id, date) {
       const rows = await readCards({ id: validateId(id, "Thẻ") }, date);

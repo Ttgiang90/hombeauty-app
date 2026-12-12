@@ -283,7 +283,7 @@ function recordCard(
 /* MONTH CALENDAR */
 
 export async function renderLedger(
-  main, state, toast, onEdit
+  main, state, toast, onEdit, onCard
 ) {
   const root = el("section", "screen");
 
@@ -592,10 +592,11 @@ export async function renderLedger(
         customerMap
       );
 
+      const sale = row.record.type === "card_sale";
       card.append(button(
-        "Sửa / Xóa ›",
+        sale ? "Chi tiết thẻ ›" : "Sửa / Xóa ›",
         "btn-text btn-block",
-        () => onEdit(row.kind, row.record.id)
+        () => sale ? onCard(row.record.id) : onEdit(row.kind, row.record.id)
       ));
 
       detail.append(card);

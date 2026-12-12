@@ -1,8 +1,9 @@
 /**
  * HÔM BEAUTY APP
- * Application Controller - V0.3.4
+ * Application Controller - V0.4.2
  */
 
+import { renderCardScreen } from "./screens/cards.js";
 import { CONFIG } from "./config.js";
 import { today } from "./utils.js";
 
@@ -271,6 +272,7 @@ function updateHeader() {
 
 function navigate(route, options = null) {
   const routes = [
+    "cards", "card-detail", "sell-card",
     "calendar",
     "customers",
     "add",
@@ -309,6 +311,7 @@ function navigate(route, options = null) {
     state.editTarget = null;
   }
 
+  state.cardOrigin = options?.origin?.route;
   render(options);
 
   window.scrollTo(0, 0);
@@ -316,8 +319,12 @@ function navigate(route, options = null) {
 
 function updateNavigation() {
   let route = state.route;
+  if (route === "sell-card" || route === "card-detail") {
+    route = state.cardOrigin || "add";
+  }
 
   if ([
+    "cards",
     "settings",
     "service-catalog",
     "expense-catalog",
@@ -431,7 +438,7 @@ function renderAdd() {
 
         <button
           class="transaction-type"
-          data-unavailable>
+          data-route="sell-card">
           ♡ Bán thẻ
         </button>
 
@@ -464,7 +471,7 @@ function renderMore() {
       "expense-catalog"
     ],
 
-    ["Thẻ dịch vụ", "♡"],
+    ["Thẻ dịch vụ", "♡", "cards"],
     ["Mục tiêu doanh thu", "◎"],
     ["Sao lưu dữ liệu", "↑"],
     ["Khôi phục dữ liệu", "↓"],
@@ -656,7 +663,8 @@ function render(options) {
         main,
         state,
         toast,
-        onEditFinance
+        onEditFinance,
+        saleId => navigate("card-detail", { saleId, origin: { route: "calendar" } })
       );
       break;
 
@@ -669,8 +677,16 @@ function render(options) {
           returnRoute: "customers",
           onBack: () => openProfile(id)
         }),
-        options?.customerId
+        options?.customerId,
+        navigate,
+        options?.cardsTab
       );
+      break;
+
+    case "cards":
+    case "sell-card":
+    case "card-detail":
+      leaveGuard = renderCardScreen(main, state.route, options, navigate, toast);
       break;
 
     case "add":
@@ -936,6 +952,8 @@ async function registerServiceWorker() {
           !leaveGuard()
         ) return;
 
+        // Prevent a new sale from starting while the worker takes control.
+        main.inert = true;
         updateRequested = true;
         updateButton.disabled = true;
 

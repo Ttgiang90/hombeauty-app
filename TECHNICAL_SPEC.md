@@ -3,7 +3,7 @@
 Ngày: 12/12/2026
 Tham chiếu: MASTER_CONTEXT.md V1.1
 
-Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4 – Service Cards** đang phát triển ở V0.4.1-dev, chưa nghiệm thu.
+Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4.1-dev** đã vào main qua [PR #4](https://github.com/Ttgiang90/hombeauty-app/pull/4) tại `2f7c240`. Chủ sản phẩm đã nghiệm thu Engine trên iPhone 34/34, dữ liệu cũ nguyên vẹn. Tổng kiểm thử tự động tích lũy đạt **195/195**. **V0.4.2-dev và milestone V0.4 chưa nghiệm thu.**
 
 **Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Thẻ dịch vụ, lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền và hủy thẻ, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
@@ -574,6 +574,14 @@ Bán thẻ không mặc định tính lượt khách.
 - `listCards(date?)`, `listCustomerCards(customerId, date?)`, `getCard(id, date?)` đọc cùng snapshot thẻ và lượt dùng trong mỗi truy vấn. Ngày đối chiếu mặc định là hôm nay theo giờ Việt Nam. Chi tiết trả null nếu không tìm thấy.
 - `calculateCardSummary` tính totalSessions, usedSessions, remainingSessions từ số lượt nguyên an toàn, bỏ qua lượt xóa mềm. Dữ liệu vượt giới hạn hoặc số dư âm gây lỗi. Không lưu số dư. Thứ tự hiển thị effectiveStatus khi các điều kiện trùng nhau là cancelled, exhausted, expired rồi active. Ngày hết hạn vẫn dùng được.
 - Database giữ YYYY-MM-DD. Mẫu gửi khách tại QT02 của MASTER_CONTEXT luôn dùng D/M, kể cả qua năm mới.
+
+#### Giao diện V0.4.2-dev
+
+- `js/screens/cards.js` dùng chung bộ chọn với Ghi thu. Chế độ bắt buộc chọn hồ sơ và chế độ chọn một dịch vụ chỉ bật khi bán thẻ. Lưu qua `cards.sellCard`, khóa form, chặn chuyển màn hình và kích hoạt bản cập nhật trong lúc ghi.
+- `getCard` và `getCardBySale` đọc chủ thẻ, giao dịch và lượt dùng trong cùng snapshot. Giá bán lấy từ subtotal và thực thu lấy từ receivedAmount. Không tự tạo lịch sử khi thiếu ngày sử dụng.
+- Sắp thẻ active trước, hết lượt cuối. Trong từng nhóm sắp tăng dần theo ngày mua, createdAt và id. Bộ lọc khách còn thẻ chỉ lấy active.
+- Cache `hombeauty-app-v0.4.2` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
+- Chạy `node tests/card-ui.cjs` và `node tests/customer-profile.cjs` từ thư mục gốc với Playwright và Chromium (biến CHROMIUM nếu cần). Máy chủ localhost thay tên DB cho TEST. Bộ đầu chạy 9 trang HTML rồi thử giao diện thẻ, bộ sau kiểm tra nâng cấp từ bản cũ và hồ sơ khách. Kết quả Chromium không thay thế nghiệm thu iPhone.
 
 ### 9.2. Sử dụng thẻ
 
