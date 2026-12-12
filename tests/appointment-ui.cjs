@@ -145,6 +145,11 @@ async function appointmentUI(browser, url) {
     const db = await import("/js/db.js");
     await db.updateRecord("services", { ...await db.getById("services", "s"), name: "Mới", isActive: false });
   });
+  await click("Ghi thu");
+  await main.getByText(/không còn khả dụng/).first().waitFor();
+  assert.equal(await main.getByText("Bỏ dịch vụ").count(), 0);
+  await back();
+  await rows.first().click();
   await click("Sửa lịch");
   assert.equal(await day.inputValue(), first.businessDate);
   assert.equal(await time.inputValue(), first.startTime);
@@ -230,4 +235,102 @@ async function appointmentUI(browser, url) {
   assert.deepEqual(customers.find(c => c.id === old.id), old);
   assert.deepEqual(errors, []);
   console.log("Guest, profile return, offline reload, ordering, conflict, completed and old data OK");
+
+  await page.evaluate(async id => {
+    const db = await import("/js/db.js");
+    await db.updateRecord("services", { ...await db.getById("services", "s"), isActive: true });
+    const { appointments } = await import("/js/services/appointments.js");
+    const { cards } = await import("/js/services/cards.js");
+    await cards.sellCard({ customerId: id, businessDate: "2030-01-01", serviceId: "s",
+      salePrice: 90000, receivedAmount: 90000, purchasedSessions: 2, bonusSessions: 0 });
+    for (const startTime of ["10:00", "11:00"]) await appointments.createAppointment({
+      customerId: id, businessDate: "2031-02-01", startTime, plannedServices: [{ serviceId: "s" }]
+    });
+  }, old.id);
+  await back();
+  const at = time => rows.filter({ hasText: time });
+  await at("10:00").click();
+  await click("Ghi thu");
+  const actual = label("Thực thu (đ)");
+  assert.equal(await actual.inputValue(), "50000");
+  assert.equal(await main.locator("input[type=date]").inputValue(), "2031-02-01");
+  await actual.fill("40000");
+  page.once("dialog", d => d.dismiss());
+  await page.click("#update-button");
+  assert.equal(await actual.inputValue(), "40000");
+  page.once("dialog", d => d.accept());
+  await back();
+  await at("10:00").getByText("Chờ phục vụ").waitFor();
+  await at("10:00").click();
+  await click("Ghi thu");
+  await actual.fill("40000");
+  await main.locator("form").evaluate(form => { form.requestSubmit(); form.requestSubmit(); });
+  await at("10:00").getByText("Đã hoàn thành").waitFor();
+  await at("10:00").click();
+  await click("Xem giao dịch phục vụ");
+  await main.getByText(/Thực thu 40/).waitFor();
+  await back();
+  await back();
+  await at("11:00").click();
+  await click("Sử dụng thẻ");
+  await main.getByText(/TEST Đào.*Còn 2 lượt/).click();
+  assert.equal(await actual.inputValue(), "0");
+  await click("Xác nhận sử dụng");
+  await at("11:00").getByText("Đã hoàn thành").waitFor();
+  const visits = (await records("transactions")).filter(t => t.isVisit);
+  assert.equal(visits.length, 2);
+  assert.ok(visits.every(t => t.appointmentId && t.customerId === old.id));
+  assert.deepEqual(errors, []);
+  console.log("Offline appointment income, unavailable services, update guard, double save and card use OK");
+
+  await page.evaluate(async id => {
+    const db = await import("/js/db.js");
+    const { appointments } = await import("/js/services/appointments.js");
+    const { cards } = await import("/js/services/cards.js");
+    await db.addRecord("services", { id: "other", name: "Uốn TEST", groupId: "g",
+      isActive: true, defaultPrice: 80000 });
+    await cards.sellCard({ customerId: id, businessDate: "2030-02-01", serviceId: "s",
+      salePrice: 120000, receivedAmount: 120000, purchasedSessions: 3, bonusSessions: 0 });
+    for (const [startTime, planned] of [["12:00", { serviceId: "other" }],
+      ["13:00", { serviceId: "s", variantId: "v" }]]) {
+      await appointments.createAppointment({ customerId: id, businessDate: "2031-02-01",
+        startTime, plannedServices: [planned] });
+    }
+  }, old.id);
+  await at("11:00").click();
+  await back();
+  const confirmUse = main.getByText("Xác nhận sử dụng", { exact: true });
+  for (const [time, remaining, amount] of [["12:00", 3, 0], ["13:00", 2, 60000]]) {
+    const booking = (await records("appointments")).find(a => a.startTime === time);
+    const before = await records("cardUsages");
+    await at(time).click();
+    await click("Sử dụng thẻ");
+    await main.getByText(new RegExp("TEST Đào.*Còn " + remaining + " lượt")).click();
+    await main.getByText(/Dịch vụ dự kiến không trùng thẻ/).waitFor();
+    assert.ok(await confirmUse.isDisabled());
+    assert.equal(await main.getByText(/^Nâng cấp ·/).count(), 0);
+    await main.locator("form").evaluate(form => form.requestSubmit());
+    assert.deepEqual(await records("cardUsages"), before);
+    assert.deepEqual((await records("appointments")).find(a => a.id === booking.id), booking);
+    const select = amount ? "Tính ngoài thẻ" : "Chọn nâng cấp";
+    await click(select);
+    assert.ok(await confirmUse.isEnabled());
+    await click(amount ? "Bỏ dịch vụ" : "Bỏ nâng cấp");
+    assert.ok(await confirmUse.isDisabled());
+    await click(select);
+    assert.equal(await actual.inputValue(), String(amount));
+    await confirmUse.click();
+    await at(time).getByText("Đã hoàn thành").waitFor();
+    const transaction = (await records("transactions")).find(t => t.appointmentId === booking.id);
+    assert.equal(transaction.receivedAmount, amount);
+    const items = (await records("transactionItems")).filter(i => i.transactionId === transaction.id);
+    assert.equal(items.length, amount ? 2 : 1);
+    const covered = items.find(i => i.cardUsageId);
+    assert.equal(covered.serviceId, amount ? "s" : "other");
+    assert.equal(covered.variantId, null);
+    if (amount) assert.equal(items.find(i => !i.cardUsageId).variantId, "v");
+    assert.equal((await records("cardUsages")).length, before.length + 1);
+  }
+  assert.deepEqual(errors, []);
+  console.log("Mismatched service and variant require explicit free upgrade or paid extra OK");
 }

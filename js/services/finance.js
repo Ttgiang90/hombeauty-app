@@ -1,3 +1,4 @@
+import { syncAppointment } from "./appointment-link.js";
 /**
  * HÔM BEAUTY APP
  * Core Finance Service - V0.3.3
@@ -210,7 +211,7 @@ export function createFinanceWriter(
       row => row.id === serviceId
     );
 
-    if (!service?.isActive) {
+    if (!service?.isActive || service.deletedAt) {
       fail("Dịch vụ không khả dụng");
     }
 
@@ -218,7 +219,7 @@ export function createFinanceWriter(
       row => row.id === service.groupId
     );
 
-    if (!group?.isActive) {
+    if (!group?.isActive || group.deletedAt) {
       fail("Nhóm dịch vụ không khả dụng");
     }
 
@@ -233,7 +234,7 @@ export function createFinanceWriter(
         row =>
           row.id === variantId &&
           row.serviceId === service.id &&
-          row.isActive
+          !row.deletedAt && row.isActive
       );
 
       if (!variant) {
@@ -321,7 +322,8 @@ export function createFinanceService(
         "serviceGroups",
         "services",
         "serviceVariants",
-        "customers"
+        "customers",
+        ...(input.appointmentId == null ? [] : ["appointments", "transactions"])
       ],
       [
         "transactions",
@@ -388,6 +390,7 @@ export function createFinanceService(
           deletedAt: null
         };
 
+        syncAppointment(tx, catalog, audit, "create", transaction, input);
         tx.objectStore("transactions")
           .add(transaction);
 

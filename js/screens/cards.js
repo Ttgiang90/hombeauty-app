@@ -5,7 +5,7 @@ import { getActiveCatalog } from "../services/catalog.js";
 import { today, formatDate, formatMoney, normalizeText } from "../utils.js";
 import { validateDate } from "../validation.js";
 import {
-  el, btn, field, input, numeric, integer, buildCustomerPicker, buildServicePicker
+  el, btn, field, input, numeric, integer, plannedChoices, buildCustomerPicker, buildServicePicker
 } from "./finance.js";
 
 const statusLabels = {
@@ -118,14 +118,15 @@ function copyControl(box, card, toast) {
   }), manual);
 }
 
-function usageForm(root, toast, id, onSaved, transactionId) {
+function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId) {
   let busy = false;
   let dirty = false;
   loadInto(root, async () => {
     const [card, catalog, edit] = await Promise.all([
-      cards.getCard(id), getActiveCatalog(),
+      cards.getCard(id, appointment?.businessDate), getActiveCatalog(),
       transactionId ? maintenance.getRecord("income", transactionId) : null
     ]);
+    if (appointment && card?.customerId !== ownerId) throw new Error("Chủ thẻ đã thay đổi");
     const record = edit?.transaction;
     const usage = edit && card?.usages.find(row => row.transactionId === transactionId);
     if (edit && (!usage || usage.updatedAt !== record.updatedAt || record.deletedAt ||
@@ -136,7 +137,7 @@ function usageForm(root, toast, id, onSaved, transactionId) {
     const form = el("form", "card card-sale card-use");
     const count = numeric(usage?.sessionsUsed ?? 1);
     const balance = el("output");
-    const date = input("date", record?.businessDate ?? today());
+    const date = input("date", record?.businessDate ?? appointment?.businessDate ?? today());
     date.required = true;
     date.min = card.purchaseDate;
     if (card.expiryDate) date.max = card.expiryDate;
@@ -150,7 +151,10 @@ function usageForm(root, toast, id, onSaved, transactionId) {
     const save = el("button", "btn btn-primary btn-block", edit ? "Lưu thay đổi" : "Xác nhận sử dụng");
     save.type = "submit";
     const rows = [];
+    let needsChoice = false;
+    const suggestions = [];
     let upgrade = null;
+    const missingChoice = () => needsChoice && !upgrade && !rows.length;
     let auto = true;
 
     function refresh() {
@@ -158,7 +162,11 @@ function usageForm(root, toast, id, onSaved, transactionId) {
       const valid = Number.isInteger(n) && n > 0 && n <= available;
       balance.textContent = valid ? "Sau khi dùng còn " + (available - n) + " lượt"
         : "Chọn từ 1 đến " + available + " lượt";
-      save.disabled = !valid;
+      save.disabled = !valid || missingChoice();
+      for (const { choice, panel, promote } of suggestions) {
+        panel.hidden = upgrade === choice || rows.some(row => row.choice === choice);
+        promote.disabled = Boolean(upgrade);
+      }
       const total = rows.reduce((sum, row) => sum + Number(row.qty.value) * Number(row.price.value),
         upgrade ? Number(difference.value) : 0);
       actual.readOnly = !rows.length && !upgrade;
@@ -176,6 +184,7 @@ function usageForm(root, toast, id, onSaved, transactionId) {
     const controls = el("div", "usage-count");
     controls.append(btn("−", "btn-secondary", () => step(-1)), field("Số lượt sử dụng", count),
       btn("+", "btn-secondary", () => step(1)));
+    if (appointment) form.append(el("p", "text-secondary", "Chủ thẻ ghi nhận lượt đến"));
     form.append(el("h3", "card-title", card.ownerName), el("p", "", serviceName(card)),
       el("strong", "text-primary", (edit ? "Có thể dùng tối đa " : "Còn ") + available + " lượt"), controls, balance,
       field("Ngày sử dụng", date), field("Ghi chú", note));
@@ -208,7 +217,7 @@ function usageForm(root, toast, id, onSaved, transactionId) {
       if (initial) {
         upgrade = initial;
         fee.hidden = cancel.hidden = false;
-        replacement.firstChild.textContent = "Nâng cấp · " + serviceName(initial);
+        replacement.firstChild.textContent = "Nâng cấp · " + (initial.title || serviceName(initial));
       }
     }
     const covered = edit?.items.find(row => row.cardUsageId);
@@ -237,6 +246,39 @@ function usageForm(root, toast, id, onSaved, transactionId) {
       updateExtras();
     }
     buildServicePicker(extra, catalog, addExtra);
+    if (appointment) {
+      const planned = plannedChoices(form, catalog, appointment);
+      const coveredIndex = planned.findIndex(c => c && c.serviceId === card.serviceId &&
+        c.variantId === card.variantId);
+      if (coveredIndex >= 0) {
+        planned.splice(coveredIndex, 1);
+        for (const choice of planned) if (choice) addExtra(choice);
+        extra.open = rows.length > 0;
+      } else if (planned.length) {
+        needsChoice = true;
+        replacement.before(el("p", "form-hint",
+          "Dịch vụ dự kiến không trùng thẻ. Chọn nâng cấp hoặc thêm dịch vụ ngoài thẻ trước khi xác nhận."));
+        for (const item of planned) {
+          if (!item) continue;
+          // Repeated bookings of the same service are separate choices.
+          const choice = { ...item };
+          const panel = el("div", "card");
+          const promote = btn("Chọn nâng cấp", "btn-secondary", () => {
+            resetUpgrade(choice);
+            replacement.open = true;
+            change();
+          });
+          panel.append(el("strong", "", choice.label), promote,
+            btn("Tính ngoài thẻ", "btn-secondary", () => {
+              addExtra(choice);
+              extra.open = true;
+            }));
+          suggestions.push({ choice, panel, promote });
+          replacement.before(panel);
+        }
+      }
+      dirty = false;
+    }
     if (edit) {
       for (const row of edit.items.sort((a, b) => a.position - b.position)) {
         if (!row.cardUsageId && !row.isUpgradeSurcharge) addExtra(row);
@@ -263,7 +305,7 @@ function usageForm(root, toast, id, onSaved, transactionId) {
       submit(false);
     };
     async function submit(deleting) {
-      if (busy) return;
+      if (busy || missingChoice()) return;
       busy = form.inert = save.disabled = true;
       try {
         if (deleting) {
@@ -278,6 +320,11 @@ function usageForm(root, toast, id, onSaved, transactionId) {
             })),
             receivedAmount: integer(actual.value, "Thực thu")
           };
+          if (appointment) {
+            payload.appointmentId = appointment.id;
+            payload.expectedAppointmentUpdatedAt = appointment.updatedAt;
+            payload.customerId = ownerId;
+          }
           if (edit) await cards.editUsage(transactionId, { ...payload, expectedUpdatedAt: record.updatedAt });
           else await cards.useCard(payload);
         }
@@ -503,11 +550,12 @@ export function renderCardScreen(main, route, options, navigate, toast) {
   const origin = options?.origin || { route: route === "cards" ? "more" : "add" };
   const titles = { "use-card": "Sử dụng thẻ", cards: "Thẻ dịch vụ", "sell-card": "Bán thẻ", "card-detail": "Chi tiết thẻ" };
   const detail = () => navigate("card-detail", { id: options.id, origin });
-  const done = options?.fromLedger ? () => navigate("calendar") : detail;
+  const done = options?.onBack ?? (options?.fromLedger ? () => navigate("calendar") : detail);
   const editing = route === "sell-card" && options?.id;
   const title = editing ? "Sửa thông tin thẻ" : options?.transactionId ? "Sửa lượt dùng thẻ" : titles[route];
   const root = screen(main, title, editing ? detail : route === "use-card" ? done : () => navigate(origin.route, origin));
-  if (route === "use-card") return usageForm(root, toast, options.id, done, options.transactionId);
+  if (route === "use-card") return usageForm(root, toast, options.id, done, options.transactionId,
+    options.appointment, options.ownerId);
   if (route === "cards") renderCardList(root, navigate, null, options?.keyword);
   else if (route === "card-detail") return showDetail(root, options, navigate, toast, origin);
   else return saleForm(root, toast, origin.customerId, id => navigate("card-detail", { id, origin }), editing);

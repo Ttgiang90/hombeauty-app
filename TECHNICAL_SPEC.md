@@ -580,7 +580,7 @@ Bán thẻ không mặc định tính lượt khách.
 - `js/screens/cards.js` dùng chung bộ chọn với Ghi thu. Bán thẻ bắt buộc chọn hồ sơ. Bán thẻ và nâng cấp đều chọn một dịch vụ. Lưu qua `cards.sellCard`, khóa form, chặn chuyển màn hình và kích hoạt bản cập nhật trong lúc ghi.
 - `getCard` và `getCardBySale` đọc chủ thẻ, giao dịch và lượt dùng trong cùng snapshot. Giá bán lấy từ subtotal và thực thu lấy từ receivedAmount. Không tự tạo lịch sử khi thiếu ngày sử dụng.
 - Sắp thẻ active trước, hết lượt cuối. Trong từng nhóm sắp tăng dần theo ngày mua, createdAt và id. Bộ lọc khách còn thẻ chỉ lấy active.
-- Cache `hombeauty-app-v0.5.2` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
+- Cache `hombeauty-app-v0.5.3` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
 - Chạy `node tests/card-ui.cjs` và `node tests/customer-profile.cjs` từ thư mục gốc với Playwright và Chromium (biến CHROMIUM nếu cần). Máy chủ localhost thay tên DB cho TEST. Bộ đầu chạy 12 trang HTML rồi thử giao diện thẻ, bộ sau kiểm tra nâng cấp từ bản cũ và hồ sơ khách. Kết quả Chromium không thay thế nghiệm thu iPhone.
 
 ### 9.2. Sử dụng thẻ
@@ -716,12 +716,13 @@ khi sửa lịch sử hoặc đánh dấu khách quen.
 
 ## 11. LỊCH HẸN
 
-Engine V0.5.1-dev đã vào main qua PR #10 tại `61167d6`, nghiệm thu trên iPhone 33/33. V0.5.2-dev và milestone V0.5 chưa nghiệm thu.
+Engine V0.5.1-dev đã vào main qua PR #10 tại `61167d6`, nghiệm thu trên iPhone 33/33. V0.5.2-dev đã vào main qua PR #11 tại `009c393`, nghiệm thu iPhone 8/8. **V0.5.3-dev và milestone V0.5 chưa nghiệm thu.**
 Bộ test-appointments.html chạy trên database TEST riêng đạt 33/33. Tổng 13 bộ tự động trên Chromium đạt 327/327.
+V0.5.3-dev bổ sung 31/31 ca liên kết, tổng 14 bộ đạt 358/358 trên Chromium. Ba bộ tích hợp Playwright đều đạt, tính riêng.
 
 - V0.5.1 triển khai engine lịch hẹn và kiểm tra cập nhật ứng dụng.
 - V0.5.2-dev triển khai lịch tuần từ thứ Hai đến Chủ nhật, đặt lịch từ Khác, Thêm mới và hồ sơ khách. Chỉ sửa hoặc hủy lịch chờ phục vụ chưa liên kết. Không phát sinh thu chi hay lượt đến.
-- V0.5.3 dự kiến liên kết giao dịch phục vụ với lịch hẹn.
+- V0.5.3-dev cho phép ghi thu hoặc dùng thẻ từ lịch chờ phục vụ. Lưu thành công mới tính lượt đến và hoàn thành lịch. Xóa giao dịch mở lại lịch, khôi phục chỉ khi lịch vẫn chờ và chưa thay đổi. Không tự ghép giao dịch theo tên hoặc thời gian.
 
 
 Lịch hẹn không tạo doanh thu.
@@ -735,22 +736,13 @@ Module `js/services/appointments.js` dùng store appointments hiện có, DB_VER
 - `getAppointment(id)`, `listAppointments({businessDate, status})` hoặc `listAppointments({from, to, status})` gồm cả hai đầu, `listByCustomer(customerId, status)`. Lọc status tùy chọn, bỏ bản ghi xóa mềm. Cho phép trùng giờ, xếp theo ngày, giờ, createdAt và id.
 - App kiểm tra khi mở, trở lại foreground và có mạng lại, tối đa một lần mỗi phút, không chạy đồng thời. Chọn cập nhật sau sẽ ẩn thông báo cho cùng worker đến khi tải lại trang. Chỉ tải lại sau xác nhận, qua leaveGuard và khi controller thay đổi. Cần đợi GitHub Pages triển khai xong để nhận bản mới.
 
-### Liên kết dự kiến ở V0.5.3
+### Liên kết lịch hẹn ở V0.5.3-dev
 
-Khi tạo giao dịch từ lịch hẹn:
-- Điền sẵn khách hàng.
-- Điền dịch vụ dự kiến nếu có.
-- Cho phép chỉnh sửa trước khi lưu.
-
-Chỉ chuyển completed sau khi
-giao dịch phục vụ lưu thành công.
-
-Không tạo nhiều giao dịch hoàn thành
-cho cùng một lịch hẹn.
-
-Nếu xóa giao dịch liên kết:
-- Kiểm tra lại trạng thái lịch hẹn.
-- Cho phép chuyển về pending.
+- Từ chi tiết lịch, mở form Ghi thu hoặc Sử dụng thẻ với ngày hẹn và dịch vụ còn khả dụng theo đúng ID, biến thể và giá hiện hành. Nếu thiếu dịch vụ, hiển thị tên đã lưu và yêu cầu xác nhận bỏ khỏi lần phục vụ. Khách lẻ có thể chọn hồ sơ sẵn có. Không tạo hồ sơ tự động.
+- Chọn thẻ theo chủ thẻ và hiệu lực ngày hẹn. Khi dùng chung, xác nhận chủ bằng cách chọn thẻ của họ. Lịch sử thuộc chủ thẻ theo QT02. Nếu dịch vụ và biến thể trùng thẻ, điền các dịch vụ còn lại vào phần ngoài thẻ. Nếu có dịch vụ dự kiến nhưng không trùng, chỉ hiển thị gợi ý. Khóa xác nhận cho đến khi người dùng chọn nâng cấp hoặc thêm dịch vụ ngoài thẻ. Bỏ hết lựa chọn sẽ khóa lại. Cho phép nâng cấp 0 đồng khi chủ động chọn. Lịch không có dịch vụ dự kiến vẫn dùng được quyền lợi gốc.
+- `createIncome` và `useCard` nhận `appointmentId` cùng `expectedAppointmentUpdatedAt`. Trong transaction readwrite, `js/services/appointment-link.js` kiểm tra lịch pending chưa xóa, phiên bản và cả hai chiều liên kết. Ghi giao dịch service, chi tiết, lượt thẻ nếu có, lịch completed với transactionId và audit cùng nhau. Lỗi bất kỳ hủy toàn bộ. Thực thu 0 khi dùng thẻ vẫn tính một lượt đến.
+- Sửa giữ appointmentId và lịch gốc. Xóa mềm giữ appointmentId, đặt lịch pending với transactionId null, ghi updatedAt mới của lịch vào `appointmentReopenedAt` trên giao dịch đã xóa. Mốc này tăng ít nhất 1 ms mỗi lần đổi lịch. Chỉ khôi phục nếu còn đúng phiên bản, còn pending, không có giao dịch khác đang hoạt động và thỏa điều kiện tài chính, chủ thẻ và số dư. Khôi phục thành công xóa mốc và liên kết lại hai chiều.
+- `test-appointment-link.html` chạy trên database TEST riêng qua `node tests/card-ui.cjs`. Kiểm tra ngoại tuyến, điều hướng và cập nhật với `node tests/appointment-ui.cjs`. Kiểm tra hồ sơ với `node tests/customer-profile.cjs`.
 
 ## 12. SỬA, XÓA VÀ HOÀN TIỀN
 

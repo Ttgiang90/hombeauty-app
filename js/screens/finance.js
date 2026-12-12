@@ -325,17 +325,13 @@ export function buildCustomerPicker(
 
 /* SHARED DIRECT SERVICE PICKER */
 
-export function buildServicePicker(
-  form,
-  catalog,
-  onSelect,
-  { single = false, initial = null, planned = false } = {}
-) {
+function serviceChoices(catalog) {
   const choices = [];
 
   for (const group of catalog.serviceGroups) {
+    if (group.deletedAt) continue;
     for (const service of catalog.services.filter(
-      s => s.groupId === group.id
+      s => !s.deletedAt && s.groupId === group.id
     )) {
       const label =
         group.name + " · " + service.name;
@@ -351,7 +347,7 @@ export function buildServicePicker(
       });
 
       for (const variant of catalog.serviceVariants.filter(
-        v => v.serviceId === service.id
+        v => !v.deletedAt && v.serviceId === service.id
       )) {
         const variantLabel =
           label + " · " + variant.name;
@@ -369,6 +365,31 @@ export function buildServicePicker(
     }
   }
 
+  return choices;
+}
+
+export function plannedChoices(form, catalog, appointment) {
+  const choices = serviceChoices(catalog);
+  return appointment.plannedServices.map(item => {
+    const match = choices.find(c => c.serviceId === item.serviceId && c.variantId === item.variantId);
+    if (!match) {
+      const name = [item.serviceNameSnapshot, item.variantNameSnapshot].filter(Boolean).join(" · ");
+      const confirm = input("checkbox");
+      confirm.required = true;
+      form.append(el("p", "text-danger", name + " không còn khả dụng. Vui lòng chọn lại dịch vụ."),
+        field("Bỏ " + name + " khỏi lần phục vụ này", confirm));
+    }
+    return match;
+  });
+}
+
+export function buildServicePicker(
+  form,
+  catalog,
+  onSelect,
+  { single = false, initial = null, planned = false } = {}
+) {
+  const choices = serviceChoices(catalog);
   const wrap = el("div", "form-group");
 
   const search = input("search");
@@ -625,6 +646,9 @@ export function renderFinanceEntry(
         field("Ngày giao dịch", date)
       );
 
+      if (options.appointment?.guestName) {
+        form.append(el("p", "", "Khách đặt lịch · " + options.appointment.guestName));
+      }
       const getCustomerId = income
         ? buildCustomerPicker(form, records, options.initialCustomerId)
         : null;
@@ -672,6 +696,10 @@ export function renderFinanceEntry(
 
           if (income) {
             data.customerId = getCustomerId();
+            if (options.appointment) {
+              data.appointmentId = options.appointment.id;
+              data.expectedAppointmentUpdatedAt = options.appointment.updatedAt;
+            }
           }
 
         } catch (error) {
@@ -875,6 +903,13 @@ export function renderFinanceEntry(
       catalog,
       addLine
     );
+
+    if (options.appointment) {
+      for (const choice of plannedChoices(form, catalog, options.appointment)) {
+        if (choice) addLine(choice);
+      }
+      dirty = false;
+    }
 
     form.append(
       lineList,

@@ -1,3 +1,4 @@
+import { syncAppointment } from "./appointment-link.js";
 /**
  * HÔM BEAUTY APP
  * Finance Maintenance - V0.3.3
@@ -168,7 +169,6 @@ export function createMaintenanceService(
     if (
       record.type !== "service" ||
       record.cardId || record.cardUsageId ||
-      record.appointmentId ||
       record.relatedTransactionId ||
 
       data.transactions.some(
@@ -182,11 +182,6 @@ export function createMaintenanceService(
       ) ||
 
       data.cardUsages.some(
-        row =>
-          row.transactionId === record.id
-      ) ||
-
-      data.appointments.some(
         row =>
           row.transactionId === record.id
       ) ||
@@ -319,6 +314,7 @@ export function createMaintenanceService(
 
       checkVersion(record, input.expectedUpdatedAt);
       checkIncome(data, record);
+      syncAppointment(tx, data, audit, "edit", record);
 
       const customerId = validateCustomerLink(
         input.customerId === undefined
@@ -327,7 +323,7 @@ export function createMaintenanceService(
         data.customers
       );
 
-      const timestamp = now();
+      const timestamp = new Date(Math.max(Date.now(), (Date.parse(record.updatedAt) || 0) + 1)).toISOString();
       const original = getItems(data, id);
 
       const before = {
@@ -580,7 +576,7 @@ export function createMaintenanceService(
         return record;
       }
 
-      const timestamp = now();
+      const timestamp = new Date(Math.max(Date.now(), (Date.parse(record.updatedAt) || 0) + 1)).toISOString();
 
       const updated = {
         ...record,
@@ -591,9 +587,10 @@ export function createMaintenanceService(
         updatedAt: timestamp
       };
 
-      tx.objectStore(
-        storeName(kind)
-      ).put(updated);
+      if (kind === "income") {
+        syncAppointment(tx, data, audit, deleted ? "delete" : "restore", updated);
+      }
+      tx.objectStore(storeName(kind)).put(updated);
 
       audit(
         tx,

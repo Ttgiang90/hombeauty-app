@@ -1,3 +1,4 @@
+import { syncAppointment } from "./appointment-link.js";
 import { openDB } from "../db.js";
 import { createId, now, today } from "../utils.js";
 import {
@@ -47,9 +48,8 @@ function sameService(a, b) {
 }
 
 function hasExternalLink(data, record) {
-  return record.appointmentId || record.relatedTransactionId ||
-    data.transactions.some(row => row.relatedTransactionId === record.id) ||
-    data.appointments.some(row => row.transactionId === record.id);
+  return record.relatedTransactionId ||
+    data.transactions.some(row => row.relatedTransactionId === record.id);
 }
 
 function readUsage(data, id, expected) {
@@ -105,6 +105,7 @@ function readSale(data, card) {
   const lines = data.transactionItems.filter(row => row.transactionId === saleTransactionId && !row.deletedAt);
   const [original] = lines;
   if (!sale || (sale.deletedAt ?? null) !== (card.deletedAt ?? null) || sale.isVisit !== false || sale.cardId || sale.cardUsageId ||
+      sale.appointmentId || data.appointments.some(row => row.transactionId === sale.id) ||
       hasExternalLink(data, sale) || lines.length !== 1 || original.cardUsageId ||
       original.isUpgradeSurcharge || original.unitPrice !== original.lineTotal ||
       data.cardUsages.some(row => row.transactionId === saleTransactionId) ||
@@ -161,7 +162,7 @@ export function createCardService(databaseProvider = openDB) {
         }
         const { customerId } = card;
         if ((old && old.customerId !== customerId) || (input.cardId !== undefined && input.cardId !== cardId) ||
-            (input.customerId !== undefined && old && input.customerId !== customerId)) {
+            (input.customerId !== undefined && (old || input.appointmentId) && input.customerId !== customerId)) {
           throw new ValidationError("Không thể đổi thẻ hoặc chủ thẻ");
         }
         const { original } = readSale(data, card);
@@ -187,6 +188,7 @@ export function createCardService(databaseProvider = openDB) {
         const timestamp = old ? new Date(Math.max(Date.now(), Date.parse(old.updatedAt) + 1)).toISOString() : now();
         const transactionId = old?.id ?? createId();
         function persist(transaction, items, usage) {
+          syncAppointment(tx, data, audit, action, transaction, input);
           const method = old ? "put" : "add";
           tx.objectStore("transactions")[method](transaction);
           tx.objectStore("cardUsages")[method](usage);
@@ -251,7 +253,7 @@ export function createCardService(databaseProvider = openDB) {
         const items = [covered, ...paid];
         const transaction = {
           ...common, id: transactionId, customerId, type: "service", isVisit: true,
-          subtotal, receivedAmount: actual, appointmentId: null, relatedTransactionId: null,
+          subtotal, receivedAmount: actual, appointmentId: old?.appointmentId ?? null, relatedTransactionId: null,
           cardId, cardUsageId: usage.id
         };
         const store = tx.objectStore("transactionItems");

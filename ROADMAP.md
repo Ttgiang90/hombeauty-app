@@ -3,7 +3,7 @@
 Ngày cập nhật: 12/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
-Phiên bản đang phát triển: V0.5.2-dev
+Phiên bản đang phát triển: V0.5.3-dev
 Database version: 2
 
 Tài liệu tham chiếu:
@@ -389,12 +389,14 @@ Tiêu chí nghiệm thu:
 
 ### APPOINTMENTS
 
-Engine V0.5.1-dev đã vào main qua PR #10 tại `61167d6`, nghiệm thu trên iPhone 33/33. V0.5.2-dev và milestone V0.5 chưa nghiệm thu.
+Engine V0.5.1-dev đã vào main qua PR #10 tại `61167d6`, nghiệm thu trên iPhone 33/33. V0.5.2-dev đã vào main qua PR #11 tại `009c393`, nghiệm thu iPhone 8/8. **V0.5.3-dev và milestone V0.5 chưa nghiệm thu.**
 Bộ test-appointments.html chạy trên database TEST riêng đạt 33/33. Tổng 13 bộ tự động trên Chromium đạt 327/327.
+V0.5.3-dev bổ sung 31/31 ca liên kết, tổng 14 bộ đạt 358/358 trên Chromium. Ba bộ tích hợp Playwright đều đạt, tính riêng.
 
 - V0.5.1 triển khai engine lịch hẹn và kiểm tra cập nhật ứng dụng.
 - V0.5.2-dev triển khai lịch tuần từ thứ Hai đến Chủ nhật, đặt lịch từ Khác, Thêm mới và hồ sơ khách. Chỉ sửa hoặc hủy lịch chờ phục vụ chưa liên kết. Không phát sinh thu chi hay lượt đến.
-- V0.5.3 dự kiến liên kết giao dịch phục vụ với lịch hẹn.
+- V0.5.3-dev cho phép ghi thu hoặc dùng thẻ từ lịch chờ phục vụ. Lưu thành công mới tính lượt đến và hoàn thành lịch. Xóa giao dịch mở lại lịch, khôi phục chỉ khi lịch vẫn chờ và chưa thay đổi. Không tự ghép giao dịch theo tên hoặc thời gian.
+- Khi có dịch vụ dự kiến nhưng không dịch vụ nào trùng thẻ, người dùng phải chọn nâng cấp hoặc dịch vụ ngoài thẻ. Có thể chủ động nâng cấp miễn phí.
 
 
 Mục tiêu:
@@ -402,13 +404,13 @@ Hoàn thành sổ lịch hẹn đơn giản.
 
 Công việc:
 
-- [ ] Lịch tuần.
-- [ ] Danh sách lịch hẹn theo ngày.
-- [ ] Tạo lịch hẹn.
-- [ ] Sửa lịch hẹn.
-- [ ] Đổi ngày và giờ.
-- [ ] Hủy lịch.
-- [ ] Đặt lịch từ hồ sơ khách.
+- [x] Lịch tuần.
+- [x] Danh sách lịch hẹn theo ngày.
+- [x] Tạo lịch hẹn.
+- [x] Sửa lịch hẹn.
+- [x] Đổi ngày và giờ.
+- [x] Hủy lịch.
+- [x] Đặt lịch từ hồ sơ khách.
 - [ ] Tạo giao dịch từ lịch hẹn.
 - [ ] Hoàn thành lịch tự động.
 - [ ] Xử lý giao dịch liên kết bị xóa.
@@ -697,7 +699,7 @@ GitHub Pages:
 https://ttgiang90.github.io/hombeauty-app/
 
 Phiên bản đang phát triển:
-V0.5.2-dev.
+V0.5.3-dev.
 
 Database:
 HomBeautyApp.
