@@ -21,11 +21,11 @@ async function regression(browser, url) {
   const page = await browser.newPage();
   for (const [name, count] of Object.entries({
     db: 7, migration: 12, validation: 44, finance: 20, maintenance: 20,
-    customers: 20, "customer-links": 18, "customer-history": 20, cards: 34
+    customers: 20, "customer-links": 18, "customer-history": 20, cards: 34, "card-usage": 33
   })) {
     await page.goto(url + "test-" + name + ".html");
     const success = name === "db" ? "TẤT CẢ KIỂM THỬ ĐẠT" :
-      name === "cards" ? "PASS 34" : "HOÀN THÀNH: " + count + "/" + count;
+      name === "card-usage" ? "PASS 33" : name === "cards" ? "PASS 34" : "HOÀN THÀNH: " + count + "/" + count;
     try {
       await page.waitForFunction(text => document.body.innerText.includes(text), success, { timeout: 6000 });
       if (name === "db") assert.equal((await page.locator("body").innerText()).split("✅").length - 1, count);
@@ -257,6 +257,73 @@ async function cardUI(browser, url) {
   await detail.waitFor();
   assert.match(await detail.innerText(), /Hết lượt.*02\/02\/2020/s);
   assert.doesNotMatch(await detail.innerText(), /03\/02\/2020/);
+  assert.equal(await main.getByText("Sử dụng thẻ", { exact: true }).count(), 0);
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+    configurable: true, value: { writeText: async () => { throw Error("Denied"); } }
+  }));
+  await click("Sao chép gửi khách");
+  assert.match(await label("Nội dung gửi khách").inputValue(), /2\/2 \(×5\)/);
+  await list();
+  await rows.first().click();
+  await click("Sử dụng thẻ");
+  assert.equal(await label("Số lượt sử dụng").inputValue(), "1");
+  assert.equal(await label("Ngày sử dụng").inputValue(), today);
+  assert.equal(await label("Thực thu (đ)").inputValue(), "0");
+  await widths();
+  await main.getByRole("button", { name: "+", exact: true }).click();
+  assert.match(await main.innerText(), /Sau khi dùng còn 4 lượt/);
+  await label("Ghi chú").fill("Dùng chung");
+  page.once("dialog", d => d.dismiss());
+  await back();
+  await main.locator("form").evaluate(f => {
+    f.requestSubmit();
+    f.requestSubmit();
+    document.querySelector('.bottom-nav [data-route=more]').click();
+    const update = document.querySelector("#update-button");
+    update.click();
+    if (update.disabled || !f.isConnected || !f.inert) throw Error("Left during save");
+  });
+  await detail.waitFor();
+  assert.match(await detail.innerText(), /Còn 4\/6.*2 lượt · Gội TEST · Dài.*Dùng chung/s);
+  await page.evaluate(() => { delete navigator.clipboard; });
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await click("Sao chép gửi khách");
+  await page.getByText("Đã sao chép", { exact: true }).waitFor();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  assert.equal(copied.split("\n").length, 5);
+  assert.match(copied, /Đã dùng: 2\/6 lượt\nCòn lại: 4 lượt\nLịch sử: .*\(×2\)/);
+  await nav("calendar");
+  await main.getByText(/Sử dụng thẻ · Gội TEST · Dài · 2 lượt/).waitFor();
+  assert.doesNotMatch(await main.innerText(), /Sửa \/ Xóa/);
+  await main.getByText(/Sử dụng thẻ · Gội TEST · Dài · 2 lượt/).locator("..")
+    .getByText("Chi tiết thẻ ›").click();
+  await detail.waitFor();
+  await nav("customers");
+  await click("TEST Đào");
+  await click("Thẻ dịch vụ");
+  await rows.first().click();
+  await click("Sử dụng thẻ");
+  await click("Nâng cấp dịch vụ dùng thẻ");
+  const panels = main.locator("details");
+  await panels.first().getByLabel("Tìm dịch vụ").fill("goi");
+  await panels.first().getByText("Gội TEST", { exact: true }).click();
+  await label("Tổng tiền chênh lệch (đ)").fill("15000");
+  await click("Thêm dịch vụ ngoài thẻ");
+  await panels.last().getByText("Gội TEST · Dài", { exact: true }).click();
+  await label("Số lượng").fill("2");
+  assert.equal(await label("Thực thu (đ)").inputValue(), "135000");
+  await label("Thực thu (đ)").fill("120000");
+  await widths();
+  await click("Xác nhận sử dụng");
+  await detail.waitFor();
+  assert.match(await detail.innerText(), /Còn 3\/6.*1 lượt · Gội TEST/s);
+  await widths();
+  await nav("customers");
+  await click("TEST Đào");
+  await main.locator(".profile-history").waitFor();
+  assert.deepEqual(await main.locator(".customer-stat-value").allInnerTexts(), ["305.000 ₫", "2"]);
+  assert.match(await main.locator(".profile-history").innerText(), /Sử dụng thẻ/);
+  console.log("Offline card usage, guards, copy, upgrade, extras, profile and ledger OK");
   await nav("customers");
   await click("TEST An");
   await click("Thẻ dịch vụ");

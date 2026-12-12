@@ -874,3 +874,35 @@
 .card-sale textarea {
   min-height: 60px;
 }
+
+.card-use details {
+  margin: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.card-use summary {
+  padding: 14px 0;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--primary);
+}
+
+.usage-count {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.card-use .usage-count .form-group {
+  margin: 0;
+}
+
+.usage-count input {
+  text-align: center;
+}
+
+.card-use output {
+  margin-bottom: 14px;
+}

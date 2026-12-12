@@ -120,14 +120,11 @@ function recordTitle(kind, record, items) {
     return "Bán thẻ dịch vụ";
   }
 
-  return items.map(item =>
-    itemName(item) +
-    (
-      item.quantity > 1
-        ? " ×" + item.quantity
-        : ""
-    )
-  ).join(", ") || "Khoản thu";
+  return items.map(item => {
+    if (item.isUpgradeSurcharge) return "Phụ thu nâng cấp";
+    if (item.cardUsageId) return "Sử dụng thẻ · " + itemName(item) + " · " + item.quantity + " lượt";
+    return itemName(item) + (item.quantity > 1 ? " ×" + item.quantity : "");
+  }).join(", ") || "Khoản thu";
 }
 
 function signedAmount(kind, record) {
@@ -593,10 +590,15 @@ export async function renderLedger(
       );
 
       const sale = row.record.type === "card_sale";
+      const link = sale ? { saleId: row.record.id } : row.record.cardId ? { id: row.record.cardId } : null;
+      if (!link && row.items.some(item => item.cardUsageId)) {
+        detail.append(card);
+        continue;
+      }
       card.append(button(
-        sale ? "Chi tiết thẻ ›" : "Sửa / Xóa ›",
+        link ? "Chi tiết thẻ ›" : "Sửa / Xóa ›",
         "btn-text btn-block",
-        () => sale ? onCard(row.record.id) : onEdit(row.kind, row.record.id)
+        () => link ? onCard(link) : onEdit(row.kind, row.record.id)
       ));
 
       detail.append(card);

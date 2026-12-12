@@ -209,7 +209,12 @@ function profileHistory(history) {
     for (const item of items) {
       const name = [item.serviceNameSnapshot, item.variantNameSnapshot]
         .filter(Boolean).join(" · ");
-      const quantity = item.quantity > 1 ? " × " + formatNumber(item.quantity) : "";
+      if (item.isUpgradeSurcharge) {
+        entry.append(el("p", "", "Phụ thu nâng cấp"));
+        continue;
+      }
+      const quantity = item.cardUsageId ? " · " + formatNumber(item.quantity) + " lượt" :
+        item.quantity > 1 ? " × " + formatNumber(item.quantity) : "";
       entry.append(el("p", "", name + quantity));
     }
 
