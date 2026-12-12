@@ -7,7 +7,7 @@ const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const quickCustomers = require("./quick-customers.js");
-const base = process.env.UPDATE_073 ? "71368f5" : process.env.EXPORT_071 ? "5b01ee7" : "9e7d137";
+const base = process.env.UPDATE_074 ? "c3e9937" : process.env.UPDATE_073 ? "71368f5" : process.env.EXPORT_071 ? "5b01ee7" : "9e7d137";
 let legacy = true;
 const server = http.createServer((req, res) => {
   const file = req.url === "/" ? "index.html" : req.url.slice(1);
@@ -38,7 +38,7 @@ async function run(browser) {
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
   const oldCaches = await page.evaluate(() => caches.keys());
-  assert.deepEqual(oldCaches, [process.env.UPDATE_073 ? "hombeauty-app-v0.7.3-b2" : process.env.EXPORT_071 ? "hombeauty-app-v0.7.1-b1" : "hombeauty-app-v0.7.2-b1"]);
+  assert.deepEqual(oldCaches, [process.env.UPDATE_074 ? "hombeauty-app-v0.7.4-b2" : process.env.UPDATE_073 ? "hombeauty-app-v0.7.3-b2" : process.env.EXPORT_071 ? "hombeauty-app-v0.7.1-b1" : "hombeauty-app-v0.7.2-b1"]);
   const ids = await page.evaluate(async () => {
     const { openDB, addRecord } = await import("/js/db.js");
     if ((await openDB()).name !== "HomBeautyRefundTEST") throw Error("Wrong DB");
@@ -58,7 +58,7 @@ async function run(browser) {
       items: [{ serviceId: "s" }] });
     return [a.id, b.id, transaction.id];
   });
-  if (process.env.BACKUP_OUTPUT && !process.env.UPDATE_073) {
+  if (process.env.BACKUP_OUTPUT && !process.env.UPDATE_073 && !process.env.UPDATE_074) {
     const prior = await page.evaluate(async () => {
       const {createBackup}=await import("/js/services/backup.js");
       return await (await createBackup()).text();
@@ -68,6 +68,26 @@ async function run(browser) {
     fs.writeFileSync(process.env.BACKUP_OUTPUT+"/v"+version+"-original.json",prior);
     if (process.env.EXPORT_071) return;
   }
+  const legacyTie = process.env.UPDATE_074 && await page.evaluate(async () => {
+    const { createIncome } = await import("/js/services/finance.js");
+    const { maintenance } = await import("/js/services/finance-maintenance.js");
+    const { createBackup } = await import("/js/services/backup.js");
+    const { validateBackupFile } = await import("/js/services/backup-validation.js");
+    const { addRecord, getById } = await import("/js/db.js");
+    await addRecord("services",{...await getById("services","s"),id:"second",name:"TEST B"});
+    const input = {businessDate:"2026-12-12",receivedAmount:101,
+      items:[{serviceId:"s"},{serviceId:"second"}]};
+    const {transaction,items} = await createIncome(input);
+    await maintenance.editIncome(transaction.id,{...input,expectedUpdatedAt:transaction.updatedAt,
+      items:[{id:items[1].id},{id:items[0].id}]});
+    const file = await createBackup();
+    try { await validateBackupFile(file); }
+    catch (error) {
+      if (!/transactions/.test(error.message)) throw error;
+      return file.text();
+    }
+    throw Error("Expected V0.7.4 tie regression");
+  });
   const snapshot = () => page.evaluate(async () => {
     const { getStoreNames, getAll } = await import("/js/db.js");
     return Promise.all(getStoreNames().map(getAll));
@@ -88,11 +108,23 @@ async function run(browser) {
   await page.locator("#update-button").waitFor({ timeout: 45000 });
   await Promise.all([page.waitForEvent("load", { timeout: 45000 }), page.click("#update-button")]);
   assert.equal(await page.evaluate(() => performance.getEntriesByType("navigation")[0].type), "reload");
-  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.7.4-dev");
+  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.7.5.1-dev");
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.4-b2"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.1-b1"]);
   assert.deepEqual(await snapshot(), original);
+  if (legacyTie) {
+    assert.equal(JSON.parse(legacyTie).appVersion,"0.7.4-dev");
+    const result = await page.evaluate(async source => {
+      const { prepareRestore } = await import("/js/services/restore.js");
+      const { createBackup } = await import("/js/services/backup.js");
+      await (await prepareRestore(new File([source],"074.json"))).apply();
+      return JSON.parse(await (await createBackup()).text()).data;
+    },legacyTie);
+    assert.deepEqual(result, JSON.parse(legacyTie).data);
+    console.log("V0.7.4 tie regression reproduced, B1 restore and re-export unchanged");
+    return assert.deepEqual(errors, []);
+  }
   if (process.env.UPDATE_073) {
     await require("./csv.cjs")(page);
     return assert.deepEqual(errors, []);

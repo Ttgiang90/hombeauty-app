@@ -14,7 +14,7 @@ import {
 } from "../utils.js";
 
 import {
-  ValidationError,
+  ValidationError, validateAccountName, validatePhone,
   validateId,
   validateRequiredText,
   validateOptionalText,
@@ -38,7 +38,7 @@ function fail(message) {
 
 /* CHANNEL VALIDATION */
 
-function validateChannels(value, name) {
+export function validateChannels(value, name) {
   if (!Array.isArray(value)) {
     fail("Kênh chăm sóc không hợp lệ");
   }
@@ -62,11 +62,7 @@ function validateChannels(value, name) {
 
     seen.add(type);
 
-    const accountName = validateOptionalText(
-      channel.accountName,
-      "Tên tài khoản",
-      200
-    );
+    const accountName = validateAccountName(channel.accountName);
 
     return {
       type,
@@ -90,11 +86,7 @@ function buildCustomer(input, previous) {
     200
   );
 
-  const phone = validateOptionalText(
-    input.phone ?? previous?.phone ?? "",
-    "Số điện thoại",
-    40
-  );
+  const phone = validatePhone(input.phone ?? previous?.phone ?? "");
 
   const note = validateOptionalText(
     input.note ?? previous?.note ?? "",

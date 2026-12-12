@@ -63,6 +63,8 @@ module.exports = async function csv(page) {
       customers: [{ id: "c", phone: "00123", name: 'Á 😊, "B"\nC',
         channels: [{type:"zalo",accountName:"@cmd"}], note: " \t\u0001\u200b=cmd" },
         { id: "+cmd", name: "\r\n-cmd", phone: " +cmd" },
+        { id:"selected", channels:["zalo","facebook","phone","other"].map(type=>({type,accountName:""})) },
+        { id:"named", channels:["zalo","facebook","phone","other"].map(type=>({type,accountName:type})) },
         ...attacks.map((note, i) => ({ id: "attack-" + i, note }))],
       settings: [{key:"lastBackupAt",value:deletedAt}]
     };
@@ -97,7 +99,12 @@ module.exports = async function csv(page) {
     return output;
   });
   const customers = parseCsv(csv.customers);
-  assert.equal(customers.length, attacks.length + 2);
+  assert.equal(customers.length, attacks.length + 4);
+  for (const [key,value] of Object.entries({Zalo:"zalo",Facebook:"facebook","Kênh điện thoại":"phone","Kênh khác":"other"})) {
+    assert.equal(customers.find(r=>r.ID==="selected")[key],"Có");
+    assert.equal(customers.find(r=>r.ID==="named")[key],value);
+    assert.equal(customers.find(r=>r.ID==="'+cmd")[key],"");
+  }
   const customer = customers.find(row => row.ID === "c");
   assert.equal(customer["Tên khách hàng"], 'Á 😊, "B"\nC');
   assert.equal(customer["Số điện thoại"], "00123");

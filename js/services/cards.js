@@ -6,7 +6,7 @@ import {
   validateMoneyTotal, validateOptionalText, validateQuantity, validateEnum
 } from "../validation.js";
 import {
-  allocateRevenue, calculateLineTotal, createFinanceWriter, validateCustomerLink
+  allocateRevenue, validateRevenue, calculateLineTotal, createFinanceWriter, validateCustomerLink
 } from "./finance.js";
 
 function totalSessions(purchased, bonus) {
@@ -96,9 +96,8 @@ export function validateUsageSet(transaction, usage, items) {
     throw new ValidationError("Liên kết sử dụng thẻ không hợp lệ");
   }
   const totals = paid.map(row => row.lineTotal);
-  const allocations = allocateRevenue(totals, transaction.receivedAmount);
-  if (validateMoneyTotal(totals) !== transaction.subtotal ||
-      paid.some((row, index) => row.allocatedRevenue !== allocations[index])) {
+  validateRevenue(paid, transaction.receivedAmount);
+  if (validateMoneyTotal(totals) !== transaction.subtotal) {
     throw new ValidationError("Doanh thu giao dịch thẻ không nhất quán");
   }
 }
@@ -112,7 +111,23 @@ export function validateRefundUsage(data, source) {
   readSale(data, card);
 }
 
+export function validateCardScope(card) {
+  if (card.status !== "active" || card.isTransferred !== false || card.openingUsedSessions !== 0) {
+    throw new ValidationError("Chưa hỗ trợ thẻ chuyển tiếp, lượt cũ hoặc hủy thẻ");
+  }
+}
+
+const blockedReason = changes => "Không thể khôi phục vì thẻ đã đổi " + changes.join(" và ");
+const reasons = [["chủ thẻ"], ["dịch vụ hoặc biến thể"], ["chủ thẻ", "dịch vụ hoặc biến thể"]].map(blockedReason);
+
+export function validateBlockedUsage(usage) {
+  if (usage.restoreBlockedReason != null && (!usage.deletedAt || !reasons.includes(usage.restoreBlockedReason))) {
+    throw new ValidationError("Lý do chặn khôi phục lượt thẻ không hợp lệ");
+  }
+}
+
 function readSale(data, card) {
+  validateCardScope(card);
   const cardId = card.id;
   const { customerId, saleTransactionId } = card;
   validateId(customerId, "Chủ thẻ");
@@ -143,6 +158,7 @@ function readSale(data, card) {
     .map(row => [row.id, row]));
   for (const usage of data.cardUsages) {
     if (usage.cardId !== cardId) continue;
+    validateBlockedUsage(usage);
     const visit = visits.get(usage.transactionId);
     if (!visit || visit.cardUsageId !== usage.id || (visit.customerId !== customerId && !(usage.deletedAt && usage.restoreBlockedReason)) ||
         (!usage.deletedAt && usage.restoreBlockedReason) ||
@@ -246,6 +262,8 @@ export function createCardService(databaseProvider = openDB) {
         };
         covered.cardUsageId = usage.id;
         covered.position = 0;
+        // Edits archive the previous set. Track source IDs before issuing new IDs.
+        const sources = [];
         const reused = new Set();
         const paid = extras.map(extra => {
           const source = previous?.items.find(item => item.id === extra.id && !item.cardUsageId && !item.isUpgradeSurcharge);
@@ -253,16 +271,21 @@ export function createCardService(databaseProvider = openDB) {
             throw new ValidationError("Dòng dịch vụ phát sinh không hợp lệ");
           }
           if (source) reused.add(source.id);
+          sources.push(source && sameService(extra, source) ? source : null);
           return makeItem(extra, source);
         });
         if (surcharge) {
+          const priorFee = previous?.items.find(item => item.isUpgradeSurcharge);
+          sources.unshift(priorFee && sameService(upgrade, priorFee) ? priorFee : null);
           paid.unshift({ ...makeItem({ ...upgrade, quantity: 1, unitPrice: surcharge }, covered), cardUsageId: null,
             isUpgradeSurcharge: true });
         }
         const totals = paid.map(item => item.lineTotal);
         const subtotal = validateMoneyTotal(totals);
         const actual = receivedAmount === undefined ? subtotal : receivedAmount;
-        const allocations = allocateRevenue(totals, actual);
+        const unchanged = old && actual === old.receivedAmount && previous.items.length === paid.length + 1 &&
+          sources.every((source, index) => source?.lineTotal === totals[index]);
+        const allocations = unchanged ? sources.map(source => source.allocatedRevenue) : allocateRevenue(totals, actual);
         paid.forEach((item, index) => {
           item.position = index + 1;
           item.allocatedRevenue = allocations[index];
@@ -295,9 +318,7 @@ export function createCardService(databaseProvider = openDB) {
       throw new ValidationError("Ngày hết hạn trước ngày bán");
     }
     totalSessions(purchasedSessions, bonusSessions);
-    if (openingUsedSessions !== 0) {
-      throw new ValidationError("Thẻ bán mới chưa sử dụng lượt");
-    }
+    validateCardScope({status:"active", isTransferred:false, ...input, openingUsedSessions});
     const note = validateOptionalText(input.note, "Ghi chú");
     validateMoney(salePrice, "Giá bán", true);
     const [allocatedRevenue] = allocateRevenue([salePrice], receivedAmount);
@@ -353,13 +374,13 @@ export function createCardService(databaseProvider = openDB) {
           throw new ValidationError("Thẻ đã thay đổi. Vui lòng tải lại.");
         }
         const { sale, original } = readSale(data, old);
+        validateCardScope({ ...old, ...input });
         validateId(old.id, "Thẻ");
         validateId(old.serviceId, "Dịch vụ");
         validateId(old.groupId, "Nhóm dịch vụ");
         validateId(old.variantId, "Biến thể", true);
         validateOptionalText(old.note, "Ghi chú");
-        if (sale.updatedAt !== expected || old.status !== "active" || old.isTransferred ||
-            old.openingUsedSessions !== 0 || old.note !== sale.note || original.position !== 0 ||
+        if (sale.updatedAt !== expected || old.note !== sale.note || original.position !== 0 ||
             !old.serviceNameSnapshot || !original.groupNameSnapshot ||
             Boolean(old.variantId) !== Boolean(old.variantNameSnapshot)) {
           throw new ValidationError("Dữ liệu bán thẻ không nhất quán");
@@ -412,7 +433,7 @@ export function createCardService(databaseProvider = openDB) {
           if (card.customerId !== old.customerId) changes.push("chủ thẻ");
           if (!sameService(card, old)) changes.push("dịch vụ hoặc biến thể");
           if (changes.length) {
-            const restoreBlockedReason = "Không thể khôi phục vì thẻ đã đổi " + changes.join(" và ");
+            const restoreBlockedReason = blockedReason(changes);
             for (const usage of usages) {
               if (!usage.deletedAt || usage.restoreBlockedReason) continue;
               // Preserve the visit and its paired timestamps, including deletedAt.

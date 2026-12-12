@@ -1,6 +1,6 @@
 import { CONFIG } from "../config.js";
 import { getById, updateRecord } from "../db.js";
-import { backupStatus, createBackup } from "../services/backup.js";
+import { backupStatus, createBackup, createRescue } from "../services/backup.js";
 import { validateBackupFile } from "../services/backup-validation.js";
 
 let busy = false;
@@ -42,6 +42,10 @@ export function renderBackup(main) {
         <p role="status"></p>
         <button class="btn btn-primary">Tạo bản sao lưu JSON</button>
         <button class="btn btn-secondary" hidden>Hủy</button>
+        <div data-rescue hidden>
+          <p class="backup-warning">Dữ liệu cứu hộ chưa mã hóa, có thể có lỗi. Chỉ lưu riêng tư để kiểm tra trên TEST. Không dùng để khôi phục trực tiếp.</p>
+          <button class="btn btn-secondary">Tải dữ liệu cứu hộ</button>
+        </div>
       </div>
       <div class="card backup-panel" data-validate>
         <strong>Kiểm tra file sao lưu</strong>
@@ -75,6 +79,14 @@ export function renderBackup(main) {
     file = null;
     set("create", initial, note);
   }
+  const rescue = panel.querySelector("[data-rescue]");
+  rescue.querySelector("button").onclick = async () => {
+    if (busy) return;
+    busy = true;
+    try { download(await createRescue()); }
+    catch { message.textContent = "Không thể xuất dữ liệu cứu hộ. Giữ nguyên dữ liệu trên thiết bị."; }
+    finally { busy = false; }
+  };
   cancel.onclick = () => reset("Đã hủy ghi nhận sao lưu.");
   reset("");
   action.onclick = async () => {
@@ -84,6 +96,7 @@ export function renderBackup(main) {
     try {
       if (step === "create") {
         message.textContent = "Đang tạo file…";
+        rescue.hidden = true;
         file = await createBackup();
         if (navigator.share && navigator.canShare?.({ files: [file] })) {
           set("share", "Chia sẻ", file.name);
@@ -108,7 +121,10 @@ export function renderBackup(main) {
       if (exported) reset("Đã xuất file nhưng không ghi được thời điểm sao lưu.");
       else if (error.name === "AbortError") reset("Đã hủy chia sẻ.");
       else if (file && step !== "download") set("download", "Tải file JSON", "Không thể chia sẻ. Bạn có thể tải file.");
-      else reset("Không thể tạo hoặc tải file. Vui lòng thử lại.");
+      else {
+        rescue.hidden = false;
+        reset("Không thể tạo hoặc tải file. " + error.message);
+      }
     } finally {
       busy = action.disabled = cancel.disabled = false;
     }
@@ -143,6 +159,7 @@ function bindValidation(panel) {
       result.replaceChildren();
       append("File hợp lệ theo các quy tắc kiểm tra hiện tại. Chưa thực hiện khôi phục dữ liệu.");
       append("Tên file: " + file.name);
+      for (const warning of info.warnings) append("Cảnh báo: " + warning);
       append("Ngày xuất: " + new Date(info.exportedAt).toLocaleString(CONFIG.LOCALE, {timeZone: CONFIG.TIMEZONE}));
       append("Phiên bản ứng dụng: " + info.appVersion + " · Backup: " + info.backupVersion + " · DB: " + info.dbVersion);
       const labels = {customers:"Khách hàng",serviceGroups:"Nhóm dịch vụ",services:"Dịch vụ",serviceVariants:"Phân loại",transactions:"Giao dịch",transactionItems:"Chi tiết giao dịch",expenseCategories:"Danh mục chi phí",expenses:"Chi phí",cards:"Thẻ dịch vụ",cardUsages:"Lịch sử dùng thẻ",appointments:"Lịch hẹn",monthlyGoals:"Mục tiêu tháng",settings:"Cài đặt",auditLogs:"Nhật ký"};

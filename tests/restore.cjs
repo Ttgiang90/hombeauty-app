@@ -127,6 +127,9 @@ server.listen(0,"127.0.0.1",async()=>{
       await fullPlan.apply();
       const restored=await readBackupData();
       for(const [n,rows] of Object.entries(JSON.parse(full).data))check(eq(restored[n],rows),"Full backup mismatch "+n);
+      const {calculateCardSummary} = await import("/js/services/cards.js");
+      const balances = data => data.cards.map(card => calculateCardSummary(card,data.cardUsages,card.purchaseDate));
+      check(restored.cards.length && eq(balances(restored),balances(JSON.parse(full).data)),"Card balance changed");
       recovery=await getAll("restoreSnapshots");
       check(recovery.length===1&&eq(recovery[0].payload.data,beforeFullData),"Latest snapshot mismatch");
       await readReport();
@@ -196,6 +199,9 @@ server.listen(0,"127.0.0.1",async()=>{
       const put=value=>updateRecord("settings",{key:"sizeTEST",value});
       const reject=async pattern=>{
         const before=JSON.stringify(await window.dump());
+        let rejected = false;
+        try { await createBackup(); } catch(e) { if (!pattern.test(e.message)) throw e; rejected = true; }
+        if (!rejected) throw Error("Invalid normal backup");
         try { await prepareRestore(file); }
         catch(e){
           if(!(e instanceof RecoveryError) || !pattern.test(e.message)) throw e;
@@ -221,6 +227,7 @@ server.listen(0,"127.0.0.1",async()=>{
       await put(exact+"x");
       await reject(/64 MiB/);
       await put(exact);
+      if ((await createBackup()).size !== MAX_BACKUP_BYTES) throw Error("Normal UTF-8 boundary");
       const plan=await prepareRestore(file);
       await plan.apply();
       const recovery=await createRecoveryBackup();

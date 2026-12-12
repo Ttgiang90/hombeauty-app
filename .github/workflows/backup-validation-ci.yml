@@ -43,3 +43,4 @@ jobs:
           node tests/restore.cjs "$RUNNER_TEMP/restore-fixtures"
           node tests/backup.cjs
           UPDATE_073=1 node tests/refunds.cjs
+          UPDATE_074=1 node tests/refunds.cjs

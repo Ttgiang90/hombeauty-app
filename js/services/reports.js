@@ -1,13 +1,13 @@
 import { openDB } from "../db.js";
-import { validateBoolean, validateDate, validateId, validateMoney, validateQuantity, ValidationError } from "../validation.js";
+import { validateMonth, validateBoolean, validateDate, validateId, validateMoney, validateQuantity, ValidationError } from "../validation.js";
+import { validateRevenue } from "./finance.js";
 import { refundBasis } from "./finance-maintenance.js";
 import { reportPeriod, shiftDay } from "./report-period.js";
 import { createId, now, today, sameJson } from "../utils.js";
 
 // A null amount explicitly removes the goal. Serialize lookup and audit with the write.
 export async function saveMonthlyGoal(month, targetAmount, provider = openDB) {
-  if (typeof month !== "string" || !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month))
-    throw new ValidationError("Tháng không hợp lệ");
+  validateMonth(month);
   if (targetAmount !== null) validateMoney(targetAmount, "Mục tiêu");
   const db = await provider();
   return new Promise((resolve, reject) => {
@@ -168,6 +168,8 @@ function history(data, reference) {
       return money(item.allocatedRevenue);
     });
     check(items.filter(i => i.cardUsageId).length === (row.cardUsageId ? 1 : 0), id);
+    // Some older report projections only contain the saved amounts.
+    if (items.some(item => item.lineTotal !== undefined)) validateRevenue(items, receivedAmount);
     const revenue = money(receivedAmount);
     check(amounts.reduce((a, b) => a + b, 0n) === revenue, id);
     const event = { row, items, revenue, amounts, remaining: [...amounts], visitNet: revenue };

@@ -9,7 +9,7 @@ import { openDB } from "../db.js";
 import { createId, now, today, sameJson } from "../utils.js";
 
 import {
-  allocateRevenue,
+  allocateRevenue, validateRevenue,
   calculateLineTotal,
   validateCustomerLink
 } from "./finance.js";
@@ -208,6 +208,7 @@ export function createMaintenanceService(
         "Chưa hỗ trợ chỉnh sửa ở phiên bản này."
       );
     }
+    validateRevenue(getItems(data, record.id), record.receivedAmount);
   }
 
   // Include deleted refunds so even a create/delete cycle invalidates stale forms.
