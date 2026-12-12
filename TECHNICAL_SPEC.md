@@ -1,11 +1,11 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.11
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.12
 
 Ngày: 12/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.11 và ROADMAP.md V1.12
+Tham chiếu: MASTER_CONTEXT.md V1.12 và ROADMAP.md V1.13
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
-**V0.7.1-dev** chờ nghiệm thu iPhone. Chỉ triển khai xuất JSON và nhắc sao lưu. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
+**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đang triển khai trên nhánh nháp, chưa đủ kiểm thử để merge. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
 
 Lộ trình V0.7
 
@@ -1112,6 +1112,10 @@ Không phụ thuộc thông báo nền iOS.
 
 Không làm gián đoạn giao dịch đang nhập.
 
+### 16.4. V0.7.2-dev – Kiểm tra file (nháp)
+
+Module backup-validation.js đọc file cục bộ, giới hạn 64 MiB, độ sâu 64 và 2 triệu nút JSON. Kiểm tra envelope đúng 7 trường, appId hombeauty, backup v1/DB v2, checksum v1 và đầy đủ 14 store. Kiểm tra kiểu dữ liệu, khóa chính, tiền, liên kết danh mục, giao dịch, thẻ, hoàn tiền, lịch hẹn và KPI. Tôn trọng snapshot lịch sử; không yêu cầu tên hoặc nhóm snapshot giống danh mục hiện tại. Khoản hoàn đã xóa kiểm tra theo snapshot gốc, khoản hoàn còn hiệu lực phải khớp giao dịch hiện tại và số dư từng dòng. Không truy cập IndexedDB, không cập nhật lastBackupAt. Không coi checksum là xác thực nguồn. Chưa triển khai migration file cũ, khôi phục, mã hóa hoặc xuất CSV. Các giới hạn tài nguyên và trường hợp tương thích cần kiểm thử thực tế trước merge.
+
 ## 17. KHÔI PHỤC
 
 Quy trình:
@@ -1359,4 +1363,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.11
+END OF TECHNICAL SPECIFICATION V1.12
