@@ -7,7 +7,7 @@ const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const quickCustomers = require("./quick-customers.js");
-const base = "daabcbe";
+const base = "5b01ee7";
 let legacy = true;
 const server = http.createServer((req, res) => {
   const file = req.url === "/" ? "index.html" : req.url.slice(1);
@@ -37,7 +37,7 @@ async function run(browser) {
   await page.goto(url);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   const oldCaches = await page.evaluate(() => caches.keys());
-  assert.deepEqual(oldCaches, ["hombeauty-app-v0.6.5.1-b1"]);
+  assert.deepEqual(oldCaches, ["hombeauty-app-v0.7.1-b1"]);
   const ids = await page.evaluate(async () => {
     const { openDB, addRecord } = await import("/js/db.js");
     if ((await openDB()).name !== "HomBeautyRefundTEST") throw Error("Wrong DB");
@@ -46,8 +46,10 @@ async function run(browser) {
     await saveMonthlyGoal("2017-01", 123456);
     const a = await saveCustomer({ name: "TEST An", note: "Ghi chú chung TEST" });
     const b = await saveCustomer({ name: "TEST Bình" });
-    await addRecord("serviceGroups", { id: "g", name: "TEST", isActive: true });
-    await addRecord("services", { id: "s", groupId: "g", name: "Gội TEST",
+    const stamp = new Date().toISOString();
+    const catalogFields = { sortOrder: 1, createdAt: stamp, updatedAt: stamp };
+    await addRecord("serviceGroups", { ...catalogFields, id: "g", name: "TEST", isActive: true });
+    await addRecord("services", { ...catalogFields, id: "s", groupId: "g", name: "Gội TEST",
       defaultPrice: 50000, isActive: true });
     const { today } = await import("/js/utils.js");
     const { createIncome } = await import("/js/services/finance.js");
@@ -61,7 +63,7 @@ async function run(browser) {
   await Promise.all([page.waitForEvent("load", { timeout: 45000 }), page.click("#update-button")]);
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.1-b1"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.2-b1"]);
   await page.evaluate(async () => {
     const { readReport, saveMonthlyGoal } = await import("/js/services/reports.js");
     if ((await readReport({ kpiDate: "2017-01-01" })).kpi.goal !== 123456n) throw Error("lost goal");
@@ -308,6 +310,19 @@ async function run(browser) {
     return { name: file.name, text };
   });
   if (process.env.BACKUP_OUTPUT) fs.writeFileSync(process.env.BACKUP_OUTPUT + "/" + sample.name, sample.text);
+  const dump = () => page.evaluate(async () => {
+    const { getAll, getStoreNames } = await import("/js/db.js");
+    return JSON.stringify(await Promise.all(getStoreNames().map(getAll)));
+  });
+  const beforeValidation = await dump();
+  await nav("more");
+  await main.locator("[data-route=backup]").click();
+  const picker = main.locator("[data-validate] input");
+  await picker.setInputFiles({name:sample.name,mimeType:"application/json",buffer:Buffer.from(sample.text)});
+  await main.getByText("File hợp lệ theo các quy tắc kiểm tra hiện tại. Chưa thực hiện khôi phục dữ liệu.",{exact:true}).waitFor();
+  await picker.setInputFiles({name:"broken.json",mimeType:"application/json",buffer:Buffer.from("{")});
+  await main.getByText(/File không hợp lệ/).waitFor();
+  assert.equal(await dump(),beforeValidation);
   await quickCustomers(page);
   await require("./financial-reports.cjs")(page);
   await require("./service-reports.cjs")(page);

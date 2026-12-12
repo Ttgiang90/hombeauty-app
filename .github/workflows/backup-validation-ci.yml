@@ -1,0 +1,42 @@
+name: Backup validation checks
+on:
+  push:
+    branches: [chatgpt/v072-backup-validation]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'js/**'
+      - 'tests/**'
+      - 'test-*.html'
+      - 'sw.js'
+      - '.github/workflows/backup-validation-ci.yml'
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check diff and engines
+        run: |
+          git diff --check 5b01ee7...HEAD
+          node --test tests/reports.mjs tests/backup-validation.mjs
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          echo "CHROMIUM=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"
+      - name: Run TEST database browser suites
+        run: |
+          node tests/card-ui.cjs
+          node tests/appointment-ui.cjs
+          node tests/customer-profile.cjs
+          node tests/refunds.cjs
+          node tests/backup.cjs

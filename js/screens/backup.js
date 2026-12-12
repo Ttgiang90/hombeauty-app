@@ -1,6 +1,7 @@
 import { CONFIG } from "../config.js";
 import { getById, updateRecord } from "../db.js";
 import { backupStatus, createBackup } from "../services/backup.js";
+import { validateBackupFile } from "../services/backup-validation.js";
 
 let busy = false;
 
@@ -42,6 +43,13 @@ export function renderBackup(main) {
         <button class="btn btn-primary">Tạo bản sao lưu JSON</button>
         <button class="btn btn-secondary" hidden>Hủy</button>
       </div>
+      <div class="card backup-panel" data-validate>
+        <strong>Kiểm tra file sao lưu</strong>
+        <p>Chỉ đọc file để kiểm tra. Không thay đổi dữ liệu hiện tại.</p>
+        <button class="btn btn-secondary" type="button" data-choose>Kiểm tra file sao lưu</button>
+        <input type="file" accept=".json,application/json" hidden>
+        <div aria-live="polite" data-result></div>
+      </div>
       <div class="card backup-panel">
         <strong>Lưu vào iCloud Drive</strong>
         <p>Tạo file, chọn Chia sẻ → Lưu vào Tệp → iCloud Drive → Lưu. Nếu tải xuống, hãy chuyển file từ mục Tải về sang iCloud Drive.</p>
@@ -49,6 +57,7 @@ export function renderBackup(main) {
         <strong class="backup-warning">File chứa dữ liệu cá nhân và chưa được mã hóa. Chỉ lưu ở nơi riêng tư.</strong>
       </div>
     </section>`;
+  bindValidation(main.querySelector("[data-validate]"));
   const panel = main.querySelector(".backup-panel");
   const [action, cancel] = panel.querySelectorAll("button");
   const message = panel.querySelector("[role=status]");
@@ -102,6 +111,50 @@ export function renderBackup(main) {
       else reset("Không thể tạo hoặc tải file. Vui lòng thử lại.");
     } finally {
       busy = action.disabled = cancel.disabled = false;
+    }
+  };
+}
+
+function bindValidation(panel) {
+  const input = panel.querySelector('input[type="file"]');
+  const result = panel.querySelector("[data-result]");
+  let request = 0;
+  const append = value => {
+    const p = document.createElement("p");
+    p.textContent = value;
+    result.append(p);
+  };
+  panel.querySelector("[data-choose]").onclick = () => {
+    ++request;
+    input.value = "";
+    result.replaceChildren();
+    input.click();
+  };
+  input.onchange = async () => {
+    const token = ++request;
+    result.replaceChildren();
+    const file = input.files?.[0];
+    if (!file) return;
+    append("Đang kiểm tra file…");
+    const fresh = () => token === request && panel.isConnected;
+    try {
+      const info = await validateBackupFile(file);
+      if (!fresh()) return;
+      result.replaceChildren();
+      append("File hợp lệ theo các quy tắc kiểm tra hiện tại. Chưa thực hiện khôi phục dữ liệu.");
+      append("Tên file: " + file.name);
+      append("Ngày xuất: " + new Date(info.exportedAt).toLocaleString(CONFIG.LOCALE, {timeZone: CONFIG.TIMEZONE}));
+      append("Phiên bản ứng dụng: " + info.appVersion + " · Backup: " + info.backupVersion + " · DB: " + info.dbVersion);
+      const labels = {customers:"Khách hàng",serviceGroups:"Nhóm dịch vụ",services:"Dịch vụ",serviceVariants:"Phân loại",transactions:"Giao dịch",transactionItems:"Chi tiết giao dịch",expenseCategories:"Danh mục chi phí",expenses:"Chi phí",cards:"Thẻ dịch vụ",cardUsages:"Lịch sử dùng thẻ",appointments:"Lịch hẹn",monthlyGoals:"Mục tiêu tháng",settings:"Cài đặt",auditLogs:"Nhật ký"};
+      for (const [key,count] of Object.entries(info.counts)) append(labels[key] + ": " + count);
+    } catch (error) {
+      if (!fresh()) return;
+      result.replaceChildren();
+      const detail = typeof error?.message === "string" &&
+        /^(File|Dữ liệu|[A-Za-z]+(?: #\d+)?): /.test(error.message)
+        ? error.message : "Không đọc hoặc kiểm tra được file.";
+      append("File không hợp lệ. " + detail);
+      append("Dữ liệu hiện tại không thay đổi.");
     }
   };
 }
