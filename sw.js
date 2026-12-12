@@ -1,6 +1,6 @@
-// V0.6.5-dev: KPI and report export.
+// V0.6.5.1-dev: KPI and report export.
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.6.5-b2";
+const CACHE_NAME = CACHE_PREFIX + "v0.6.5.1-b1";
 
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;

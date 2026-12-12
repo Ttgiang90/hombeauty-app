@@ -218,26 +218,83 @@ function serviceReport(root, { current, previous }, sort, onSort) {
   append(list, groups, previous?.services.groups);
 }
 
+const modes = { month: "Toàn tháng", week: "Theo tuần", ten: "Theo 10 ngày", custom: "Tùy chọn" };
+
+function stageLines(stage) {
+  const lines = [span(stage.selected)];
+  if (stage.actual) {
+    lines.push("Thực tế " + span(stage.actual) + " · " + value(stage.revenue));
+  } else lines.push("Chưa diễn ra");
+  if (stage.target) {
+    lines.push("Mục tiêu cả kỳ · " + value(stage.displayTarget) +
+      (stage.completion ? " · " + percentage(stage.completion) : ""));
+    if (stage.expected) lines.push("Kỳ vọng đến hôm nay · " + value(stage.expected));
+  }
+  return lines;
+}
+
+function progressBar(rate, label) {
+  if (!rate) return "";
+  const scaled = rate.numerator < 0n ? 0n : rounded(rate, 10n);
+  return `<progress aria-label="${label}" max="1000" value="${scaled > 1000n ? 1000 : scaled}"></progress>`;
+}
+
+function trackingControls(section, kpi, update, expanded) {
+  const { mode, selected, stages } = kpi;
+  const picker = (name, label) => {
+    const options = Array.from({ length: selected.days }, (_, i) => {
+      const date = shiftDay(selected.start, i);
+      return `<option value="${date}" ${date === stages[0].selected[name] ? "selected" : ""}>${formatDate(date)}</option>`;
+    });
+    return `<label>${label}<select name="${name}">${options.join("")}</select></label>`;
+  };
+  section.insertAdjacentHTML("beforeend", `
+    <label class="rp-mode">Theo dõi KPI<select name="mode">${Object.entries(modes).map(([key, label]) =>
+      `<option value="${key}" ${mode === key ? "selected" : ""}>${label}</option>`).join("")}</select></label>
+    ${mode === "custom" ? `<div>${picker("start", "Từ")}${picker("end", "Đến")}</div>` : ""}
+    <details ${expanded ? "open" : ""}><summary>Chi tiết giai đoạn (${stages.length})</summary>
+    ${stages.map(stage => {
+      const [title, ...lines] = stageLines(stage);
+      return `<article><b>${title}</b><br>${lines.join("<br>")}${progressBar(stage.completion, title)}</article>`;
+    }).join("")}</details>`);
+  section.querySelectorAll("select").forEach(select => {
+    select.onchange = () => {
+      if (select.name === "mode") return update(select.value);
+      const range = { start: section.querySelector('[name=start]').value, end: section.querySelector('[name=end]').value };
+      if (range.start > range.end) range[select.name === "start" ? "end" : "start"] = select.value;
+      update(mode, range);
+    };
+  });
+}
+
 function kpiRows(kpi) {
+  if (!kpi.actual) return kpi.goal ? [["Mục tiêu dự kiến", value(kpi.goal)]] : [];
   const rows = [["Doanh thu sau hoàn tiền", value(kpi.revenue)]];
   if (kpi.goal !== null) {
     rows.unshift(["Mục tiêu", value(kpi.goal)]);
     rows.push(["Hoàn thành", percentage(kpi.completion)], ["Còn thiếu", value(kpi.shortfall)]);
+    if (kpi.expected) {
+      rows.push(["Kỳ vọng đến hôm nay", value(kpi.expected) + " · " + percentage(kpi.expectedPercent)],
+        [kpi.status, value(kpi.delta), kpi.delta.numerator < 0n ? "behind" : "pace"]);
+    }
     if (kpi.remainingDays) rows.push(["Còn lại", value(kpi.remainingDays, true)],
-      ["Cần đạt / ngày", value(kpi.requiredPerDay)]);
+      ["Cần đạt / ngày", value(kpi.requiredPerDay), "pace"]);
   }
   return rows;
 }
 
 const kpiTitle = kpi => "KPI tháng " + kpi.month.split("-").reverse().join("/");
 
-function showGoal(root, kpi, save) {
+function showGoal(root, kpi, update, expanded, save) {
   const section = document.createElement("section");
   section.className = "rp-kpi";
   section.innerHTML = `<h3>${kpiTitle(kpi)}</h3>
-    ${kpiRows(kpi).map(([label, amount]) =>
-      `<div>${label}<strong>${amount}</strong></div>`).join("")}
+    <small>${kpi.actual ? "Thực tế " + span(kpi.actual) : "Chưa diễn ra"}</small>
+    ${progressBar(kpi.actual && kpi.completion, "Hoàn thành tháng")}
+    ${kpiRows(kpi).map(([label, amount, style = ""]) =>
+      `<div class="${style}">${label}<strong>${amount}</strong></div>`).join("")}
     <button>${kpi.goal === null ? "Đặt" : "Sửa"} mục tiêu</button>`;
+  trackingControls(section, kpi, update, expanded);
   root.querySelector(".rp-summary")?.after(section);
   if (!section.parentNode) root.append(section);
   const edit = section.querySelector("button");
@@ -305,10 +362,10 @@ function reportText(report, type, sort) {
   }
   root.innerHTML = customerReport(report);
   metrics("KHÁCH HÀNG");
-  if (kpi.goal !== null) {
-    lines.push("", kpiTitle(kpi));
-    for (const row of kpiRows(kpi)) lines.push(row.join(" · "));
-  }
+  lines.push("", kpiTitle(kpi), "Thực tế " + span(kpi.actual));
+  for (const [label, amount] of kpiRows(kpi)) lines.push(label + " · " + amount);
+  lines.push("Theo dõi KPI · " + modes[kpi.mode]);
+  for (const stage of kpi.stages) lines.push(...stageLines(stage));
   return lines.join("\n");
 }
 
@@ -343,6 +400,7 @@ export function renderReports(main) {
   const filter = main.querySelector(".rp-filter");
   const result = filter.nextElementSibling;
   let tab = 0, type = "month", compare = false, date = today(), start = date, end = date;
+  let kpiMode = "month", kpiRange;
   let request = 0, sort = "revenue";
 
   function buttons(items, selected, attr) {
@@ -350,7 +408,7 @@ export function renderReports(main) {
       `<button data-${attr}="${key}" aria-pressed="${key === String(selected)}">${label}</button>`).join("");
   }
 
-  async function refresh() {
+  async function refresh(expanded = false) {
     const token = ++request;
     const options = { type, date, start, end, compare, sort, reference: today() };
     const custom = type === "custom";
@@ -377,7 +435,8 @@ export function renderReports(main) {
         (compare ? "\nĐối chiếu " + span(previous) : "") : "Chưa đến kỳ này";
       result.textContent = "Đang tải báo cáo…";
       options.kpiDate = type === "month" ? date : options.reference;
-      const report = await readReport(options);
+      if (kpiRange && !kpiRange.start.startsWith(options.kpiDate.slice(0, 7))) kpiRange = undefined;
+      const report = await readReport({ ...options, kpiMode, kpiRange });
       if (token !== request || !result.isConnected) return;
       if (!actual) {
         result.innerHTML = "<p>Chưa có dữ liệu thực tế.</p>";
@@ -392,7 +451,11 @@ export function renderReports(main) {
         result.innerHTML = finance(report);
         chart(result, report.current.finance.days);
       }
-      if (tab === 0) showGoal(result, report.kpi, async amount => {
+      if (tab === 0) showGoal(result, report.kpi, (mode, range) => {
+        kpiMode = mode;
+        kpiRange = range;
+        refresh(true);
+      }, expanded, async amount => {
         if (token !== request) return;
         const saving = ++request;
         result.textContent = "Đang lưu mục tiêu…";

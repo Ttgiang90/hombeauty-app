@@ -33,6 +33,19 @@ module.exports = async function kpi(page) {
   await tap('[data-type="month"]');
   await tap('[data-action="now"]');
   assert.match(await panel.innerText(), /Cần đạt/);
+  const mode = key => panel.locator("[name=mode]").selectOption(key);
+  await mode("ten");
+  await panel.locator("article").nth(2).waitFor();
+  const summary = await copy();
+  assert(summary.includes("Theo dõi KPI · Theo 10 ngày"));
+  for (const line of (await panel.locator("article").allInnerTexts()).join("\n").split("\n"))
+    assert(summary.replaceAll("\u00a0", " ").includes(line.replaceAll("\u00a0", " ")), line);
+  await mode("week");
+  await panel.locator("article").nth(3).waitFor();
+  await mode("custom");
+  await panel.locator("[name=start]").selectOption({ index: 2 });
+  await panel.locator("[name=end]").selectOption({ index: 5 });
+  assert.match(await copy(), /Theo dõi KPI · Tùy chọn\n03.\d+.\d+ – 06/);
   for (const theme of ["pink", "lavender", "blue", "caramel", "teal", "olive"]) {
     await page.setViewportSize({ width: 320, height: 812 });
     assert(await page.evaluate(t => {
@@ -42,9 +55,17 @@ module.exports = async function kpi(page) {
   }
   if (process.env.KPI_SHOTS) {
     await page.setViewportSize({ width: 390, height: 844 });
+    await mode("ten");
+    await panel.locator("article").nth(2).waitFor();
+    await page.setViewportSize({ width: 390, height: 1100 });
+    await panel.evaluate(el => el.scrollIntoView({ block: "center" }));
+    await panel.screenshot({ path: "tests/screenshots/kpi-stages.png" });
+    await panel.locator("summary").tap();
+    await page.setViewportSize({ width: 390, height: 844 });
     await panel.evaluate(el => el.scrollIntoView({ block: "center" }));
     await page.screenshot({ path: "tests/screenshots/kpi.png" });
   }
+  await mode("month");
   const date = day => page.fill(".rp-filter input", day);
   await date("2022-03-01");
   assert.doesNotMatch(await panel.innerText(), /%/);
@@ -73,7 +94,8 @@ module.exports = async function kpi(page) {
   await edit(100);
   const planned = await copy();
   assert.equal(planned.replace(/\u00a0/g, " "), future + "\n\nKPI tháng 01/2099\nMục tiêu dự kiến · 100 ₫");
-  assert.match(await panel.innerText(), /\b0,0%/);
+  assert.match(await panel.innerText(), /Chưa diễn ra/);
+  assert.doesNotMatch(await panel.innerText(), /%/);
   await tap('[data-type="day"]');
   const futureDay = await copy();
   assert(futureDay.includes(title));

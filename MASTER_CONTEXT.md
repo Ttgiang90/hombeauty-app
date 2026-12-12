@@ -1,10 +1,10 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.9
+# HÔM BEAUTY – MASTER CONTEXT V1.10
 
 Ngày chốt: 12/12/2026
 
-Tham chiếu: TECHNICAL_SPEC.md V1.9 và ROADMAP.md V1.10
+Tham chiếu: TECHNICAL_SPEC.md V1.10 và ROADMAP.md V1.11
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5-dev – KPI & Report Export** đang chờ nghiệm thu iPhone. Milestone V0.6 vẫn mở.
+**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1-dev – KPI Progress Tracking** chờ nghiệm thu iPhone. Milestone V0.6 vẫn mở.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
@@ -223,6 +223,10 @@ Theo báo cáo Codex, **14 bộ kiểm thử tự động trên Chromium đạt 
 - Không quản lý nhân viên hoặc ghế.
 
 ### QT06. KPI
+
+V0.6.5.1 theo dõi một mục tiêu tháng theo toàn tháng, tuần thứ Hai–Chủ nhật cắt tại biên tháng, ngày 01–10, 11–20, 21–cuối tháng hoặc khoảng tùy chọn trong tháng. Chế độ độc lập với bộ lọc báo cáo. Không lưu chỉ tiêu giai đoạn hay bộ đếm.
+
+Phân bổ theo ngày lịch. So sánh doanh thu sau hoàn tiền với kỳ vọng lũy kế gồm hôm nay để xác định đúng, vượt hoặc chậm tiến độ. Mục tiêu cả giai đoạn khác kỳ vọng đến hôm nay. Bỏ giao dịch tương lai, ghi rõ giai đoạn chưa diễn ra. Tháng đã kết thúc chỉ có kết quả cuối kỳ. Khi chưa đặt mục tiêu vẫn xem được doanh thu thực tế.
 
 - Chỉ quản lý KPI doanh thu tháng.
 - Cho phép đặt và sửa mục tiêu từng tháng.
@@ -667,9 +671,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.9
-- TECHNICAL_SPEC.md V1.9
-- ROADMAP.md V1.10
+- MASTER_CONTEXT.md V1.10
+- TECHNICAL_SPEC.md V1.10
+- ROADMAP.md V1.11
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -682,4 +686,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.9
+END OF MASTER CONTEXT V1.10
