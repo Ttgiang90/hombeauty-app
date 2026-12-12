@@ -122,7 +122,7 @@ export function validateCustomerLink(
 
 /* FINANCE SERVICE */
 
-export function createFinanceService(
+export function createFinanceWriter(
   databaseProvider = openDB
 ) {
   async function atomic(
@@ -282,6 +282,15 @@ export function createFinanceService(
       deletedAt: null
     };
   }
+
+  return { atomic, audit, buildItem };
+}
+
+export function createFinanceService(
+  databaseProvider = openDB
+) {
+  const { atomic, audit, buildItem } =
+    createFinanceWriter(databaseProvider);
 
   /* CREATE INCOME */
 

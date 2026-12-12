@@ -2,7 +2,7 @@
 
 Ngày chốt: 12/12/2026
 
-Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. Mốc tiếp theo là **V0.4 – Service Cards**.
+Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4 – Service Cards** đang phát triển ở V0.4.1-dev, chưa nghiệm thu.
 
 **Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Thẻ dịch vụ, lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền và hủy thẻ, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
@@ -121,6 +121,31 @@ POC chưa đủ điều kiện vận hành chính thức.
 - Hiển thị ngày sử dụng gần nhất.
 - Không cho phép số lượt còn lại âm.
 - Cho phép sao chép thông tin sử dụng để gửi khách.
+
+#### Quyết định V0.4
+
+- Mỗi lần mua tạo một thẻ độc lập. Một khách có thể có nhiều thẻ. Lượt mua và lượt tặng tùy chỉnh. Bán thẻ không trừ lượt. Khi thiết kế giao diện mới quyết định có thêm ô “Sử dụng ngay” hay không.
+- Cho phép dùng chung. Lịch sử phục vụ thuộc hồ sơ chủ thẻ, có thể ghi chú người thực tế sử dụng. Không xây dựng chức năng chuyển nhượng riêng.
+- Mỗi giao dịch phục vụ tính một lượt đến dù trừ nhiều lượt trên thẻ. Mặc định trừ một lượt. Khi nâng cấp, trừ lượt, lưu dịch vụ thực tế và chỉ thu thêm chênh lệch nhập thủ công.
+- Tặng thêm lượt hoặc gia hạn phải lưu lý do và audit log, không phát sinh doanh thu.
+- Thẻ hết lượt vẫn nằm cuối danh sách và hiển thị mờ hơn. Không xây dựng chức năng lưu trữ riêng.
+- Thông thường không hoàn tiền thẻ. Chủ sản phẩm quyết định ngoại lệ, không tự tính tiền hoàn theo lượt còn lại.
+- Cần xác nhận chi tiết trước khi lập trình sửa thẻ đã sử dụng, hủy thẻ, hoàn tiền ngoại lệ hoặc dùng nhiều thẻ khác nhau trong cùng giao dịch.
+- Nhập thẻ chuyển tiếp chỉ ghi số lượt cũ, không tạo doanh thu hoặc lịch sử phục vụ giả.
+
+#### Mẫu sao chép gửi khách
+
+Đúng năm dòng, không dòng trống. Chưa triển khai gửi tin tự động.
+
+```text
+❤️ HÔM BEAUTY
+KH: Mai Lan – Thẻ gội thư giãn 10+1
+Đã dùng: 4/11 lượt
+Còn lại: 7 lượt
+Lịch sử: 10/11, 28/11, 5/12, 12/12
+```
+
+Sắp từ cũ đến mới theo ngày đầy đủ trong database. Chỉ hiển thị D/M, không số 0 ở đầu, không thêm năm kể cả khi qua năm mới (10/12, 24/12, 1/1, 8/1). Cộng lượt cùng ngày thành 12/12 (×2). Không gộp hai ngày khác năm. Với thẻ chuyển tiếp, ghi rõ số lượt đã dùng trước đây ngay trong dòng lịch sử, không tạo ngày giả.
 
 ### QT03. Lượt khách
 

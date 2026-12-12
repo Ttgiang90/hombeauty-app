@@ -3,7 +3,7 @@
 Ngày: 12/12/2026
 Tham chiếu: MASTER_CONTEXT.md V1.1
 
-Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. Mốc tiếp theo là **V0.4 – Service Cards**.
+Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4 – Service Cards** đang phát triển ở V0.4.1-dev, chưa nghiệm thu.
 
 **Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Thẻ dịch vụ, lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền và hủy thẻ, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
@@ -564,6 +564,17 @@ Doanh thu thuộc nhóm dịch vụ của thẻ.
 
 Bán thẻ không mặc định tính lượt khách.
 
+#### Engine V0.4.1-dev
+
+`js/services/cards.js` xuất `cards` và `createCardService(databaseProvider)`. Giữ HomBeautyApp version 2, 15 stores. Chạy `test-cards.html` trên database TEST riêng.
+
+- `sellCard(input)` nhận customerId, serviceId, variantId tùy chọn, businessDate, salePrice, receivedAmount (mặc định bằng giá bán), purchasedSessions (> 0), bonusSessions (mặc định 0), expiryDate (null hoặc từ ngày bán trở đi) và note. Khách chưa xóa, nhóm và dịch vụ đang hoạt động, biến thể nếu có phải thuộc dịch vụ và đang hoạt động.
+- Ghi cards (openingUsedSessions = 0, isTransferred = false), transactions (card_sale, isVisit = false), một transactionItem và auditLogs cho giao dịch và thẻ trong cùng transaction IndexedDB. Lỗi ghi hủy toàn bộ. Không tạo cardUsage. Liên kết qua saleTransactionId. Giữ chặn sửa/xóa giao dịch liên kết.
+- Dùng chung kiểm tra tiền và phân bổ của Finance. Một dòng số lượng 1 lưu giá bán, thực thu phân bổ theo nhóm tại ngày bán, snapshot tên nhóm, dịch vụ và biến thể. Không cộng doanh thu từ bản ghi thẻ.
+- `listCards(date?)`, `listCustomerCards(customerId, date?)`, `getCard(id, date?)` đọc cùng snapshot thẻ và lượt dùng trong mỗi truy vấn. Ngày đối chiếu mặc định là hôm nay theo giờ Việt Nam. Chi tiết trả null nếu không tìm thấy.
+- `calculateCardSummary` tính totalSessions, usedSessions, remainingSessions từ số lượt nguyên an toàn, bỏ qua lượt xóa mềm. Dữ liệu vượt giới hạn hoặc số dư âm gây lỗi. Không lưu số dư. Thứ tự hiển thị effectiveStatus khi các điều kiện trùng nhau là cancelled, exhausted, expired rồi active. Ngày hết hạn vẫn dùng được.
+- Database giữ YYYY-MM-DD. Mẫu gửi khách tại QT02 của MASTER_CONTEXT luôn dùng D/M, kể cả qua năm mới.
+
 ### 9.2. Sử dụng thẻ
 
 Đã sử dụng =
@@ -573,11 +584,11 @@ openingUsedSessions
 Còn lại = tổng lượt - đã sử dụng.
 
 Kiểm tra:
-- Thẻ thuộc đúng khách hàng.
+- Ghi lịch sử vào hồ sơ chủ thẻ, có thể ghi chú người dùng chung.
 - Thẻ chưa bị hủy.
 - Còn đủ lượt.
 - Không vượt ngày hết hạn nếu có.
-- Dịch vụ phù hợp với thẻ.
+- Lưu dịch vụ thực tế. Nếu nâng cấp, chỉ thu phần chênh lệch nhập thủ công.
 
 Tạo giao dịch phục vụ thực thu 0
 nếu khách chỉ sử dụng thẻ.
