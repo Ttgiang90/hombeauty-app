@@ -1,0 +1,230 @@
+import { today, formatDate } from "../utils.js";
+import { appointments } from "../services/appointments.js";
+import { listCustomers } from "../services/customers.js";
+import { getActiveCatalog } from "../services/catalog.js";
+import { el, btn, field, input, buildCustomerPicker, buildServicePicker } from "./finance.js";
+
+const statuses = { pending: "Chờ phục vụ", completed: "Đã hoàn thành", cancelled: "Đã hủy" };
+const weekdays = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+
+// Use UTC arithmetic on Vietnam business dates, independent of device timezone.
+function shift(date, days) {
+  const value = new Date(date);
+  value.setUTCDate(value.getUTCDate() + days);
+  if (value.getUTCFullYear() < 1 || value.getUTCFullYear() > 9999) return null;
+  return value.toISOString().slice(0, 10);
+}
+
+function serviceLabel(item) {
+  return [item.groupNameSnapshot, item.serviceNameSnapshot, item.variantNameSnapshot]
+    .filter(Boolean).join(" · ");
+}
+
+export function renderAppointments(main, route, options, navigate, toast) {
+  const root = el("section", "screen appointments");
+  main.replaceChildren(root);
+  const profile = options?.customerId;
+  let date = options?.date || today();
+  let dirty = false;
+  let saving = false;
+  let generation = 0;
+
+  function canLeave() {
+    return !saving && (!dirty || confirm("Bỏ thay đổi chưa lưu?"));
+  }
+
+  function exit() {
+    if (profile) navigate("customers", { customerId: profile });
+    else navigate(route === "book" || options?.fromAdd ? "add" : "more");
+  }
+
+  function heading(title, back) {
+    generation++;
+    dirty = false;
+    const bar = el("div", "screen-heading");
+    bar.append(el("h2", "screen-title", title), btn("‹ Quay lại", "btn-text", back));
+    root.replaceChildren(bar);
+    window.scrollTo(0, 0);
+  }
+
+  async function load(request, display) {
+    const current = generation;
+    const message = el("p", "text-secondary", "Đang tải…");
+    root.append(message);
+    try {
+      const data = await request;
+      if (current !== generation || !root.isConnected) return;
+      display(...data);
+      message.remove();
+    } catch {
+      message.textContent = "Không thể tải lịch hẹn. Vui lòng thử lại.";
+    }
+  }
+
+  async function write(operation) {
+    if (saving) return;
+    saving = true;
+    root.inert = true;
+    try {
+      const saved = await operation();
+      date = saved.businessDate;
+      if (route === "book") {
+        saving = dirty = false;
+        navigate("appointments", { date, customerId: profile, fromAdd: !profile });
+      } else week();
+      toast(saved.status === "cancelled" ? "Đã hủy lịch" : "Đã lưu lịch hẹn");
+    } catch (error) {
+      toast(error.message || "Không thể lưu lịch hẹn", true);
+    } finally {
+      root.inert = false;
+      saving = false;
+    }
+  }
+
+  function week() {
+    heading("Lịch hẹn", exit);
+    const monday = shift(date, -((new Date(date).getUTCDay() + 6) % 7));
+    const days = weekdays.map((_, i) => shift(monday, i));
+    const select = day => {
+      date = day;
+      week();
+    };
+    const controls = el("div", "screen-heading");
+    function arrow(offset, label) {
+      const target = shift(date, offset);
+      const button = btn(offset < 0 ? "‹" : "›", "btn-secondary", () => select(target));
+      button.disabled = !target;
+      button.setAttribute("aria-label", label);
+      return button;
+    }
+    controls.append(arrow(-7, "Tuần trước"),
+      el("strong", "", "Tháng " + date.slice(5, 7) + "/" + date.slice(0, 4)),
+      arrow(7, "Tuần sau"));
+    const grid = el("div", "appointment-week");
+    const buttons = days.map((day, i) => {
+      if (!day) return el("span");
+      const button = btn(weekdays[i], "appointment-day", () => select(day));
+      button.append(el("strong", "", day.slice(-2)));
+      button.setAttribute("aria-label", formatDate(day));
+      button.setAttribute("aria-pressed", day === date);
+      if (day === today()) button.setAttribute("aria-current", "date");
+      return button;
+    });
+    grid.append(...buttons);
+    const actions = el("div", "screen-heading");
+    actions.append(btn("Hôm nay", "btn-text", () => select(today())),
+      btn("＋ Đặt lịch", "btn-primary", () => editor(null, week)));
+    root.append(controls, grid, actions, el("strong", "", formatDate(date)));
+    load(Promise.all([
+      appointments.listAppointments({ from: monday, to: days[6] || "9999-12-31" }), listCustomers()
+    ]), (rows, customers) => {
+      const names = new Map(customers.map(c => [c.id, c.name]));
+      for (const row of rows) {
+        if (row.status !== "cancelled") buttons[days.indexOf(row.businessDate)].classList.add("has-booking");
+      }
+      const selected = rows.filter(row => row.businessDate === date)
+        .sort((a, b) => Number(a.status === "cancelled") - Number(b.status === "cancelled"));
+      if (!selected.length) root.append(el("p", "card text-secondary", "Chưa có lịch hẹn trong ngày."));
+      for (const row of selected) {
+        const name = row.guestName || names.get(row.customerId) || "Hồ sơ không khả dụng";
+        const item = btn("", "card appointment-row " + row.status, () => detail(row, name));
+        item.append(...summary(row, name));
+        root.append(item);
+      }
+    });
+  }
+
+  function summary(row, name) {
+    const top = el("span", "screen-heading");
+    top.append(el("strong", "", row.startTime), el("small", "", statuses[row.status]));
+    const nodes = [top, el("strong", "", name)];
+    for (const item of row.plannedServices) nodes.push(el("span", "", serviceLabel(item)));
+    if (row.note) nodes.push(el("span", "text-secondary", row.note));
+    return nodes;
+  }
+
+  function detail(row, name) {
+    heading("Chi tiết lịch hẹn", week);
+    const box = el("div", "card appointment-row");
+    box.append(el("span", "", formatDate(row.businessDate)), ...summary(row, name));
+    root.append(box);
+    if (row.status !== "pending" || row.transactionId) return;
+    root.append(
+      btn("Sửa lịch", "btn-primary", () => editor(row, week)),
+      btn("Hủy lịch", "btn-secondary", () => {
+        if (!saving && confirm("Hủy lịch hẹn này?")) {
+          write(() => appointments.cancelAppointment(row.id, row.updatedAt));
+        }
+      })
+    );
+  }
+
+  function editor(row, back) {
+    heading(row ? "Sửa lịch hẹn" : "Đặt lịch", () => {
+      if (route === "book" || canLeave()) back();
+    });
+    load(Promise.all([listCustomers(), getActiveCatalog()]), (customers, catalog) => {
+      const form = el("form", "card");
+      const customer = buildCustomerPicker(form, customers, row ? row.customerId : profile,
+        { required: true, namedGuest: true });
+      const guest = input("text", row?.guestName || "");
+      guest.maxLength = 200;
+      const guestField = field("Hoặc nhập tên khách chưa có hồ sơ", guest);
+      function syncGuest() {
+        guestField.hidden = Boolean(customer());
+        guest.required = !customer();
+      }
+      syncGuest();
+      form.addEventListener("change", syncGuest);
+      const day = input("date", row?.businessDate || date);
+      const time = input("time", row?.startTime || "");
+      day.required = time.required = true;
+      day.min = "0001-01-01";
+      day.max = "9999-12-31";
+      const chosen = el("div", "appointment-services");
+      form.append(guestField, field("Ngày hẹn", day), field("Giờ hẹn", time), chosen);
+      const services = [...(row?.plannedServices || [])];
+      function refresh() {
+        chosen.replaceChildren();
+        services.forEach((item, index) => {
+          const line = el("div", "screen-heading");
+          line.append(el("span", "", serviceLabel(item)), btn("Bỏ", "btn-text", () => {
+            services.splice(index, 1);
+            dirty = true;
+            refresh();
+          }));
+          chosen.append(line);
+        });
+      }
+      refresh();
+      buildServicePicker(form, catalog, choice => {
+        services.push({ serviceId: choice.serviceId, variantId: choice.variantId,
+          groupNameSnapshot: choice.groupName, serviceNameSnapshot: choice.title });
+        dirty = true;
+        refresh();
+      }, { planned: true });
+      const note = el("textarea");
+      note.value = row?.note || "";
+      const save = btn("Lưu lịch hẹn", "btn-primary btn-block");
+      save.type = "submit";
+      form.append(field("Ghi chú (tùy chọn)", note), save);
+      form.oninput = form.onchange = () => { dirty = true; };
+      form.onsubmit = event => {
+        event.preventDefault();
+        const values = {
+          customerId: customer(), guestName: customer() ? null : guest.value,
+          businessDate: day.value, startTime: time.value, note: note.value,
+          plannedServices: services.map(({ serviceId, variantId }) => ({ serviceId, variantId }))
+        };
+        write(() => row
+          ? appointments.editAppointment(row.id, { ...values, expectedUpdatedAt: row.updatedAt })
+          : appointments.createAppointment(values));
+      };
+      root.append(form);
+    });
+  }
+
+  if (route === "book") editor(null, exit);
+  else week();
+  return canLeave;
+}
