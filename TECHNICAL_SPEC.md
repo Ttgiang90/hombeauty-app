@@ -1,11 +1,45 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.14
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.15
 
 Ngày: 12/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.14 và ROADMAP.md V1.15
+Tham chiếu: MASTER_CONTEXT.md V1.15 và ROADMAP.md V1.16
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
-**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4-dev** đang triển khai xuất CSV. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
+**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4** đã nghiệm thu iPhone 2/2. Đang triển khai V0.7.5B1. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
+
+## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
+
+V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiểm toán độc lập V0.7.5A ghi nhận 14 phát hiện gồm 5 H, 7 M và 2 L. Báo cáo gốc nằm ở luồng kiểm toán riêng. B1 dùng phạm vi do chủ sản phẩm xác nhận và đối chiếu trực tiếp với mã nguồn.
+
+| Giai đoạn | Phạm vi | Trạng thái |
+| --- | --- | --- |
+| B1 – Toàn vẹn dữ liệu | H1 phân bổ và khả năng nhập lại backup, H5 số lượt và trạng thái thẻ, M1 liên kết và audit, M2 quy tắc nhập và ghi, M3 kênh liên hệ CSV | Đã sửa trong bản `0.7.5.1-dev`, chờ duyệt |
+| B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Còn mở |
+| B3 – Tăng cường bảo mật | M6, M7, L1 | Còn mở |
+| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Còn mở, B1 giữ nguyên origin |
+| C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Chưa thực hiện |
+
+Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
+
+**Phương án backup A** giữ JSON hiện tại, lưu trên iCloud Drive riêng tư vào cuối mỗi ngày có giao dịch và giữ thêm một bản độc lập định kỳ. Chưa triển khai mã hóa bằng mật khẩu. Xem quy trình cứu hộ trong [đặc tả kỹ thuật](TECHNICAL_SPEC.md#quy-trình-cứu-hộ-trên-test).
+
+### Quy tắc B1
+
+Giữ DB_VERSION 2, BACKUP_VERSION 1, 15 stores và cache `hombeauty-app-v0.7.5.1-b1`. File chứa 14 stores nghiệp vụ. Store restoreSnapshots lưu bản dự phòng cục bộ, không lồng vào file. Bản thường và bản dự phòng đều đi qua readBackupFile trước khi cung cấp. Giới hạn áp dụng cho toàn bộ JSON gồm checksum là 64 MiB UTF-8, 2.000.000 nút và độ sâu 64 với gốc ở mức 0. Kiểm tra schema, SHA-256, dữ liệu và liên kết. Chỉ ghi lastBackupAt khi chia sẻ bản thường thành công hoặc người dùng xác nhận đã lưu.
+
+- H1 giữ số tiền theo ID khi tập dòng, thành tiền từng dòng và thực thu không đổi. Khi cơ sở đổi, chia theo tỷ lệ bằng BigInt, lấy phần nguyên rồi cấp từng đồng theo phần dư giảm dần, ưu tiên thứ tự dòng khi hòa. Khi đọc, chỉ cho phép khác thứ tự trong cùng nhóm phần dư. Không ghi lại phân bổ khi kiểm tra hoặc nhập. Ví dụ hai dịch vụ giá 100 và 100, thực thu 101, dòng A nhận 51 và B nhận 50. Đảo B lên trước vẫn giữ B 50 và A 51.
+- H5 chỉ hỗ trợ thẻ active, isTransferred=false và openingUsedSessions=0. Lượt còn lại bằng lượt mua cộng tặng trừ lượt dùng chưa xóa. Hết hạn, hết lượt được tính khi đọc. Giữ các bản ghi xóa mềm.
+- M1 kiểm tra thời điểm mở lại với lịch hẹn và lịch sử liên quan nếu còn. Lịch có thể được sửa hoặc hủy sau khi mở lại. Lượt bị chặn do đổi chủ thẻ, dịch vụ hoặc biến thể, hoặc cả hai vẫn được giữ. Kiểm tra ảnh trước và sau theo loại thực thể và thao tác, gồm xóa KPI có after=null. Cảnh báo nếu thiếu lịch sử tạo, không tự thêm audit. Checksum chỉ phát hiện sai khác nội dung so với giá trị đã ghi. Người sửa file có thể tính lại checksum, nên không thể dùng nó để xác minh nguồn gốc hay tính trung thực của audit.
+- M2 tên khách, tên khách vãng lai, tên danh mục và tài khoản liên hệ tối đa 200, điện thoại 40, biểu tượng 64, ghi chú 5.000 theo độ dài chuỗi JavaScript. Kiểm tra ngày lịch, giờ HH:mm và tháng KPI từ 1000-01 đến 9999-12. Không chuẩn hóa lại chuỗi trong dữ liệu nhập.
+- M3 bốn kênh Zalo, Facebook, điện thoại và khác để trống nếu chưa chọn, ghi “Có” nếu chọn mà không có tên riêng, giữ tên riêng và áp dụng bảo vệ công thức CSV.
+
+### Quy trình cứu hộ trên TEST
+
+1. Nếu tạo bản sao thất bại, ghi lại nhóm dữ liệu, số thứ tự và lỗi hiển thị. Giữ nguyên thiết bị, origin, cơ sở dữ liệu và bản hợp lệ gần nhất. Không xóa dữ liệu trình duyệt hay reset ứng dụng.
+2. Chọn **Tải dữ liệu cứu hộ**. Lưu riêng file `hombeauty-RESCUE-ONLY-*.json` chưa mã hóa. File này không cập nhật lastBackupAt, không có cấu trúc backup hợp lệ và không được nhập trực tiếp. Nếu không xuất được, giữ nguyên thiết bị để điều tra.
+3. Giữ bản gốc chỉ đọc. Trên môi trường TEST độc lập, dùng bản sao làm việc được phép xử lý, tái hiện lỗi bằng dữ liệu giả. Đối chiếu với bản hợp lệ trước đó và chứng từ có căn cứ. Chỉ sửa phần đã xác định nguyên nhân trên bản làm việc. Không đoán số tiền, số lượt hoặc tạo audit bù. Nếu vượt giới hạn, dừng để đánh giá, không cắt lịch sử hay nâng ngưỡng.
+4. Dùng công cụ kỹ thuật trên TEST để đóng gói lại dữ liệu đã kiểm chứng theo schema v1 qua verifiedFile, rồi chạy **Kiểm tra file sao lưu**. Nhập vào database TEST riêng bằng quy trình chuẩn, xuất lại và đối chiếu từng store nghiệp vụ, tổng thực thu, doanh thu từng dịch vụ, lượt thẻ, lịch hẹn và audit. Kiểm tra cả snapshot dự phòng cục bộ. Chỉ xem xét phục hồi sau khi đối chiếu đạt.
+5. Restore vẫn bị chặn nếu dữ liệu hiện tại không tạo được bản dự phòng có thể nhập lại. Không bỏ qua kiểm tra này. Khi còn bị chặn, cần phương án sửa riêng được kiểm chứng và phê duyệt trước khi can thiệp dữ liệu gốc.
 
 Lộ trình V0.7
 
@@ -1387,4 +1421,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.14
+END OF TECHNICAL SPECIFICATION V1.15

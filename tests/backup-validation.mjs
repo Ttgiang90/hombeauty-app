@@ -28,7 +28,7 @@ function fixture() {
   d.appointments.push({...base("a"),customerId:"c",guestName:null,businessDate:day,startTime:"10:00",plannedServices:[snapshot],note:"",status:"completed",transactionId:"t"});
   d.monthlyGoals.push({...base("m"),month:"2026-12",targetAmount:15000000});
   d.settings.push({key:"theme",value:"olive",updatedAt:stamp},{key:"catalogSeedV1",value:true,updatedAt:stamp});
-  d.auditLogs.push({id:"log",entityId:"gone",entityType:"monthlyGoal",action:"delete",before:{id:"gone"},after:null,createdAt:stamp});
+  d.auditLogs.push({id:"log",entityId:"gone",entityType:"monthlyGoal",action:"delete",before:{...base("gone"),month:"2025-01",targetAmount:1},after:null,createdAt:stamp});
   return JSON.parse(JSON.stringify(d));
 }
 async function envelope(d=fixture(), changes={}) {
@@ -76,6 +76,7 @@ test("preserve historical refund and reopened appointment",async()=>{
   const d=fixture();
   d.transactions[3].deletedAt=stamp;
   d.transactions[0].deletedAt=stamp;
+  d.transactions[0].appointmentReopenedAt=stamp;
   d.appointments[0].status="pending";d.appointments[0].transactionId=null;
   d.transactionItems[0].unitPrice=60000;d.transactionItems[0].lineTotal=60000;
   d.transactionItems[0].allocatedRevenue=60000;
@@ -101,7 +102,7 @@ test("current usage lines share a version even when the visit has a newer versio
   d.transactionItems.push({...covered,id:"old",deletedAt:newer,updatedAt:newer});
   await validateBackupText(await envelope(d));
   usage.deletedAt = visit.deletedAt = newer;
-  usage.restoreBlockedReason = "Đã đổi dịch vụ";
+  usage.restoreBlockedReason = "Không thể khôi phục vì thẻ đã đổi dịch vụ hoặc biến thể";
   await validateBackupText(await envelope(d));
   extra.updatedAt = newer;
   await assert.rejects(validateBackupText(await envelope(d)), /transactions/);
@@ -120,4 +121,96 @@ test("JSON comparison ignores object order, retains explicit null, array order a
   await validateBackupText(JSON.stringify(e));
   refund.refundBasis.items[0].serviceNameSnapshot="Khác";
   await assert.rejects(validateBackupText(await envelope(e.data)),/transactions/);
+});
+
+test("H1 tied winners remain valid, unequal remainders and non-integer VND do not", async () => {
+  const {validateRevenue, allocateRevenue} = await import("../js/services/finance.js");
+  const lines = (totals, amounts) => totals.map((lineTotal,i)=>({lineTotal,allocatedRevenue:amounts[i]}));
+  validateRevenue(lines([100,100],[50,51]),101);
+  validateRevenue(lines([100,100],[51,50]),101);
+  assert.deepEqual(allocateRevenue([100,200],101),[34,67]);
+  for (const amounts of [[33,68],[34.5,66.5],[34,66],[-1,102]])
+    assert.throws(()=>validateRevenue(lines([100,200],amounts),101));
+  assert.throws(()=>validateRevenue(lines([0,0],[0,1]),1));
+  assert.throws(()=>validateRevenue(lines([1,1,1],[0,0,2]),2));
+});
+
+test("H5 scope, counts, exhaustion and soft deletion", async () => {
+  for (const patch of [{openingUsedSessions:1},{isTransferred:true},{isTransferred:0},
+    {status:"cancelled"},{status:"exhausted"},{status:"expired"},{bonusSessions:-1},
+    {purchasedSessions:1.5},{bonusSessions:Number.MAX_SAFE_INTEGER}]) {
+    const d=fixture(); Object.assign(d.cards[0],patch);
+    await assert.rejects(validateBackupText(await envelope(d)),/cards/);
+  }
+  const d=fixture();
+  Object.assign(d.cards[0],{purchasedSessions:1,bonusSessions:0});
+  validateRecords(d);
+  d.transactions[2].deletedAt=d.cardUsages[0].deletedAt=stamp;
+  d.transactions[1].deletedAt=d.cards[0].deletedAt=stamp;
+  validateRecords(d);
+});
+
+test("M1 reopened appointment can change later, but a missing or future link fails", () => {
+  const d=fixture(), tx=d.transactions[0], a=d.appointments[0];
+  tx.deletedAt=d.transactions[3].deletedAt=stamp;
+  Object.assign(a,{status:"pending",transactionId:null});
+  assert.throws(()=>validateRecords(d));
+  tx.appointmentReopenedAt=stamp;
+  validateRecords(d);
+  a.status="cancelled";
+  assert.throws(()=>validateRecords(d));
+  a.updatedAt="2026-12-12T08:01:00.000Z";
+  validateRecords(d);
+  tx.appointmentReopenedAt="2026-12-12T08:02:00.000Z";
+  assert.throws(()=>validateRecords(d));
+  tx.appointmentReopenedAt=stamp;
+  tx.appointmentId=null;
+  assert.throws(()=>validateRecords(d));
+});
+
+test("M1 supported historical blocks, action-specific audit and warnings", async () => {
+  const d=fixture(), usage=d.cardUsages[0];
+  usage.restoreBlockedReason="Không thể khôi phục vì thẻ đã đổi chủ thẻ";
+  assert.throws(()=>validateRecords(d));
+  usage.deletedAt=d.transactions[2].deletedAt=stamp;
+  for (const reason of ["chủ thẻ","dịch vụ hoặc biến thể","chủ thẻ và dịch vụ hoặc biến thể"]) {
+    usage.restoreBlockedReason="Không thể khôi phục vì thẻ đã đổi "+reason;
+    validateRecords(d);
+  }
+  usage.restoreBlockedReason="TEST";
+  assert.throws(()=>validateRecords(d));
+  for (const patch of [{entityType:"x"},{action:"update"},{before:null},{after:{}},
+    {before:{id:"gone"}},{entityId:"other"},{action:"cancel"}]) {
+    const copy=fixture(); Object.assign(copy.auditLogs[0],patch);
+    assert.throws(()=>validateRecords(copy),/auditLogs/);
+  }
+  const copy=fixture(); copy.auditLogs=[];
+  const info=await validateBackupText(await envelope(copy));
+  assert.ok(info.warnings.some(message=>message.includes("transactions")));
+  assert.equal(info.counts.auditLogs,0);
+});
+
+test("M2 field limits and date, time, month, enum and type checks", () => {
+  const d=fixture();
+  d.customers[0].channels=[{type:"other",accountName:""}];
+  for (const [row,key,max] of [
+    [d.customers[0],"name",200],[d.customers[0],"phone",40],
+    [d.customers[0].channels[0],"accountName",200],[d.expenseCategories[0],"icon",64],
+    ...["serviceGroups","services","expenseCategories"].map(s=>[d[s][0],"name",200]),
+    ...["customers","appointments","expenses","transactions"].map(s=>[d[s][0],"note",5000])
+  ]) {
+    row[key]="ệ".repeat(max);
+    validateRecords(d);
+    row[key]+="x";
+    assert.throws(()=>validateRecords(d));
+    row[key]=1;
+    assert.throws(()=>validateRecords(d));
+    row[key]="TEST";
+  }
+  for (const [row,key,value] of [[d.monthlyGoals[0],"month","0999-01"],
+    [d.appointments[0],"startTime","24:00"],[d.transactions[0],"businessDate","2026-02-29"],
+    [d.services[0],"isActive",1],[d.services[0],"sortOrder",-1],
+    [d.customers[0].channels[0],"type","email"]]) {
+    const old=row[key]; row[key]=value; assert.throws(()=>validateRecords(d)); row[key]=old;
+  }
 });

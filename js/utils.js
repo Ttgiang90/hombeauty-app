@@ -99,3 +99,20 @@ export function sameJson(a, b) {
   return left.length === keys(b).length &&
     left.every(k => Object.hasOwn(b, k) && sameJson(a[k], b[k]));
 }
+
+// Write keys directly so numeric-looking keys also follow UTF-16 order.
+function canonical(value) {
+  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  if (value !== null && typeof value === "object") {
+    return "{" + Object.keys(value).sort().map(key =>
+      JSON.stringify(key) + ":" + canonical(value[key])
+    ).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+
+export async function checksum({ checksum: ignored, ...payload }) {
+  const bytes = new TextEncoder().encode(canonical(payload));
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, "0")).join("");
+}

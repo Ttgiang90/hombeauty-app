@@ -77,6 +77,7 @@ export function renderRestore(main) {
       prepared=plan;
       message.textContent="File hợp lệ. Chưa thay đổi dữ liệu.";
       add("File: "+file.name);
+      for (const warning of plan.info.warnings) add("Cảnh báo: " + warning);
       add("Ngày xuất: "+formatTime(plan.info.exportedAt));
       add("Phiên bản: "+plan.info.appVersion+" · Backup: "+plan.info.backupVersion+" · DB: "+plan.info.dbVersion);
       add("Số bản ghi hiện tại → trong file (gồm lịch sử đã xóa):");

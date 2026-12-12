@@ -12,9 +12,8 @@ import {
 } from "../utils.js";
 
 import {
-  ValidationError,
+  ValidationError, validateIcon,
   validateRequiredText,
-  validateOptionalText,
   validateMoney,
   validateQuantity,
   validateId,
@@ -411,11 +410,7 @@ export async function saveCatalogItem(
       /* EXPENSE CATEGORY */
 
       if (storeName === "expenseCategories") {
-        record.icon = validateOptionalText(
-          input.icon ?? before?.icon,
-          "Biểu tượng",
-          64
-        );
+        record.icon = validateIcon(input.icon ?? before?.icon);
       }
 
       const store = tx.objectStore(storeName);

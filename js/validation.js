@@ -177,7 +177,7 @@ export function validateMonth(
   if (
     typeof value !== "string" ||
     !/^\d{4}-(0[1-9]|1[0-2])$/.test(value) ||
-    value.startsWith("0000")
+    value.startsWith("0")
   ) {
     throw new ValidationError(
       field + " không hợp lệ",
@@ -303,3 +303,9 @@ export function validateMoneyTotal(
 }
 
 /* END DATA VALIDATION */
+
+export const validatePhone = value => validateOptionalText(value, "Số điện thoại", 40);
+
+export const validateAccountName = value => validateOptionalText(value, "Tên tài khoản", 200);
+
+export const validateIcon = value => validateOptionalText(value, "Biểu tượng", 64);

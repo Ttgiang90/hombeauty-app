@@ -2,6 +2,10 @@ import { CONFIG } from "../config.js";
 import { openDB } from "../db.js";
 import { STORES } from "../migrations.js";
 
+import { checksum, sameJson } from "../utils.js";
+import { readBackupFile, checkJson, checkBackupSize } from "./backup-validation.js";
+export { checksum };
+
 const stores = STORES.filter(name => name !== "restoreSnapshots");
 
 export async function readBackupData(provider = openDB) {
@@ -18,21 +22,21 @@ export async function readBackupData(provider = openDB) {
   });
 }
 
-// Write keys directly so numeric-looking keys also follow UTF-16 order.
-function canonical(value) {
-  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
-  if (value !== null && typeof value === "object") {
-    return "{" + Object.keys(value).sort().map(key =>
-      JSON.stringify(key) + ":" + canonical(value[key])
-    ).join(",") + "}";
+export async function verifiedFile(payload, name) {
+  checkJson(payload);
+  // A SHA-256 hex digest occupies exactly 64 ASCII bytes. Reject oversize
+  // ledgers before allocating the canonical string and WebCrypto buffer.
+  const json = JSON.stringify({...payload, checksum:"0".repeat(64)});
+  checkBackupSize(new Blob([json]));
+  const envelope = JSON.parse(json);
+  checkJson(envelope);
+  envelope.checksum = await checksum(envelope);
+  const file = new File([JSON.stringify(envelope)],name,{type:"application/json"});
+  const parsed = await readBackupFile(file);
+  if (!sameJson(parsed.envelope.data, payload.data)) {
+    throw new Error("Dữ liệu hiện tại không thể chuyển nguyên vẹn sang JSON.");
   }
-  return JSON.stringify(value);
-}
-
-export async function checksum({ checksum: ignored, ...payload }) {
-  const bytes = new TextEncoder().encode(canonical(payload));
-  const hash = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, "0")).join("");
+  return file;
 }
 
 export function backupName(date) {
@@ -55,10 +59,15 @@ export async function createBackup() {
     exportedAt: now.toISOString(),
     data: await readBackupData()
   };
-  // Normalize stored values using the same JSON semantics as the file.
-  const envelope = JSON.parse(JSON.stringify(payload));
-  envelope.checksum = await checksum(envelope);
-  return new File([JSON.stringify(envelope)], backupName(now), { type: "application/json" });
+  return verifiedFile(payload, backupName(now));
+}
+
+export async function createRescue() {
+  const now = new Date();
+  const raw = { rescueOnly: true, exportedAt: now.toISOString(), appVersion: CONFIG.APP_VERSION,
+    data: await readBackupData() };
+  const name = backupName(now).replace(CONFIG.BACKUP_PREFIX, "hombeauty-RESCUE-ONLY");
+  return new File([JSON.stringify(raw)], name, { type: "application/json" });
 }
 
 export function backupStatus(value, now = Date.now()) {

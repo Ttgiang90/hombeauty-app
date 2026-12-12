@@ -80,7 +80,7 @@ function project(table, data) {
           revision: row.deletedAt ? "Lưu trữ sau chỉnh sửa" : "Hiện hành" };
       case "customers":
         for (const channel of row.channels ?? []) {
-          common[channel.type === "phone" ? "phoneChannel" : channel.type] = channel.accountName ?? "Có";
+          common[channel.type === "phone" ? "phoneChannel" : channel.type] = channel.accountName || "Có";
         }
         return common;
       case "cards":

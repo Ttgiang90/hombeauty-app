@@ -24,7 +24,7 @@ function fail(message) {
 /* REVENUE ALLOCATION */
 
 export function allocateRevenue(
-  lineTotals, receivedAmount
+  lineTotals, receivedAmount, saved = null
 ) {
   const received = validateMoney(
     receivedAmount, "Thực thu", true
@@ -68,6 +68,9 @@ export function allocateRevenue(
     (a, b) => {
       if (a.remainder > b.remainder) return -1;
       if (a.remainder < b.remainder) return 1;
+      // A prior order may have awarded a tied remainder to another line.
+      // Prefer existing winners only within the same remainder class.
+      if (saved) return (saved[b.index] - b.amount) - (saved[a.index] - a.amount);
       return a.index - b.index;
     }
   );
@@ -77,6 +80,14 @@ export function allocateRevenue(
   }
 
   return allocations.map(row => row.amount);
+}
+
+export function validateRevenue(items, receivedAmount) {
+  const saved = items.map(item => validateMoney(item.allocatedRevenue, "Phân bổ", true));
+  const expected = allocateRevenue(items.map(item => item.lineTotal), receivedAmount, saved);
+  if (saved.some((amount, index) => amount !== expected[index])) {
+    fail("Phân bổ doanh thu không hợp lệ");
+  }
 }
 
 /* LINE TOTAL */

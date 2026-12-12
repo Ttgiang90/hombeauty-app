@@ -42,17 +42,43 @@ server.listen(0, "127.0.0.1", async () => {
       const hash = await checksum({ a: [{ x: 1, y: 2 }, 0] });
       check(hash === await checksum({ checksum: "skip", a: [{ y: 2, x: 1 }, 0] }));
       check(hash !== await checksum({ a: [0, { x: 1, y: 2 }] }));
-      for (const n of db.objectStoreNames) {
-        await addRecord(n, n === "settings" ? { key: "theme", value: "olive" } :
-          { id: "TEST", name: "TEST Đặng & <Hôm> 🌷", amount: 123456, businessDate: "2026-12-12",
-            customerId: "TEST", transactionId: "TEST", cardId: "TEST", serviceId: "TEST",
-            ...(n === "transactions" && { refunds: [{ id: "r", amount: 500 }] }) });
-      }
-      await addRecord("customers", { id: "old", deletedAt: date, isDeleted: true });
+      const {saveCustomer} = await import("/js/services/customers.js");
+      const {createIncome} = await import("/js/services/finance.js");
+      const {maintenance} = await import("/js/services/finance-maintenance.js");
+      const customer = await saveCustomer({name:"TEST Đặng & <Hôm> 🌷"});
+      await addRecord("customers", {...customer, id:"old", deletedAt:date});
+      const fields = {createdAt:date,updatedAt:date,sortOrder:1,isActive:true,name:"TEST"};
+      await addRecord("serviceGroups",{...fields,id:"g"});
+      for (const id of ["s","s2"]) await addRecord("services",{...fields,id,groupId:"g",defaultPrice:100});
+      const input = {businessDate:"2026-12-12",receivedAmount:101,customerId:customer.id,
+        items:[{serviceId:"s"},{serviceId:"s2"}]};
+      const {transaction,items} = await createIncome(input);
+      const edited = await maintenance.editIncome(transaction.id,{...input,expectedUpdatedAt:transaction.updatedAt,
+        items:[{id:items[1].id},{id:items[0].id}]});
+      check(edited.items[0].allocatedRevenue===50 && edited.items[1].allocatedRevenue===51);
       const before = await read();
+      for (const item of items) {
+        const saved = before.data.transactionItems.find(row => row.id === item.id);
+        check(saved.serviceId === item.serviceId && saved.allocatedRevenue === item.allocatedRevenue);
+      }
       check(await checksum(before) === before.checksum);
-      before.data.transactions[0].amount++;
+      before.data.transactions[0].receivedAmount++;
       check(await checksum(before) !== before.checksum);
+      const changed = await maintenance.editIncome(transaction.id,{...input,expectedUpdatedAt:edited.transaction.updatedAt,
+        items:[{id:items[1].id,unitPrice:200},{id:items[0].id}]});
+      check(changed.items.map(row=>row.allocatedRevenue).join() === "67,34");
+      const {cards} = await import("/js/services/cards.js");
+      const {card} = await cards.sellCard({...input,serviceId:"s",salePrice:101,purchasedSessions:3});
+      const visit = await cards.useCard({...input,cardId:card.id,extras:input.items});
+      const reversed = await cards.editUsage(visit.transaction.id,{...input,
+        expectedUpdatedAt:visit.transaction.updatedAt,extras:visit.items.slice(1).reverse()});
+      check(reversed.items.map(row=>row.allocatedRevenue).join() === "0,50,51");
+      await cards.deleteUsage(visit.transaction.id,reversed.transaction.updatedAt);
+      const sale = await cards.editSale(card.saleTransactionId,{expectedUpdatedAt:card.updatedAt,serviceId:"s2"});
+      await cards.deleteSale(card.saleTransactionId,sale.card.updatedAt);
+      const history = await read();
+      check(history.data.cardUsages[0].restoreBlockedReason.endsWith("dịch vụ hoặc biến thể"));
+      check(history.data.cards[0].deletedAt);
       const original = db.transaction.bind(db);
       let snapshots = 0;
       db.transaction = (scope, mode) => {
@@ -60,7 +86,10 @@ server.listen(0, "127.0.0.1", async () => {
         check(mode === "readonly" && tx.objectStoreNames.length === 14);
         snapshots++;
         const writer = original(["customers", "auditLogs"], "readwrite");
-        for (const n of writer.objectStoreNames) writer.objectStore(n).add({ id: "concurrent" });
+        const after = {...customer,id:"concurrent"};
+        writer.objectStore("customers").add(after);
+        writer.objectStore("auditLogs").add({id:"concurrent",entityId:after.id,entityType:"customer",
+          action:"create",before:null,after,createdAt:date});
         return tx;
       };
       const concurrent = await read();
@@ -89,7 +118,7 @@ server.listen(0, "127.0.0.1", async () => {
     assert.match(download.suggestedFilename(), /^hombeauty-backup-\d{8}-\d{6}\.json$/);
     const backup = JSON.parse(fs.readFileSync(await download.path()));
     assert.deepEqual([backup.appId, backup.backupVersion, backup.dbVersion, backup.appVersion],
-      ["hombeauty", 1, 2, "0.7.4-dev"]);
+      ["hombeauty", 1, 2, "0.7.5.1-dev"]);
     assert.deepEqual(backup.data, expected);
     assert.deepEqual(await page.evaluate(() => window.dump()), expected);
 
@@ -123,6 +152,25 @@ server.listen(0, "127.0.0.1", async () => {
         assert.equal(await page.evaluate(() => window.calls), 3);
       }
     }
+    const invalid = await page.evaluate(async () => {
+      const {getStoreNames, getAll, updateRecord} = await import("/js/db.js");
+      const row = (await getAll("customers"))[0];
+      await updateRecord("customers",{...row,phone:"x".repeat(41)});
+      window.allStores = () => Promise.all(getStoreNames().map(getAll));
+      return window.allStores();
+    });
+    assert.equal(invalid.length,15);
+    await create();
+    await page.getByText(/Số điện thoại quá dài/).waitFor();
+    const [raw] = await Promise.all([page.waitForEvent("download"),click("Tải dữ liệu cứu hộ")]);
+    assert.match(raw.suggestedFilename(),/RESCUE-ONLY/);
+    assert.ok(await page.evaluate(async source => {
+      const {prepareRestore} = await import("/js/services/restore.js");
+      try { await prepareRestore(new File([source],"backup.json")); }
+      catch { return true; }
+      return false;
+    },fs.readFileSync(await raw.path(),"utf8")));
+    assert.deepEqual(await page.evaluate(()=>window.allStores()),invalid);
     console.log("Backup TEST offline, snapshot, checksum, download, share and six themes OK");
   } catch (error) {
     console.error(error);

@@ -2,8 +2,8 @@ import { sameJson } from "../utils.js";
 import { CONFIG } from "../config.js";
 import { openDB } from "../db.js";
 import { STORES } from "../migrations.js";
-import { backupName, checksum, readBackupData } from "./backup.js";
-import { readBackupFile, checkJson, checkBackupSize } from "./backup-validation.js";
+import { backupName, verifiedFile, readBackupData } from "./backup.js";
+import { readBackupFile } from "./backup-validation.js";
 
 const stores = STORES.filter(name => name !== "restoreSnapshots");
 const snapshotId = "latest";
@@ -78,20 +78,8 @@ function atomicReplace(db, incoming, snapshot) {
 // Produce exactly the file the recovery button will offer, then run the
 // official importer, including its UTF-8 byte limit, digest and business rules.
 async function recoveryFile(row) {
-  // A SHA-256 hex digest occupies exactly 64 ASCII bytes. Reject oversize
-  // ledgers before allocating the canonical string and WebCrypto buffer.
-  const json = JSON.stringify({...row.payload, checksum:"0".repeat(64)});
-  checkBackupSize(new Blob([json]));
-  const envelope = JSON.parse(json);
-  checkJson(envelope);
-  envelope.checksum = await checksum(envelope);
   const name = backupName(new Date(row.createdAt)).replace(CONFIG.BACKUP_PREFIX,"hombeauty-before-restore");
-  const file = new File([JSON.stringify(envelope)],name,{type:"application/json"});
-  const parsed = await readBackupFile(file);
-  if (!sameJson(parsed.envelope.data, row.payload.data)) {
-    throw new Error("Dữ liệu hiện tại không thể chuyển nguyên vẹn sang JSON.");
-  }
-  return file;
+  return verifiedFile(row.payload, name);
 }
 
 export class RecoveryError extends Error {}
