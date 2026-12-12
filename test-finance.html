@@ -108,7 +108,7 @@
     function openTestDB() {
       return new Promise((resolve, reject) => {
         const request =
-          indexedDB.open(DB_NAME, 2);
+          indexedDB.open(DB_NAME, 3);
 
         request.onupgradeneeded = event => {
           try {
@@ -263,9 +263,10 @@
         /* TEST DATABASE */
 
         db = await openTestDB();
+      await (await import("./js/db.js")).pinSession(db);
 
         check(
-          db.version === 2,
+          db.version === 3,
           "Khởi tạo database thử nghiệm"
         );
 

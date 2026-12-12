@@ -113,9 +113,9 @@ async function saveTheme(theme) {
 
     toast("Đã đổi màu giao diện");
 
-  } catch {
+  } catch (error) {
     toast(
-      "Không thể lưu màu giao diện",
+      error.message || "Không thể lưu màu giao diện",
       true
     );
 
@@ -856,6 +856,19 @@ function bindEvents() {
   );
 }
 
+// Keep the form available for copying even when a screen handles errors generically.
+window.addEventListener("data-warning", ({detail}) => {
+  let warning = document.getElementById("data-warning");
+  if (!warning) {
+    warning = document.createElement("div");
+    warning.id = "data-warning";
+    warning.className = "connection-status";
+    warning.role = "alert";
+    document.getElementById("connection-status").after(warning);
+  }
+  warning.textContent = detail;
+});
+
 /* STARTUP */
 
 async function init() {
@@ -867,7 +880,7 @@ async function init() {
     bindEvents();
     render();
 
-  } catch {
+  } catch (error) {
     const status =
       document.getElementById(
         "startup-status"
@@ -876,7 +889,7 @@ async function init() {
     if (status) {
       status.textContent =
         "Không thể khởi tạo ứng dụng. " +
-        "Vui lòng tải lại trang.";
+        error.message + " Vui lòng tải lại trang.";
     }
   }
 }

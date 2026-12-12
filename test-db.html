@@ -68,8 +68,8 @@
           "Khởi tạo đủ 15 nhóm lưu trữ"
         );
 
-        await api.addRecord("customers", {
-          id,
+        await api.addRecord("settings", {
+          key: id,
           name: "TEST ONLY"
         });
 
@@ -78,7 +78,7 @@
         log("✅ Thêm dữ liệu");
 
         let record = await api.getById(
-          "customers", id
+          "settings", id
         );
 
         check(
@@ -86,13 +86,13 @@
           "Đọc dữ liệu"
         );
 
-        await api.updateRecord("customers", {
-          id,
+        await api.updateRecord("settings", {
+          key: id,
           name: "TEST UPDATED"
         });
 
         record = await api.getById(
-          "customers", id
+          "settings", id
         );
 
         check(
@@ -101,18 +101,18 @@
         );
 
         const records = await api.getAll(
-          "customers"
+          "settings"
         );
 
         check(
-          records.some(item => item.id === id),
+          records.some(item => item.key === id),
           "Đọc danh sách dữ liệu"
         );
 
-        await api.deleteRecord("customers", id);
+        await api.deleteRecord("settings", id);
 
         record = await api.getById(
-          "customers", id
+          "settings", id
         );
 
         check(
@@ -133,7 +133,7 @@
         if (created && api) {
           try {
             await api.deleteRecord(
-              "customers", id
+              "settings", id
             );
 
             log("Đã dọn dữ liệu thử nghiệm.");

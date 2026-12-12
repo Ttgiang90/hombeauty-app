@@ -21,6 +21,7 @@ server.listen(0, "127.0.0.1", async () => {
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
     const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
     page.setDefaultTimeout(5000);
+    await page.addInitScript(require("./fixture-write.cjs"));
     await page.goto("http://127.0.0.1:" + server.address().port);
     await page.evaluate(async () => { await navigator.serviceWorker.ready; });
     await page.context().setOffline(true);
@@ -30,11 +31,11 @@ server.listen(0, "127.0.0.1", async () => {
       const { createBackup, checksum, backupName, backupStatus } = await import("/js/services/backup.js");
       const db = await openDB();
       const check = ok => { if (!ok) throw Error("Backup invariant failed"); };
-      check(db.name === "HomBeautyBackupTEST" && db.version === 2 && db.objectStoreNames.length === 15);
+      check(db.name === "HomBeautyBackupTEST" && db.version === 3 && db.objectStoreNames.length === 16);
       window.last = async () => (await getById("settings", "lastBackupAt"))?.value;
       const read = async () => JSON.parse(await (await createBackup()).text());
       const empty = await read();
-      const names = Array.from(db.objectStoreNames).filter(n => n !== "restoreSnapshots");
+      const names = Array.from(db.objectStoreNames).filter(n => n !== "restoreSnapshots" && n !== "localState");
       check(Object.keys(empty.data).length === 14 && names.every(n => empty.data[n].length === 0));
       check(backupName(new Date("2026-12-31T17:00:01Z")) === "hombeauty-backup-20270101-000001.json");
       const date = new Date(0).toISOString();
@@ -118,15 +119,36 @@ server.listen(0, "127.0.0.1", async () => {
     assert.match(download.suggestedFilename(), /^hombeauty-backup-\d{8}-\d{6}\.json$/);
     const backup = JSON.parse(fs.readFileSync(await download.path()));
     assert.deepEqual([backup.appId, backup.backupVersion, backup.dbVersion, backup.appVersion],
-      ["hombeauty", 1, 2, "0.7.5.1-dev"]);
+      ["hombeauty", 1, 2, "0.7.5.2-dev"]);
     assert.deepEqual(backup.data, expected);
     assert.deepEqual(await page.evaluate(() => window.dump()), expected);
 
     assert.equal(await last(), undefined);
+    await page.evaluate(async () => {
+      const {createIncome} = await import("/js/services/finance.js");
+      await createIncome({businessDate:"2026-12-12",items:[{serviceId:"s"}]});
+    });
     await click("Tôi đã lưu file");
     await page.getByText("Đã ghi nhận lần xuất file.").waitFor();
     const saved = await last();
-    assert.ok(saved);
+    assert.equal(saved, backup.exportedAt);
+    await page.getByText(/Dữ liệu nghiệp vụ đã thay đổi/).waitFor();
+    await page.evaluate(async () => {
+      const {storagePanel} = await import("/js/screens/backup.js");
+      const {backupStatus} = await import("/js/services/backup.js");
+      if (!backupStatus("2099-01-01",0).includes("tương lai")) throw Error("future");
+      const panel = document.createElement("div");
+      panel.innerHTML = "<p></p><button hidden></button>";
+      const button = panel.querySelector("button");
+      await storagePanel(panel, null);
+      if (!button.hidden || !panel.textContent.includes("Không có ước tính")) throw Error("unsupported");
+      let calls = 0;
+      await storagePanel(panel, { persisted:async()=>false, persist:async()=>{calls++;return false;},
+        estimate:async()=>({usage:2000000,quota:8000000}) });
+      if (calls || button.hidden || !panel.textContent.includes("2.0 MB")) throw Error("estimate");
+      await button.onclick();
+      if (calls!==1 || !panel.textContent.includes("Chưa được cấp")) throw Error("denied");
+    });
     await page.evaluate(() => {
       window.calls = 0;
       navigator.canShare = ({ files }) => files[0].type === "application/json";
@@ -153,9 +175,9 @@ server.listen(0, "127.0.0.1", async () => {
       }
     }
     const invalid = await page.evaluate(async () => {
-      const {getStoreNames, getAll, updateRecord} = await import("/js/db.js");
+      const {getStoreNames, getAll} = await import("/js/db.js");
       const row = (await getAll("customers"))[0];
-      await updateRecord("customers",{...row,phone:"x".repeat(41)});
+      await window.putFixture("customers",{...row,phone:"x".repeat(41)});
       window.allStores = () => Promise.all(getStoreNames().map(getAll));
       return window.allStores();
     });

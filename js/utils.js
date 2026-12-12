@@ -4,6 +4,7 @@
  * Version 0.1.0
  */
 
+import { validateId } from "./validation.js";
 import { CONFIG } from "./config.js";
 
 export function formatMoney(amount = 0) {
@@ -54,6 +55,15 @@ export function formatDate(value) {
 
 export function createId() {
   return crypto.randomUUID();
+}
+
+// Reuse the primary key for retries of one form. IDB add() rejects duplicates.
+export function operationKey(input) {
+  return input.operationId == null ? createId() : validateId(input.operationId);
+}
+
+export function nextRevision(previous) {
+  return new Date(Math.max(Date.now(), previous ? Date.parse(previous.updatedAt) + 1 : 0)).toISOString();
 }
 
 export function now() {

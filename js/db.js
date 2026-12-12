@@ -13,6 +13,56 @@ import {
 
 let databasePromise = null;
 
+// Pinned before the screen is mounted. Reopening a connection cannot renew it.
+const sessions = new Map();
+const expired = "Phiên dữ liệu đã hết hiệu lực. Hãy sao chép nội dung chưa lưu và tải lại ứng dụng.";
+
+export function pinSession(db) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("localState");
+    const request = tx.objectStore("localState").get("session");
+    tx.onabort = () => reject(tx.error);
+    tx.oncomplete = () => {
+      if (!request.result) return reject(new Error(expired));
+      if (!sessions.has(db.name)) sessions.set(db.name, request.result);
+      resolve(db);
+    };
+  });
+}
+
+export function writeFailure(error) {
+  return error?.name === "QuotaExceededError"
+    ? new Error("Không đủ dung lượng lưu trữ. Đã hủy ghi. Hãy giải phóng dung lượng và thử lại.")
+    : error;
+}
+
+// The first request runs before any queued writes. Abort also rolls back
+// requests queued synchronously by callers, including adds without a lookup.
+export function guarded(db, names, mode, reject, options) {
+  if (mode !== "readwrite") return db.transaction(names, mode);
+  const expected = sessions.get(db.name);
+  if (!expected) throw new Error(expired);
+  const tx = db.transaction([].concat(names, "localState"), mode, options);
+  const read = tx.objectStore("localState").get("session");
+  let stale = false;
+  read.onsuccess = () => {
+    if (read.result !== expected) {
+      stale = true;
+      tx.abort();
+    }
+  };
+  tx.addEventListener("abort", () => {
+    const message = stale ? expired : tx.error?.name === "QuotaExceededError"
+      ? writeFailure(tx.error).message
+      : null;
+    if (message) {
+      reject(new Error(message));
+      globalThis.dispatchEvent?.(new CustomEvent("data-warning", {detail:message}));
+    }
+  });
+  return tx;
+}
+
 /* OPEN DATABASE */
 
 export function openDB() {
@@ -68,7 +118,7 @@ export function openDB() {
         databasePromise = null;
       };
 
-      resolve(db);
+      pinSession(db).then(resolve, error => { db.close(); reject(error); });
     };
 
     request.onerror = () => {
@@ -103,7 +153,7 @@ async function execute(
   mode,
   action
 ) {
-  if (!STORES.includes(storeName)) {
+  if (!STORES.includes(storeName) || (mode === "readwrite" && storeName === "restoreSnapshots")) {
     throw new Error(
       "Nhóm dữ liệu không hợp lệ: " + storeName
     );
@@ -112,10 +162,7 @@ async function execute(
   const db = await openDB();
 
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction(
-      storeName,
-      mode
-    );
+    const transaction = guarded(db, storeName, mode, reject);
 
     const store = transaction.objectStore(
       storeName
@@ -129,6 +176,7 @@ async function execute(
     };
 
     transaction.onerror = () => {
+      if (mode === "readwrite") return;
       reject(
         operationError ||
         transaction.error ||
@@ -149,7 +197,7 @@ async function execute(
       request = action(store);
 
     } catch (error) {
-      operationError = error;
+      operationError = writeFailure(error);
       transaction.abort();
     }
   });
@@ -194,6 +242,7 @@ export function updateRecord(
   storeName,
   record
 ) {
+  if (storeName !== "settings") throw new Error("Hãy dùng chức năng sửa có kiểm tra phiên bản.");
   return execute(
     storeName,
     "readwrite",
@@ -207,6 +256,7 @@ export function deleteRecord(
   storeName,
   id
 ) {
+  if (storeName !== "settings") throw new Error("Không thể xóa trực tiếp.");
   return execute(
     storeName,
     "readwrite",

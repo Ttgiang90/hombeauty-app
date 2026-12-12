@@ -10,7 +10,7 @@ import { createAppointmentService } from "./js/services/appointments.js";
 
 const output = document.querySelector("#results");
 const name = "HomBeautyAppointmentsTEST-" + crypto.randomUUID();
-const request = indexedDB.open(name, 2);
+const request = indexedDB.open(name, 3);
 request.onupgradeneeded = e =>
   runMigrations(request.result, request.transaction, e.oldVersion, e.newVersion);
 
@@ -22,6 +22,7 @@ function result(req) {
 }
 
 const db = await result(request);
+      await (await import("./js/db.js")).pinSession(db);
 const provider = () => db;
 const api = createAppointmentService(provider);
 const put = (store, row) => result(db.transaction(store, "readwrite").objectStore(store).put(row));

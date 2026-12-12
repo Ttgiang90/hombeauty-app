@@ -1,8 +1,9 @@
 export const CONFIG = Object.freeze({
   APP_NAME: "Hôm Beauty",
-  APP_VERSION: "0.7.5.1-dev",
+  APP_VERSION: "0.7.5.2-dev",
   DB_NAME: "HomBeautyApp",
-  DB_VERSION: 2,
+  DB_VERSION: 3,
+  FILE_DB_VERSION: 2,
   LOCALE: "vi-VN",
   CURRENCY: "VND",
   TIMEZONE: "Asia/Ho_Chi_Minh",

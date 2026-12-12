@@ -187,6 +187,7 @@ export async function renderCatalogScreen(
   function renderEditor() {
     const { store, record, parentId } = editor;
 
+    const operationId = crypto.randomUUID();
     const form = node("form", "card");
 
     const title = node(
@@ -299,6 +300,8 @@ export async function renderCatalogScreen(
             record?.serviceId ?? parentId;
         }
 
+        input.operationId = operationId;
+        input.expectedUpdatedAt = record?.updatedAt;
         await saveCatalogItem(
           store,
           input
@@ -371,7 +374,8 @@ export async function renderCatalogScreen(
           setCatalogItemActive(
             store,
             record.id,
-            !record.isActive
+            !record.isActive,
+            record.updatedAt
           )
         )
       )

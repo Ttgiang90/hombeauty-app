@@ -27,117 +27,128 @@ server.listen(0,"127.0.0.1",async()=>{
     const page=await browser.newPage({viewport:{width:375,height:812},hasTouch:true,isMobile:true});
     page.setDefaultTimeout(12000);
     const errors=[];page.on("pageerror",e=>errors.push(e.message));
+    await page.addInitScript(require("./fixture-write.cjs"));
     await page.goto("http://127.0.0.1:"+server.address().port);
     await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
     await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated");
     await page.context().setOffline(true);
     await page.reload();
-    await page.evaluate(async({legacy,old,full})=>{
-      const {openDB,getAll,getStoreNames,updateRecord}=await import("/js/db.js");
-      const {prepareRestore,createRecoveryBackup,recoveryStatus}=await import("/js/services/restore.js");
-      const {readBackupData,checksum,createBackup}=await import("/js/services/backup.js");
-      const {readBackupText}=await import("/js/services/backup-validation.js");
-      const {readReport}=await import("/js/services/reports.js");
-      const db=await openDB();
-      const check=(ok,msg)=>{if(!ok)throw Error(msg||"Restore invariant");};
-      const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-      const all=async()=>Promise.all(getStoreNames().map(getAll));
-      const file=t=>new File([t],"TEST.json",{type:"application/json"});
-      const reject=async p=>{try{await p;}catch{return;}throw Error("Expected rejection");};
-      check(db.name==="HomBeautyRestoreTEST"&&db.version===2&&db.objectStoreNames.length===15);
-      const previous=await all();
-      await reject(prepareRestore(file("{")));
-      const modified=JSON.parse(full);modified.data.customers[0].name+="!";
-      await reject(prepareRestore(file(JSON.stringify(modified))));
-      modified.checksum=await checksum(modified);
-      // Rehashed corruption, not just bad checksum.
-      modified.data.transactionItems[0].allocatedRevenue=-1;modified.checksum=await checksum(modified);
-      await reject(prepareRestore(file(JSON.stringify(modified))));
-      check(eq(await all(),previous)&&!(await recoveryStatus()),"Invalid file wrote data");
-      const stale=await prepareRestore(file(old));
-      check(eq(await all(),previous),"Preview wrote data");
-      await updateRecord("settings",{key:"theme",value:"pink",updatedAt:new Date().toISOString()});
-      const changed=await all();
-      await reject(stale.apply());
-      check(eq(await all(),changed),"Stale preview replaced data");
-      await (await prepareRestore(file(legacy))).apply();
-      check(eq(await readBackupData(),JSON.parse(legacy).data),"V0.7.1 export mismatch");
-      const beforeOld=await readBackupData();
-      const oldPlan=await prepareRestore(file(old));
-      await oldPlan.apply();
-      const afterOld=await readBackupData();
-      for(const [n,rows] of Object.entries(JSON.parse(old).data))check(eq(afterOld[n],rows),"Old backup mismatch "+n);
-      await reject(oldPlan.apply());
-      let recovery=await getAll("restoreSnapshots");
-      check(recovery.length===1&&eq(recovery[0].payload.data,beforeOld),"First snapshot mismatch");
-      const recovered=await readBackupText(await (await createRecoveryBackup()).text());
-      check(eq(recovered.envelope.data,beforeOld),"Recovery export mismatch");
-      const sameCount=await prepareRestore(file(full));
-      const customer=(await getAll("customers"))[0];
-      await updateRecord("customers",{...customer,name:"TEST changed"});
-      const changedCustomer=await all();
-      await reject(sameCount.apply());
-      check(eq(await all(),changedCustomer),"Same-count edit or snapshot lost");
-      await updateRecord("customers",customer);
-      const beforeFull=await all();
-      // Inject an actual duplicate-key request after clear and add are queued.
-      function faultProvider(kind) {
-        return ()=>({transaction(names,mode,options){
-          const tx=db.transaction(names,mode,options);
-          if(mode!=="readwrite")return tx;
-          const objectStore=tx.objectStore.bind(tx);
-          tx.objectStore=name=>{
-            const store=objectStore(name);
-            if(name==="restoreSnapshots" && kind.startsWith("snapshot")){
-              const add=store.add.bind(store);
-              store.add=row=>{
-                if(kind==="snapshot-write") add(row);
-                return add({...row,reason:"incorrect"});
+    for (let phase=0;phase<5;phase++) {
+      if (phase) await page.reload();
+      await page.evaluate(async({legacy,old,full,phase})=>{
+        const {openDB,getAll,getStoreNames,updateRecord}=await import("/js/db.js");
+        const {prepareRestore,createRecoveryBackup,recoveryStatus}=await import("/js/services/restore.js");
+        const {readBackupData,checksum,createBackup}=await import("/js/services/backup.js");
+        const {readBackupText}=await import("/js/services/backup-validation.js");
+        const {readReport}=await import("/js/services/reports.js");
+        const db=await openDB();
+        const check=(ok,msg)=>{if(!ok)throw Error(msg||"Restore invariant");};
+        const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+        const all=async()=>Promise.all(getStoreNames().map(getAll));
+        const file=t=>new File([t],"TEST.json",{type:"application/json"});
+        const reject=async p=>{try{await p;}catch{return;}throw Error("Expected rejection");};
+        check(db.name==="HomBeautyRestoreTEST"&&db.version===3&&db.objectStoreNames.length===16);
+        if (phase===0) {
+          const previous=await all();
+          await reject(prepareRestore(file("{")));
+          const modified=JSON.parse(full);modified.data.customers[0].name+="!";
+          await reject(prepareRestore(file(JSON.stringify(modified))));
+          modified.checksum=await checksum(modified);
+          // Rehashed corruption, not just bad checksum.
+          modified.data.transactionItems[0].allocatedRevenue=-1;modified.checksum=await checksum(modified);
+          await reject(prepareRestore(file(JSON.stringify(modified))));
+          check(eq(await all(),previous)&&!(await recoveryStatus()),"Invalid file wrote data");
+          const stale=await prepareRestore(file(old));
+          check(eq(await all(),previous),"Preview wrote data");
+          await updateRecord("settings",{key:"theme",value:"pink",updatedAt:new Date().toISOString()});
+          const changed=await all();
+          await reject(stale.apply());
+          check(eq(await all(),changed),"Stale preview replaced data");
+          await (await prepareRestore(file(legacy))).apply();
+          check(eq(await readBackupData(),JSON.parse(legacy).data),"V0.7.1 export mismatch");
+        } else if (phase===1) {
+          const beforeOld=await readBackupData();
+          const oldPlan=await prepareRestore(file(old));
+          await oldPlan.apply();
+          const afterOld=await readBackupData();
+          for(const [n,rows] of Object.entries(JSON.parse(old).data))check(eq(afterOld[n],rows),"Old backup mismatch "+n);
+          await reject(oldPlan.apply());
+          let recovery=await getAll("restoreSnapshots");
+          check(recovery.length===1&&eq(recovery[0].payload.data,beforeOld),"First snapshot mismatch");
+          const recovered=await readBackupText(await (await createRecoveryBackup()).text());
+          check(eq(recovered.envelope.data,beforeOld),"Recovery export mismatch");
+        } else if (phase===2) {
+          const sameCount=await prepareRestore(file(full));
+          const customer=(await getAll("customers"))[0];
+          await window.putFixture("customers",{...customer,name:"TEST changed"});
+          const changedCustomer=await all();
+          await reject(sameCount.apply());
+          check(eq(await all(),changedCustomer),"Same-count edit or snapshot lost");
+          await window.putFixture("customers",customer);
+          const beforeFull=await all();
+          // Inject an actual duplicate-key request after clear and add are queued.
+          function faultProvider(kind) {
+            return ()=>({name:db.name,transaction(names,mode,options){
+              const tx=db.transaction(names,mode,options);
+              if(mode!=="readwrite")return tx;
+              const objectStore=tx.objectStore.bind(tx);
+              tx.objectStore=name=>{
+                const store=objectStore(name);
+                if(name==="restoreSnapshots" && kind.startsWith("snapshot")){
+                  const add=store.add.bind(store);
+                  store.add=row=>{
+                    if(kind==="snapshot-write") add(row);
+                    return add({...row,reason:"incorrect"});
+                  };
+                }
+                if(name==="transactions" && !kind.startsWith("snapshot")){
+                  const add=store.add.bind(store);
+                  store.add=row=>{
+                    if(kind==="duplicate"){const request=add(row);add(row);return request;}
+                    return add({...row,note:"TEST injected verification mismatch"});
+                  };
+                }
+                return store;
               };
-            }
-            if(name==="transactions" && !kind.startsWith("snapshot")){
-              const add=store.add.bind(store);
-              store.add=row=>{
-                if(kind==="duplicate"){const request=add(row);add(row);return request;}
-                return add({...row,note:"TEST injected verification mismatch"});
-              };
-            }
-            return store;
-          };
-          return tx;
-        }});
-      }
-      for(const kind of ["duplicate","mismatch","snapshot-write","snapshot-mismatch"]){
-        const plan=await prepareRestore(file(full),faultProvider(kind));
-        await reject(plan.apply());
-        check(eq(await all(),beforeFull),"Partial write or snapshot changed on "+kind);
-      }
-      const reordered=JSON.parse(full);
-      const refund=reordered.data.transactions.find(r=>r.type==="refund" && !r.deletedAt);
-      refund.refundBasis=Object.fromEntries(Object.entries(refund.refundBasis).reverse());
-      check(await checksum(reordered)===reordered.checksum,"Digest changed");
-      await (await prepareRestore(file(JSON.stringify(reordered)))).apply();
-      const {maintenance}=await import("/js/services/finance-maintenance.js");
-      await readReport();
-      const deleted=await maintenance.deleteRecord("income",refund.id,refund.updatedAt);
-      await maintenance.restoreRecord("income",refund.id,deleted.updatedAt);
-      await readReport();
-      const beforeFullData=await readBackupData();
-      const fullPlan=await prepareRestore(file(full));
-      await fullPlan.apply();
-      const restored=await readBackupData();
-      for(const [n,rows] of Object.entries(JSON.parse(full).data))check(eq(restored[n],rows),"Full backup mismatch "+n);
-      const {calculateCardSummary} = await import("/js/services/cards.js");
-      const balances = data => data.cards.map(card => calculateCardSummary(card,data.cardUsages,card.purchaseDate));
-      check(restored.cards.length && eq(balances(restored),balances(JSON.parse(full).data)),"Card balance changed");
-      recovery=await getAll("restoreSnapshots");
-      check(recovery.length===1&&eq(recovery[0].payload.data,beforeFullData),"Latest snapshot mismatch");
-      await readReport();
-      const exported=JSON.parse(await (await createBackup()).text());
-      check(!("restoreSnapshots" in exported.data),"Recursive snapshot exported");
-      window.dump=all;
-      window.currentData=readBackupData;
-    },{legacy,old,full});
+              return tx;
+            }});
+          }
+          for(const kind of ["duplicate","mismatch","snapshot-write","snapshot-mismatch"]){
+            const plan=await prepareRestore(file(full),faultProvider(kind));
+            await reject(plan.apply());
+            check(eq(await all(),beforeFull),"Partial write or snapshot changed on "+kind);
+          }
+          const reordered=JSON.parse(full);
+          const refund=reordered.data.transactions.find(r=>r.type==="refund" && !r.deletedAt);
+          refund.refundBasis=Object.fromEntries(Object.entries(refund.refundBasis).reverse());
+          check(await checksum(reordered)===reordered.checksum,"Digest changed");
+          await (await prepareRestore(file(JSON.stringify(reordered)))).apply();
+        } else if (phase===3) {
+          const refund=JSON.parse(full).data.transactions.find(r=>r.type==="refund" && !r.deletedAt);
+          const {maintenance}=await import("/js/services/finance-maintenance.js");
+          await readReport();
+          const deleted=await maintenance.deleteRecord("income",refund.id,refund.updatedAt);
+          await maintenance.restoreRecord("income",refund.id,deleted.updatedAt);
+          await readReport();
+          const beforeFullData=await readBackupData();
+          const fullPlan=await prepareRestore(file(full));
+          await fullPlan.apply();
+          const restored=await readBackupData();
+          for(const [n,rows] of Object.entries(JSON.parse(full).data))check(eq(restored[n],rows),"Full backup mismatch "+n);
+          const {calculateCardSummary} = await import("/js/services/cards.js");
+          const balances = data => data.cards.map(card => calculateCardSummary(card,data.cardUsages,card.purchaseDate));
+          check(restored.cards.length && eq(balances(restored),balances(JSON.parse(full).data)),"Card balance changed");
+          const recovery=await getAll("restoreSnapshots");
+          check(recovery.length===1&&eq(recovery[0].payload.data,beforeFullData),"Latest snapshot mismatch");
+          await readReport();
+          const exported=JSON.parse(await (await createBackup()).text());
+          check(!("restoreSnapshots" in exported.data),"Recursive snapshot exported");
+        } else {
+          window.dump=all;
+          window.currentData=readBackupData;
+        }
+      },{legacy,old,full,phase});
+    }
     console.log("Restore engine: actual older/full backup, stale preview, four injected rollback cases, snapshot and exact records OK");
     const before=await page.evaluate(()=>window.dump());
     await page.locator('.bottom-nav [data-route="more"]').click();
@@ -212,9 +223,9 @@ server.listen(0,"127.0.0.1",async()=>{
       };
       await updateRecord("settings",{key:"theme",value:"olive"});
       const line=(await getAll("transactionItems"))[0];
-      await updateRecord("transactionItems",{...line,transactionId:"missing"});
+      await window.putFixture("transactionItems",{...line,transactionId:"missing"});
       await reject(/transactionItems/);
-      await updateRecord("transactionItems",line);
+      await window.putFixture("transactionItems",line);
       let deep=0;
       for(let i=0;i<65;i++) deep=[deep];
       await put(deep);
@@ -232,10 +243,17 @@ server.listen(0,"127.0.0.1",async()=>{
       await plan.apply();
       const recovery=await createRecoveryBackup();
       if(recovery.size!==MAX_BACKUP_BYTES) throw Error("Wrong UTF-8 boundary");
+    },old);
+    await page.reload();
+    await page.evaluate(async()=>{
+      const {prepareRestore,createRecoveryBackup}=await import("/js/services/restore.js");
+      const {getAll}=await import("/js/db.js");
+      const recovery=await createRecoveryBackup();
+      const exact=JSON.parse(await recovery.text()).data.settings.find(r=>r.key==="sizeTEST").value;
       await (await prepareRestore(recovery)).apply();
       if((await getAll("settings")).find(r=>r.key==="sizeTEST").value!==exact)
         throw Error("Unicode round trip");
-    },old);
+    });
     console.log("Recovery preflight: invalid ledger, depth, nodes, 64 MiB UTF-8 and +1 byte OK");
     assert.deepEqual(errors,[]);
     console.log("Restore UI: offline, invalid file, cancel, confirmation, reload, recovery download and six themes OK");

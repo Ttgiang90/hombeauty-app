@@ -119,7 +119,7 @@ module.exports = async function kpi(page) {
     }
     const add = IDBObjectStore.prototype.add;
     IDBObjectStore.prototype.add = () => { throw Error("TEST"); };
-    try { await saveMonthlyGoal("2099-01", 200); } catch {} finally { IDBObjectStore.prototype.add = add; }
+    try { await saveMonthlyGoal("2099-01", 200, (await (await import("/js/services/reports.js")).readReport({kpiDate:"2099-01-01"})).goalRevision); } catch {} finally { IDBObjectStore.prototype.add = add; }
     const rows = await getAll("monthlyGoals");
     if (rows.length !== 2 || rows.find(r => r.month === "2099-01").targetAmount !== 100) throw Error("rollback");
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw Error("denied"); } } });

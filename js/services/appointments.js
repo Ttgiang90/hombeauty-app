@@ -1,5 +1,5 @@
 import { openDB } from "../db.js";
-import { createId, now } from "../utils.js";
+import { operationKey, now } from "../utils.js";
 import {
   ValidationError, validateDate, validateTime, validateId, validateEnum,
   validateOptionalText, validateRequiredText
@@ -92,7 +92,7 @@ export function createAppointmentService(databaseProvider = openDB) {
   }
 
   return {
-    createAppointment: input => write("create", createId(), input),
+    createAppointment: input => write("create", operationKey(input), input),
     editAppointment: (id, input) => write("update", id, input),
     cancelAppointment: (id, expectedUpdatedAt) => write("cancel", id, { expectedUpdatedAt }),
     async getAppointment(id) {

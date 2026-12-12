@@ -206,6 +206,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
       if (route === "book" || canLeave()) back();
     });
     load(Promise.all([listCustomers(), getActiveCatalog()]), (customers, catalog) => {
+      const operationId = crypto.randomUUID();
       const form = el("form", "card");
       const customer = buildCustomerPicker(form, customers, row ? row.customerId : profile,
         { required: true, namedGuest: true });
@@ -253,7 +254,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
       form.oninput = form.onchange = () => { dirty = true; };
       form.onsubmit = event => {
         event.preventDefault();
-        const values = {
+        const values = { operationId,
           customerId: customer(), guestName: customer() ? null : guest.value,
           businessDate: day.value, startTime: time.value, note: note.value,
           plannedServices: services.map(({ serviceId, variantId }) => ({ serviceId, variantId }))

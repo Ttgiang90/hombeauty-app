@@ -55,12 +55,13 @@ async function appointmentUI(browser, url) {
       }
     }
   }
+  await page.addInitScript(require("./fixture-write.cjs"));
   await page.goto(url);
   const old = await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     const { openDB, addRecord } = await import("/js/db.js");
     const db = await openDB();
-    if (db.name !== "HomBeautyAppointmentUITEST" || db.version !== 2 || db.objectStoreNames.length !== 15)
+    if (db.name !== "HomBeautyAppointmentUITEST" || db.version !== 3 || db.objectStoreNames.length !== 16)
       throw Error("Wrong test database");
     const { saveCustomer } = await import("/js/services/customers.js");
     await saveCustomer({ name: "TEST An" });
@@ -143,7 +144,7 @@ async function appointmentUI(browser, url) {
   await rows.first().click();
   await page.evaluate(async () => {
     const db = await import("/js/db.js");
-    await db.updateRecord("services", { ...await db.getById("services", "s"), name: "Mới", isActive: false });
+    await window.putFixture("services", { ...await db.getById("services", "s"), name: "Mới", isActive: false });
   });
   await click("Ghi thu");
   await main.getByText(/không còn khả dụng/).first().waitFor();
@@ -220,7 +221,7 @@ async function appointmentUI(browser, url) {
   await page.evaluate(async () => {
     const db = await import("/js/db.js");
     const row = (await db.getAll("appointments")).find(r => r.guestName === "Linh");
-    await db.updateRecord("appointments", { ...row, status: "completed", updatedAt: "changed" });
+    await window.putFixture("appointments", { ...row, status: "completed", updatedAt: "changed" });
   });
   await save();
   await page.getByText(/Lịch hẹn đã thay đổi/).waitFor();
@@ -238,7 +239,7 @@ async function appointmentUI(browser, url) {
 
   await page.evaluate(async id => {
     const db = await import("/js/db.js");
-    await db.updateRecord("services", { ...await db.getById("services", "s"), isActive: true });
+    await window.putFixture("services", { ...await db.getById("services", "s"), isActive: true });
     const { appointments } = await import("/js/services/appointments.js");
     const { cards } = await import("/js/services/cards.js");
     await cards.sellCard({ customerId: id, businessDate: "2030-01-01", serviceId: "s",

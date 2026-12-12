@@ -4,8 +4,8 @@ import { syncAppointment } from "./appointment-link.js";
  * Core Finance Service - V0.3.3
  */
 
-import { openDB } from "../db.js";
-import { createId, now } from "../utils.js";
+import { guarded, openDB, writeFailure } from "../db.js";
+import { operationKey, createId, now } from "../utils.js";
 
 import {
   ValidationError,
@@ -149,9 +149,7 @@ export function createFinanceWriter(
         "auditLogs"
       ])];
 
-      const tx = db.transaction(
-        stores, "readwrite"
-      );
+      const tx = guarded(db, stores, "readwrite", reject);
 
       const data = {};
       let remaining = readStores.length;
@@ -170,7 +168,7 @@ export function createFinanceWriter(
         try {
           result = action(tx, data);
         } catch (error) {
-          failure = error;
+          failure = writeFailure(error);
           tx.abort();
         }
       }
@@ -348,7 +346,7 @@ export function createFinanceService(
           );
 
         const timestamp = now();
-        const transactionId = createId();
+        const transactionId = operationKey(input);
 
         const items = input.items.map(
           (item, position) => ({
@@ -456,7 +454,7 @@ export function createFinanceService(
         const timestamp = now();
 
         const expense = {
-          id: createId(),
+          id: operationKey(input),
           businessDate,
           categoryId,
 

@@ -1,11 +1,11 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.15
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.16
 
 Ngày: 12/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.15 và ROADMAP.md V1.16
+Tham chiếu: MASTER_CONTEXT.md V1.16 và ROADMAP.md V1.17
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
-**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4** đã nghiệm thu iPhone 2/2. Đang triển khai V0.7.5B1. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
+**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4** đã nghiệm thu iPhone 2/2. B1 đã merge PR #27 tại `9e3a133`, nghiệm thu iPhone 2/2. B2 dùng `0.7.5.2-dev`, giữ nguyên origin và tên HomBeautyApp. DB vật lý lên 3 với 16 store. File vẫn dùng backup v1, DB v2 và 14 store.
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -13,13 +13,33 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 
 | Giai đoạn | Phạm vi | Trạng thái |
 | --- | --- | --- |
-| B1 – Toàn vẹn dữ liệu | H1 phân bổ và khả năng nhập lại backup, H5 số lượt và trạng thái thẻ, M1 liên kết và audit, M2 quy tắc nhập và ghi, M3 kênh liên hệ CSV | Đã sửa trong bản `0.7.5.1-dev`, chờ duyệt |
-| B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Còn mở |
+| B1 – Toàn vẹn dữ liệu | H1 phân bổ và khả năng nhập lại backup, H5 số lượt và trạng thái thẻ, M1 liên kết và audit, M2 quy tắc nhập và ghi, M3 kênh liên hệ CSV | Đã merge PR #27, nghiệm thu iPhone 2/2 |
+| B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã triển khai, chờ duyệt và nghiệm thu iPhone |
 | B3 – Tăng cường bảo mật | M6, M7, L1 | Còn mở |
-| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Còn mở, B1 giữ nguyên origin |
+| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Còn mở, B2 giữ nguyên origin |
 | C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Chưa thực hiện |
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
+
+### V0.7.5B2 – Quy tắc hiện hành
+
+Các mô tả DB v2 và cache cũ dưới đây ghi lại từng đợt phát hành. B2 dùng cache `hombeauty-app-v0.7.5.2-b2`. Chỉ nâng DB vật lý. `FILE_DB_VERSION=2` và `BACKUP_VERSION=1` giữ khả năng đọc file V0.7.1 đến V0.7.5.1.
+
+**H2.** Preview đọc 14 nhóm dữ liệu và restoreSnapshots trong một transaction. So theo khóa chính IndexedDB (settings dùng key, còn lại dùng id), bỏ qua thứ tự thuộc tính object và thứ tự bản ghi cấp store, giữ thứ tự mảng bên trong. Nếu trùng, trả `changed:false` và giữ nguyên phiên cùng snapshot. Nếu khác, kiểm tra khả năng nhập lại dữ liệu hiện tại, cảnh báo thay thế và cho xuất bản cũ. Khi xác nhận, đọc lại dữ liệu và toàn bộ snapshot kể cả revision trong transaction ghi. Cách này cũng kiểm tra được snapshot B1 chưa có revision. Chỉ giữ một bản latest, có UUID mới mỗi lần thay. Kiểm tra lại từng bản ghi và snapshot trước commit. Lỗi hủy cả thay đổi phiên.
+
+**H3.** B1 mở DB với version 2 và không kiểm tra phiên. Migration 2 → 3 thêm duy nhất localState với khóa session là UUID ngẫu nhiên, không sao chép hay sửa 15 store trước. Kết nối cũ nhận versionchange và đóng. Nếu còn kết nối chặn, báo đóng cửa sổ khác, hủy yêu cầu nâng cấp bị chặn khi được giải phóng rồi cho thử lại. Khi chưa nâng cấp xong, B1 vẫn có thể ghi. Sau commit, mở với version 2 gặp VersionError. Không hạ DB, xóa hoặc đổi tên DB. Đây là bảo vệ cho các writer của ứng dụng, không chống mã tùy ý có quyền truy cập origin.
+
+Mỗi trang giữ phiên từ lần mở đầu tiên trước khi hiện biểu mẫu. Mở lại kết nối không cập nhật phiên. Mọi transaction ghi thông thường khóa thêm localState và đọc session đầu tiên. Nếu khác, abort và yêu cầu tải lại, kể cả trang vừa khôi phục, trang ngủ hoặc offline. Finance, thẻ và lịch dùng chung writer. Maintenance, khách, danh mục, seed, KPI, settings, ghi nhận sao lưu và restore dùng cùng kiểm tra. Restore có thay đổi ghi UUID mới ngay trong transaction. Không đưa localState vào danh sách 15 store của getStoreNames, file, snapshot hay CSV. Settings nhập từ file không cấp phiên. Mỗi origin và thiết bị giữ trạng thái riêng.
+
+Khi tạo mới, mỗi biểu mẫu sinh một operationId làm khóa bản ghi chính. Retry phải dùng cùng ID để add từ chối khóa trùng và rollback cả audit. Hai lần nhập riêng có hai ID dù nội dung giống nhau. API thiếu operationId coi mỗi lệnh tạo là thao tác mới. Sửa và xóa dùng phiên bản dự kiến.
+
+**M4.** Sau chia sẻ thành công hoặc xác nhận tải xuống, đọc lại file hợp lệ. lastBackupAt.value lấy exportedAt trong JSON, updatedAt ghi thời điểm chia sẻ hoàn tất hoặc yêu cầu tải. digest là SHA-256 của dữ liệu nghiệp vụ gồm audit, trừ settings. Khi mở Khác hoặc Sao lưu, so với dữ liệu hiện có để cảnh báo thay đổi kể cả đồng hồ lùi. Mốc cũ thiếu digest được ghi chú riêng. Cảnh báo mốc tương lai và nhắc sau 7 ngày. Tạo file, hủy, lỗi chia sẻ, CSV, cứu hộ và xuất snapshot không cập nhật mốc. Không xác minh đã lưu hay đồng bộ.
+
+**M5.** readReport trả goalRevision gồm ID và updatedAt, null khi chưa có mục tiêu. saveMonthlyGoal kiểm tra trong transaction kể cả bỏ mục tiêu. Sửa, ẩn, hiện danh mục và sửa khách yêu cầu expectedUpdatedAt. Thời điểm sửa ít nhất bằng mốc trước cộng 1 ms. Khi xung đột giữ biểu mẫu, không gộp hay ghi đè. Hàm put và delete tổng quát chỉ dùng cho settings.
+
+**L2.** Màn hình sao lưu đọc persisted và estimate nếu có. Chỉ gọi persist khi người dùng bấm nút. Hạn mức do trình duyệt ước tính cho origin, không phản ánh dung lượng trống iPhone. Nếu API thiếu hoặc bị từ chối vẫn cho sao lưu. Khi lỗi ghi, transaction rollback và không tự dọn lịch sử, snapshot hay dữ liệu.
+
+**Kiểm thử.** Chạy Node Test và các bộ Playwright theo `.github/workflows/backup-validation-ci.yml`. `tests/safety.cjs` dùng mã B1 thật từ Git và IndexedDB TEST trên Chromium, hai trang và trạng thái frozen/offline của Chromium. QuotaExceededError do test chèn khi đang ghi. Chưa đo giới hạn thực tế, bộ nhớ khi băm dữ liệu lớn, Safari/iPhone hay đồng bộ iCloud.
 
 **Phương án backup A** giữ JSON hiện tại, lưu trên iCloud Drive riêng tư vào cuối mỗi ngày có giao dịch và giữ thêm một bản độc lập định kỳ. Chưa triển khai mã hóa bằng mật khẩu. Xem quy trình cứu hộ trong [đặc tả kỹ thuật](TECHNICAL_SPEC.md#quy-trình-cứu-hộ-trên-test).
 
@@ -206,7 +226,7 @@ Bản ghi hỗ trợ xóa mềm có thêm:
 
 ### 4.2. Object stores
 
-Danh sách hiện hành ở version 2 theo `js/migrations.js`:
+Danh sách hiện hành ở version 3 theo `js/migrations.js`:
 1. customers
 2. serviceGroups
 3. services
@@ -222,6 +242,7 @@ Danh sách hiện hành ở version 2 theo `js/migrations.js`:
 13. settings
 14. auditLogs
 15. restoreSnapshots
+16. localState
 
 Các store bổ sung phục vụ kỹ thuật,
 không làm tăng số màn hình người dùng.
@@ -484,6 +505,7 @@ Lưu lịch sử chỉnh sửa cần thiết.
 Không ghi dữ liệu nhạy cảm vào console.
 
 ### 5.15. restoreSnapshots
+16. localState
 
 - id
 - createdAt
@@ -1131,14 +1153,14 @@ Có phương án tải file dự phòng.
 
 Cho phép lưu vào iCloud Drive.
 
-Chỉ ghi nhận thời điểm xuất file thành công.
+Ghi nhận thời điểm chụp trong file và thời điểm xuất theo quy tắc M4.
 
 Không tuyên bố file đã đồng bộ iCloud
 nếu ứng dụng không thể xác minh.
 
 ### 16.3. Nhắc sao lưu
 
-Nhắc khi quá 7 ngày chưa xuất sao lưu.
+Nhắc nếu bản chụp gần nhất đã quá 7 ngày hoặc dữ liệu nghiệp vụ đã thay đổi.
 
 Hiển thị trong ứng dụng.
 
@@ -1421,4 +1443,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.15
+END OF TECHNICAL SPECIFICATION V1.16

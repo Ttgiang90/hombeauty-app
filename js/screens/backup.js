@@ -1,16 +1,24 @@
 import { CONFIG } from "../config.js";
 import { getById, updateRecord } from "../db.js";
-import { backupStatus, createBackup, createRescue } from "../services/backup.js";
-import { validateBackupFile } from "../services/backup-validation.js";
+import { backupStatus, businessDigest, readBackupData, createBackup, createRescue } from "../services/backup.js";
+import { readBackupFile, validateBackupFile } from "../services/backup-validation.js";
 
 let busy = false;
 
 export async function showBackupStatus(target, time) {
   try {
-    const value = (await getById("settings", "lastBackupAt"))?.value;
-    target.textContent = backupStatus(value);
-    if (time) time.textContent = value ? new Date(value).toLocaleString(CONFIG.LOCALE,
-      { timeZone: CONFIG.TIMEZONE }) : "Chưa có";
+    const receipt = await getById("settings", "lastBackupAt");
+    const value = receipt?.value;
+    let status = backupStatus(value);
+    if (receipt?.digest && receipt.digest !== await businessDigest(await readBackupData())) {
+      status += " · Dữ liệu nghiệp vụ đã thay đổi sau khi chụp. Nên sao lưu lại.";
+    }
+    if (value && !receipt.digest) status += " · Mốc cũ, chưa rõ thời điểm chụp và các thay đổi sau đó.";
+    target.textContent = status;
+    const format = date => new Date(date).toLocaleString(CONFIG.LOCALE, {timeZone:CONFIG.TIMEZONE});
+    if (time) time.textContent = !value ? "Chưa có" : receipt.digest
+      ? "Chụp dữ liệu " + format(value) + " · Xuất file " + format(receipt.updatedAt)
+      : format(value);
   } catch {
     target.textContent = "Không đọc được lịch sử sao lưu";
   }
@@ -27,6 +35,35 @@ export function download(file) {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   }
+}
+
+export function storagePanel(panel, storage = navigator.storage) {
+  const info = panel.querySelector("p");
+  const button = panel.querySelector("button");
+  async function refresh(request) {
+    button.disabled = true;
+    const lines = [];
+    try {
+      const persistent = request ? await storage.persist() : await storage?.persisted?.();
+      lines.push(persistent === true ? "Đã cấp quyền lưu trữ lâu dài."
+        : persistent === false ? "Chưa được cấp quyền lưu trữ lâu dài."
+        : "Trình duyệt không cung cấp trạng thái lưu trữ lâu dài.");
+      button.hidden = persistent === true || !storage?.persist;
+    } catch {
+      lines.push("Không thể kiểm tra hoặc xin quyền lưu trữ.");
+    }
+    try {
+      const {usage, quota} = await storage?.estimate?.() ?? {};
+      if (Number.isFinite(usage) && Number.isFinite(quota)) {
+        const mb = bytes => (bytes / 1e6).toFixed(1);
+        lines.push("Ước tính đã dùng " + mb(usage) + " MB trên hạn mức " + mb(quota) + " MB.");
+      } else lines.push("Không có ước tính dung lượng.");
+    } catch { lines.push("Không đọc được ước tính dung lượng."); }
+    info.textContent = lines.join(" ");
+    button.disabled = false;
+  }
+  button.onclick = () => refresh(true);
+  return refresh(false);
 }
 
 export function renderBackup(main) {
@@ -57,10 +94,17 @@ export function renderBackup(main) {
       <div class="card backup-panel">
         <strong>Lưu vào iCloud Drive</strong>
         <p>Tạo file, chọn Chia sẻ → Lưu vào Tệp → iCloud Drive → Lưu. Nếu tải xuống, hãy chuyển file từ mục Tải về sang iCloud Drive.</p>
-        <p>Kiểm tra file trong Tệp. Ứng dụng không xác minh được nơi lưu hoặc đồng bộ iCloud.</p>
+        <p>Kiểm tra file trong Tệp. Ứng dụng không xác minh được việc lưu file hoặc đồng bộ iCloud.</p>
         <strong class="backup-warning">File chứa dữ liệu cá nhân và chưa được mã hóa. Chỉ lưu ở nơi riêng tư.</strong>
       </div>
+      <div class="card backup-panel" data-storage>
+        <strong>Lưu trữ trên thiết bị</strong>
+        <p role="status"></p>
+        <small>Ước tính cho trang này không phản ánh dung lượng trống thực tế của iPhone. Dữ liệu vẫn có thể mất kể cả khi đã cấp quyền. Hãy giữ bản sao riêng.</small>
+        <button hidden class="btn btn-secondary">Xin quyền lưu trữ lâu dài</button>
+      </div>
     </section>`;
+  storagePanel(main.querySelector("[data-storage]"));
   bindValidation(main.querySelector("[data-validate]"));
   const panel = main.querySelector(".backup-panel");
   const [action, cancel] = panel.querySelectorAll("button");
@@ -68,7 +112,7 @@ export function renderBackup(main) {
   const refresh = () => showBackupStatus(panel.querySelector("[data-status]"), panel.querySelector("[data-time]"));
   refresh();
   const initial = action.textContent;
-  let file, step;
+  let file, step, exportedAt;
   function set(next, label, note) {
     step = next;
     action.textContent = label;
@@ -107,18 +151,25 @@ export function renderBackup(main) {
       }
       if (step === "download") {
         download(file);
+        exportedAt = new Date().toISOString();
         set("confirm", "Tôi đã lưu file", "Chỉ xác nhận sau khi kiểm tra file trong Tệp.");
         return;
       }
       // Call share on a fresh tap, before any asynchronous work.
-      if (step === "share") await navigator.share({ files: [file] });
+      if (step === "share") {
+        await navigator.share({ files: [file] });
+        exportedAt = new Date().toISOString();
+      }
       exported = true;
-      const value = new Date().toISOString();
-      await updateRecord("settings", { key: "lastBackupAt", value, updatedAt: value });
+      const { envelope } = await readBackupFile(file);
+      await updateRecord("settings", {
+        key: "lastBackupAt", value: envelope.exportedAt, updatedAt: exportedAt,
+        digest: await businessDigest(envelope.data)
+      });
       reset("Đã ghi nhận lần xuất file.");
       await refresh();
     } catch (error) {
-      if (exported) reset("Đã xuất file nhưng không ghi được thời điểm sao lưu.");
+      if (exported) reset("Đã xuất file nhưng không ghi được thời điểm sao lưu. " + error.message);
       else if (error.name === "AbortError") reset("Đã hủy chia sẻ.");
       else if (file && step !== "download") set("download", "Tải file JSON", "Không thể chia sẻ. Bạn có thể tải file.");
       else {
@@ -160,7 +211,7 @@ function bindValidation(panel) {
       append("File hợp lệ theo các quy tắc kiểm tra hiện tại. Chưa thực hiện khôi phục dữ liệu.");
       append("Tên file: " + file.name);
       for (const warning of info.warnings) append("Cảnh báo: " + warning);
-      append("Ngày xuất: " + new Date(info.exportedAt).toLocaleString(CONFIG.LOCALE, {timeZone: CONFIG.TIMEZONE}));
+      append("Thời điểm chụp: " + new Date(info.exportedAt).toLocaleString(CONFIG.LOCALE, {timeZone: CONFIG.TIMEZONE}));
       append("Phiên bản ứng dụng: " + info.appVersion + " · Backup: " + info.backupVersion + " · DB: " + info.dbVersion);
       const labels = {customers:"Khách hàng",serviceGroups:"Nhóm dịch vụ",services:"Dịch vụ",serviceVariants:"Phân loại",transactions:"Giao dịch",transactionItems:"Chi tiết giao dịch",expenseCategories:"Danh mục chi phí",expenses:"Chi phí",cards:"Thẻ dịch vụ",cardUsages:"Lịch sử dùng thẻ",appointments:"Lịch hẹn",monthlyGoals:"Mục tiêu tháng",settings:"Cài đặt",auditLogs:"Nhật ký"};
       for (const [key,count] of Object.entries(info.counts)) append(labels[key] + ": " + count);

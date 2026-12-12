@@ -1,27 +1,35 @@
-import { openDB } from "../db.js";
+import { guarded, openDB, writeFailure } from "../db.js";
 import { validateMonth, validateBoolean, validateDate, validateId, validateMoney, validateQuantity, ValidationError } from "../validation.js";
 import { validateRevenue } from "./finance.js";
 import { refundBasis } from "./finance-maintenance.js";
 import { reportPeriod, shiftDay } from "./report-period.js";
-import { createId, now, today, sameJson } from "../utils.js";
+import { nextRevision, createId, today, sameJson } from "../utils.js";
 
 // A null amount explicitly removes the goal. Serialize lookup and audit with the write.
-export async function saveMonthlyGoal(month, targetAmount, provider = openDB) {
+function goalRevision(goal) {
+  return goal ? JSON.stringify([goal.id, goal.updatedAt]) : null;
+}
+
+export async function saveMonthlyGoal(month, targetAmount, expectedRevision = null, provider = openDB) {
   validateMonth(month);
   if (targetAmount !== null) validateMoney(targetAmount, "Mục tiêu");
   const db = await provider();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(["monthlyGoals", "auditLogs"], "readwrite");
+    const tx = guarded(db, ["monthlyGoals", "auditLogs"], "readwrite", reject);
     const goals = tx.objectStore("monthlyGoals");
     const lookup = goals.index("month").get(month);
     tx.oncomplete = () => resolve();
-    tx.onabort = () => reject(tx.error || new Error("Không lưu được mục tiêu"));
+    let failure;
+    tx.onabort = () => reject(failure || tx.error || new Error("Không lưu được mục tiêu"));
     lookup.onsuccess = () => {
       try {
         const before = lookup.result ?? null;
+        if (goalRevision(before) !== expectedRevision) {
+          throw new Error("Mục tiêu đã thay đổi. Hãy sao chép nội dung và tải lại.");
+        }
         if ((before?.targetAmount ?? null) === targetAmount) return;
         const id = before?.id ?? createId();
-        const updatedAt = now();
+        const updatedAt = nextRevision(before);
         const after = targetAmount === null ? null : {
           id, month, targetAmount, createdAt: before?.createdAt ?? updatedAt, updatedAt
         };
@@ -32,7 +40,8 @@ export async function saveMonthlyGoal(month, targetAmount, provider = openDB) {
           action: !after ? "delete" : before ? "update" : "create",
           before, after, createdAt: updatedAt
         });
-      } catch {
+      } catch (error) {
+        failure = writeFailure(error);
         tx.abort();
       }
     };
@@ -53,7 +62,8 @@ export async function readReport(options = {}, provider = openDB) {
     tx.oncomplete = () => resolve(Object.fromEntries(requests.map(([k, r]) => [k, r.result])));
   });
   if (snapshot.goal) validateMoney(snapshot.goal.targetAmount, "Mục tiêu");
-  return buildReport(snapshot, { ...options, reference, kpiDate, target: options.target ?? snapshot.goal?.targetAmount });
+  const report = buildReport(snapshot, { ...options, reference, kpiDate, target: options.target ?? snapshot.goal?.targetAmount });
+  return { ...report, goalRevision: goalRevision(snapshot.goal) };
 }
 
 function check(ok, id) {

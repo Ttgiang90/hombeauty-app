@@ -204,6 +204,10 @@ export function runMigrations(
     ensureIndexes(transaction);
     migrateSettings(db, transaction);
   }
+  // Local only. Never part of STORES, the portable backup schema.
+  if (oldVersion < 3 && newVersion >= 3) {
+    db.createObjectStore("localState").add(crypto.randomUUID(), "session");
+  }
 }
 
 /* END DATABASE MIGRATIONS */

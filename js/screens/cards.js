@@ -138,6 +138,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
     const available = card?.remainingSessions + (usage?.sessionsUsed ?? 0);
     if (!root.isConnected) return;
     if (!edit && card?.effectiveStatus !== "active") throw new Error("Thẻ không khả dụng");
+    const operationId = crypto.randomUUID();
     const form = el("form", "card card-sale card-use");
     const count = numeric(usage?.sessionsUsed ?? 1);
     const balance = el("output");
@@ -315,7 +316,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
         if (deleting) {
           await cards.deleteUsage(transactionId, record.updatedAt);
         } else {
-          const payload = {
+          const payload = { operationId,
             cardId: id, expectedCardUpdatedAt: card.updatedAt, businessDate: date.value, note: note.value,
             sessionsUsed: integer(count.value, "Số lượt"), upgrade,
             surcharge: integer(difference.value, "Chênh lệch"),
@@ -424,6 +425,7 @@ function saleForm(root, toast, initialId, onSaved, id) {
     ]);
     if (id && !card) throw new Error("Không tìm thấy thẻ");
     if (!root.isConnected) return;
+    const operationId = crypto.randomUUID();
     const form = el("form", "card card-sale");
     form.autocomplete = "off";
     let service = card;
@@ -507,7 +509,7 @@ function saleForm(root, toast, initialId, onSaved, id) {
       try {
         if (!getCustomer()) throw new Error("Vui lòng chọn khách hàng");
         if (!service) throw new Error("Vui lòng chọn dịch vụ");
-        const payload = {
+        const payload = { operationId,
           customerId: getCustomer(), serviceId: service.serviceId, variantId: service.variantId,
           purchasedSessions: integer(bought.value, "Lượt mua"),
           bonusSessions: integer(bonus.value, "Lượt tặng"),
