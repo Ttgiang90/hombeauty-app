@@ -1,16 +1,16 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.4
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.5
 
 Ngày cập nhật: 12/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
-Phiên bản hiện tại: V0.5.4-dev
+Phiên bản hiện tại: V0.5.4.1-dev
 Database version: 2
 
-Đã hoàn thành V0.1–V0.5. Triển khai V0.5.4 – Refund Engine & UI trước V0.6 – Business Reports.
+Đã hoàn thành V0.1–V0.5. Đã nghiệm thu V0.5.4. Triển khai V0.5.4.1-dev trước V0.6.1.
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.3
-- TECHNICAL_SPEC.md V1.3
+- MASTER_CONTEXT.md V1.4
+- TECHNICAL_SPEC.md V1.4
 
 ## 1. NGUYÊN TẮC TRIỂN KHAI
 
@@ -434,7 +434,7 @@ Tiêu chí nghiệm thu:
 
 ## V0.5.4 – Refund Engine & UI
 
-Bước độc lập sau khi đóng Appointments và trước V0.6. Chủ sản phẩm xác nhận phạm vi ngày 12/12/2026. Các mục dưới đây chưa nghiệm thu.
+Bước độc lập sau khi đóng Appointments và trước V0.6. Chủ sản phẩm xác nhận phạm vi ngày 12/12/2026. Đã nghiệm thu iPhone 5/5, merge qua PR #15 tại `47e949d`.
 
 - Khi nhập sai, sửa hoặc xóa giao dịch gốc theo điều kiện bảo trì. Khi thực sự trả tiền cho khách, tạo giao dịch `refund` riêng liên kết với giao dịch gốc. Không triển khai hoàn tiền thẻ dịch vụ.
 - Cho phép hoàn một phần, toàn bộ hoặc nhiều lần. Tổng các khoản hoàn hợp lệ không vượt thực thu gốc. Khóa cả sửa và xóa giao dịch gốc khi còn bất kỳ khoản hoàn hợp lệ nào.
@@ -444,9 +444,17 @@ Bước độc lập sau khi đóng Appointments và trước V0.6. Chủ sản 
 - Xóa mềm vào thùng rác chung. Khi không còn khoản hoàn hiệu lực, bỏ khóa do hoàn tiền, giữ các khóa khác. Khôi phục giữ nguyên phân bổ đã lưu. Chỉ khôi phục khi bản gốc còn hợp lệ, tương thích và từng dòng đủ số dư. Giữ lịch sử và nhật ký kiểm toán.
 - Chia theo phần dư lớn nhất, cùng phần dư thì ưu tiên thứ tự dòng gốc. Tổng đúng đến từng đồng, không vượt doanh thu từng dòng. Hoàn hết đưa doanh thu ròng mọi dòng về 0.
 
-- [ ] Kiểm tra hoàn một lần và nhiều lần đến đúng thực thu gốc, từ chối vượt trần và kiểm tra khóa bản gốc.
-- [ ] Đối chiếu doanh thu ngày hoàn, phân bổ theo dòng, chi phí và hai loại lượt.
-- [ ] Nghiệm thu sửa, xóa, khôi phục, hoàn khác kỳ, thẻ, lịch hẹn và cập nhật offline trên iPhone.
+- [x] Kiểm tra hoàn một lần và nhiều lần đến đúng thực thu gốc, từ chối vượt trần và kiểm tra khóa bản gốc.
+- [x] Đối chiếu doanh thu ngày hoàn, phân bổ theo dòng, chi phí và hai loại lượt.
+- [x] Nghiệm thu sửa, xóa, khôi phục, hoàn khác kỳ, thẻ, lịch hẹn và cập nhật offline trên iPhone.
+
+## V0.5.4.1-dev – Tạo nhanh khách hàng và cải thiện giao diện hoàn tiền
+
+Chưa nghiệm thu. Giữ DB_VERSION 2 và 15 object stores.
+
+- [ ] Tạo và chọn khách ngay khi ghi thu, sửa giao dịch, bán thẻ, tạo hoặc sửa lịch hẹn. Kiểm tra khách trùng tên, hủy, lỗi lưu, bấm nhiều lần và bảo toàn bản nháp.
+- [ ] Kiểm tra nút hoàn tiền và giải thích khi chưa đến ngày, không có thực thu hoặc đã hoàn hết. Giữ nguyên nghiệp vụ V0.5.4.
+- [ ] Nghiệm thu iPhone, kiểm tra cập nhật PWA và dữ liệu offline trước V0.6.1.
 
 ## 8. MILESTONE 06 – V0.6
 
@@ -743,7 +751,7 @@ GitHub Pages:
 https://ttgiang90.github.io/hombeauty-app/
 
 Phiên bản hiện tại:
-V0.5.4-dev.
+V0.5.4.1-dev.
 
 Database:
 HomBeautyApp.
@@ -770,11 +778,11 @@ Tổng V0.1–V0.3 đạt **161/161 kiểm thử tự động** và **68/68 bư�
 
 Trong PR #2, Codex báo cáo đã bổ sung kiểm thử tích hợp bằng Playwright trên Chromium, kiểm tra sáu theme, nhiều chiều rộng màn hình, điều hướng, cập nhật Service Worker và hoạt động ngoại tuyến. Kết quả này được ghi riêng, không cộng vào tổng trên và không thay thế nghiệm thu trên iPhone của chủ sản phẩm.
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4-dev – Refund Engine & UI** đang chờ chủ sản phẩm nghiệm thu. Đây là bước độc lập trước **V0.6 – Business Reports**. Không mở lại Appointments.
+**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. **V0.5.4.1-dev – Tạo nhanh khách hàng và cải thiện giao diện hoàn tiền** chưa nghiệm thu, thực hiện trước V0.6.1.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần nghiệm thu hoàn tiền, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 **Lịch sử V0.1–V0.4**
 
@@ -787,4 +795,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.4
+END OF DEVELOPMENT ROADMAP V1.5

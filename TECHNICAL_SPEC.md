@@ -1,13 +1,13 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.3
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.4
 
 Ngày: 12/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.3 và ROADMAP.md V1.4
+Tham chiếu: MASTER_CONTEXT.md V1.4 và ROADMAP.md V1.5
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4-dev – Refund Engine & UI** đang chờ chủ sản phẩm nghiệm thu. Đây là bước độc lập trước **V0.6 – Business Reports**. Không mở lại Appointments.
+**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. **V0.5.4.1-dev – Tạo nhanh khách hàng và cải thiện giao diện hoàn tiền** chưa nghiệm thu, thực hiện trước V0.6.1.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần nghiệm thu hoàn tiền, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 **Lịch sử V0.1–V0.4**
 
@@ -591,7 +591,7 @@ Chỉ bán thẻ không tính lượt khách.
 - `js/screens/cards.js` dùng chung bộ chọn với Ghi thu. Bán thẻ bắt buộc chọn hồ sơ. Bán thẻ và nâng cấp đều chọn một dịch vụ. Lưu qua `cards.sellCard`, khóa form, chặn chuyển màn hình và kích hoạt bản cập nhật trong lúc ghi.
 - `getCard` và `getCardBySale` đọc chủ thẻ, giao dịch và lượt dùng trong cùng snapshot. Giá bán lấy từ subtotal và thực thu lấy từ receivedAmount. Không tự tạo lịch sử khi thiếu ngày sử dụng.
 - Sắp thẻ active trước, hết lượt cuối. Trong từng nhóm sắp tăng dần theo ngày mua, createdAt và id. Bộ lọc khách còn thẻ chỉ lấy active.
-- Cache `hombeauty-app-v0.5.4` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
+- Cache `hombeauty-app-v0.5.4.1` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
 - Chạy `node tests/card-ui.cjs` và `node tests/customer-profile.cjs` từ thư mục gốc với Playwright và Chromium (biến CHROMIUM nếu cần). Máy chủ localhost thay tên DB cho TEST. Bộ đầu chạy 12 trang HTML rồi thử giao diện thẻ, bộ sau kiểm tra nâng cấp từ bản cũ và hồ sơ khách. Kết quả Chromium không thay thế nghiệm thu iPhone.
 
 ### 9.2. Sử dụng thẻ
@@ -792,6 +792,12 @@ Kiểm tra lượt thẻ.
 Khôi phục đồng bộ các bản ghi liên quan.
 
 Không khôi phục nếu gây sai lệch dữ liệu.
+
+### V0.5.4.1-dev – Bộ chọn khách và chi tiết hoàn tiền
+
+- `buildCustomerPicker` mở form riêng trong `dialog` cạnh form gốc khi ghi thu, sửa giao dịch, bán thẻ và tạo/sửa lịch hẹn. Cho tạo cả khi có kết quả trùng tên. Tên bắt buộc lấy từ tìm kiếm, điện thoại và ghi chú tùy chọn.
+- `saveCustomer` kiểm tra dữ liệu và ghi hồ sơ cùng audit trong một transaction. Khóa form khi chờ ghi. Lỗi giữ bản nháp để thử lại. Chỉ sau khi ghi thành công mới thêm hồ sơ vào danh sách, chọn theo ID, thu gọn và phát sự kiện thay đổi. Hủy form gốc không xóa hồ sơ.
+- `showRefunds` phân biệt không có thực thu, đã hoàn toàn bộ, chưa đến ngày giao dịch và còn số tiền có thể hoàn. Không đổi engine, khóa giao dịch, quy tắc chủ thẻ hoặc phạm vi hoàn tiền. APP_VERSION `0.5.4.1-dev`, DB_VERSION 2, 15 object stores.
 
 ### 12.4. V0.5.4 – Refund Engine & UI
 
@@ -1299,4 +1305,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.3
+END OF TECHNICAL SPECIFICATION V1.4

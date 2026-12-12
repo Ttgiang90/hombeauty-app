@@ -6,7 +6,8 @@ const http = require("node:http");
 const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 
-const base = "995af76";
+const quickCustomers = require("./quick-customers.js");
+const base = "47e949d";
 let legacy = true;
 const server = http.createServer((req, res) => {
   const file = req.url === "/" ? "index.html" : req.url.slice(1);
@@ -36,7 +37,7 @@ async function run(browser) {
   await page.goto(url);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   const oldCaches = await page.evaluate(() => caches.keys());
-  assert.equal(oldCaches.length, 1);
+  assert.deepEqual(oldCaches, ["hombeauty-app-v0.5.4"]);
   const ids = await page.evaluate(async () => {
     const { openDB, addRecord } = await import("/js/db.js");
     if ((await openDB()).name !== "HomBeautyRefundTEST") throw Error("Wrong DB");
@@ -57,7 +58,7 @@ async function run(browser) {
   await Promise.all([page.waitForEvent("load"), page.click("#update-button")]);
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.5.4"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.5.4.1"]);
   await nav("calendar");
   await click("Chi tiết / Hoàn tiền ›");
   await click("Hoàn tiền");
@@ -93,7 +94,7 @@ async function run(browser) {
   await page.reload();
   console.log("Offline upgrade, six themes, calendar and refund CRUD OK");
 
-  await page.evaluate(async ([customerId, other, id]) => {
+  const states = await page.evaluate(async ([customerId, other, id]) => {
     const { openDB, getAll, updateRecord } = await import("/js/db.js");
     const db = await openDB();
     const check = (ok, message) => { if (!ok) throw Error(message); };
@@ -241,7 +242,19 @@ async function run(browser) {
     finally { IDBObjectStore.prototype.add = originalAdd; }
     check(await count() === n, "rollback");
     await save(id, 1, refund.businessDate);
+    const future = await createIncome({ businessDate: "2099-01-01", items: [{ serviceId: "s" }] });
+    await save(pair.id, 4 - (await read(pair.id)).refunds.refunded);
+    return [future.transaction.id, pair.id, free.transaction.id];
   }, ids);
+  for (const [i, message] of ["Chưa thể hoàn tiền trước ngày giao dịch.", "Đã hoàn toàn bộ",
+    "Không có thực thu nên không có số tiền để hoàn."].entries()) {
+    await page.evaluate(async id => (await import("/js/screens/ledger.js")).renderLedgerEditor(
+      document.querySelector("main"), { kind: "income", id }, () => {}, () => {}), states[i]);
+    await main.getByText(message).waitFor();
+    assert.equal(await main.getByRole("button", { name: "Hoàn tiền", exact: true }).count(), 0);
+  }
+  await page.setViewportSize({ width: 320, height: 812 });
+  await quickCustomers(page);
   assert.deepEqual(errors, []);
   console.log("Allocation, conflict, restore, locks, appointments, cards, customer, audit and rollback OK");
 }
