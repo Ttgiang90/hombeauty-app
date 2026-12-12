@@ -1,3 +1,4 @@
+// V0.6.2-dev build 2: refresh the cached report period and screen together.
 const CACHE_PREFIX = "hombeauty-app-";
 const CACHE_NAME = CACHE_PREFIX + "v0.6.2";
 

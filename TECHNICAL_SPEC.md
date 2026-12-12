@@ -841,6 +841,8 @@ Chênh lệch tính bằng giá trị kỳ chọn trừ giá trị kỳ trước
 
 ### 13.2. V0.6.2 – Financial Reports
 
+Bộ lọc kiểm tra toàn kỳ trong giới hạn 01/01/1000 – 31/12/9998 trước khi đọc dữ liệu. Khoảng tùy chọn tối đa 366 ngày tính cả hai đầu, kể cả phần tương lai, để hiển thị đủ năm nhuận và giới hạn biểu đồ ở 366 cột. Khi vượt giới hạn, báo lỗi và giữ nguyên lựa chọn để sửa. Không cắt ngắn kỳ.
+
 Service Worker lưu `js/screens/reports.js` cùng CSS hiện có. Mỗi lần mở Tài chính hoặc đổi bộ lọc, màn hình gọi `reportPeriod` và đọc `readReport` nếu có ngày thực tế. Chỉ yêu cầu mới nhất được cập nhật màn hình. Cờ `finance.hasData` phân biệt kỳ trống với kỳ có phát sinh ròng bằng 0. Khi đọc lỗi, ẩn toàn bộ số liệu. Dùng `compareMetric` trước khi làm tròn phân số BigInt đến đồng và tỷ lệ đến một chữ số thập phân. Biểu đồ cuộn ngang giữ một nút mỗi ngày. Chạy `node tests/refunds.cjs` để kiểm tra cả `tests/financial-reports.cjs` trên HomBeautyRefundTEST.
 
 - Hiển thị doanh thu sau hoàn tiền, biểu đồ doanh thu ròng từng ngày, chi phí và chênh lệch thu chi (doanh thu trừ chi phí). Giữ nguyên số âm.

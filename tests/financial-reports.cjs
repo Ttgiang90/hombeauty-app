@@ -108,5 +108,65 @@ module.exports = async function financialReports(page) {
   await days(1);
   await page.fill(".reports input", "2099-01-01");
   await page.getByText("Chưa có dữ liệu thực tế.").waitFor();
-  console.log("Financial reports offline OK");
+  const set = (name, value) => page.fill('.reports input[name="' + name + '"]', value);
+  const boundary = page.getByText(/Kỳ báo cáo phải nằm trong khoảng/);
+  for (const [date, direction] of [["1000-01-01", "back"], ["9998-12-31", "next"]]) {
+    await set("date", date);
+    await action(direction);
+    await boundary.waitFor();
+    assert.equal(await page.locator(".reports input").inputValue(), date);
+    await action("now");
+    await days(1);
+  }
+
+  await type("custom");
+  await set("start", "2020-01-01");
+  await set("end", "2020-12-31");
+  await days(366);
+  // Detect any Engine read, even if the UI were to discard its result.
+  await page.evaluate(() => {
+    const transaction = IDBDatabase.prototype.transaction;
+    window.reportReads = 0;
+    IDBDatabase.prototype.transaction = function (stores, ...args) {
+      if (Array.isArray(stores) && stores.includes("transactionItems")) {
+        window.reportReads++;
+        throw Error("Unexpected report read");
+      }
+      return transaction.call(this, stores, ...args);
+    };
+    window.restoreTransactions = () => { IDBDatabase.prototype.transaction = transaction; };
+  });
+  const limit = page.getByText(/tối đa 366 ngày/);
+  await set("end", "2021-01-01");
+  await limit.waitFor();
+  await set("start", "1000-01-01");
+  await set("end", "9998-12-31");
+  for (const direction of ["back", "next", "now"]) {
+    await action(direction);
+    await limit.waitFor();
+  }
+  assert.equal(await bars.count(), 0);
+  assert.deepEqual(await page.locator(".reports input").evaluateAll(els => els.map(el => el.value)),
+    ["1000-01-01", "9998-12-31"]);
+  await set("end", "");
+  await page.getByText(/chọn đầy đủ ngày/).waitFor();
+  await set("start", "2023-01-02");
+  await set("end", "2023-01-01");
+  await page.getByText(/Ngày kết thúc phải/).waitFor();
+  assert.equal(await page.evaluate(() => window.reportReads), 0);
+  await page.evaluate(() => window.restoreTransactions());
+
+  for (const [start, end, direction] of [
+    ["1000-01-02", "1000-01-04", "back"], ["9998-12-28", "9998-12-30", "next"]
+  ]) {
+    await set("start", start);
+    await set("end", end);
+    await action(direction);
+    await boundary.waitFor();
+    assert.deepEqual(await page.locator(".reports input").evaluateAll(els => els.map(el => el.value)),
+      [start, end]);
+    await action("now");
+    await days(3);
+  }
+  console.log("Financial reports offline and period limits OK");
 };

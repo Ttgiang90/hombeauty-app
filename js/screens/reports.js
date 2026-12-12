@@ -1,8 +1,31 @@
-import { reportPeriod, shiftDay } from "../services/report-period.js";
+import { inclusiveDays, reportPeriod, shiftDay } from "../services/report-period.js";
 import { readReport, compareMetric } from "../services/reports.js";
 import { formatMoney, formatDate, today } from "../utils.js";
 
 const types = { day: "Ngày", week: "Tuần", month: "Tháng", year: "Năm", custom: "Tùy chọn" };
+const MIN_DATE = "1000-01-01";
+const MAX_DATE = "9998-12-31";
+const MAX_DAYS = 366;
+const boundaryMessage = "Kỳ báo cáo phải nằm trong khoảng 01/01/1000 – 31/12/9998.";
+
+function checkedPeriod(options) {
+  const { type, start, end, date } = options;
+  const dates = type === "custom" ? [start, end] : [date];
+  if (dates.some(day => !day)) throw new Error("Vui lòng chọn đầy đủ ngày hợp lệ.");
+  if (dates.some(day => day < MIN_DATE || day > MAX_DATE || day.length !== 10))
+    throw new Error(boundaryMessage);
+  if (type === "custom" && start > end)
+    throw new Error("Ngày kết thúc phải từ ngày bắt đầu trở đi.");
+
+  // Reject oversized input before reportPeriod derives the comparison dates.
+  if (type === "custom" && inclusiveDays(start, end) > MAX_DAYS)
+    throw new Error(`Vui lòng chọn tối đa ${MAX_DAYS} ngày, tính cả ngày bắt đầu và kết thúc.`);
+  const period = reportPeriod(options);
+  const { selected } = period;
+  if (selected.start < MIN_DATE || selected.end > MAX_DATE) throw new Error(boundaryMessage);
+  return period;
+}
+
 const tabs = ["Tài chính", "Dịch vụ", "Khách hàng"];
 const span = ({ start, end }) => start === end ? formatDate(start) : formatDate(start) + " – " + formatDate(end);
 
@@ -108,7 +131,7 @@ export function renderReports(main) {
     const token = ++request;
     const options = { type, date, start, end, compare, reference: today() };
     const custom = type === "custom";
-    const field = (key, label, day) => `<label>${label}<input type="date" min="1000-01-01" max="9998-12-31" name="${key}" value="${day}"></label>`;
+    const field = (key, label, day) => `<label>${label}<input type="date" min="${MIN_DATE}" max="${MAX_DATE}" name="${key}" value="${day}"></label>`;
     filter.innerHTML = `<div class="rp-row">${buttons(tabs, tab, "tab")}</div>
       <div class="rp-row">${buttons(types, type, "type")}</div>
       <div class="rp-row rp-dates">${custom ? field("start", "Từ", start) + field("end", "Đến", end)
@@ -117,12 +140,15 @@ export function renderReports(main) {
       <div class="rp-row"><button aria-label="Kỳ trước" data-action="back">‹</button>
         <b></b><button aria-label="Kỳ sau" data-action="next">›</button></div>
       <small></small><div class="rp-row"><button data-action="now">Hiện tại</button><button aria-pressed="${compare}" data-action="compare">${compare ? "✓ " : ""}So sánh kỳ trước</button></div>`;
-    if (custom && start > end) {
-      result.textContent = "Ngày kết thúc phải từ ngày bắt đầu trở đi.";
+    let period;
+    try {
+      period = checkedPeriod(options);
+    } catch (error) {
+      result.textContent = error.message;
       return;
     }
     try {
-      const { selected, actual, previous } = reportPeriod(options);
+      const { selected, actual, previous } = period;
       filter.querySelector("b").textContent = span(selected);
       filter.querySelector("small").textContent = actual ? "Thực tế " + span(actual) +
         (compare ? "\nĐối chiếu " + span(previous) : "") : "Chưa đến kỳ này";
@@ -141,11 +167,9 @@ export function renderReports(main) {
   }
 
   filter.onchange = ({ target }) => {
-    if (target.value && target.validity.valid) {
-      if (target.name === "date") date = target.value;
-      if (target.name === "start") start = target.value;
-      if (target.name === "end") end = target.value;
-    }
+    if (target.name === "date") date = target.value;
+    if (target.name === "start") start = target.value;
+    if (target.name === "end") end = target.value;
     refresh();
   };
   filter.onclick = e => {
@@ -155,23 +179,34 @@ export function renderReports(main) {
     if (data.tab != null) tab = Number(data.tab);
     if (data.type) type = data.type;
     if (data.action === "compare") compare = !compare;
-    if (data.action === "now") {
-      date = today();
-      if (type === "custom") {
-        const days = start <= end ? reportPeriod({ type, start, end }).selected.days : 1;
-        end = date;
-        start = shiftDay(end, 1 - days);
+    if (data.action === "now" || data.action === "back" || data.action === "next") {
+      const candidate = { type, date, start, end };
+      try {
+        if (data.action === "now" && type !== "custom") {
+          candidate.date = today();
+        } else {
+          const { selected } = checkedPeriod(candidate);
+          const forward = data.action === "next";
+          if (data.action === "now") {
+            candidate.end = today();
+            candidate.date = candidate.end;
+            candidate.start = shiftDay(candidate.end, 1 - selected.days);
+          } else if (type === "custom") {
+            const offset = forward ? selected.days : -selected.days;
+            candidate.start = shiftDay(start, offset);
+            candidate.end = shiftDay(end, offset);
+          } else {
+            candidate.date = forward ? shiftDay(selected.end, 1) : shiftDay(selected.start, -1);
+          }
+        }
+        // Commit both endpoints together only after checking the destination.
+        checkedPeriod(candidate);
+        ({ date, start, end } = candidate);
+      } catch (error) {
+        ++request;
+        result.textContent = error.message;
+        return;
       }
-    }
-    if (["back", "next"].includes(data.action)) {
-      if (type === "custom" && start > end) return;
-      const { selected } = reportPeriod({ type, date, start, end });
-      const forward = data.action === "next";
-      if (type === "custom") {
-        const offset = forward ? selected.days : -selected.days;
-        start = shiftDay(start, offset);
-        end = shiftDay(end, offset);
-      } else date = forward ? shiftDay(selected.end, 1) : shiftDay(selected.start, -1);
     }
     refresh();
   };

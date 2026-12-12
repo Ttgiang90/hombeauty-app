@@ -7,7 +7,7 @@ const DAY = 86400000;
 const ordinal = key => Date.parse(validateDate(key) + "T00:00:00Z") / DAY;
 const keyOf = n => new Date(n * DAY).toISOString().slice(0, 10);
 export const shiftDay = (key, days) => keyOf(ordinal(key) + days);
-const length = (start, end) => ordinal(end) - ordinal(start) + 1;
+export const inclusiveDays = (start, end) => ordinal(end) - ordinal(start) + 1;
 
 function bounds(type, date) {
   if (type === "day") return [date, date];
@@ -26,7 +26,7 @@ function bounds(type, date) {
 }
 
 function range(start, end) {
-  return { start, end, days: length(start, end) };
+  return { start, end, days: inclusiveDays(start, end) };
 }
 
 export function reportPeriod({ type = "month", reference = today(), date = reference,
