@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>HÔM BEAUTY – TEST lịch hẹn</title>
+<h1>Appointments V0.5.1</h1>
+<pre id="results"></pre>
+<script type="module">
+import { runMigrations } from "./js/migrations.js";
+import { createAppointmentService } from "./js/services/appointments.js";
+
+const output = document.querySelector("#results");
+const name = "HomBeautyAppointmentsTEST-" + crypto.randomUUID();
+const request = indexedDB.open(name, 2);
+request.onupgradeneeded = e =>
+  runMigrations(request.result, request.transaction, e.oldVersion, e.newVersion);
+
+function result(req) {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+const db = await result(request);
+const provider = () => db;
+const api = createAppointmentService(provider);
+const put = (store, row) => result(db.transaction(store, "readwrite").objectStore(store).put(row));
+const all = store => result(db.transaction(store).objectStore(store).getAll());
+let passed = 0;
+function check(ok, label) {
+  if (!ok) throw Error(label);
+  output.textContent += "✅ " + label + "\n";
+  passed++;
+}
+async function rejects(action, label, pattern = /./) {
+  try {
+    await action();
+  } catch (error) {
+    check(pattern.test(error.message), label);
+    return;
+  }
+  throw Error(label);
+}
+
+try {
+  await put("customers", { id: "c", name: "TEST" });
+  await put("customers", { id: "deleted", deletedAt: "2026-01-01" });
+  await put("serviceGroups", { id: "g", name: "Nhóm TEST", isActive: true });
+  const service = { id: "s", name: "TEST", groupId: "g", isActive: true };
+  await put("services", service);
+  await put("serviceVariants", { id: "v", name: "TEST V", serviceId: "s", isActive: true });
+  const input = { customerId: "c", businessDate: "2026-01-02", startTime: "09:00" };
+  const create = patch => api.createAppointment({ ...input, ...patch });
+  const first = await create();
+  check(first.customerId === "c" && first.status === "pending" && first.transactionId === null, "Khách có hồ sơ");
+  check(first.plannedServices.length === 0, "Không cần dịch vụ");
+  const guest = await create({ customerId: null, guestName: " An " });
+  check(guest.guestName === "An" && !guest.customerId && (await all("customers")).length === 2, "Khách mới không tạo hồ sơ");
+  for (const patch of [
+    { businessDate: "2026-02-29" }, { startTime: "24:00" }, { startTime: "" },
+    { customerId: "deleted" }, { customerId: null }, { guestName: "An" },
+    { plannedServices: [{ serviceId: "missing" }] },
+    { plannedServices: [{ serviceId: "s", variantId: "missing" }] }, { status: "completed" }
+  ]) await rejects(() => create(patch), JSON.stringify(patch));
+
+  await put("services", { ...service, id: "s2", name: "Hai" });
+  const plannedServices = [{ serviceId: "s", variantId: "v" }, { serviceId: "s2" }];
+  const third = await create({ plannedServices, startTime: "08:00" });
+  check(third.plannedServices[1].serviceNameSnapshot === "Hai" &&
+    third.plannedServices[0].variantNameSnapshot === "TEST V", "Nhiều dịch vụ");
+  const day = () => api.listAppointments({ businessDate: input.businessDate });
+  const rows = await day();
+  check(rows.length === 3 && rows[0].id === third.id &&
+    JSON.stringify(rows) === JSON.stringify(await day()), "Thứ tự ổn định khi trùng giờ");
+  await put("services", { ...service, name: "Đổi tên" });
+  const edited = await api.editAppointment(third.id, {
+    expectedUpdatedAt: third.updatedAt, guestName: "B", businessDate: "2026-01-01",
+    startTime: "11:00", note: "abc", plannedServices
+  });
+  check(edited.startTime === "11:00" && edited.note === "abc" && !edited.customerId &&
+    edited.guestName === "B" && edited.businessDate === "2026-01-01", "Đổi khách, ngày, giờ và ghi chú");
+  check(edited.plannedServices[0].serviceNameSnapshot === "TEST", "Giữ snapshot");
+  const range = await api.listAppointments({ from: edited.businessDate, to: first.businessDate });
+  check(range.length === 3 && range[0].id === edited.id, "Khoảng ngày gồm hai đầu");
+  check((await api.listByCustomer("c")).length === 1, "Theo khách");
+  await rejects(() => api.cancelAppointment(third.id, third.updatedAt), "Chặn hủy bản cũ", /thay đổi/);
+  const cancelled = await api.cancelAppointment(edited.id, edited.updatedAt);
+  check(cancelled.status === "cancelled" && (await api.getAppointment(edited.id)).note === "abc", "Hủy giữ lịch sử");
+  check(!(await api.listAppointments({ businessDate: edited.businessDate, status: "pending" })).length, "Lọc trạng thái");
+  const logs = await all("auditLogs");
+  check(logs.length === 5 && ["create", "update", "cancel"].every(action =>
+    logs.some(log => log.entityType === "appointment" && log.entityId === third.id && log.action === action &&
+      (action !== "cancel" || (log.before.status === "pending" && log.after.status === "cancelled")))), "Audit");
+  for (const patch of [{ status: "completed" }, { transactionId: "t" }]) {
+    await put("appointments", { ...first, ...patch });
+    await rejects(() => api.editAppointment(first.id, { expectedUpdatedAt: first.updatedAt }), "Chặn sửa", /chờ phục vụ/);
+    await rejects(() => api.cancelAppointment(first.id, first.updatedAt), "Chặn hủy", /chờ phục vụ/);
+  }
+  await put("appointments", { ...first, deletedAt: first.updatedAt });
+  check(!(await api.getAppointment(first.id)) && (await day()).length === 1 &&
+    !(await api.listByCustomer("c")).length, "Bỏ qua xóa mềm");
+  check(!(await all("transactions")).length && !(await all("transactionItems")).length &&
+    !(await all("expenses")).length, "Không có doanh thu, chi phí hay lượt đến");
+  const changed = await api.editAppointment(guest.id, { expectedUpdatedAt: guest.updatedAt, customerId: "c", plannedServices });
+  check(changed.customerId === "c" && !changed.guestName && changed.plannedServices[0].serviceNameSnapshot === "Đổi tên", "Thêm dịch vụ theo danh mục mới");
+  await rejects(() => api.editAppointment(guest.id, { expectedUpdatedAt: guest.updatedAt }), "Chặn sửa bản cũ", /thay đổi/);
+  await rejects(() => api.editAppointment(cancelled.id, { expectedUpdatedAt: cancelled.updatedAt }), "Chặn sửa lịch hủy", /chờ phục vụ/);
+  const original = IDBObjectStore.prototype.add;
+  try {
+    IDBObjectStore.prototype.add = function(row, ...args) {
+      if (this.transaction.db === db && this.name === "auditLogs" && row.entityType === "appointment") {
+        row = { ...row, id: logs[0].id };
+      }
+      return original.call(this, row, ...args);
+    };
+    await rejects(() => create(), "Lỗi ghi audit", /constraint|key/i);
+  } finally {
+    IDBObjectStore.prototype.add = original;
+  }
+  check((await all("appointments")).length === 3 && (await all("auditLogs")).length === 6, "Rollback toàn bộ");
+  output.textContent += "PASS " + passed;
+} catch (error) {
+  output.textContent += "FAIL " + error.stack;
+} finally {
+  db.close();
+  indexedDB.deleteDatabase(name);
+}
+</script>
+</html>

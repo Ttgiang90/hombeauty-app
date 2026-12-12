@@ -201,10 +201,7 @@ export function createFinanceWriter(
 
   /* SERVICE ITEM */
 
-  function buildItem(
-    input, catalog,
-    transactionId, timestamp
-  ) {
+  function serviceSnapshot(input, catalog) {
     const serviceId = validateId(
       input.serviceId, "Dịch vụ"
     );
@@ -244,6 +241,22 @@ export function createFinanceWriter(
       }
     }
 
+    return { service, variant, snapshot: {
+      groupId: group.id,
+      serviceId: service.id,
+      variantId: variant?.id ?? null,
+
+      groupNameSnapshot: group.name,
+      serviceNameSnapshot: service.name,
+      variantNameSnapshot: variant?.name ?? null
+    } };
+  }
+
+  function buildItem(
+    input, catalog,
+    transactionId, timestamp
+  ) {
+    const { service, variant, snapshot } = serviceSnapshot(input, catalog);
     const quantity = validateQuantity(
       input.quantity ?? 1
     );
@@ -259,14 +272,7 @@ export function createFinanceWriter(
       id: createId(),
       transactionId,
 
-      groupId: group.id,
-      serviceId: service.id,
-      variantId: variant?.id ?? null,
-
-      groupNameSnapshot: group.name,
-      serviceNameSnapshot: service.name,
-      variantNameSnapshot: variant?.name ?? null,
-
+      ...snapshot,
       quantity,
       unitPrice,
 
@@ -283,7 +289,7 @@ export function createFinanceWriter(
     };
   }
 
-  return { atomic, audit, buildItem };
+  return { atomic, audit, buildItem, serviceSnapshot };
 }
 
 export function createFinanceService(

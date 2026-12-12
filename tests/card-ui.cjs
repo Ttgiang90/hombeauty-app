@@ -21,11 +21,11 @@ async function regression(browser, url) {
   const page = await browser.newPage();
   for (const [name, count] of Object.entries({
     db: 7, migration: 12, validation: 44, finance: 20, maintenance: 20,
-    customers: 20, "customer-links": 18, "customer-history": 20, cards: 34, "card-usage": 33, "card-maintenance": 33, "card-sale-maintenance": 33
+    customers: 20, "customer-links": 18, "customer-history": 20, cards: 34, "card-usage": 33, "card-maintenance": 33, "card-sale-maintenance": 33, appointments: 33
   })) {
     await page.goto(url + "test-" + name + ".html");
     const success = name === "db" ? "TẤT CẢ KIỂM THỬ ĐẠT" :
-      ["card-sale-maintenance", "card-maintenance", "card-usage", "cards"].includes(name) ? "PASS " + count : "HOÀN THÀNH: " + count + "/" + count;
+      ["appointments", "card-sale-maintenance", "card-maintenance", "card-usage", "cards"].includes(name) ? "PASS " + count : "HOÀN THÀNH: " + count + "/" + count;
     try {
       await page.waitForFunction(text => document.body.innerText.includes(text), success, { timeout: 6000 });
       if (name === "db") assert.equal((await page.locator("body").innerText()).split("✅").length - 1, count);
@@ -44,6 +44,7 @@ server.listen(0, "127.0.0.1", async () => {
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
     const url = "http://127.0.0.1:" + server.address().port + "/";
     await regression(browser, url);
+    await updateChecks(browser, url);
     await cardUI(browser, url);
   } catch (error) {
     console.error(error);
@@ -53,6 +54,42 @@ server.listen(0, "127.0.0.1", async () => {
     server.close();
   }
 });
+
+async function updateChecks(browser, url) {
+  const page = await browser.newPage();
+  await page.addInitScript(() => {
+    window.checks = 0;
+    ServiceWorkerRegistration.prototype.update = async function () {
+      window.checks++;
+      if (window.checks === 2) await new Promise(resolve => { window.release = resolve; });
+      throw Error("Network unavailable");
+    };
+  });
+  await page.goto(url);
+  await page.waitForFunction(() => window.checks === 1);
+  assert.deepEqual(await page.evaluate(async () => {
+    const times = [];
+    const foreground = () => document.dispatchEvent(new Event("visibilitychange"));
+    const online = () => window.dispatchEvent(new Event("online"));
+    const start = Date.now();
+    foreground();
+    online();
+    times.push(window.checks);
+    Date.now = () => start + 61000;
+    foreground();
+    times.push(window.checks);
+    Date.now = () => start + 122000;
+    online();
+    times.push(window.checks);
+    window.release();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    online();
+    times.push(window.checks);
+    return times;
+  }), [1, 2, 2, 3]);
+  await page.close();
+  console.log("Startup, foreground, reconnect, throttle and concurrent checks OK");
+}
 
 async function cardUI(browser, url) {
   const page = await browser.newPage({ viewport: { width: 320, height: 812 }, isMobile: true });
@@ -123,6 +160,8 @@ async function cardUI(browser, url) {
   await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
   await page.locator("#update-button").waitFor();
   await page.click("#update-later");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  assert.equal(await page.locator("#update-banner").isHidden(), true);
   await page.context().setOffline(true);
   await list();
   assert.match(await main.innerText(), /Chưa có thẻ/);
@@ -134,6 +173,10 @@ async function cardUI(browser, url) {
   const today = await page.evaluate(async () => (await import("/js/utils.js")).today());
   assert.equal(await label("Ngày bán").inputValue(), today);
   await values();
+  page.once("dialog", dialog => dialog.dismiss());
+  await page.evaluate(() => document.querySelector("#update-button").click());
+  assert.equal(await page.locator("#app").evaluate(node => node.inert), false);
+  assert.equal(await label("Lượt mua").inputValue(), "5");
   await click("Lưu thẻ");
   await page.getByText("Vui lòng chọn khách hàng").waitFor();
   await label("Giá bán (đ)").fill("");

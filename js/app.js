@@ -910,41 +910,49 @@ async function registerServiceWorker() {
         "./sw.js"
       );
 
+    let deferredWorker = null;
+    let checking = false;
+    let nextCheck = 0;
+    const shell = document.getElementById("app");
+
     function showUpdate() {
+      if (!registration.waiting || registration.waiting === deferredWorker || updateRequested) return;
       banner.hidden = false;
       updateButton.disabled = false;
     }
 
-    if (registration.waiting) {
-      showUpdate();
+    function watchInstalling() {
+      const worker = registration.installing;
+      worker?.addEventListener("statechange", showUpdate);
     }
 
-    registration.addEventListener(
-      "updatefound",
-      () => {
-        const worker =
-          registration.installing;
-
-        if (!worker) return;
-
-        worker.addEventListener(
-          "statechange",
-          () => {
-            if (
-              worker.state === "installed" &&
-              navigator.serviceWorker.controller
-            ) {
-              showUpdate();
-            }
-          }
-        );
+    async function checkUpdate() {
+      showUpdate();
+      if (checking || updateRequested || !navigator.onLine || Date.now() < nextCheck) return;
+      checking = true;
+      nextCheck = Date.now() + 60000;
+      try {
+        await registration.update();
+      } catch {
+        // Network failures must not interrupt local work.
+      } finally {
+        checking = false;
+        showUpdate();
       }
-    );
+    }
+
+    registration.addEventListener("updatefound", watchInstalling);
+    watchInstalling();
+    window.addEventListener("online", checkUpdate);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") checkUpdate();
+    });
+    checkUpdate();
 
     updateButton.addEventListener(
       "click",
       () => {
-        if (!registration.waiting) {
+        if (updateRequested || !registration.waiting) {
           return;
         }
 
@@ -954,19 +962,30 @@ async function registerServiceWorker() {
         ) return;
 
         // Prevent a new sale from starting while the worker takes control.
-        main.inert = true;
+        shell.inert = true;
         updateRequested = true;
         updateButton.disabled = true;
 
-        registration.waiting.postMessage({
-          type: "SKIP_WAITING"
-        });
+        function unlock() {
+          updateRequested = false;
+          shell.inert = false;
+          updateButton.disabled = false;
+          banner.hidden = !registration.waiting;
+        }
+        try {
+          registration.waiting.postMessage({ type: "SKIP_WAITING" });
+          window.setTimeout(unlock, 15000);
+        } catch {
+          unlock();
+        }
       }
     );
 
     laterButton.addEventListener(
       "click",
       () => {
+        if (updateRequested) return;
+        deferredWorker = registration.waiting;
         banner.hidden = true;
       }
     );
