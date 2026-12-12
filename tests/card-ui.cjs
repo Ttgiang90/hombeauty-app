@@ -21,7 +21,7 @@ async function regression(browser, url) {
   const page = await browser.newPage();
   for (const [name, count] of Object.entries({
     db: 7, migration: 12, validation: 44, finance: 20, maintenance: 20,
-    customers: 20, "customer-links": 18, "customer-history": 20, cards: 34, "card-usage": 33, "card-maintenance": 33, "card-sale-maintenance": 24
+    customers: 20, "customer-links": 18, "customer-history": 20, cards: 34, "card-usage": 33, "card-maintenance": 33, "card-sale-maintenance": 33
   })) {
     await page.goto(url + "test-" + name + ".html");
     const success = name === "db" ? "TẤT CẢ KIỂM THỬ ĐẠT" :
@@ -416,6 +416,22 @@ async function cardUI(browser, url) {
   await page.waitForFunction(async () => (await navigator.clipboard.readText()).endsWith("(×5)"));
   assert.match(await detail.innerText(), /Còn 1\/6.*Sửa ngoại tuyến/s);
   console.log("Offline usage edit, trash, restore, copy and mobile themes OK");
+  for (const note of ["Sửa ngoại tuyến", "Dùng chung"]) {
+    await detail.getByText(note).locator("xpath=following-sibling::button[1]").click();
+    await label("Số lượt sử dụng").waitFor();
+    page.once("dialog", d => d.accept());
+    await click("Xóa giao dịch");
+    await detail.waitFor();
+  }
+  assert.match(await detail.innerText(), /Còn 6\/6/);
+  assert.ok(await detail.getByText("Xóa thẻ").isVisible());
+  await click("Sửa thông tin thẻ");
+  await main.getByText("Gội TEST · Dài · Đổi").waitFor();
+  for (const field of ["Lượt mua", "Lượt tặng", "Có ngày hết hạn", "Ngày hết hạn"])
+    assert.ok(await label(field).isEnabled());
+  assert.ok(await main.getByText("Đổi khách").isVisible());
+  await back();
+  console.log("Last usage deleted, full edit and delete available offline OK");
   await nav("customers");
   await click("TEST An");
   await click("Thẻ dịch vụ");

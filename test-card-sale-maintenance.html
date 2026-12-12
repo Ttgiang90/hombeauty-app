@@ -2,7 +2,7 @@
 <html lang="vi">
 <meta charset="utf-8">
 <title>HÔM BEAUTY – TEST thẻ</title>
-<h1>Card Sale Maintenance V0.4.5</h1>
+<h1>Card Sale Maintenance V0.4.5.1</h1>
 <pre id="results"></pre>
 <script type="module">
 import { runMigrations } from "./js/migrations.js";
@@ -127,17 +127,62 @@ try {
   await rejects(() => change({ purchasedSessions: 5 }), "Khóa lượt");
   await rejects(() => change({ variantId: null }), "Khóa biến thể");
   await rejects(() => change({ expiryDate: null }), "Khóa thời hạn");
-  await api.deleteUsage(visit.id, visit.updatedAt);
-  await rejects(() => change({ businessDate: "2026-03-02" }), "Sau lượt đã xóa");
-  await rejects(() => change({ customerId: "b" }), "Khóa chủ dù đã xóa lượt");
-  await rejects(() => api.deleteSale(id, restored.updatedAt), "Chặn xóa dù đã xóa lượt");
-  await change({ salePrice: 100, receivedAmount: 90, businessDate: "2026-03-01", note: "Mới" });
-  const row = (await ledger.listTrash())[0].record;
-  await api.restoreUsage(row.id, row.updatedAt);
+  const { transaction: row } = await api.deleteUsage(visit.id, visit.updatedAt);
+  const full = await detail();
+  check(full.remainingSessions === 11 && !full.hasActiveUsage, "11/11, mở khóa sửa và xóa");
+  const removed = await api.deleteSale(id, restored.updatedAt);
+  const recover = () => api.restoreUsage(row.id, row.updatedAt);
+  check(removed.card.deletedAt && removed.card.deletedAt === removed.transaction.deletedAt &&
+    (await ledger.listTrash()).length === 2 && (await stats()).totalSpent === 0n, "Giữ cả hai giao dịch trong thùng rác");
+  await rejects(recover, "Không khôi phục lượt khi thẻ bị xóa", /Không tìm thấy thẻ/);
+  const active = (await api.restoreSale(id, removed.card.updatedAt)).card;
+  const later = await edit(active, { businessDate: "2026-03-02" });
+  await rejects(recover, "Kiểm tra ngày gốc khi khôi phục", /trước ngày mua/);
+  const updated = await edit(later.card, { salePrice: 100, receivedAmount: 90, businessDate: "2026-03-01", note: "Mới" });
+  const recovered = await recover();
   check((await stats()).visitCount === 1 && (await stats()).totalSpent === 90n &&
     (await detail()).remainingSessions === 10, "Bảo toàn giao dịch sử dụng");
   check((await all("auditLogs")).some(r => r.entityId === card.id && r.action === "restore"),
     "Audit khôi phục");
+  const archived = await api.deleteUsage(row.id, recovered.transaction.updatedAt);
+  const transfer = () => edit(updated.card, { customerId: "b", serviceId: "new", variantId: null,
+    purchasedSessions: 4, bonusSessions: 2, businessDate: "2026-03-02", expiryDate: null,
+    salePrice: 120, receivedAmount: 110, note: "Đổi" });
+  const prior = await snapshot();
+  try {
+    IDBObjectStore.prototype.add = function(entry, ...args) {
+      if (this.transaction.db === db && this.name === "auditLogs" && entry.entityType === "cardUsage")
+        entry = { ...entry, id: log.id };
+      return original.call(this, entry, ...args);
+    };
+    await rejects(transfer, "Lỗi audit lượt cũ", /constraint|key/i);
+  } finally {
+    IDBObjectStore.prototype.add = original;
+  }
+  check(prior === await snapshot(), "Rollback cả lý do chặn và giao dịch bán");
+  const conflict = await Promise.allSettled([transfer(), api.restoreUsage(row.id, archived.transaction.updatedAt)]);
+  check(conflict[0].status === "fulfilled" && /chủ thẻ/.test(conflict[1].reason?.message),
+    "Đổi chủ trước khôi phục đồng thời");
+  const changed = await detail();
+  check(changed.customerId === "b" && changed.serviceId === "new" && changed.remainingSessions === 6 &&
+    changed.note === "Đổi" && changed.expiryDate === null && changed.receivedAmount === 110 &&
+    (await stats()).totalSpent === 0n && !(await stats()).visitCount, "Sửa toàn bộ sau xóa lượt");
+  const [blocked] = await all("cardUsages");
+  check(blocked.deletedAt === archived.usage.deletedAt && blocked.serviceId === "s" &&
+    (await all("transactions")).find(t => t.id === row.id).customerId === "c" &&
+    (await all("auditLogs")).some(r => r.entityId === blocked.id && r.action === "update" &&
+      r.after.restoreBlockedReason && r.after.restoreBlockedReason === blocked.restoreBlockedReason), "Giữ lịch sử và audit lý do");
+  const fresh = await use({ businessDate: "2026-03-03" });
+  const ownerStats = (await history.getCustomerHistory("b")).stats;
+  check(fresh.transaction.customerId === "b" && fresh.usage.serviceId === "new" &&
+    ownerStats.visitCount === 1 && ownerStats.totalSpent === 110n && (await detail()).remainingSessions === 5,
+    "Dùng bình thường với chủ và dịch vụ mới");
+  await rejects(() => api.deleteSale(id, changed.updatedAt), "Còn một lượt hợp lệ", /chưa xóa/);
+  const second = await api.deleteUsage(fresh.transaction.id, fresh.transaction.updatedAt);
+  await put("services", service);
+  await edit(changed, { serviceId: "s", variantId: "v" });
+  await rejects(() => api.restoreUsage(second.transaction.id, second.transaction.updatedAt),
+    "Chặn khi chỉ đổi dịch vụ", /dịch vụ/);
   output.textContent += "PASS " + passed;
 } catch (error) {
   output.textContent += "FAIL " + error.stack;
