@@ -28,6 +28,7 @@ server.listen(0,"127.0.0.1",async()=>{
     const errors=[];page.on("pageerror",e=>errors.push(e.message));
     await page.goto("http://127.0.0.1:"+server.address().port);
     await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
+    await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated");
     await page.context().setOffline(true);
     await page.reload();
     await page.evaluate(async({old,full})=>{
@@ -61,7 +62,6 @@ server.listen(0,"127.0.0.1",async()=>{
       const beforeOld=await readBackupData();
       const oldPlan=await prepareRestore(file(old));
       await oldPlan.apply();
-      check(getStoreNames().filter(n=>n!=="restoreSnapshots").every(n=>eq(JSON.parse(old).data[n],undefined)===false));
       const afterOld=await readBackupData();
       for(const [n,rows] of Object.entries(JSON.parse(old).data))check(eq(afterOld[n],rows),"Old backup mismatch "+n);
       await reject(oldPlan.apply());

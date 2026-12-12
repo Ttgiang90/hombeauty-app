@@ -36,6 +36,7 @@ async function run(browser) {
   const nav = route => page.locator('.bottom-nav [data-route="' + route + '"]').click();
   await page.goto(url);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
   const oldCaches = await page.evaluate(() => caches.keys());
   assert.deepEqual(oldCaches, ["hombeauty-app-v0.7.2-b1"]);
   const ids = await page.evaluate(async () => {
@@ -66,6 +67,7 @@ async function run(browser) {
   }
   legacy = false;
   await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
+  await page.waitForFunction(async () => (await navigator.serviceWorker.ready).waiting?.state === "installed", null, { timeout: 45000 });
   await page.locator("#update-button").waitFor({ timeout: 45000 });
   await Promise.all([page.waitForEvent("load", { timeout: 45000 }), page.click("#update-button")]);
   await page.context().setOffline(true);
