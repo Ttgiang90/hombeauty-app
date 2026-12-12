@@ -1,11 +1,11 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.13
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.14
 
 Ngày: 12/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.13 và ROADMAP.md V1.14
+Tham chiếu: MASTER_CONTEXT.md V1.14 và ROADMAP.md V1.15
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
-**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3-dev** đang triển khai; chỉ merge sau review và CI. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
+**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4-dev** đang triển khai xuất CSV. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
 
 Lộ trình V0.7
 
@@ -17,7 +17,7 @@ Lộ trình V0.7
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Còn phải kiểm tra file sao lưu, triển khai khôi phục toàn bộ dữ liệu và xuất CSV. Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Cần nghiệm thu xuất CSV trên iPhone. Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 **Lịch sử V0.1–V0.4**
 
@@ -1167,7 +1167,15 @@ prepareRestore đọc và xác thực file v1/DB v2 rồi đọc snapshot hiện
 - So sánh refundBasis trong kiểm tra backup, xử lý hoàn tiền và báo cáo bằng cùng hàm sameJson. Khôi phục cũng dùng hàm này để đối chiếu bản ghi. Bỏ qua thứ tự khóa object và thuộc tính undefined, giữ null tường minh, giá trị và thứ tự mảng theo JSON. Không đổi checksum v1.
 - Kiểm thử Chromium dùng file TEST do mã nguồn tại 5b01ee7 và 9e7d137 xuất, thử nhập lại Unicode đúng 64 MiB và từ chối khi vượt một byte. Kiểm tra rollback khi ghi trùng khóa hoặc đọc lại sai ở cả snapshot và dữ liệu nghiệp vụ.
 
-## 18. XUẤT CSV
+## 18. XUẤT CSV – V0.7.4-dev
+
+Cache v0.7.4-b1 chứa cả hai module csv-export.js. Giữ DB_VERSION 2, 15 stores và BACKUP_VERSION 1. Mỗi file lấy một snapshot riêng trong một transaction readonly, gồm bảng chọn và các bảng liên kết cần thiết. Không ghi settings, lastBackupAt hay audit. Hai file tạo ở hai thời điểm có thể khác nhau nếu có thao tác ghi xen giữa.
+
+- transactions liên kết ngược qua cards.saleTransactionId. Chỉ cộng cột Thu ròng của giao dịch chưa xóa. Số tiền gốc của khoản hoàn dương, thu ròng âm. Chỉ giao dịch dịch vụ còn hiệu lực tính lượt đến. Bán thẻ tính một lần, dùng thẻ chỉ thu khoản phát sinh thực tế.
+- transactionItems giữ ID, phân bổ gốc, snapshot và phiên bản dòng. Ngày, khách hàng và thời điểm xóa giao dịch lấy từ bản ghi cha hiện tại. Loại dòng lưu trữ và giao dịch đã xóa khi đối chiếu. Không cộng phân bổ vào tổng thu lần nữa.
+- cards và cardUsages lấy nhóm từ dòng bán hoặc dòng dùng thẻ hiện hành. Giữ tên dịch vụ và biến thể theo snapshot, không tra danh mục hiện tại. expenses dùng tên danh mục đã lưu. customers tách từng kênh liên hệ.
+- File hombeauty-[table]-YYYYMMDD-HHmmss.csv theo giờ Việt Nam. CRLF cuối mỗi hàng, kể cả hàng tiêu đề khi bảng rỗng. Đặt văn bản trong ngoặc kép, nhân đôi ngoặc kép bên trong. Thêm dấu nháy đơn trước văn bản có nguy cơ thành công thức, kể cả sau khoảng trắng và ký tự điều khiển. Số nguyên VND xuất trực tiếp.
+- CSV giữ số 0 đầu nhưng Excel có thể tự chuyển kiểu. Nhập qua Dữ liệu → Từ văn bản/CSV và đặt cột điện thoại thành Văn bản. Tạo file trong bộ nhớ, sau đó chạm chia sẻ hoặc tải xuống. Không xác minh được nơi lưu cuối cùng.
 
 Xuất các bảng dữ liệu phù hợp:
 - Giao dịch.
@@ -1377,4 +1385,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.13
+END OF TECHNICAL SPECIFICATION V1.14
