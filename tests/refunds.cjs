@@ -7,7 +7,7 @@ const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const quickCustomers = require("./quick-customers.js");
-const base = "47e949d";
+const base = "44e73b7";
 let legacy = true;
 const server = http.createServer((req, res) => {
   const file = req.url === "/" ? "index.html" : req.url.slice(1);
@@ -37,7 +37,7 @@ async function run(browser) {
   await page.goto(url);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   const oldCaches = await page.evaluate(() => caches.keys());
-  assert.deepEqual(oldCaches, ["hombeauty-app-v0.5.4"]);
+  assert.deepEqual(oldCaches, ["hombeauty-app-v0.5.4.1"]);
   const ids = await page.evaluate(async () => {
     const { openDB, addRecord } = await import("/js/db.js");
     if ((await openDB()).name !== "HomBeautyRefundTEST") throw Error("Wrong DB");
@@ -55,10 +55,11 @@ async function run(browser) {
   });
   legacy = false;
   await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
+  await page.locator("#update-button").waitFor({ timeout: 45000 });
   await Promise.all([page.waitForEvent("load"), page.click("#update-button")]);
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.5.4.1"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.6.1"]);
   await nav("calendar");
   await click("Chi tiết / Hoàn tiền ›");
   await click("Hoàn tiền");
@@ -104,6 +105,26 @@ async function run(browser) {
     const { createIncome } = await import("/js/services/finance.js");
     const { cards } = await import("/js/services/cards.js");
     const { appointments } = await import("/js/services/appointments.js");
+    const { readReport } = await import("/js/services/reports.js");
+    const reportCustomer = (await getAll("customers")).find(c => c.id === customerId);
+    let reads = 0, write;
+    const provider = () => ({
+      transaction(names, mode) {
+        check(mode === "readonly" && names.length === 4, "single snapshot");
+        reads++;
+        const tx = db.transaction(names, mode);
+        write = updateRecord("customers", { ...reportCustomer, isKnownCustomer: true });
+        return tx;
+      }
+    });
+    const reportBefore = (await readReport({}, provider)).current;
+    await write;
+    const reportAfter = (await readReport()).current;
+    check(reads === 1 && reportBefore.customers.categories.new === 1 &&
+      reportAfter.customers.categories.regular === 1 && reportBefore.finance.revenue === 30000n &&
+      reportBefore.services.groups[0].revenue === 30000n && reportAfter.customers.receipts === 30000n,
+      "offline snapshot and refund reconciliation");
+    await updateRecord("customers", reportCustomer);
     const stats = (await getCustomerHistory(customerId)).stats;
     check(stats.totalSpent === 30000n && stats.visitCount === 1, "customer totals");
     const read = key => m.getRecord("income", key);
@@ -218,12 +239,21 @@ async function run(browser) {
     const before = await state();
     const paid = await save(original.id, 5);
     check(paid.allocations.map(line => line.amount).join() === "0,2,3" && before === await state(), "card state");
+    const march = (await readReport({ type: "day", date: businessDate })).current;
+    // 8 edited + 1 left from pair + 90 sale + 0 free + (5 - 5) upgrade and extra
+    check(march.finance.revenue === 99n && march.services.groups[0].revenue === 99n &&
+      march.services.performed === 8n && march.customers.visits === 4 &&
+      march.customers.receipts === 9n, "card and service report");
     await reject(cards.deleteUsage(original.id, original.updatedAt));
     await reject(cards.editUsage(original.id, { expectedUpdatedAt: original.updatedAt, businessDate }));
     await remove(paid);
     await cards.deleteUsage(original.id, original.updatedAt);
     // A refund in another month affects cash on its own date, never visits.
     await save(t.id, 8, "2020-04-01");
+    const april = await readReport({ type: "month", date: "2020-04-01", compare: true });
+    check(april.current.finance.revenue === -8n && april.current.services.groups[0].revenue === -8n &&
+      april.current.customers.visits === 0 && april.previous.customers.receipts === 1n &&
+      april.previous.customers.visits === 3, "cross-month report");
     const { renderLedger } = await import("/js/screens/ledger.js");
     const container = document.createElement("div");
     document.body.append(container);

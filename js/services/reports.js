@@ -1,0 +1,244 @@
+import { openDB } from "../db.js";
+import { validateBoolean, validateDate, validateId, validateMoney, validateQuantity, ValidationError } from "../validation.js";
+import { refundBasis } from "./finance-maintenance.js";
+import { reportPeriod, shiftDay } from "./report-period.js";
+
+const stores = ["transactions", "transactionItems", "expenses", "customers"];
+
+export async function readReport(options = {}, provider = openDB) {
+  const db = await provider();
+  const snapshot = await new Promise((resolve, reject) => {
+    const tx = db.transaction(stores, "readonly");
+    const requests = stores.map(name => [name, tx.objectStore(name).getAll()]);
+    tx.onabort = () => reject(tx.error || new Error("Không đọc được dữ liệu báo cáo"));
+    tx.oncomplete = () => resolve(Object.fromEntries(requests.map(([k, r]) => [k, r.result])));
+  });
+  return buildReport(snapshot, options);
+}
+
+function check(ok, id) {
+  if (!ok) throw new ValidationError("Dữ liệu báo cáo không nhất quán tại " + id);
+}
+
+const money = value => BigInt(validateMoney(value, "Doanh thu", true));
+const ratio = (amount, count) => count ? { numerator: amount, denominator: BigInt(count) } : null;
+const percent = (value, total) => total > 0n ? ratio(value * 100n, total) : null;
+
+export function compareMetric(current, previous) {
+  const difference = BigInt(current) - BigInt(previous);
+  return { difference, growth: percent(difference, BigInt(previous)) };
+}
+
+export function profileRank(count, starred = false) {
+  validateQuantity(count, "Số lượt", true);
+  if (validateBoolean(starred) || count >= 6) return "regular";
+  if (count >= 3) return "returning";
+  return count ? "new" : null;
+}
+
+function active(row) {
+  if (row.deletedAt == null) return true;
+  check(typeof row.deletedAt === "string" && Number.isFinite(Date.parse(row.deletedAt)), row.id);
+  return false;
+}
+
+function index(rows) {
+  const map = new Map();
+  for (const row of rows) {
+    check(!map.has(validateId(row.id)), row.id);
+    map.set(row.id, row);
+  }
+  return map;
+}
+
+const order = (a, b) => a === b ? 0 : a < b ? -1 : 1;
+const chronological = (a, b) => order(a.businessDate, b.businessDate) ||
+  order(a.createdAt, b.createdAt) || order(a.id, b.id);
+
+// Keep derived fields on local events, never on IndexedDB records.
+function history(data, reference) {
+  const profiles = new Map();
+  for (const c of index(data.customers).values()) {
+    if (!active(c)) continue;
+    check(typeof c.isKnownCustomer === "boolean", c.id);
+    profiles.set(c.id, { count: 0, starred: c.isKnownCustomer, rank: profileRank(0, c.isKnownCustomer) });
+  }
+  const transactions = index(data.transactions);
+  const lines = new Map();
+  for (const item of index(data.transactionItems).values()) {
+    if (!active(item)) continue;
+    const parent = transactions.get(item.transactionId);
+    check(parent && parent.type !== "refund", item.id);
+    if (!lines.has(parent.id)) lines.set(parent.id, []);
+    lines.get(parent.id).push(item);
+  }
+
+  const events = [];
+  const sources = new Map();
+  const rows = [...transactions.values()].filter(row => active(row) &&
+    validateDate(row.businessDate) <= reference).sort(chronological);
+  for (const row of rows) {
+    const { id, type, customerId, receivedAmount } = row;
+    check(["service", "refund", "card_sale"].includes(type) && row.isVisit === (type === "service")
+      && typeof row.createdAt === "string" && Number.isFinite(Date.parse(row.createdAt)), id);
+    if (type === "refund") continue;
+    const profile = profiles.get(customerId);
+    check((profile || customerId === null) && !row.relatedTransactionId, id);
+    const items = lines.get(id);
+    check(items?.length && (type !== "card_sale" || (profile && items.length === 1)), id);
+    if (row.cardUsageId) check(profile && row.isVisit, id);
+    items.sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
+    const amounts = items.map((item, position) => {
+      check(item.position === position, item.id);
+      validateQuantity(item.quantity);
+      for (const field of ["group", "service", "variant"]) {
+        const name = item[field + "NameSnapshot"];
+        const key = item[field + "Id"];
+        if (field === "variant" && key == null && name == null) continue;
+        validateId(key);
+        check(typeof name === "string" && name.trim(), item.id);
+      }
+      check(!item.cardUsageId || (item.cardUsageId === row.cardUsageId && item.allocatedRevenue === 0), item.id);
+      check(item.isUpgradeSurcharge === undefined || item.isUpgradeSurcharge === false ||
+        (item.isUpgradeSurcharge === true && row.cardUsageId && !item.cardUsageId && item.quantity === 1), item.id);
+      return money(item.allocatedRevenue);
+    });
+    check(items.filter(i => i.cardUsageId).length === (row.cardUsageId ? 1 : 0), id);
+    const revenue = money(receivedAmount);
+    check(amounts.reduce((a, b) => a + b, 0n) === revenue, id);
+    const event = { row, items, revenue, amounts, remaining: [...amounts], visitNet: revenue };
+    if (row.isVisit) {
+      if (profile) profile.rank = profileRank(++profile.count, profile.starred);
+      event.category = profile?.rank ?? "walkIn";
+    }
+    sources.set(id, event);
+    events.push(event);
+  }
+
+  // Resolve after all sources, even for same-day records with tied timestamps.
+  for (const row of rows) {
+    if (row.type !== "refund") continue;
+    const source = sources.get(row.relatedTransactionId);
+    check(source?.row.isVisit && source.row.customerId === row.customerId &&
+      source.row.businessDate <= row.businessDate &&
+      JSON.stringify(row.refundBasis) === JSON.stringify(refundBasis(source.row, source.items)) &&
+      Array.isArray(row.allocations) && row.allocations.length === source.items.length, row.id);
+    const amounts = source.items.map((item, i) => {
+      const part = row.allocations[i];
+      check(part?.itemId === item.id, row.id);
+      const amount = money(part.amount);
+      source.remaining[i] -= amount;
+      check(source.remaining[i] >= 0n, row.id);
+      return -amount;
+    });
+    const revenue = -BigInt(validateMoney(row.receivedAmount));
+    check(amounts.reduce((a, b) => a + b, 0n) === revenue, row.id);
+    source.visitNet += revenue;
+    events.push({ row, items: source.items, revenue, amounts });
+  }
+  const expenses = [];
+  for (const row of index(data.expenses).values()) {
+    if (!active(row) || validateDate(row.businessDate) > reference) continue;
+    expenses.push({ businessDate: row.businessDate, amount: BigInt(validateMoney(row.amount)) });
+  }
+  return { events, profiles, expenses };
+}
+
+function addLine(groups, item, amount, performed) {
+  let level = groups;
+  for (const field of ["group", "service", "variant"]) {
+    const id = item[field + "Id"];
+    if (!id) break;
+    if (!level.has(id)) level.set(id, { id, name: item[field + "NameSnapshot"],
+      revenue: 0n, performed: 0n, children: new Map() });
+    const node = level.get(id);
+    node.revenue += amount;
+    node.performed += performed;
+    level = node.children;
+  }
+}
+
+function breakdown(level, total, sort) {
+  return [...level.values()].sort((a, b) => order(b[sort], a[sort]) || order(a.id, b.id))
+    .map(node => ({ ...node, share: percent(node.revenue, total),
+      children: breakdown(node.children, total, sort) }));
+}
+
+function summarize({ events, expenses }, range, sort) {
+  const daily = new Map();
+  for (let i = 0; i < (range?.days ?? 0); i++) daily.set(shiftDay(range.start, i), 0n);
+  const groups = new Map();
+  const categories = { new: 0, returning: 0, regular: 0, walkIn: 0 };
+  let visits = 0, receipts = 0n, costs = 0n, performed = 0n;
+  for (const e of expenses) {
+    if (daily.has(e.businessDate)) costs += e.amount;
+  }
+  for (const event of events) {
+    const { row, revenue, items, amounts, category } = event;
+    const date = row.businessDate;
+    if (!daily.has(date)) continue;
+    daily.set(date, daily.get(date) + revenue);
+    if (category) {
+      visits++;
+      categories[category]++;
+      receipts += event.visitNet;
+    }
+    items.forEach((item, i) => {
+      const count = row.isVisit && !item.isUpgradeSurcharge ? BigInt(item.quantity) : 0n;
+      performed += count;
+      addLine(groups, item, amounts[i], count);
+    });
+  }
+  let revenue = 0n, positive = 0n, positiveDays = 0, zeroDays = 0;
+  let highest = null, lowest = null;
+  const days = [];
+  for (const [date, amount] of daily) {
+    const day = { date, revenue: amount };
+    days.push(day);
+    revenue += amount;
+    if (amount > 0n) {
+      positive += amount;
+      positiveDays++;
+    }
+    if (!amount) zeroDays++;
+    if (!highest || highest.revenue < amount) highest = day;
+    if (!lowest || lowest.revenue > amount) lowest = day;
+  }
+  const services = breakdown(groups, revenue, sort);
+  check(services.reduce((sum, g) => sum + g.revenue, 0n) === revenue &&
+    Object.values(categories).reduce((a, b) => a + b) === visits, "tổng kỳ");
+  return {
+    range,
+    finance: { revenue, expenses: costs, balance: revenue - costs, days, highest, lowest,
+      zeroDays, calendarAverage: ratio(revenue, days.length), positiveAverage: ratio(positive, positiveDays) },
+    services: { groups: services, performed },
+    customers: { visits, categories, receipts, perDay: ratio(BigInt(visits), days.length),
+      perVisit: ratio(receipts, visits) }
+  };
+}
+
+function monthlyKpi(events, date, reference, target) {
+  const { selected, actual } = reportPeriod({ date, reference });
+  const revenue = events.reduce((sum, e) => actual && e.row.businessDate >= actual.start &&
+    e.row.businessDate <= actual.end ? sum + e.revenue : sum, 0n);
+  const elapsedBeforeToday = actual ? actual.days - 1 : 0;
+  const remainingDays = reference > selected.end ? 0 : selected.days - elapsedBeforeToday;
+  const goal = target == null ? null : BigInt(validateMoney(target, "Mục tiêu"));
+  const shortfall = goal === null ? null : goal > revenue ? goal - revenue : 0n;
+  return { month: date.slice(0, 7), revenue, remainingDays, goal, shortfall,
+    completion: goal === null ? null : percent(revenue, goal),
+    requiredPerDay: goal === null ? null : ratio(shortfall, remainingDays) };
+}
+
+export function buildReport(data, options = {}) {
+  const period = reportPeriod(options);
+  const { sort = "revenue", kpiDate = period.reference, target, compare = false } = options;
+  check(["revenue", "performed"].includes(sort), "sắp xếp");
+  const ledger = history(data, period.reference);
+  const current = summarize(ledger, period.actual, sort);
+  const previous = compare && period.previous ? summarize(ledger, period.previous, sort) : null;
+  const changes = previous && Object.fromEntries(["revenue", "expenses", "balance"].map(key =>
+    [key, compareMetric(current.finance[key], previous.finance[key])]));
+  return { period, current, previous, changes, profiles: ledger.profiles,
+    kpi: monthlyKpi(ledger.events, kpiDate, period.reference, target) };
+}

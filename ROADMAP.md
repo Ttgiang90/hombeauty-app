@@ -1,16 +1,16 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.5
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.6
 
 Ngày cập nhật: 12/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
-Phiên bản hiện tại: V0.5.4.1-dev
+Phiên bản hiện tại: V0.6.1-dev
 Database version: 2
 
-Đã hoàn thành V0.1–V0.5. Đã nghiệm thu V0.5.4. Triển khai V0.5.4.1-dev trước V0.6.1.
+Đã hoàn thành V0.1–V0.5. Đã nghiệm thu V0.5.4. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3.
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.4
-- TECHNICAL_SPEC.md V1.4
+- MASTER_CONTEXT.md V1.5
+- TECHNICAL_SPEC.md V1.5
 
 ## 1. NGUYÊN TẮC TRIỂN KHAI
 
@@ -450,11 +450,11 @@ Bước độc lập sau khi đóng Appointments và trước V0.6. Chủ sản 
 
 ## V0.5.4.1-dev – Tạo nhanh khách hàng và cải thiện giao diện hoàn tiền
 
-Chưa nghiệm thu. Giữ DB_VERSION 2 và 15 object stores.
+V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. Giữ DB_VERSION 2 và 15 object stores.
 
-- [ ] Tạo và chọn khách ngay khi ghi thu, sửa giao dịch, bán thẻ, tạo hoặc sửa lịch hẹn. Kiểm tra khách trùng tên, hủy, lỗi lưu, bấm nhiều lần và bảo toàn bản nháp.
-- [ ] Kiểm tra nút hoàn tiền và giải thích khi chưa đến ngày, không có thực thu hoặc đã hoàn hết. Giữ nguyên nghiệp vụ V0.5.4.
-- [ ] Nghiệm thu iPhone, kiểm tra cập nhật PWA và dữ liệu offline trước V0.6.1.
+- [x] Tạo và chọn khách ngay khi ghi thu, sửa giao dịch, bán thẻ, tạo hoặc sửa lịch hẹn. Kiểm tra khách trùng tên, hủy, lỗi lưu, bấm nhiều lần và bảo toàn bản nháp.
+- [x] Kiểm tra nút hoàn tiền và giải thích khi chưa đến ngày, không có thực thu hoặc đã hoàn hết. Giữ nguyên nghiệp vụ V0.5.4.
+- [x] Nghiệm thu iPhone, kiểm tra cập nhật PWA và dữ liệu offline trước V0.6.1.
 
 ## 8. MILESTONE 06 – V0.6
 
@@ -464,11 +464,16 @@ Triển khai theo thứ tự dưới đây. Đối chiếu QT06, QT10, QT11 tron
 
 ### V0.6.1 – Report Engine
 
-- Mở tab Tài chính ở tháng hiện tại. Giữ bộ lọc khi chuyển giữa Tài chính, Dịch vụ và Khách hàng. Chọn ngày, tuần bắt đầu thứ Hai, tháng, năm hoặc khoảng tùy chọn. Tính cả hai đầu khoảng.
+V0.6.1-dev chỉ bổ sung hàm tính tài chính, dịch vụ, khách hàng và KPI. Giữ nguyên điều hướng và màn hình khách hàng. Giao diện báo cáo, hiển thị hạng, nhập mục tiêu và sao chép thuộc V0.6.2–V0.6.5.
+
+- [x] Đọc cùng snapshot, tính lại từ lịch sử, kiểm tra đối chiếu và bổ sung kiểm thử TEST.
+- [ ] Chủ sản phẩm nghiệm thu V0.6.1.
+
+- Engine mặc định tháng hiện tại. Từ V0.6.2, giao diện sẽ mở tab Tài chính và giữ bộ lọc khi chuyển tab. Chọn ngày, tuần bắt đầu thứ Hai, tháng, năm hoặc khoảng tùy chọn. Tính cả hai đầu khoảng.
 - Cho phép bật/tắt so sánh. Với kỳ đang diễn ra, lấy cùng số ngày đã qua tính đến hôm nay từ đầu kỳ trước. Với kỳ đã kết thúc, lấy toàn bộ kỳ trước tương ứng. Khoảng tùy chọn luôn đối chiếu với khoảng liền trước cùng số ngày.
 - Nếu kỳ trước ngắn hơn, dừng ở cuối kỳ đó. Hiển thị rõ phạm vi đối chiếu. Khi giá trị kỳ trước bằng 0 hoặc âm, chỉ hiển thị chênh lệch tuyệt đối, không tính phần trăm tăng trưởng.
 
-- [ ] Đối chiếu tháng đang diễn ra với tháng ngắn hơn và kiểm tra mốc đầu tuần.
+- [x] Đối chiếu tháng đang diễn ra với tháng ngắn hơn và kiểm tra mốc đầu tuần.
 
 ### V0.6.2 – Financial Reports
 
@@ -751,7 +756,7 @@ GitHub Pages:
 https://ttgiang90.github.io/hombeauty-app/
 
 Phiên bản hiện tại:
-V0.5.4.1-dev.
+V0.6.1-dev.
 
 Database:
 HomBeautyApp.
@@ -778,7 +783,7 @@ Tổng V0.1–V0.3 đạt **161/161 kiểm thử tự động** và **68/68 bư�
 
 Trong PR #2, Codex báo cáo đã bổ sung kiểm thử tích hợp bằng Playwright trên Chromium, kiểm tra sáu theme, nhiều chiều rộng màn hình, điều hướng, cập nhật Service Worker và hoạt động ngoại tuyến. Kết quả này được ghi riêng, không cộng vào tổng trên và không thay thế nghiệm thu trên iPhone của chủ sản phẩm.
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. **V0.5.4.1-dev – Tạo nhanh khách hàng và cải thiện giao diện hoàn tiền** chưa nghiệm thu, thực hiện trước V0.6.1.
+**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1-dev – Report Engine** đang chờ nghiệm thu.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
@@ -795,4 +800,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.5
+END OF DEVELOPMENT ROADMAP V1.6

@@ -42,6 +42,16 @@ function fail(message) {
   throw new ValidationError(message);
 }
 
+// Ignore maintenance timestamps and notes. Keep the identity, economics
+// and historical names of each line independent of the current catalog.
+export function refundBasis(source, items) {
+  const { id, customerId, businessDate, receivedAmount, cardId,
+    cardUsageId, appointmentId } = source;
+  return { id, customerId, businessDate, receivedAmount, cardId,
+    cardUsageId, appointmentId,
+    items: items.map(({ updatedAt, deletedAt, ...line }) => line) };
+}
+
 export function createMaintenanceService(
   databaseProvider = openDB
 ) {
@@ -213,16 +223,6 @@ export function createMaintenanceService(
     const refunded = history.reduce((sum, row) =>
       row.deletedAt ? sum : sum + row.receivedAmount, 0);
     return { source, items, history, version, refunded };
-  }
-
-  // Ignore maintenance timestamps and notes. Keep the identity, economics
-  // and historical names of each line independent of the current catalog.
-  function refundBasis(source, items) {
-    const { id, customerId, businessDate, receivedAmount, cardId,
-      cardUsageId, appointmentId } = source;
-    return { id, customerId, businessDate, receivedAmount, cardId,
-      cardUsageId, appointmentId,
-      items: items.map(({ updatedAt, deletedAt, ...line }) => line) };
   }
 
   function writeRefund(tx, data, action, record, input) {
