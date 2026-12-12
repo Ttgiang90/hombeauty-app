@@ -1,13 +1,13 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.2
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.3
 
 Ngày: 12/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.2 và ROADMAP.md V1.3
+Tham chiếu: MASTER_CONTEXT.md V1.3 và ROADMAP.md V1.4
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. Milestone tiếp theo là **V0.6 – Business Reports**.
+**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. Tiếp theo là **V0.5.4 – Refund Engine & UI**, một bước độc lập trước **V0.6 – Business Reports**. Không mở lại Appointments.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền giao dịch thông thường, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần chốt các chi tiết hoàn tiền còn mở, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 **Lịch sử V0.1–V0.4**
 
@@ -294,6 +294,7 @@ relatedTransactionId:
 - lineTotal
 - allocatedRevenue
 - cardUsageId
+- isUpgradeSurcharge
 - createdAt
 - updatedAt
 
@@ -402,7 +403,7 @@ khi chưa có hồ sơ.
 
 month có định dạng YYYY-MM.
 
-Mỗi tháng chỉ có một mục tiêu.
+Mỗi tháng có tối đa một mục tiêu.
 
 ### 5.13. settings
 
@@ -572,7 +573,7 @@ trong cùng một transaction.
 
 Doanh thu thuộc nhóm dịch vụ của thẻ.
 
-Bán thẻ không mặc định tính lượt khách.
+Chỉ bán thẻ không tính lượt khách.
 
 #### Engine V0.4.1-dev
 
@@ -708,21 +709,20 @@ Không tính giao dịch chỉ mua thẻ.
 Nhiều dịch vụ trong một giao dịch
 chỉ tính một lượt.
 
-### 10.5. Phân loại khách
+### 10.5. Phân hạng hồ sơ V0.6.4
 
-Đề xuất kỹ thuật:
-- Khách mới: lần phục vụ đầu tiên,
-  chưa được đánh dấu khách quen cũ.
-- Khách quay lại: có lịch sử phục vụ
-  trước đó hoặc là khách quen cũ.
-- Khách lẻ: chưa đủ thông tin phân loại.
+| Lịch sử phục vụ hợp lệ của hồ sơ chưa đánh sao | Hạng hiện tại |
+| --- | --- |
+| 0 lượt | Chưa phân hạng |
+| 1–2 lượt | Khách mới |
+| 3–5 lượt | Khách quay lại |
+| Từ 6 lượt | Khách quen |
 
-Tính theo thời điểm giao dịch.
+- Dùng `isKnownCustomer` hiện có cho dấu sao thủ công. Có sao luôn là khách quen, kể cả khi chưa phục vụ. Bỏ sao trả về hạng theo lịch sử thực tế.
+- Hiển thị hạng trong danh sách, chi tiết hồ sơ và bộ lọc khách hàng. Tính từ toàn bộ lịch sử hợp lệ, không lưu bộ đếm độc lập. Tự tính lại cho mọi hồ sơ bị ảnh hưởng khi thêm, sửa, xóa, khôi phục hoặc đổi liên kết giao dịch.
+- Khách lẻ là lượt phục vụ không gắn hồ sơ. Hồ sơ chưa phân hạng không tạo thêm nhóm lượt khách.
 
-Không tự suy diễn khách lẻ là khách mới.
-
-Cần kiểm thử và xác nhận cách xử lý
-khi sửa lịch sử hoặc đánh dấu khách quen.
+Không ghi hạng tự động vào `isKnownCustomer`. Khi thay đổi lịch sử hoặc bật/tắt sao, tính lại cả phân nhóm lượt tại mục 13.4.
 
 ## 11. LỊCH HẸN
 
@@ -762,6 +762,8 @@ Module `js/services/appointments.js` dùng store appointments hiện có, DB_VER
 
 ## 12. SỬA, XÓA VÀ HOÀN TIỀN
 
+Mục 12.1–12.3 áp dụng cho giao dịch thông thường theo điều kiện liên kết và khóa tại 12.4. Quy tắc bảo trì chính refund còn mở.
+
 ### 12.1. Sửa
 
 - Kiểm tra dữ liệu đầu vào.
@@ -791,99 +793,59 @@ Khôi phục đồng bộ các bản ghi liên quan.
 
 Không khôi phục nếu gây sai lệch dữ liệu.
 
-### 12.4. Hoàn tiền
+### 12.4. V0.5.4 – Refund Engine & UI
 
-Tạo giao dịch refund riêng.
+- Khi nhập sai, sửa hoặc xóa giao dịch gốc theo điều kiện bảo trì. Khi thực sự trả tiền cho khách, tạo giao dịch `refund` riêng liên kết với giao dịch gốc. Không triển khai hoàn tiền thẻ dịch vụ.
+- Cho phép hoàn một phần, toàn bộ hoặc nhiều lần. Tổng các khoản hoàn hợp lệ không vượt thực thu gốc. Khóa cả sửa và xóa giao dịch gốc khi còn bất kỳ khoản hoàn hợp lệ nào.
+- Ghi giảm doanh thu vào ngày thực trả lại tiền, phân bổ theo tỷ trọng doanh thu gốc. Hoàn tiền không phải chi phí và không thay đổi số lượt phục vụ hay lượt thực hiện dịch vụ.
 
-Liên kết giao dịch gốc.
-
-Ngày nghiệp vụ là ngày hoàn tiền thực tế.
-
-Tổng hoàn tiền không vượt
-số tiền đã thu của giao dịch gốc.
-
-Phân bổ hoàn tiền theo doanh thu gốc.
-
-Không tính hoàn tiền là lượt khách.
-
-Không tự động hoàn lượt thẻ
-nếu chưa xác định nghiệp vụ tương ứng.
+- Giao diện phân biệt sửa sai với trả tiền thực tế. Lưu `type = refund`, `relatedTransactionId` trỏ giao dịch gốc, `isVisit = false`, `receivedAmount` dương và `businessDate` là ngày hoàn thực tế.
+- Trong cùng transaction ghi, kiểm tra lại liên kết và số còn được hoàn bằng thực thu gốc trừ tổng refund hợp lệ đã có. Kiểm tra khóa tại cả giao diện và tầng ghi khi sửa hoặc xóa bản gốc.
+- Tỷ trọng mỗi dòng bằng `allocatedRevenue` gốc của dòng chia thực thu gốc. Tổng phân bổ phải khớp khoản hoàn. Khi thực thu gốc bằng 0, không còn số tiền để hoàn. Mục 8.2 quy định phân bổ thu ban đầu, chưa quyết định cách xử lý phần dư qua nhiều lần hoàn.
 
 ## 13. BÁO CÁO
 
-Tính trực tiếp từ dữ liệu hợp lệ.
+Tính trực tiếp từ bản ghi và dòng chi tiết hợp lệ, không duy trì bộ đếm doanh thu độc lập. Dùng ngày nghiệp vụ theo mục 4.1.
 
-Không duy trì bộ đếm doanh thu độc lập.
+### 13.1. V0.6.1 – Report Engine
 
-### 13.1. Khoảng thời gian
+- Mở tab Tài chính ở tháng hiện tại. Giữ bộ lọc khi chuyển giữa Tài chính, Dịch vụ và Khách hàng. Chọn ngày, tuần bắt đầu thứ Hai, tháng, năm hoặc khoảng tùy chọn. Tính cả hai đầu khoảng.
+- Cho phép bật/tắt so sánh. Với kỳ đang diễn ra, lấy cùng số ngày đã qua tính đến hôm nay từ đầu kỳ trước. Với kỳ đã kết thúc, lấy toàn bộ kỳ trước tương ứng. Khoảng tùy chọn luôn đối chiếu với khoảng liền trước cùng số ngày.
+- Nếu kỳ trước ngắn hơn, dừng ở cuối kỳ đó. Hiển thị rõ phạm vi đối chiếu. Khi giá trị kỳ trước bằng 0 hoặc âm, chỉ hiển thị chênh lệch tuyệt đối, không tính phần trăm tăng trưởng.
 
-- Ngày.
-- Tuần.
-- Tháng.
-- Năm.
-- Tùy chọn.
+Chênh lệch tính bằng giá trị kỳ chọn trừ giá trị kỳ trước. Chỉ khi kỳ trước dương mới chia chênh lệch cho giá trị kỳ trước để tính phần trăm tăng trưởng.
 
-Đề xuất tuần bắt đầu thứ Hai.
+### 13.2. V0.6.2 – Financial Reports
 
-Ngày đầu và ngày cuối được tính bao gồm.
+- Hiển thị doanh thu sau hoàn tiền, biểu đồ doanh thu ròng từng ngày, chi phí và chênh lệch thu chi (doanh thu trừ chi phí). Giữ nguyên số âm.
+- Bình quân ngày lịch bằng tổng doanh thu ròng chia số ngày lịch trong kỳ, gồm ngày nghỉ và hôm nay nếu thuộc kỳ, loại ngày tương lai khỏi cả tử và mẫu.
+- Bình quân ngày doanh thu dương bằng tổng doanh thu của riêng các ngày có doanh thu ròng dương chia số ngày đó.
+- Xét cả ngày bằng 0 và ngày âm khi tìm ngày cao nhất, thấp nhất. Đếm ngày không có doanh thu khi doanh thu ròng đúng bằng 0, kể cả khi thu và hoàn bù nhau.
 
-Không tính ngày tương lai
-vào bình quân kỳ hiện tại.
+Ví dụ kiểm thử với ba ngày có doanh thu ròng 120.000, 0 và −30.000 đồng. Bình quân lịch là 30.000 đồng, bình quân ngày dương là 120.000 đồng và có một ngày không doanh thu.
 
-### 13.2. Tài chính
+### 13.3. V0.6.3 – Service Reports
 
-- Doanh thu.
-- Chi phí.
-- Chênh lệch thu chi.
-- Thực thu từng ngày.
-- Thực thu bình quân/ngày.
-- Bình quân/ngày có doanh thu dương.
-- Ngày cao nhất và thấp nhất.
-- Số ngày không có doanh thu.
+- Tổng hợp `allocatedRevenue` trừ phần hoàn tương ứng theo nhóm → dịch vụ → phân loại (nếu có). Dùng ID và thông tin lưu tại giao dịch để bảo toàn thống kê lịch sử khi đổi tên hoặc ẩn danh mục.
+- Cộng `quantity` của dịch vụ thực hiện, kể cả dùng thẻ, miễn phí và bảo hành. Dùng thẻ không ghi thu lần hai. Bán thẻ và dòng phụ thu `isUpgradeSurcharge` chỉ cộng doanh thu. Hoàn tiền không trừ lượt.
+- Mặc định xếp giảm dần theo doanh thu, cho phép xếp theo số lượt thực hiện. Chỉ hiển thị tỷ trọng doanh thu khi tổng doanh thu dương.
 
-Bình quân/ngày =
-doanh thu / số ngày hợp lệ trong kỳ.
+Đối chiếu tổng doanh thu các nhóm với mục 13.2. Khi refund thuộc kỳ nhưng giao dịch gốc ngoài kỳ, dùng các dòng gốc để phân bổ khoản giảm, không cộng lại doanh thu hoặc lượt gốc.
 
-Ngày không phát sinh thu vẫn được tính
-trong bình quân theo lịch.
+### 13.4. V0.6.4 – Customer Reports & Customer Ranking
 
-### 13.3. Dịch vụ
+- Hiển thị tổng lượt phục vụ và lượt bình quân/ngày. Xác định thứ tự từng lượt trong toàn bộ lịch sử hợp lệ của từng hồ sơ trước khi lọc kỳ. Lượt 1–2 là khách mới, 3–5 là khách quay lại, từ lượt 6 là khách quen. Không áp ngược hạng tự động hiện tại.
+- Dấu sao xác nhận khách quen có sẵn nên toàn bộ lịch sử của hồ sơ được tính là khách quen. Bỏ sao thì phân loại lại từng lượt theo thứ tự thực tế. Lượt không gắn hồ sơ là khách lẻ. Tổng bốn nhóm phải bằng tổng lượt phục vụ.
+- Thực thu bình quân/lượt bằng thực thu từ giao dịch phục vụ sau khi trừ hoàn tiền tương ứng chia tổng lượt phục vụ. Loại bán thẻ đơn thuần khỏi cả hai vế. Mẫu số gồm cả lượt dùng thẻ và phục vụ miễn phí. Không có lượt thì hiển thị **—**. Cách xác định khoản hoàn tương ứng theo kỳ còn mở.
 
-Tổng hợp allocatedRevenue theo:
-- Nhóm.
-- Dịch vụ.
-- Phân loại.
+Ví dụ kiểm thử với hồ sơ chưa đánh sao có sáu lượt hợp lệ. Nếu kỳ chỉ chứa lượt 5 và 6 thì có một lượt quay lại và một lượt quen. Đánh sao chuyển cả hai thành lượt quen.
 
-Số lượt thực hiện tính theo quantity.
+### 13.5. V0.6.5 – KPI & Report Export
 
-Dịch vụ dùng thẻ và miễn phí
-vẫn được tính số lượt thực hiện.
-
-Bán thẻ chỉ tính doanh thu,
-không tính số lượt dịch vụ thực hiện.
-
-### 13.4. Khách hàng
-
-- Tổng lượt phục vụ.
-- Lượt khách/ngày.
-- Khách mới.
-- Khách quay lại.
-- Khách lẻ.
-- Thực thu bình quân/lượt.
-
-Đề xuất thực thu bình quân/lượt:
-Tổng thực thu gắn với lần phục vụ
-chia tổng lượt phục vụ.
-
-Không đưa giao dịch chỉ bán thẻ
-vào tử số của chỉ số này.
-
-Tránh hiểu sai chỉ số do bán thẻ trả trước.
-
-### 13.5. KPI
+Cho phép đặt và sửa mục tiêu doanh thu tùy chọn cho từng tháng. Tính trên doanh thu tháng sau hoàn tiền. Tỷ lệ có thể vượt 100%. Số ngày còn lại gồm hôm nay. Tháng đã kết thúc chỉ hiển thị kết quả cuối kỳ. Chưa đặt mục tiêu thì không hiển thị tỷ lệ giả.
 
 Tỷ lệ hoàn thành =
-doanh thu tháng / mục tiêu * 100.
+doanh thu tháng sau hoàn tiền / mục tiêu × 100%.
 
 Còn thiếu =
 max(0, mục tiêu - doanh thu).
@@ -891,31 +853,11 @@ max(0, mục tiêu - doanh thu).
 Cần đạt mỗi ngày =
 còn thiếu / số ngày còn lại.
 
-Số ngày còn lại bao gồm ngày hiện tại.
+Chỉ tính mức cần đạt mỗi ngày khi còn ngày trong tháng và đã có mục tiêu.
 
-Nếu đã hết tháng:
-- Không chia cho 0.
-- Hiển thị kết quả cuối kỳ.
+### 13.6. Sao chép báo cáo V0.6.5
 
-Nếu chưa đặt mục tiêu:
-- Không hiển thị tỷ lệ giả.
-
-### 13.6. Sao chép báo cáo
-
-Xuất văn bản tiếng Việt.
-
-Bao gồm:
-- Khoảng thời gian.
-- Chỉ số tài chính.
-- KPI nếu có.
-- Doanh thu theo nhóm dịch vụ.
-- Chỉ số khách hàng.
-
-Không bao gồm:
-- Tên khách.
-- Số điện thoại.
-- Tên tài khoản mạng xã hội.
-- Ghi chú cá nhân.
+Một nút sao chép văn bản tiếng Việt tổng hợp cả ba tab cho kỳ đã chọn. Bao gồm phạm vi thời gian, tài chính, doanh thu dịch vụ, lượt thực hiện, tổng lượt và bốn nhóm lượt khách, thực thu bình quân/lượt, KPI nếu có và so sánh kỳ trước nếu bật. Loại mọi thông tin nhận diện khách hàng và ghi chú riêng tư. Không tích hợp AI trực tiếp. Không đưa tên khách, số điện thoại hay tài khoản mạng xã hội vào văn bản.
 
 ## 14. GIAO DIỆN
 
@@ -1338,11 +1280,12 @@ trước khi vượt qua các kiểm thử cần thiết.
 
 ## 23. VẤN ĐỀ CẦN XÁC NHẬN KHI TRIỂN KHAI
 
-- Cách phân loại khách quen cũ theo thời gian.
+- Quy tắc chi tiết khi sửa, xóa và khôi phục chính giao dịch `refund`.
+- Giới hạn ngày hoàn tiền.
+- Cách phân bổ phần dư khi hoàn nhiều lần.
+- Cách xác định khoản hoàn đưa vào thực thu bình quân/lượt theo kỳ, nhất là khi phục vụ và hoàn tiền khác kỳ.
 - Xử lý nhiều thẻ trong một lần phục vụ.
 - Quy tắc chi tiết khi khôi phục bản ghi liên kết.
-- Chỉ số thực thu bình quân/lượt.
-- Cách xử lý ngày có hoàn tiền lớn hơn thu.
 - Chính sách lưu snapshot nội bộ.
 - Ranh giới origin của ứng dụng chính thức.
 - Phương án bảo vệ file sao lưu.
@@ -1353,4 +1296,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.2
+END OF TECHNICAL SPECIFICATION V1.3
