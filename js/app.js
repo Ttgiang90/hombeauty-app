@@ -637,6 +637,7 @@ function openProfile(customerId) {
 }
 
 function onFinanceSaved(date, customerId) {
+  if (state.financeOptions?.appointment) return state.financeOptions.onBack();
   if (state.financeOptions?.initialCustomerId && customerId) {
     openProfile(customerId);
     return;

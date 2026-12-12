@@ -63,7 +63,7 @@ export function createAppointmentService(databaseProvider = openDB) {
           throw new ValidationError("Lịch hẹn đã thay đổi. Vui lòng tải lại.");
         }
         if (old.status !== "pending" || old.transactionId ||
-            data.transactions.some(row => row.appointmentId === id)) {
+            data.transactions.some(row => !row.deletedAt && row.appointmentId === id)) {
           throw new ValidationError("Chỉ có thể thay đổi lịch chờ phục vụ chưa liên kết");
         }
       }

@@ -1,4 +1,6 @@
-import { today, formatDate } from "../utils.js";
+import { cards } from "../services/cards.js";
+import { maintenance } from "../services/finance-maintenance.js";
+import { today, formatDate, formatMoney } from "../utils.js";
 import { appointments } from "../services/appointments.js";
 import { listCustomers } from "../services/customers.js";
 import { getActiveCatalog } from "../services/catalog.js";
@@ -148,7 +150,47 @@ export function renderAppointments(main, route, options, navigate, toast) {
     const box = el("div", "card appointment-row");
     box.append(el("span", "", formatDate(row.businessDate)), ...summary(row, name));
     root.append(box);
+    if (row.status === "completed" && row.transactionId) {
+      root.append(btn("Xem giao dịch phục vụ", "btn-primary", () => {
+        heading("Giao dịch phục vụ", () => detail(row, name));
+        load(Promise.all([maintenance.getRecord("income", row.transactionId), listCustomers()]),
+          ({ transaction, items }, customers) => {
+            if (transaction.deletedAt || transaction.appointmentId !== row.id || transaction.type !== "service") {
+              root.append(el("p", "", "Liên kết đã thay đổi. Vui lòng tải lại lịch."));
+              return;
+            }
+            const owner = customers.find(c => c.id === transaction.customerId);
+            root.append(el("h3", "", formatDate(transaction.businessDate)),
+              el("p", "", (transaction.cardId ? "Chủ thẻ · " : "") + (owner?.name || "Khách lẻ")));
+            for (const item of items) root.append(el("p", "", serviceLabel(item) + " × " + item.quantity));
+            root.append(el("strong", "", "Thực thu " + formatMoney(transaction.receivedAmount)));
+          });
+      }));
+    }
     if (row.status !== "pending" || row.transactionId) return;
+    const onBack = () => navigate("appointments", { ...options, date: row.businessDate });
+    root.append(btn("Ghi thu", "btn-primary", () => navigate("income", {
+      appointment: row, initialDate: row.businessDate, initialCustomerId: row.customerId, onBack
+    })));
+    load(Promise.all([cards.listCards(row.businessDate), listCustomers()]), (list, customers) => {
+      const owners = new Map(customers.map(c => [c.id, c]));
+      const choices = list.filter(card => card.effectiveStatus === "active" &&
+        card.purchaseDate <= row.businessDate && owners.has(card.customerId));
+      if (!choices.length) return;
+      const panel = el("details");
+      panel.append(el("summary", "btn-secondary", "Sử dụng thẻ"));
+      const shared = el("details");
+      shared.append(el("summary", "btn-text", "Chọn chủ thẻ dùng chung"));
+      for (const card of choices) {
+        const owner = owners.get(card.customerId);
+        const target = owner.id === row.customerId ? panel : shared;
+        target.append(btn(owner.name + " · " + serviceLabel(card) + " · Còn " + card.remainingSessions +
+          " lượt · Mua " + formatDate(card.purchaseDate), "btn-text btn-block", () =>
+          navigate("use-card", { id: card.id, appointment: row, onBack, ownerId: owner.id })));
+      }
+      if (shared.childElementCount > 1) panel.append(shared);
+      box.after(panel);
+    });
     root.append(
       btn("Sửa lịch", "btn-primary", () => editor(row, week)),
       btn("Hủy lịch", "btn-secondary", () => {

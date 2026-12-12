@@ -170,12 +170,13 @@ Sắp từ cũ đến mới theo ngày đầy đủ trong database. Chỉ hiển
 
 ### QT05. Lịch hẹn
 
-Engine V0.5.1-dev đã vào main qua PR #10 tại `61167d6`, nghiệm thu trên iPhone 33/33. V0.5.2-dev và milestone V0.5 chưa nghiệm thu.
+Engine V0.5.1-dev đã vào main qua PR #10 tại `61167d6`, nghiệm thu trên iPhone 33/33. V0.5.2-dev đã vào main qua PR #11 tại `009c393`, nghiệm thu iPhone 8/8. **V0.5.3-dev và milestone V0.5 chưa nghiệm thu.**
 Bộ test-appointments.html chạy trên database TEST riêng đạt 33/33. Tổng 13 bộ tự động trên Chromium đạt 327/327.
+V0.5.3-dev bổ sung 31/31 ca liên kết, tổng 14 bộ đạt 358/358 trên Chromium. Ba bộ tích hợp Playwright đều đạt, tính riêng.
 
 - V0.5.1 triển khai engine lịch hẹn và kiểm tra cập nhật ứng dụng.
 - V0.5.2-dev triển khai lịch tuần từ thứ Hai đến Chủ nhật, đặt lịch từ Khác, Thêm mới và hồ sơ khách. Chỉ sửa hoặc hủy lịch chờ phục vụ chưa liên kết. Không phát sinh thu chi hay lượt đến.
-- V0.5.3 dự kiến liên kết giao dịch phục vụ với lịch hẹn.
+- V0.5.3-dev cho phép ghi thu hoặc dùng thẻ từ lịch chờ phục vụ. Lưu thành công mới tính lượt đến và hoàn thành lịch. Xóa giao dịch mở lại lịch, khôi phục chỉ khi lịch vẫn chờ và chưa thay đổi. Không tự ghép giao dịch theo tên hoặc thời gian.
 
 
 - Tích hợp từ phiên bản đầu tiên.

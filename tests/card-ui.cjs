@@ -21,11 +21,12 @@ async function regression(browser, url) {
   const page = await browser.newPage();
   for (const [name, count] of Object.entries({
     db: 7, migration: 12, validation: 44, finance: 20, maintenance: 20,
-    customers: 20, "customer-links": 18, "customer-history": 20, cards: 34, "card-usage": 33, "card-maintenance": 33, "card-sale-maintenance": 33, appointments: 33
+    customers: 20, "customer-links": 18, "customer-history": 20, cards: 34, "card-usage": 33, "card-maintenance": 33, "card-sale-maintenance": 33, appointments: 33,
+    "appointment-link": 31
   })) {
     await page.goto(url + "test-" + name + ".html");
     const success = name === "db" ? "TẤT CẢ KIỂM THỬ ĐẠT" :
-      ["appointments", "card-sale-maintenance", "card-maintenance", "card-usage", "cards"].includes(name) ? "PASS " + count : "HOÀN THÀNH: " + count + "/" + count;
+      ["appointment-link", "appointments", "card-sale-maintenance", "card-maintenance", "card-usage", "cards"].includes(name) ? "PASS " + count : "HOÀN THÀNH: " + count + "/" + count;
     try {
       await page.waitForFunction(text => document.body.innerText.includes(text), success, { timeout: 6000 });
       if (name === "db") assert.equal((await page.locator("body").innerText()).split("✅").length - 1, count);
