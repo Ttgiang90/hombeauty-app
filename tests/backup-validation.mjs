@@ -63,6 +63,8 @@ test("valid checksum cannot hide broken records",async()=>{
     d=>d.monthlyGoals.push({...d.monthlyGoals[0],id:"m2"}),
     d=>d.expenses[0].categoryId="missing",
     d=>d.transactions[0].customerId="missing",
+    d=>delete d.transactions[0].customerId,
+    d=>d.cards[0].updatedAt="2026-12-12T08:00:01.000Z",
     d=>d.cardUsages[0].cardId="missing",
     d=>d.settings[0].value="invalid"
   ]) {
