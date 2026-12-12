@@ -6,7 +6,7 @@
 import { today, formatMoney, normalizeText } from "../utils.js";
 import { getActiveCatalog } from "../services/catalog.js";
 import { createIncome, createExpense, calculateLineTotal } from "../services/finance.js";
-import { listCustomers, matchesCustomer } from "../services/customers.js";
+import { listCustomers, matchesCustomer, saveCustomer } from "../services/customers.js";
 import { validateMoneyTotal } from "../validation.js";
 
 export { el, btn, field, input, numeric, integer };
@@ -205,6 +205,59 @@ export function buildCustomerPicker(
     content.append(box);
   }
 
+  function createFromSearch(keyword) {
+    // Keep the customer form independent of the pending transaction or booking.
+    const dialog = el("dialog", "card quick-customer");
+    dialog.setAttribute("aria-label", "Tạo khách hàng mới");
+    const editor = el("form");
+    const name = input("text", keyword);
+    name.required = true;
+    name.maxLength = 200;
+    const phone = input("tel");
+    phone.maxLength = 40;
+    const note = el("textarea");
+    note.maxLength = 5000;
+    const error = el("p", "form-hint");
+    error.setAttribute("role", "alert");
+    const save = btn("Lưu và chọn khách hàng", "btn-primary btn-block");
+    save.type = "submit";
+    const cancel = btn("Hủy", "btn-text btn-block", () => dialog.close());
+    editor.append(
+      el("h3", "card-title", "Tạo khách hàng mới"),
+      field("Tên khách hàng *", name),
+      field("Số điện thoại (tùy chọn)", phone),
+      field("Ghi chú (tùy chọn)", note),
+      error, save, cancel
+    );
+    dialog.append(editor);
+    form.after(dialog);
+    dialog.onclose = () => dialog.remove();
+    dialog.oncancel = event => {
+      if (editor.inert) event.preventDefault();
+    };
+    editor.onsubmit = async event => {
+      event.preventDefault();
+      if (editor.inert) return;
+      editor.inert = true;
+      error.textContent = "";
+      let customer;
+      try {
+        customer = await saveCustomer({
+          name: name.value, phone: phone.value, note: note.value
+        });
+      } catch (err) {
+        editor.inert = false;
+        error.textContent = err.message || "Không thể lưu khách hàng";
+        return;
+      }
+      records.unshift(customer);
+      dialog.close();
+      choose(customer.id);
+    };
+    dialog.showModal();
+    name.focus();
+  }
+
   function showSearch(focus = false) {
     content.replaceChildren();
 
@@ -248,6 +301,9 @@ export function buildCustomerPicker(
       showSelected
     );
 
+    const create = btn("Tạo khách hàng mới", "btn-block",
+      () => createFromSearch(search.value.trim()));
+
     function refresh() {
       const keyword = search.value.trim();
 
@@ -255,6 +311,8 @@ export function buildCustomerPicker(
         matchesCustomer(row, keyword)
       );
 
+      create.classList.toggle("btn-primary", !found.length);
+      create.classList.toggle("btn-secondary", Boolean(found.length));
       list.replaceChildren();
 
       if (!found.length) {
@@ -292,7 +350,7 @@ export function buildCustomerPicker(
 
     if (required) {
       if (selected) content.append(current);
-      content.append(search, list);
+      content.append(search, list, create);
       if (selected && namedGuest) content.append(btn("Nhập tên khách", "btn-secondary", () => {
         selected = null;
         showSearch();
@@ -306,7 +364,7 @@ export function buildCustomerPicker(
         search.addEventListener("input", reveal);
       }
     } else {
-      content.append(current, search, guest, list, close);
+      content.append(current, search, guest, list, create, close);
     }
 
     refresh();

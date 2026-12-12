@@ -597,7 +597,7 @@ export async function renderLedger(
         continue;
       }
       if (!sale && link && row.record.cardUsageId) {
-        if (row.record.receivedAmount) card.append(button("Chi tiết hoàn tiền ›", "btn-text btn-block",
+        card.append(button("Chi tiết hoàn tiền ›", "btn-text btn-block",
           () => onEdit("income", row.record.id)));
         card.append(button("Sửa hoặc xóa lượt dùng ›", "btn-text btn-block", () =>
           onCard({ ...link, transactionId: row.record.id, fromLedger: true })));
@@ -684,7 +684,13 @@ export function renderLedgerEditor(
     }
     root.append(panel);
     if (editing) openForm(transaction);
-    else if (remaining > 0 && source.businessDate <= today()) {
+    else if (!source.receivedAmount) {
+      panel.append(el("p", "text-secondary", "Không có thực thu nên không có số tiền để hoàn."));
+    } else if (!remaining) {
+      panel.append(el("p", "text-secondary", "Đã hoàn toàn bộ"));
+    } else if (source.businessDate > today()) {
+      panel.append(el("p", "text-secondary", "Chưa thể hoàn tiền trước ngày giao dịch."));
+    } else if (remaining > 0) {
       panel.append(button("Hoàn tiền", "btn-secondary btn-block", () => openForm(null)));
     }
     return exclusive;
@@ -773,8 +779,7 @@ export function renderLedgerEditor(
         );
       }
 
-      if (income && (record.type === "refund" || record.receivedAmount || data.refunds.history.length)
-          && showRefunds(data)) {
+      if (income && showRefunds(data)) {
         loading.remove();
         return;
       }

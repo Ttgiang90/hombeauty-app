@@ -1,14 +1,14 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.3
+# HÔM BEAUTY – MASTER CONTEXT V1.4
 
 Ngày chốt: 12/12/2026
 
-Tham chiếu: TECHNICAL_SPEC.md V1.3 và ROADMAP.md V1.4
+Tham chiếu: TECHNICAL_SPEC.md V1.4 và ROADMAP.md V1.5
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4-dev – Refund Engine & UI** đang chờ chủ sản phẩm nghiệm thu. Đây là bước độc lập trước **V0.6 – Business Reports**. Không mở lại Appointments.
+**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. **V0.5.4.1-dev – Tạo nhanh khách hàng và cải thiện giao diện hoàn tiền** chưa nghiệm thu, thực hiện trước V0.6.1.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần nghiệm thu hoàn tiền, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 **Lịch sử V0.1–V0.4**
 
@@ -162,6 +162,12 @@ Sắp từ cũ đến mới theo ngày đầy đủ trong database. Chỉ hiển
 - Bảo hành kỹ thuật tính một lượt.
 - Chỉ mua thẻ mà không làm dịch vụ không tính lượt.
 - Cho phép giao dịch phục vụ có thực thu bằng 0.
+
+### Tạo nhanh khách hàng trong V0.5.4.1-dev
+
+Ghi thu, sửa giao dịch, bán thẻ và tạo/sửa lịch hẹn cho phép tạo hồ sơ ngay dưới kết quả tìm kiếm, kể cả khi trùng tên. Tên bắt buộc, điền sẵn và sửa được. Điện thoại và ghi chú tùy chọn. Chỉ lưu khi xác nhận. Hủy tạo giữ nguyên tìm kiếm và bản nháp. Hồ sơ đã lưu vẫn tồn tại khi hủy giao dịch. Không tự gộp hoặc tạo hồ sơ khách lẻ.
+
+Chi tiết giao dịch cho biết khi nào có thể hoàn tiền, giải thích ngày tương lai, đã hoàn toàn bộ hoặc không có thực thu. Giữ nguyên QT04 và các khóa thẻ.
 
 ### QT04. Sửa, xóa và hoàn tiền
 
@@ -347,7 +353,7 @@ Nguyên tắc:
 
 ### QT11. Báo cáo kinh doanh
 
-Chủ sản phẩm xác nhận ngày 12/12/2026. Triển khai năm bước dưới đây sau V0.5.4.
+Chủ sản phẩm xác nhận ngày 12/12/2026. Triển khai năm bước dưới đây sau V0.5.4.1.
 
 #### V0.6.1 – Report Engine
 
@@ -433,7 +439,7 @@ Mở giao dịch từ Thu chi hoặc lịch sử thẻ. Giữ chủ thẻ, thẻ
 - Hiển thị đầy đủ số tiền và đơn vị đồng ở chi tiết giao dịch, tổng tiền và báo cáo. Hỗ trợ dấu phân cách hàng nghìn khi nhập tiền.
 - Database luôn lưu chính xác số nguyên VND. Quy tắc làm tròn khi rút gọn còn mở, tách biệt với làm tròn khi phân bổ doanh thu.
 
-Các mục dưới đây mô tả thiết kế tổng thể. Thẻ và lịch hẹn đã nghiệm thu theo phạm vi trên. Hoàn tiền đang chờ nghiệm thu. Báo cáo thuộc kế hoạch V0.6.
+Các mục dưới đây mô tả thiết kế tổng thể. Thẻ và lịch hẹn đã nghiệm thu theo phạm vi trên. Hoàn tiền đã nghiệm thu trong phạm vi V0.5.4. Báo cáo thuộc kế hoạch V0.6.
 
 ### 6.1. Điều hướng
 
@@ -651,9 +657,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.3
-- TECHNICAL_SPEC.md V1.3
-- ROADMAP.md V1.4
+- MASTER_CONTEXT.md V1.4
+- TECHNICAL_SPEC.md V1.4
+- ROADMAP.md V1.5
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -666,4 +672,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.3
+END OF MASTER CONTEXT V1.4

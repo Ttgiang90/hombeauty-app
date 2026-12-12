@@ -599,3 +599,13 @@ body.modal-open {
 }
 
 /* END COMPONENTS */
+
+dialog.quick-customer {
+  margin: auto;
+  width: min(420px, 94vw);
+  color: var(--text);
+}
+
+dialog.quick-customer::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
