@@ -3,7 +3,7 @@
 Ngày: 12/12/2026
 Tham chiếu: MASTER_CONTEXT.md V1.1
 
-Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4.1-dev** đã vào main qua [PR #4](https://github.com/Ttgiang90/hombeauty-app/pull/4) tại `2f7c240`. Chủ sản phẩm đã nghiệm thu Engine trên iPhone 34/34, dữ liệu cũ nguyên vẹn. V0.4.2-dev đã vào main qua PR #5 tại `b1d2a2f`, nghiệm thu trên iPhone 12/12. Kiểm thử tự động đạt 195/195 ca cũ và 33/33 ca sử dụng thẻ. **V0.4.3-dev và milestone V0.4 chưa nghiệm thu.**
+Ngày 12/12/2026, chủ sản phẩm đã nghiệm thu V0.1 Foundation, V0.2 Core Finance và V0.3 Customer Notebook trong phạm vi hiện hành. Bản nghiệm thu **V0.3.4-dev** đã vào `main` qua [PR #2](https://github.com/Ttgiang90/hombeauty-app/pull/2) tại `b92c65a`. IndexedDB `HomBeautyApp` đang ở version 2 với 15 object stores. **V0.4.1-dev** đã vào main qua [PR #4](https://github.com/Ttgiang90/hombeauty-app/pull/4) tại `2f7c240`. Chủ sản phẩm đã nghiệm thu Engine trên iPhone 34/34, dữ liệu cũ nguyên vẹn. V0.4.2-dev đã vào main qua PR #5 tại `b1d2a2f`, nghiệm thu trên iPhone 12/12. Kiểm thử tự động đạt 195/195 ca cũ và 33/33 ca sử dụng thẻ. V0.4.3-dev đã vào main qua PR #6 tại `91e64e7`, nghiệm thu iPhone 13/13, kiểm thử tự động 228/228. **V0.4.4-dev và milestone V0.4 chưa nghiệm thu.**
 
 **Chưa đủ điều kiện sử dụng dữ liệu kinh doanh thật.** Thẻ dịch vụ, lịch hẹn, hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền và hủy thẻ, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
@@ -580,17 +580,17 @@ Bán thẻ không mặc định tính lượt khách.
 - `js/screens/cards.js` dùng chung bộ chọn với Ghi thu. Bán thẻ bắt buộc chọn hồ sơ. Bán thẻ và nâng cấp đều chọn một dịch vụ. Lưu qua `cards.sellCard`, khóa form, chặn chuyển màn hình và kích hoạt bản cập nhật trong lúc ghi.
 - `getCard` và `getCardBySale` đọc chủ thẻ, giao dịch và lượt dùng trong cùng snapshot. Giá bán lấy từ subtotal và thực thu lấy từ receivedAmount. Không tự tạo lịch sử khi thiếu ngày sử dụng.
 - Sắp thẻ active trước, hết lượt cuối. Trong từng nhóm sắp tăng dần theo ngày mua, createdAt và id. Bộ lọc khách còn thẻ chỉ lấy active.
-- Cache `hombeauty-app-v0.4.3` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
-- Chạy `node tests/card-ui.cjs` và `node tests/customer-profile.cjs` từ thư mục gốc với Playwright và Chromium (biến CHROMIUM nếu cần). Máy chủ localhost thay tên DB cho TEST. Bộ đầu chạy 10 trang HTML rồi thử giao diện thẻ, bộ sau kiểm tra nâng cấp từ bản cũ và hồ sơ khách. Kết quả Chromium không thay thế nghiệm thu iPhone.
+- Cache `hombeauty-app-v0.4.4` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
+- Chạy `node tests/card-ui.cjs` và `node tests/customer-profile.cjs` từ thư mục gốc với Playwright và Chromium (biến CHROMIUM nếu cần). Máy chủ localhost thay tên DB cho TEST. Bộ đầu chạy 11 trang HTML rồi thử giao diện thẻ, bộ sau kiểm tra nâng cấp từ bản cũ và hồ sơ khách. Kết quả Chromium không thay thế nghiệm thu iPhone.
 
 ### 9.2. Sử dụng thẻ
 
-#### V0.4.3-dev đang kiểm thử
+#### V0.4.3-dev đã nghiệm thu iPhone 13/13
 
 - `cards.useCard({ cardId, businessDate, sessionsUsed, note, upgrade, surcharge, extras, receivedAmount })` lấy chủ thẻ từ dữ liệu đang lưu. Mặc định hôm nay và một lượt. Đối chiếu ngày sử dụng với ngày mua và hạn cuối, tính lại số dư trong cùng transaction readwrite với bốn stores ghi. Các yêu cầu cùng tranh lượt cuối phải chờ nhau.
 - Một transaction kiểu `service`, `isVisit: true` chứa cardId và cardUsageId. Dòng đầu liên kết cardUsageId, quantity bằng số lượt trừ, đơn giá và doanh thu bằng 0. Lấy snapshot từ dòng bán gốc hoặc dịch vụ nâng cấp đang hoạt động. cardUsages lưu cả snapshot dịch vụ thực tế để xem lịch sử.
 - Phụ thu nâng cấp là **tổng tiền nhập tay**. Nếu dương, thêm một dòng cùng dịch vụ, quantity 1, `isUpgradeSurcharge: true`. Báo cáo V0.6 phải loại dòng này khi đếm lượt thực hiện, vẫn cộng allocatedRevenue. QT01 chỉ phân bổ thực thu cho phụ thu và dịch vụ ngoài thẻ. Không thay đổi giao dịch bán.
-- `test-card-usage.html` dùng DB TEST riêng. Tổng 228 ca trong 10 bộ HTML, kiểm thử tích hợp tính riêng. Giữ DB_VERSION 2 và 15 stores. Chưa hỗ trợ sửa, xóa, khôi phục giao dịch thẻ hoặc nhập thẻ chuyển tiếp.
+- `test-card-usage.html` dùng DB TEST riêng. Tổng 228 ca trong 10 bộ HTML, kiểm thử tích hợp tính riêng. Giữ DB_VERSION 2 và 15 stores.
 
 Đã sử dụng =
 openingUsedSessions
@@ -612,23 +612,18 @@ Nếu có dịch vụ phát sinh:
 - Ghi nhận chung một lần phục vụ.
 - Chỉ thu tiền phần phát sinh.
 
-### 9.3. Thẻ chuyển tiếp
+### 9.3. Bảo trì giao dịch sử dụng thẻ
 
-Hỗ trợ nhập thẻ đã bán trước khi dùng app.
+Chủ sản phẩm loại nhập thẻ chuyển tiếp khỏi V1.0 vì còn ít thẻ cũ. Giữ các trường dự phòng `openingUsedSessions` và `isTransferred`, DB_VERSION 2 và 15 object stores.
 
-Ghi:
-- Khách hàng.
-- Dịch vụ.
-- Số lượt mua.
-- Số lượt tặng.
-- Số lượt đã dùng trước đây.
-- Ngày mua nếu biết.
-- Ngày hết hạn nếu có.
+- V0.4.4 làm phần sửa, xóa mềm và khôi phục giao dịch sử dụng thẻ.
+- V0.4.5 bổ sung tặng thêm lượt và gia hạn.
+- V0.4.6 hoàn thiện nghiệp vụ thẻ, hủy, hoàn tiền và nghiệm thu sau khi xác nhận quy tắc.
 
-Đánh dấu isTransferred.
-
-Không tạo doanh thu bán thẻ mới.
-Không tạo lịch sử phục vụ giả.
+- `cards.editUsage(id, input)` nhận đầy đủ dữ liệu như useCard và `expectedUpdatedAt`. Mỗi dịch vụ ngoài thẻ giữ id dòng nguồn khi sửa để lấy snapshot đã lưu. Chỉ tra danh mục đang hoạt động cho lựa chọn mới. Giữ ID giao dịch và cardUsage. Đánh dấu xóa các dòng cũ và ghi bộ dòng mới theo QT01.
+- `deleteUsage(id, expectedUpdatedAt)` và `restoreUsage(id, expectedUpdatedAt)` đồng bộ deletedAt và updatedAt giữa giao dịch và cardUsage. Giữ nguyên transactionItems để thùng rác chung chỉ hiển thị và phục hồi các dòng còn hiệu lực ở lần sửa cuối.
+- Trong cùng transaction readwrite, kiểm tra phiên bản, chủ thẻ, giao dịch bán, liên kết hai chiều, ngày mua, hạn và trạng thái. Sửa được dùng số dư cộng số lượt đang sửa. Khôi phục chỉ dùng số dư hiện tại. Lỗi ghi kể cả audit phải rollback toàn bộ. API thu thông thường tiếp tục chặn liên kết thẻ.
+- `test-card-maintenance.html` tạo database TEST riêng và xóa sau khi chạy. Bộ này có 33 ca, cộng 228 ca cũ thành 261 ca trong 11 bộ HTML. Kiểm thử tích hợp ngoại tuyến chạy riêng trên Chromium với sáu theme và các chiều rộng 320, 360, 375, 390, 414, 430 px.
 
 ### 9.4. Bảo toàn lượt thẻ
 
@@ -1244,7 +1239,6 @@ Nếu migration thất bại:
 - Không cộng doanh thu hai lần.
 - Không sử dụng vượt lượt.
 - Xóa và khôi phục lượt.
-- Thẻ chuyển tiếp.
 - Thẻ hết hạn.
 
 ### 21.5. Lịch hẹn

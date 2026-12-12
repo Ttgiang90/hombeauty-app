@@ -1,3 +1,4 @@
+import { cards } from "../services/cards.js";
 /**
  * HÔM BEAUTY APP
  * Ledger, Editor and Trash - V0.3.3.4
@@ -595,6 +596,10 @@ export async function renderLedger(
         detail.append(card);
         continue;
       }
+      if (!sale && link && row.record.cardUsageId) {
+        card.append(button("Sửa hoặc xóa lượt dùng ›", "btn-text btn-block", () =>
+          onCard({ ...link, transactionId: row.record.id, fromLedger: true })));
+      }
       card.append(button(
         link ? "Chi tiết thẻ ›" : "Sửa / Xóa ›",
         "btn-text btn-block",
@@ -1186,11 +1191,11 @@ export function renderTrash(main, toast) {
             const unlock = lockControls(root);
 
             try {
-              await maintenance.restoreRecord(
-                row.kind,
-                row.record.id,
-                row.record.updatedAt
-              );
+              if (row.kind === "income" && row.record.cardUsageId) {
+                await cards.restoreUsage(row.record.id, row.record.updatedAt);
+              } else {
+                await maintenance.restoreRecord(row.kind, row.record.id, row.record.updatedAt);
+              }
 
               toast("Đã khôi phục giao dịch");
 

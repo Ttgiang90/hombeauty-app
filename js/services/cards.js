@@ -5,7 +5,7 @@ import {
   validateMoneyTotal, validateOptionalText, validateQuantity, validateEnum
 } from "../validation.js";
 import {
-  allocateRevenue, createFinanceWriter, validateCustomerLink
+  allocateRevenue, calculateLineTotal, createFinanceWriter, validateCustomerLink
 } from "./finance.js";
 
 function totalSessions(purchased, bonus) {
@@ -42,25 +42,76 @@ export function calculateCardSummary(card, usages, date = today()) {
   };
 }
 
+function sameService(a, b) {
+  return a.serviceId === b.serviceId && (a.variantId ?? null) === b.variantId;
+}
+
+function hasExternalLink(data, record) {
+  return record.appointmentId || record.relatedTransactionId ||
+    data.transactions.some(row => row.relatedTransactionId === record.id) ||
+    data.appointments.some(row => row.transactionId === record.id);
+}
+
+function readUsage(data, id, expected) {
+  const transaction = data.transactions.find(row => row.id === id);
+  if (!transaction || !expected || transaction.updatedAt !== expected) {
+    throw new ValidationError("Giao dịch đã thay đổi. Vui lòng tải lại.");
+  }
+  const usages = data.cardUsages.filter(row => row.transactionId === id);
+  const [usage] = usages;
+  const items = data.transactionItems.filter(row => row.transactionId === id && !row.deletedAt)
+    .sort((a, b) => a.position - b.position);
+  const [covered, ...paid] = items;
+  // A previous edit may have archived whole sets of lines. Only the latest
+  // set is live, including while the transaction is in the trash.
+  const matches = row => sameService(row, covered) &&
+    row.serviceNameSnapshot === covered.serviceNameSnapshot &&
+    row.variantNameSnapshot === covered.variantNameSnapshot;
+  if (transaction.type !== "service" || transaction.isVisit !== true || hasExternalLink(data, transaction) ||
+      data.cards.some(row => row.saleTransactionId === id) ||
+      usages.length !== 1 || !usage.id || usage.id !== transaction.cardUsageId ||
+      usage.cardId !== transaction.cardId || usage.businessDate !== transaction.businessDate ||
+      usage.note !== transaction.note || usage.deletedAt !== transaction.deletedAt ||
+      usage.updatedAt !== transaction.updatedAt ||
+      data.transactions.some(row => row.id !== id && row.cardUsageId === usage.id) ||
+      data.transactionItems.some(row => row.transactionId !== id && row.cardUsageId === usage.id) ||
+      !covered || !covered.serviceId || !covered.serviceNameSnapshot ||
+      covered.cardUsageId !== usage.id || covered.quantity !== usage.sessionsUsed ||
+      !matches(usage) || covered.unitPrice !== 0 || covered.allocatedRevenue !== 0 || covered.isUpgradeSurcharge ||
+      items.some((row, index) => row.position !== index || !row.serviceId ||
+        !row.serviceNameSnapshot || row.updatedAt !== covered.updatedAt ||
+        row.lineTotal !== calculateLineTotal(row.quantity, row.unitPrice)) ||
+      paid.some((row, index) => row.cardUsageId || (row.isUpgradeSurcharge &&
+        (index !== 0 || row.quantity !== 1 || !row.unitPrice || !matches(row) ||
+          row.groupId !== covered.groupId || row.groupNameSnapshot !== covered.groupNameSnapshot)))) {
+    throw new ValidationError("Liên kết sử dụng thẻ không hợp lệ");
+  }
+  const totals = paid.map(row => row.lineTotal);
+  const allocations = allocateRevenue(totals, transaction.receivedAmount);
+  if (validateMoneyTotal(totals) !== transaction.subtotal ||
+      paid.some((row, index) => row.allocatedRevenue !== allocations[index])) {
+    throw new ValidationError("Doanh thu giao dịch thẻ không nhất quán");
+  }
+  return { transaction, items, usage };
+}
+
 export function createCardService(databaseProvider = openDB) {
   const { atomic, audit, buildItem } = createFinanceWriter(databaseProvider);
 
-  async function useCard({
-    cardId, businessDate = today(), sessionsUsed = 1, note: rawNote,
-    upgrade = null, surcharge = 0, extras = [], receivedAmount
-  }) {
-    validateId(cardId, "Thẻ");
-    validateDate(businessDate);
-    validateQuantity(sessionsUsed, "Lượt sử dụng");
-    validateMoney(surcharge, "Phụ thu", true);
-    const note = validateOptionalText(rawNote, "Ghi chú");
-    if (!upgrade && surcharge) throw new ValidationError("Chưa chọn dịch vụ nâng cấp");
-
+  function writeUsage(action, id, input, expectedUpdatedAt) {
+    if (action !== "create") validateId(id, "Giao dịch");
     // IndexedDB serializes writers across tabs. Read the balance under the same lock.
     return atomic(
       ["cards", "customers", "transactions", "transactionItems", "cardUsages",
-        "services", "serviceGroups", "serviceVariants"], [],
+        "appointments", "services", "serviceGroups", "serviceVariants"], [],
       (tx, data) => {
+        const previous = action === "create" ? null : readUsage(data, id, expectedUpdatedAt);
+        const old = previous?.transaction;
+        const cardId = validateId(old?.cardId ?? input.cardId, "Thẻ");
+        const toggling = action === "delete" || action === "restore";
+        const businessDate = validateDate(toggling ? old.businessDate : input.businessDate ?? today());
+        const sessionsUsed = validateQuantity(toggling ? previous.usage.sessionsUsed :
+          input.sessionsUsed ?? 1, "Lượt sử dụng");
         const card = data.cards.find(row => row.id === cardId);
         if (!card || card.deletedAt) throw new ValidationError("Không tìm thấy thẻ");
         const { customerId, saleTransactionId } = card;
@@ -70,8 +121,16 @@ export function createCardService(databaseProvider = openDB) {
         const sale = data.transactions.find(row => row.id === saleTransactionId);
         const lines = data.transactionItems.filter(row => row.transactionId === saleTransactionId && !row.deletedAt);
         const [original] = lines;
-        if (!sale || sale.deletedAt || sale.type !== "card_sale" || sale.customerId !== customerId ||
-            sale.businessDate !== card.purchaseDate || lines.length !== 1 ||
+        if ((old && old.customerId !== customerId) || (input.cardId !== undefined && input.cardId !== cardId) ||
+            (input.customerId !== undefined && old && input.customerId !== customerId)) {
+          throw new ValidationError("Không thể đổi thẻ hoặc chủ thẻ");
+        }
+        if (!sale || sale.deletedAt || sale.isVisit !== false || sale.cardId || sale.cardUsageId ||
+            hasExternalLink(data, sale) || lines.length !== 1 || original.cardUsageId ||
+            original.isUpgradeSurcharge || original.unitPrice !== original.lineTotal ||
+            data.cardUsages.some(row => row.transactionId === saleTransactionId) ||
+            sale.type !== "card_sale" || sale.customerId !== customerId ||
+            sale.businessDate !== card.purchaseDate ||
             original.serviceId !== card.serviceId || original.variantId !== card.variantId ||
             original.groupId !== card.groupId || original.quantity !== 1 ||
             original.lineTotal !== sale.subtotal || original.allocatedRevenue !== sale.receivedAmount ||
@@ -85,30 +144,86 @@ export function createCardService(databaseProvider = openDB) {
         if (businessDate < validateDate(card.purchaseDate)) {
           throw new ValidationError("Ngày sử dụng trước ngày mua");
         }
+        // The balance must not rely on an orphaned usage or omit a linked visit.
+        const visits = new Map(data.transactions.filter(row => row.cardId === cardId)
+          .map(row => [row.id, row]));
+        for (const usage of data.cardUsages) {
+          if (usage.cardId !== cardId) continue;
+          const visit = visits.get(usage.transactionId);
+          if (!visit || visit.cardUsageId !== usage.id || visit.customerId !== customerId ||
+              visit.deletedAt !== usage.deletedAt || visit.businessDate !== usage.businessDate) {
+            throw new ValidationError("Liên kết lịch sử thẻ không hợp lệ");
+          }
+          visits.delete(visit.id);
+        }
+        if (visits.size) throw new ValidationError("Thiếu lịch sử sử dụng thẻ");
         const summary = calculateCardSummary(card, data.cardUsages, businessDate);
-        if (summary.effectiveStatus !== "active" || sessionsUsed > summary.remainingSessions) {
-          throw new ValidationError("Thẻ không còn hiệu lực hoặc không đủ lượt");
+        if (card.status !== "active" || (card.expiryDate && businessDate > card.expiryDate)) {
+          throw new ValidationError("Thẻ đã hủy hoặc quá hạn vào ngày sử dụng");
+        }
+        if (old?.deletedAt && action === "edit") throw new ValidationError("Giao dịch đã xóa");
+        if (toggling && Boolean(old.deletedAt) === (action === "delete")) return previous;
+        const available = summary.remainingSessions + (previous && !old.deletedAt ? previous.usage.sessionsUsed : 0);
+        if (sessionsUsed > available) {
+          throw new ValidationError("Không đủ lượt để " + (action === "restore" ? "khôi phục" : "sử dụng") +
+            ": cần " + sessionsUsed + ", còn " + available + " lượt");
         }
 
-        const timestamp = now();
-        const transactionId = createId();
-        const common = { businessDate, note, createdAt: timestamp, updatedAt: timestamp, deletedAt: null };
-        const makeItem = input => buildItem(input, data, transactionId, timestamp);
-        // The sale snapshot remains valid even when the catalog entry is hidden.
-        const covered = upgrade
-          ? makeItem({ ...upgrade, quantity: sessionsUsed, unitPrice: 0 })
-          : { ...original, id: createId(), transactionId, quantity: sessionsUsed,
-              unitPrice: 0, lineTotal: 0, allocatedRevenue: 0, createdAt: timestamp, updatedAt: timestamp };
+        // Keep versions distinct even for successive writes within one millisecond.
+        const timestamp = old ? new Date(Math.max(Date.now(), Date.parse(old.updatedAt) + 1)).toISOString() : now();
+        const transactionId = old?.id ?? createId();
+        function persist(transaction, items, usage) {
+          const method = old ? "put" : "add";
+          tx.objectStore("transactions")[method](transaction);
+          tx.objectStore("cardUsages")[method](usage);
+          audit(tx, "transaction", transactionId, action === "edit" ? "update" : action,
+            old ? { transaction: old, items: previous.items } : null, { transaction, items });
+          audit(tx, "cardUsage", usage.id, action === "edit" ? "update" : action, previous?.usage, usage);
+          return { transaction, items, usage };
+        }
+        if (toggling) {
+          // As in finance-maintenance, item tombstones belong only to edits.
+          const state = { updatedAt: timestamp, deletedAt: action === "delete" ? timestamp : null };
+          return persist({ ...old, ...state }, previous.items, { ...previous.usage, ...state });
+        }
+
+        const { upgrade, surcharge = 0, extras = [], receivedAmount } = input;
+        validateMoney(surcharge, "Phụ thu", true);
+        if (!upgrade && surcharge) throw new ValidationError("Chưa chọn dịch vụ nâng cấp");
+        const note = validateOptionalText(input.note, "Ghi chú");
+        const common = {
+          businessDate, note, createdAt: old?.createdAt ?? timestamp, updatedAt: timestamp, deletedAt: null
+        };
+        function makeItem(choice, source) {
+          if (!source || !sameService(choice, source)) return buildItem(choice, data, transactionId, timestamp);
+          const quantity = choice.quantity ?? source.quantity;
+          const unitPrice = choice.unitPrice ?? source.unitPrice;
+          return { ...source, id: createId(), transactionId, quantity, unitPrice,
+            lineTotal: calculateLineTotal(quantity, unitPrice), allocatedRevenue: 0,
+            createdAt: timestamp, updatedAt: timestamp };
+        }
+        const choice = upgrade || original;
+        const prior = previous?.items[0];
+        const covered = makeItem({ ...choice, quantity: sessionsUsed, unitPrice: 0 },
+          prior && sameService(choice, prior) ? prior : upgrade ? null : original);
         const usage = {
-          ...common, id: createId(), transactionId, cardId, sessionsUsed,
+          ...common, id: previous?.usage.id ?? createId(), transactionId, cardId, sessionsUsed,
           serviceId: covered.serviceId, variantId: covered.variantId,
           serviceNameSnapshot: covered.serviceNameSnapshot, variantNameSnapshot: covered.variantNameSnapshot
         };
         covered.cardUsageId = usage.id;
         covered.position = 0;
-        const paid = extras.map(makeItem);
+        const reused = new Set();
+        const paid = extras.map(extra => {
+          const source = previous?.items.find(item => item.id === extra.id && !item.cardUsageId && !item.isUpgradeSurcharge);
+          if (extra.id && (!source || reused.has(extra.id))) {
+            throw new ValidationError("Dòng dịch vụ phát sinh không hợp lệ");
+          }
+          if (source) reused.add(source.id);
+          return makeItem(extra, source);
+        });
         if (surcharge) {
-          paid.unshift({ ...makeItem({ ...upgrade, quantity: 1, unitPrice: surcharge }),
+          paid.unshift({ ...makeItem({ ...upgrade, quantity: 1, unitPrice: surcharge }, covered), cardUsageId: null,
             isUpgradeSurcharge: true });
         }
         const totals = paid.map(item => item.lineTotal);
@@ -125,12 +240,12 @@ export function createCardService(databaseProvider = openDB) {
           subtotal, receivedAmount: actual, appointmentId: null, relatedTransactionId: null,
           cardId, cardUsageId: usage.id
         };
-        tx.objectStore("transactions").add(transaction);
-        for (const item of items) tx.objectStore("transactionItems").add(item);
-        tx.objectStore("cardUsages").add(usage);
-        audit(tx, "transaction", transactionId, "create", null, { transaction, items });
-        audit(tx, "cardUsage", usage.id, "create", null, usage);
-        return { transaction, items, usage };
+        const store = tx.objectStore("transactionItems");
+        for (const item of previous?.items ?? []) {
+          store.put({ ...item, deletedAt: timestamp, updatedAt: timestamp });
+        }
+        for (const item of items) store.add(item);
+        return persist(transaction, items, usage);
       }
     );
   }
@@ -267,7 +382,11 @@ export function createCardService(databaseProvider = openDB) {
   }
 
   return Object.freeze({
-    sellCard, useCard,
+    sellCard,
+    useCard: input => writeUsage("create", null, input),
+    editUsage: (id, input) => writeUsage("edit", id, input, input.expectedUpdatedAt),
+    deleteUsage: (id, version) => writeUsage("delete", id, {}, version),
+    restoreUsage: (id, version) => writeUsage("restore", id, {}, version),
     listCards: date => readCards({}, date),
     async listCustomerCards(customerId, date) {
       return readCards({ customerId: validateId(customerId, "Khách hàng") }, date);

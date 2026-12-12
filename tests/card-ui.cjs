@@ -21,11 +21,11 @@ async function regression(browser, url) {
   const page = await browser.newPage();
   for (const [name, count] of Object.entries({
     db: 7, migration: 12, validation: 44, finance: 20, maintenance: 20,
-    customers: 20, "customer-links": 18, "customer-history": 20, cards: 34, "card-usage": 33
+    customers: 20, "customer-links": 18, "customer-history": 20, cards: 34, "card-usage": 33, "card-maintenance": 33
   })) {
     await page.goto(url + "test-" + name + ".html");
     const success = name === "db" ? "TẤT CẢ KIỂM THỬ ĐẠT" :
-      name === "card-usage" ? "PASS 33" : name === "cards" ? "PASS 34" : "HOÀN THÀNH: " + count + "/" + count;
+      ["card-maintenance", "card-usage", "cards"].includes(name) ? "PASS " + count : "HOÀN THÀNH: " + count + "/" + count;
     try {
       await page.waitForFunction(text => document.body.innerText.includes(text), success, { timeout: 6000 });
       if (name === "db") assert.equal((await page.locator("body").innerText()).split("✅").length - 1, count);
@@ -324,6 +324,44 @@ async function cardUI(browser, url) {
   assert.deepEqual(await main.locator(".customer-stat-value").allInnerTexts(), ["305.000 ₫", "2"]);
   assert.match(await main.locator(".profile-history").innerText(), /Sử dụng thẻ/);
   console.log("Offline card usage, guards, copy, upgrade, extras, profile and ledger OK");
+  await nav("calendar");
+  await main.getByText(/Sử dụng thẻ · Gội TEST · 1 lượt/).locator("..")
+    .getByText("Sửa hoặc xóa lượt dùng ›").click();
+  assert.equal(await label("Thực thu (đ)").inputValue(), "120000");
+  await label("Số lượt sử dụng").fill("3");
+  await label("Ghi chú").fill("Sửa ngoại tuyến");
+  await widths();
+  page.once("dialog", d => d.dismiss());
+  await back();
+  await click("Lưu thay đổi");
+  await main.getByText("Sửa ngoại tuyến").waitFor();
+  await list();
+  await rows.first().click();
+  await detail.waitFor();
+  assert.match(await detail.innerText(), /Còn 1\/6/);
+  await detail.getByText("Sửa ngoại tuyến").locator("xpath=following-sibling::button[1]").click();
+  await label("Số lượt sử dụng").waitFor();
+  page.once("dialog", d => {
+    assert.match(d.message(), /3 lượt.*120.000/);
+    d.accept();
+  });
+  await click("Xóa giao dịch");
+  await detail.waitFor();
+  assert.match(await detail.innerText(), /Còn 4\/6/);
+  await nav("more");
+  await main.locator("[data-route=trash]").click();
+  await main.getByText("Sửa ngoại tuyến").waitFor();
+  await widths();
+  page.once("dialog", d => d.accept());
+  await click("Khôi phục");
+  await main.getByText("Thùng rác trống").waitFor();
+  await list();
+  await rows.first().click();
+  await detail.waitFor();
+  await click("Sao chép gửi khách");
+  await page.waitForFunction(async () => (await navigator.clipboard.readText()).endsWith("(×5)"));
+  assert.match(await detail.innerText(), /Còn 1\/6.*Sửa ngoại tuyến/s);
+  console.log("Offline usage edit, trash, restore, copy and mobile themes OK");
   await nav("customers");
   await click("TEST An");
   await click("Thẻ dịch vụ");

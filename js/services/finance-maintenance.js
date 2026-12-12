@@ -167,6 +167,7 @@ export function createMaintenanceService(
   function checkIncome(data, record) {
     if (
       record.type !== "service" ||
+      record.cardId || record.cardUsageId ||
       record.appointmentId ||
       record.relatedTransactionId ||
 
