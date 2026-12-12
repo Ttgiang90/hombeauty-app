@@ -952,3 +952,57 @@
 .appointment-row .screen-heading { color: var(--primary-dark); }
 .appointment-row.cancelled { opacity: .65; border-left-color: var(--border); }
 .appointment-services .btn { flex-shrink: 0; }
+
+/* Financial reports */
+.reports { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.rp-filter, .reports [aria-live] { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+.rp-row { display: flex; align-items: end; justify-content: space-between; gap: 3px; }
+.rp-row:first-child { background: var(--surface-secondary); border-radius: 14px; padding: 3px; }
+.rp-filter button {
+  flex: 1 auto;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--primary-dark);
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 12px;
+}
+.rp-filter [aria-pressed=true] { background: var(--primary-soft); }
+.rp-row:first-child [aria-pressed=true] { background: var(--primary-dark); color: white; }
+.rp-filter label { flex: 1; min-width: 0; font-size: 13px; }
+.rp-filter input { padding: 8px 4px; }
+.rp-row:has(b) { align-items: center; text-align: center; font-size: 15px; }
+.rp-row [aria-label] { font-size: 26px; flex: 0 0 44px; background: var(--surface); }
+.reports small { display: block; white-space: pre-line; color: var(--text-secondary); font-size: 13px; }
+.rp-filter small { text-align: center; }
+.reports [aria-live] section { padding: 18px; border-radius: 20px; background: var(--surface); }
+.reports section.rp-summary { background: var(--primary-soft); }
+.rp-metric { font-size: 14px; }
+.rp-metric + .rp-metric, .reports h3 + * { margin-top: 16px; }
+.rp-metric strong { display: block; font-size: 18px; }
+.rp-summary .rp-metric:first-child strong { font-size: 28px; color: var(--primary-dark); }
+.reports output { display: block; font-weight: 600; color: var(--primary-dark); }
+.rp-chart { display: flex; overflow-x: auto; margin: 10px 0; }
+.rp-chart button {
+  position: relative;
+  flex: 1 0 36px;
+  font-size: 12px;
+  height: 168px;
+  padding-top: 140px;
+  background: linear-gradient(var(--text-secondary), var(--text-secondary)) 0 var(--zero)/100% 1px no-repeat;
+}
+.rp-chart button[aria-pressed] { background-color: var(--primary-soft); }
+.rp-chart i {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 18px;
+  border-radius: 5px;
+  background: var(--primary-dark);
+}
+.rp-chart .negative { background: #b44042; }
+.rp-chart .zero { width: 6px; min-height: 6px; background: var(--text-secondary); }
+.rp-dates { gap: 10px; }
+@media (max-width: 355px) {
+  .rp-dates { display: grid; grid-template-columns: minmax(0, 1fr); }
+}

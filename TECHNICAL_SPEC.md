@@ -1,9 +1,9 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.5
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.6
 
 Ngày: 12/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.5 và ROADMAP.md V1.6
+Tham chiếu: MASTER_CONTEXT.md V1.6 và ROADMAP.md V1.7
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1-dev – Report Engine** đang chờ nghiệm thu.
+**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2-dev – Financial Reports** đang chờ nghiệm thu iPhone.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
@@ -591,7 +591,7 @@ Chỉ bán thẻ không tính lượt khách.
 - `js/screens/cards.js` dùng chung bộ chọn với Ghi thu. Bán thẻ bắt buộc chọn hồ sơ. Bán thẻ và nâng cấp đều chọn một dịch vụ. Lưu qua `cards.sellCard`, khóa form, chặn chuyển màn hình và kích hoạt bản cập nhật trong lúc ghi.
 - `getCard` và `getCardBySale` đọc chủ thẻ, giao dịch và lượt dùng trong cùng snapshot. Giá bán lấy từ subtotal và thực thu lấy từ receivedAmount. Không tự tạo lịch sử khi thiếu ngày sử dụng.
 - Sắp thẻ active trước, hết lượt cuối. Trong từng nhóm sắp tăng dần theo ngày mua, createdAt và id. Bộ lọc khách còn thẻ chỉ lấy active.
-- Cache `hombeauty-app-v0.6.1` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
+- Cache `hombeauty-app-v0.6.2` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
 - Chạy `node tests/card-ui.cjs` và `node tests/customer-profile.cjs` từ thư mục gốc với Playwright và Chromium (biến CHROMIUM nếu cần). Máy chủ localhost thay tên DB cho TEST. Bộ đầu chạy 12 trang HTML rồi thử giao diện thẻ, bộ sau kiểm tra nâng cấp từ bản cũ và hồ sơ khách. Kết quả Chromium không thay thế nghiệm thu iPhone.
 
 ### 9.2. Sử dụng thẻ
@@ -824,22 +824,24 @@ Tính trực tiếp từ bản ghi và dòng chi tiết hợp lệ, không duy t
 
 V0.6.1-dev chỉ bổ sung hàm tính tài chính, dịch vụ, khách hàng và KPI. Giữ nguyên điều hướng và màn hình khách hàng. Giao diện báo cáo, hiển thị hạng, nhập mục tiêu và sao chép thuộc V0.6.2–V0.6.5.
 
-- `readReport(options, provider)` trong `js/services/reports.js` đọc customers, transactions, transactionItems và expenses trong một giao dịch readonly, đợi hoàn tất rồi gọi `buildReport(data, options)`. Không ghi dữ liệu, không tạo bảng tổng hợp. APP_VERSION `0.6.1-dev`, DB_VERSION 2, 15 object stores. Service Worker lưu cả reports.js và report-period.js.
+- `readReport(options, provider)` trong `js/services/reports.js` đọc customers, transactions, transactionItems và expenses trong một giao dịch readonly, đợi hoàn tất rồi gọi `buildReport(data, options)`. Không ghi dữ liệu, không tạo bảng tổng hợp. APP_VERSION `0.6.2-dev`, DB_VERSION 2, 15 object stores. Service Worker lưu cả reports.js và report-period.js.
 - `reportPeriod` nhận `reference` theo ngày nghiệp vụ Việt Nam, `type` (day/week/month/year/custom), `date` hoặc `start` và `end` dạng YYYY-MM-DD. Kỳ hoàn toàn tương lai trả actual và previous bằng null. Với custom, độ dài đối chiếu theo toàn khoảng đã chọn.
 - `current` gồm finance, services và customers. Bật `compare` để nhận cả `previous` và chênh lệch thu, chi, thu trừ chi trong `changes`. Số tiền và lượng dịch vụ dùng BigInt. Bình quân, tỷ trọng và phần trăm giữ phân số `{ numerator, denominator }` kiểu BigInt hoặc null khi không xác định. Nếu đồng hạng cao/thấp, trả ngày đầu tiên.
 - `compareMetric(current, previous)` nhận số nguyên an toàn, BigInt hoặc phân số BigInt có mẫu dương, kể cả hai đầu vào khác kiểu. Nếu một trong hai là null, hàm trả null. Với hai số nguyên, `difference` vẫn là BigInt. Nếu có phân số, `difference` là phân số có dấu. Quy về a/b và c/d, chênh lệch bằng (a×d − c×b)/(b×d). Khi c > 0, `growth` là phần trăm dạng phân số 100×(a×d − c×b)/(b×c). Khi c ≤ 0, `growth` là null. Không làm tròn trung gian. Áp dụng trực tiếp cho `finance.calendarAverage`, `customers.perDay` và `customers.perVisit` của hai kỳ.
 - `sort` nhận revenue hoặc performed. Gộp theo ID trong từng cấp, dùng tên snapshot gặp đầu tiên, không tra danh mục hiện tại. Kiểm tra liên kết gốc, refundBasis, tổng phân bổ và hạn mức từng dòng. Báo lỗi khi dữ liệu không khớp.
 - `profiles` là Map tạm tính đến reference. Xếp lượt theo businessDate, createdAt rồi ID. `profileRank(count, starred)` trả null, new, returning hoặc regular. Chỉ lượt không gắn hồ sơ thuộc walkIn. Bình quân lượt gốc trừ cả khoản hoàn sau kỳ đến hết reference.
 - `kpiDate` chọn tháng KPI độc lập với bộ lọc, mặc định tháng chứa reference. Truyền `target` là số nguyên VND dương hoặc bỏ trống/null. Không lưu mục tiêu.
-- Chạy `node tests/reports.mjs` với Node 24 và `node tests/refunds.cjs` với Playwright/Chromium. Bộ tích hợp nâng từ 44e73b7, đọc offline khi có ghi đồng thời và đối chiếu giao dịch TEST thực qua IndexedDB.
+- Chạy `node tests/reports.mjs` với Node 24 và `node tests/refunds.cjs` với Playwright/Chromium. Bộ tích hợp nâng từ a12d35b, đọc offline khi có ghi đồng thời và đối chiếu giao dịch TEST thực qua IndexedDB.
 
-- Engine mặc định tháng hiện tại. Từ V0.6.2, giao diện sẽ mở tab Tài chính và giữ bộ lọc khi chuyển tab. Chọn ngày, tuần bắt đầu thứ Hai, tháng, năm hoặc khoảng tùy chọn. Tính cả hai đầu khoảng.
+- Engine mặc định tháng hiện tại. Từ V0.6.2, giao diện mở tab Tài chính và giữ bộ lọc khi chuyển tab. Chọn ngày, tuần bắt đầu thứ Hai, tháng, năm hoặc khoảng tùy chọn. Tính cả hai đầu khoảng.
 - Cho phép bật/tắt so sánh. Với kỳ đang diễn ra, lấy cùng số ngày đã qua tính đến hôm nay từ đầu kỳ trước. Với kỳ đã kết thúc, lấy toàn bộ kỳ trước tương ứng. Khoảng tùy chọn luôn đối chiếu với khoảng liền trước cùng số ngày.
 - Nếu kỳ trước ngắn hơn, dừng ở cuối kỳ đó. Hiển thị rõ phạm vi đối chiếu. Khi giá trị kỳ trước bằng 0 hoặc âm, chỉ hiển thị chênh lệch tuyệt đối, không tính phần trăm tăng trưởng.
 
 Chênh lệch tính bằng giá trị kỳ chọn trừ giá trị kỳ trước. Chỉ khi kỳ trước dương mới chia chênh lệch cho giá trị kỳ trước để tính phần trăm tăng trưởng.
 
 ### 13.2. V0.6.2 – Financial Reports
+
+Service Worker lưu `js/screens/reports.js` cùng CSS hiện có. Mỗi lần mở Tài chính hoặc đổi bộ lọc, màn hình gọi `reportPeriod` và đọc `readReport` nếu có ngày thực tế. Chỉ yêu cầu mới nhất được cập nhật màn hình. Cờ `finance.hasData` phân biệt kỳ trống với kỳ có phát sinh ròng bằng 0. Khi đọc lỗi, ẩn toàn bộ số liệu. Dùng `compareMetric` trước khi làm tròn phân số BigInt đến đồng và tỷ lệ đến một chữ số thập phân. Biểu đồ cuộn ngang giữ một nút mỗi ngày. Chạy `node tests/refunds.cjs` để kiểm tra cả `tests/financial-reports.cjs` trên HomBeautyRefundTEST.
 
 - Hiển thị doanh thu sau hoàn tiền, biểu đồ doanh thu ròng từng ngày, chi phí và chênh lệch thu chi (doanh thu trừ chi phí). Giữ nguyên số âm.
 - Bình quân ngày lịch bằng tổng doanh thu ròng chia số ngày lịch trong kỳ, gồm ngày nghỉ và hôm nay nếu thuộc kỳ, loại ngày tương lai khỏi cả tử và mẫu.
@@ -1316,4 +1318,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.5
+END OF TECHNICAL SPECIFICATION V1.6
