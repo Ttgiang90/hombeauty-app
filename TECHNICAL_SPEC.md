@@ -591,7 +591,7 @@ Chỉ bán thẻ không tính lượt khách.
 - `js/screens/cards.js` dùng chung bộ chọn với Ghi thu. Bán thẻ bắt buộc chọn hồ sơ. Bán thẻ và nâng cấp đều chọn một dịch vụ. Lưu qua `cards.sellCard`, khóa form, chặn chuyển màn hình và kích hoạt bản cập nhật trong lúc ghi.
 - `getCard` và `getCardBySale` đọc chủ thẻ, giao dịch và lượt dùng trong cùng snapshot. Giá bán lấy từ subtotal và thực thu lấy từ receivedAmount. Không tự tạo lịch sử khi thiếu ngày sử dụng.
 - Sắp thẻ active trước, hết lượt cuối. Trong từng nhóm sắp tăng dần theo ngày mua, createdAt và id. Bộ lọc khách còn thẻ chỉ lấy active.
-- Cache `hombeauty-app-v0.6.5` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
+- Cache `hombeauty-app-v0.6.5-b2` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
 - Chạy `node tests/card-ui.cjs` và `node tests/customer-profile.cjs` từ thư mục gốc với Playwright và Chromium (biến CHROMIUM nếu cần). Máy chủ localhost thay tên DB cho TEST. Bộ đầu chạy 12 trang HTML rồi thử giao diện thẻ, bộ sau kiểm tra nâng cấp từ bản cũ và hồ sơ khách. Kết quả Chromium không thay thế nghiệm thu iPhone.
 
 ### 9.2. Sử dụng thẻ
@@ -902,6 +902,10 @@ Trong Tài chính, bộ lọc tháng dùng tháng đang xem. Các kỳ khác lu�
 Nút sao chép chỉ xuất hiện khi đã đọc thành công kỳ mới nhất. Dùng cùng snapshot và định dạng của ba tab, chỉ lấy các dòng tổng hợp, tên nhóm, dịch vụ và phân loại. Gọi `navigator.clipboard.writeText` trực tiếp khi bấm, chỉ báo thành công sau khi Promise hoàn tất. Nếu không hỗ trợ hoặc bị từ chối, hiển thị văn bản chỉ đọc để chọn và sao chép offline.
 
 Một nút sao chép văn bản tiếng Việt tổng hợp cả ba tab cho kỳ đã chọn. Bao gồm phạm vi thời gian, tài chính, doanh thu dịch vụ, lượt thực hiện, tổng lượt và bốn nhóm lượt khách, thực thu bình quân/lượt, KPI nếu có và so sánh kỳ trước nếu bật. Loại mọi thông tin nhận diện khách hàng và ghi chú riêng tư. Không tích hợp AI trực tiếp. Không đưa tên khách, số điện thoại hay tài khoản mạng xã hội vào văn bản.
+
+Khi `period.actual === null`, bản sao ghi kỳ đã chọn và “Kỳ chưa diễn ra, chưa có dữ liệu thực tế.” Bỏ cả ba phần số liệu kinh doanh, đối chiếu và tiến độ KPI. Nếu đã đặt mục tiêu, chỉ bổ sung tháng KPI và số tiền. Bộ lọc tháng ghi “Mục tiêu dự kiến”, các bộ lọc khác ghi “Mục tiêu tháng hiện tại” để tránh gán mục tiêu cho kỳ tương lai.
+
+Khi đã có phạm vi thực tế nhưng không có giao dịch, vẫn xuất phạm vi và đủ ba phần báo cáo. Giữ số 0 cho chỉ số xác định và dấu — cho chỉ số không xác định theo giao diện.
 
 ## 14. GIAO DIỆN
 

@@ -271,8 +271,16 @@ function showGoal(root, kpi, save) {
 // profile map, chart, editor, notes or customer records into clipboard text.
 function reportText(report, type, sort) {
   const { period, previous, kpi } = report;
-  const lines = ["HÔM BEAUTY · " + types[type] + " · " + span(period.selected),
-    "Thực tế " + (period.actual ? span(period.actual) : "Chưa đến kỳ này")];
+  const lines = ["HÔM BEAUTY · " + types[type] + " · " + span(period.selected)];
+  if (period.actual === null) {
+    lines.push("Kỳ chưa diễn ra, chưa có dữ liệu thực tế.");
+    if (kpi.goal !== null) {
+      const label = type === "month" ? "Mục tiêu dự kiến" : "Mục tiêu tháng hiện tại";
+      lines.push("", kpiTitle(kpi), label + " · " + value(kpi.goal));
+    }
+    return lines.join("\n");
+  }
+  lines.push("Thực tế " + span(period.actual));
   if (previous) lines.push("Đối chiếu " + span(period.previous));
   const root = document.createElement("div");
   function metrics(title) {
