@@ -1,14 +1,14 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.2
+# HÔM BEAUTY – MASTER CONTEXT V1.3
 
 Ngày chốt: 12/12/2026
 
-Tham chiếu: TECHNICAL_SPEC.md V1.2 và ROADMAP.md V1.3
+Tham chiếu: TECHNICAL_SPEC.md V1.3 và ROADMAP.md V1.4
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. Milestone tiếp theo là **V0.6 – Business Reports**.
+**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. Tiếp theo là **V0.5.4 – Refund Engine & UI**, một bước độc lập trước **V0.6 – Business Reports**. Không mở lại Appointments.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền giao dịch thông thường, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần chốt các chi tiết hoàn tiền còn mở, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 **Lịch sử V0.1–V0.4**
 
@@ -55,7 +55,7 @@ Không bao gồm:
 - Phân loại phương thức thanh toán.
 - Số dư đầu kỳ.
 - Tiền cá nhân đưa vào hoặc rút ra.
-- Tích điểm và phân hạng thành viên.
+- Tích điểm và phân hạng thành viên theo quyền lợi. Phân hạng theo lượt phục vụ thuộc QT10.
 - Nguồn khách hàng.
 - Quản lý chương trình khuyến mại riêng.
 - Tích hợp AI trực tiếp.
@@ -165,13 +165,17 @@ Sắp từ cũ đến mới theo ngày đầy đủ trong database. Chỉ hiển
 
 ### QT04. Sửa, xóa và hoàn tiền
 
-- Cho phép sửa giao dịch cũ.
+- Khi nhập sai, sửa hoặc xóa giao dịch gốc theo điều kiện bảo trì. Khi thực sự trả tiền cho khách, tạo giao dịch `refund` riêng liên kết với giao dịch gốc. Không triển khai hoàn tiền thẻ dịch vụ.
+- Cho phép hoàn một phần, toàn bộ hoặc nhiều lần. Tổng các khoản hoàn hợp lệ không vượt thực thu gốc. Khóa cả sửa và xóa giao dịch gốc khi còn bất kỳ khoản hoàn hợp lệ nào.
+- Ghi giảm doanh thu vào ngày thực trả lại tiền, phân bổ theo tỷ trọng doanh thu gốc. Hoàn tiền không phải chi phí và không thay đổi số lượt phục vụ hay lượt thực hiện dịch vụ.
+
+Bảo trì giao dịch gốc khi không bị khóa (không quy định cách bảo trì refund)
+
 - Cho phép sửa ngày giao dịch.
 - Cho phép bổ sung khách hàng vào giao dịch khách lẻ.
 - Xác nhận trước khi xóa.
 - Có lịch sử chỉnh sửa.
 - Có thùng rác để khôi phục giao dịch.
-- Hoàn tiền ghi giảm doanh thu tại ngày hoàn tiền thực tế.
 - Xóa lượt sử dụng thẻ phải hoàn lại lượt tương ứng.
 - Mọi thay đổi phải cập nhật dữ liệu liên quan.
 - Không được làm sai lệch số liệu hoặc số lượt thẻ.
@@ -214,9 +218,9 @@ Theo báo cáo Codex, **14 bộ kiểm thử tự động trên Chromium đạt 
 - Cho phép đặt và sửa mục tiêu từng tháng.
 - Không bắt buộc đặt mục tiêu.
 - Hiển thị doanh thu thực tế.
-- Hiển thị tỷ lệ hoàn thành.
-- Hiển thị số tiền còn thiếu.
-- Hiển thị mức thực thu cần đạt mỗi ngày còn lại.
+- Khi có mục tiêu, hiển thị tỷ lệ hoàn thành, kể cả trên 100%. Không tạo tỷ lệ giả khi chưa đặt mục tiêu.
+- Khi có mục tiêu, hiển thị số tiền còn thiếu.
+- Tính mức cần đạt mỗi ngày còn lại, gồm hôm nay. Khi tháng kết thúc, hiển thị kết quả cuối kỳ.
 - Tính theo doanh thu sau hoàn tiền.
 - Không quản lý KPI riêng từng dịch vụ.
 
@@ -324,47 +328,51 @@ Nguyên tắc:
 - Không quản lý địa chỉ, giới tính và ngày sinh riêng.
 - Thông tin nhận diện bổ sung lưu trong ghi chú.
 
+#### Phân hạng hồ sơ từ V0.6.4
+
+| Lịch sử phục vụ hợp lệ của hồ sơ chưa đánh sao | Hạng hiện tại |
+| --- | --- |
+| 0 lượt | Chưa phân hạng |
+| 1–2 lượt | Khách mới |
+| 3–5 lượt | Khách quay lại |
+| Từ 6 lượt | Khách quen |
+
+- Dùng `isKnownCustomer` hiện có cho dấu sao thủ công. Có sao luôn là khách quen, kể cả khi chưa phục vụ. Bỏ sao trả về hạng theo lịch sử thực tế.
+- Hiển thị hạng trong danh sách, chi tiết hồ sơ và bộ lọc khách hàng. Tính từ toàn bộ lịch sử hợp lệ, không lưu bộ đếm độc lập. Tự tính lại cho mọi hồ sơ bị ảnh hưởng khi thêm, sửa, xóa, khôi phục hoặc đổi liên kết giao dịch.
+- Khách lẻ là lượt phục vụ không gắn hồ sơ. Hồ sơ chưa phân hạng không tạo thêm nhóm lượt khách.
+
 ### QT11. Báo cáo kinh doanh
 
-Báo cáo tài chính:
-- Doanh thu thực thu.
-- Chi phí.
-- Chênh lệch thu chi.
-- Thực thu từng ngày.
-- Thực thu bình quân/ngày.
-- Thực thu bình quân/ngày có doanh thu.
-- Ngày doanh thu cao nhất và thấp nhất.
-- Số ngày không có doanh thu.
-- KPI doanh thu tháng.
+Chủ sản phẩm xác nhận ngày 12/12/2026. Triển khai năm bước dưới đây sau V0.5.4.
 
-Báo cáo dịch vụ:
-- Doanh thu từng nhóm.
-- Doanh thu từng dịch vụ và phân loại.
-- Số lượt thực hiện.
-- Tỷ trọng doanh thu.
+#### V0.6.1 – Report Engine
 
-Báo cáo khách hàng:
-- Tổng lượt khách.
-- Lượt khách bình quân/ngày.
-- Khách mới.
-- Khách quay lại.
-- Khách lẻ chưa xác định.
-- Thực thu bình quân/lượt.
+- Mở tab Tài chính ở tháng hiện tại. Giữ bộ lọc khi chuyển giữa Tài chính, Dịch vụ và Khách hàng. Chọn ngày, tuần bắt đầu thứ Hai, tháng, năm hoặc khoảng tùy chọn. Tính cả hai đầu khoảng.
+- Cho phép bật/tắt so sánh. Với kỳ đang diễn ra, lấy cùng số ngày đã qua tính đến hôm nay từ đầu kỳ trước. Với kỳ đã kết thúc, lấy toàn bộ kỳ trước tương ứng. Khoảng tùy chọn luôn đối chiếu với khoảng liền trước cùng số ngày.
+- Nếu kỳ trước ngắn hơn, dừng ở cuối kỳ đó. Hiển thị rõ phạm vi đối chiếu. Khi giá trị kỳ trước bằng 0 hoặc âm, chỉ hiển thị chênh lệch tuyệt đối, không tính phần trăm tăng trưởng.
 
-Thời gian:
-- Ngày.
-- Tuần.
-- Tháng.
-- Năm.
-- Khoảng thời gian tùy chọn.
-- So sánh kỳ trước.
-- Kỳ hiện tại tính bình quân theo ngày đã qua, bao gồm ngày hiện tại.
+#### V0.6.2 – Financial Reports
 
-Sao chép báo cáo:
-- Văn bản tổng hợp dễ đọc.
-- Phục vụ phân tích bằng ChatGPT.
-- Không chứa thông tin nhận diện khách hàng.
-- Không cần tích hợp AI.
+- Hiển thị doanh thu sau hoàn tiền, biểu đồ doanh thu ròng từng ngày, chi phí và chênh lệch thu chi (doanh thu trừ chi phí). Giữ nguyên số âm.
+- Bình quân ngày lịch bằng tổng doanh thu ròng chia số ngày lịch trong kỳ, gồm ngày nghỉ và hôm nay nếu thuộc kỳ, loại ngày tương lai khỏi cả tử và mẫu.
+- Bình quân ngày doanh thu dương bằng tổng doanh thu của riêng các ngày có doanh thu ròng dương chia số ngày đó.
+- Xét cả ngày bằng 0 và ngày âm khi tìm ngày cao nhất, thấp nhất. Đếm ngày không có doanh thu khi doanh thu ròng đúng bằng 0, kể cả khi thu và hoàn bù nhau.
+
+#### V0.6.3 – Service Reports
+
+- Tổng hợp `allocatedRevenue` trừ phần hoàn tương ứng theo nhóm → dịch vụ → phân loại (nếu có). Dùng ID và thông tin lưu tại giao dịch để bảo toàn thống kê lịch sử khi đổi tên hoặc ẩn danh mục.
+- Cộng `quantity` của dịch vụ thực hiện, kể cả dùng thẻ, miễn phí và bảo hành. Dùng thẻ không ghi thu lần hai. Bán thẻ và dòng phụ thu `isUpgradeSurcharge` chỉ cộng doanh thu. Hoàn tiền không trừ lượt.
+- Mặc định xếp giảm dần theo doanh thu, cho phép xếp theo số lượt thực hiện. Chỉ hiển thị tỷ trọng doanh thu khi tổng doanh thu dương.
+
+#### V0.6.4 – Customer Reports & Customer Ranking
+
+- Hiển thị tổng lượt phục vụ và lượt bình quân/ngày. Xác định thứ tự từng lượt trong toàn bộ lịch sử hợp lệ của từng hồ sơ trước khi lọc kỳ. Lượt 1–2 là khách mới, 3–5 là khách quay lại, từ lượt 6 là khách quen. Không áp ngược hạng tự động hiện tại.
+- Dấu sao xác nhận khách quen có sẵn nên toàn bộ lịch sử của hồ sơ được tính là khách quen. Bỏ sao thì phân loại lại từng lượt theo thứ tự thực tế. Lượt không gắn hồ sơ là khách lẻ. Tổng bốn nhóm phải bằng tổng lượt phục vụ.
+- Thực thu bình quân/lượt bằng thực thu từ giao dịch phục vụ sau khi trừ hoàn tiền tương ứng chia tổng lượt phục vụ. Loại bán thẻ đơn thuần khỏi cả hai vế. Mẫu số gồm cả lượt dùng thẻ và phục vụ miễn phí. Không có lượt thì hiển thị **—**. Cách xác định khoản hoàn tương ứng theo kỳ còn mở.
+
+#### V0.6.5 – KPI & Report Export
+
+KPI theo QT06. Một nút sao chép văn bản tiếng Việt tổng hợp cả ba tab cho kỳ đã chọn. Bao gồm phạm vi thời gian, tài chính, doanh thu dịch vụ, lượt thực hiện, tổng lượt và bốn nhóm lượt khách, thực thu bình quân/lượt, KPI nếu có và so sánh kỳ trước nếu bật. Loại mọi thông tin nhận diện khách hàng và ghi chú riêng tư. Không tích hợp AI trực tiếp.
 
 ### QT12. Sao lưu và bảo vệ dữ liệu
 
@@ -421,7 +429,7 @@ Mở giao dịch từ Thu chi hoặc lịch sử thẻ. Giữ chủ thẻ, thẻ
 - Hiển thị đầy đủ số tiền và đơn vị đồng ở chi tiết giao dịch, tổng tiền và báo cáo. Hỗ trợ dấu phân cách hàng nghìn khi nhập tiền.
 - Database luôn lưu chính xác số nguyên VND. Quy tắc làm tròn khi rút gọn còn mở, tách biệt với làm tròn khi phân bổ doanh thu.
 
-Các mục dưới đây mô tả thiết kế tổng thể. Các thao tác liên quan đến thẻ, đặt lịch và báo cáo vẫn thuộc kế hoạch.
+Các mục dưới đây mô tả thiết kế tổng thể. Thẻ và lịch hẹn đã nghiệm thu theo phạm vi trên. Hoàn tiền và báo cáo thuộc kế hoạch.
 
 ### 6.1. Điều hướng
 
@@ -512,7 +520,7 @@ Chọn dịch vụ:
 ### 6.7. Danh sách khách hàng
 
 - Tìm kiếm nhanh.
-- Lọc khách quen.
+- Hiển thị và lọc theo hạng hồ sơ (QT10).
 - Lọc khách có thẻ.
 - Lọc theo kênh chăm sóc.
 - Mặc định sắp xếp lần đến gần nhất.
@@ -523,6 +531,7 @@ Chọn dịch vụ:
 
 ### 6.8. Hồ sơ khách hàng
 
+- Hạng hiện tại và dấu sao thủ công (QT10).
 - Thông tin nhận diện.
 - Kênh chăm sóc.
 - Ghi chú chung.
@@ -545,7 +554,7 @@ Ba tab:
 
 Mặc định tài chính tháng hiện tại.
 Có biểu đồ thực thu từng ngày.
-Có tiến độ KPI.
+Có tiến độ KPI khi đã đặt mục tiêu.
 Có chức năng sao chép báo cáo.
 
 ### 6.10. Lịch hẹn
@@ -608,9 +617,11 @@ Dữ liệu và an toàn:
 
 - Cấu trúc database và quan hệ dữ liệu.
 - Giao dịch nguyên tử giữa thu chi và thẻ.
-- Quy tắc làm tròn phân bổ doanh thu.
-- Phân loại khách mới và khách quay lại.
-- Xử lý giao dịch chỉ bán thẻ khi tính bình quân/lượt.
+- Quy tắc chi tiết khi sửa, xóa và khôi phục chính giao dịch `refund`.
+- Giới hạn ngày hoàn tiền.
+- Cách phân bổ phần dư khi hoàn nhiều lần.
+- Cách xác định khoản hoàn đưa vào thực thu bình quân/lượt theo kỳ, nhất là khi phục vụ và hoàn tiền khác kỳ.
+
 - Khôi phục giao dịch có liên kết.
 - Kiểm tra file sao lưu.
 - Sao lưu trước khi khôi phục.
@@ -640,9 +651,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.2
-- TECHNICAL_SPEC.md V1.2
-- ROADMAP.md V1.3
+- MASTER_CONTEXT.md V1.3
+- TECHNICAL_SPEC.md V1.3
+- ROADMAP.md V1.4
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -655,4 +666,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.2
+END OF MASTER CONTEXT V1.3

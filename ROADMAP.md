@@ -1,4 +1,4 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.3
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.4
 
 Ngày cập nhật: 12/12/2026
 Repository: hombeauty-app
@@ -6,11 +6,11 @@ Mục tiêu phát hành: V1.0
 Phiên bản hiện tại: V0.5.3-dev
 Database version: 2
 
-Đã hoàn thành V0.1–V0.5. Milestone tiếp theo là V0.6 – Business Reports.
+Đã hoàn thành V0.1–V0.5. Triển khai V0.5.4 – Refund Engine & UI trước V0.6 – Business Reports.
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.2
-- TECHNICAL_SPEC.md V1.2
+- MASTER_CONTEXT.md V1.3
+- TECHNICAL_SPEC.md V1.3
 
 ## 1. NGUYÊN TẮC TRIỂN KHAI
 
@@ -432,47 +432,81 @@ Tiêu chí nghiệm thu:
 - Không tạo giao dịch trùng.
 - Trạng thái lịch hẹn chính xác.
 
+## V0.5.4 – Refund Engine & UI
+
+Bước độc lập sau khi đóng Appointments và trước V0.6. Chủ sản phẩm xác nhận phạm vi ngày 12/12/2026. Các mục dưới đây chưa nghiệm thu.
+
+- Khi nhập sai, sửa hoặc xóa giao dịch gốc theo điều kiện bảo trì. Khi thực sự trả tiền cho khách, tạo giao dịch `refund` riêng liên kết với giao dịch gốc. Không triển khai hoàn tiền thẻ dịch vụ.
+- Cho phép hoàn một phần, toàn bộ hoặc nhiều lần. Tổng các khoản hoàn hợp lệ không vượt thực thu gốc. Khóa cả sửa và xóa giao dịch gốc khi còn bất kỳ khoản hoàn hợp lệ nào.
+- Ghi giảm doanh thu vào ngày thực trả lại tiền, phân bổ theo tỷ trọng doanh thu gốc. Hoàn tiền không phải chi phí và không thay đổi số lượt phục vụ hay lượt thực hiện dịch vụ.
+
+- [ ] Kiểm tra hoàn một lần và nhiều lần đến đúng thực thu gốc, từ chối vượt trần và kiểm tra khóa bản gốc.
+- [ ] Đối chiếu doanh thu ngày hoàn, phân bổ theo dòng, chi phí và hai loại lượt.
+
+### Chờ chủ sản phẩm xác nhận cho V0.5.4 và V0.6
+
+- Quy tắc chi tiết khi sửa, xóa và khôi phục chính giao dịch `refund`.
+- Giới hạn ngày hoàn tiền.
+- Cách phân bổ phần dư khi hoàn nhiều lần.
+- Cách xác định khoản hoàn đưa vào thực thu bình quân/lượt theo kỳ, nhất là khi phục vụ và hoàn tiền khác kỳ.
+
 ## 8. MILESTONE 06 – V0.6
 
 ### BUSINESS REPORTS
 
-Mục tiêu:
-Hoàn thành hệ thống báo cáo kinh doanh.
+Triển khai theo thứ tự dưới đây. Đối chiếu QT06, QT10, QT11 trong MASTER_CONTEXT.md và mục 10, 12–13 trong TECHNICAL_SPEC.md.
 
-Công việc:
+### V0.6.1 – Report Engine
 
-- [ ] Báo cáo tài chính.
-- [ ] Thực thu từng ngày.
-- [ ] Biểu đồ thực thu.
-- [ ] Bình quân doanh thu/ngày.
-- [ ] Bình quân ngày có doanh thu.
-- [ ] Ngày doanh thu cao nhất.
-- [ ] Ngày doanh thu thấp nhất.
-- [ ] Số ngày không có doanh thu.
-- [ ] Báo cáo nhóm dịch vụ.
-- [ ] Báo cáo dịch vụ chi tiết.
-- [ ] Tỷ trọng doanh thu.
-- [ ] Số lượt thực hiện dịch vụ.
-- [ ] Báo cáo lượt khách.
-- [ ] Khách mới và khách quay lại.
-- [ ] Khách lẻ chưa xác định.
-- [ ] Thực thu bình quân/lượt.
-- [ ] KPI doanh thu tháng.
-- [ ] Tiến độ KPI.
-- [ ] Mức cần đạt mỗi ngày còn lại.
-- [ ] Bộ lọc thời gian.
-- [ ] So sánh kỳ trước.
-- [ ] Sao chép báo cáo cho ChatGPT.
+- Mở tab Tài chính ở tháng hiện tại. Giữ bộ lọc khi chuyển giữa Tài chính, Dịch vụ và Khách hàng. Chọn ngày, tuần bắt đầu thứ Hai, tháng, năm hoặc khoảng tùy chọn. Tính cả hai đầu khoảng.
+- Cho phép bật/tắt so sánh. Với kỳ đang diễn ra, lấy cùng số ngày đã qua tính đến hôm nay từ đầu kỳ trước. Với kỳ đã kết thúc, lấy toàn bộ kỳ trước tương ứng. Khoảng tùy chọn luôn đối chiếu với khoảng liền trước cùng số ngày.
+- Nếu kỳ trước ngắn hơn, dừng ở cuối kỳ đó. Hiển thị rõ phạm vi đối chiếu. Khi giá trị kỳ trước bằng 0 hoặc âm, chỉ hiển thị chênh lệch tuyệt đối, không tính phần trăm tăng trưởng.
 
-Tiêu chí nghiệm thu:
+- [ ] Đối chiếu tháng đang diễn ra với tháng ngắn hơn và kiểm tra mốc đầu tuần.
 
-- Báo cáo khớp giao dịch gốc.
-- Không tính trùng doanh thu thẻ.
-- Không tính trùng lượt khách.
-- KPI tính chính xác.
-- Không gọi chênh lệch thu chi là lợi nhuận.
-- Báo cáo sao chép không chứa dữ liệu
-  nhận diện khách hàng.
+### V0.6.2 – Financial Reports
+
+- Hiển thị doanh thu sau hoàn tiền, biểu đồ doanh thu ròng từng ngày, chi phí và chênh lệch thu chi (doanh thu trừ chi phí). Giữ nguyên số âm.
+- Bình quân ngày lịch bằng tổng doanh thu ròng chia số ngày lịch trong kỳ, gồm ngày nghỉ và hôm nay nếu thuộc kỳ, loại ngày tương lai khỏi cả tử và mẫu.
+- Bình quân ngày doanh thu dương bằng tổng doanh thu của riêng các ngày có doanh thu ròng dương chia số ngày đó.
+- Xét cả ngày bằng 0 và ngày âm khi tìm ngày cao nhất, thấp nhất. Đếm ngày không có doanh thu khi doanh thu ròng đúng bằng 0, kể cả khi thu và hoàn bù nhau.
+
+- [ ] Kiểm tra ngày nghỉ, ngày thu bằng hoàn và ngày âm. Đối chiếu với sổ thu chi. Không gọi chênh lệch là lợi nhuận kế toán.
+
+### V0.6.3 – Service Reports
+
+- Tổng hợp `allocatedRevenue` trừ phần hoàn tương ứng theo nhóm → dịch vụ → phân loại (nếu có). Dùng ID và thông tin lưu tại giao dịch để bảo toàn thống kê lịch sử khi đổi tên hoặc ẩn danh mục.
+- Cộng `quantity` của dịch vụ thực hiện, kể cả dùng thẻ, miễn phí và bảo hành. Dùng thẻ không ghi thu lần hai. Bán thẻ và dòng phụ thu `isUpgradeSurcharge` chỉ cộng doanh thu. Hoàn tiền không trừ lượt.
+- Mặc định xếp giảm dần theo doanh thu, cho phép xếp theo số lượt thực hiện. Chỉ hiển thị tỷ trọng doanh thu khi tổng doanh thu dương.
+
+- [ ] Kiểm tra tổng các nhóm khớp tài chính và không đếm trùng lượt khi nâng cấp.
+
+### V0.6.4 – Customer Reports & Customer Ranking
+
+| Lịch sử phục vụ hợp lệ của hồ sơ chưa đánh sao | Hạng hiện tại |
+| --- | --- |
+| 0 lượt | Chưa phân hạng |
+| 1–2 lượt | Khách mới |
+| 3–5 lượt | Khách quay lại |
+| Từ 6 lượt | Khách quen |
+
+- Dùng `isKnownCustomer` hiện có cho dấu sao thủ công. Có sao luôn là khách quen, kể cả khi chưa phục vụ. Bỏ sao trả về hạng theo lịch sử thực tế.
+- Hiển thị hạng trong danh sách, chi tiết hồ sơ và bộ lọc khách hàng. Tính từ toàn bộ lịch sử hợp lệ, không lưu bộ đếm độc lập. Tự tính lại cho mọi hồ sơ bị ảnh hưởng khi thêm, sửa, xóa, khôi phục hoặc đổi liên kết giao dịch.
+- Khách lẻ là lượt phục vụ không gắn hồ sơ. Hồ sơ chưa phân hạng không tạo thêm nhóm lượt khách.
+
+- Hiển thị tổng lượt phục vụ và lượt bình quân/ngày. Xác định thứ tự từng lượt trong toàn bộ lịch sử hợp lệ của từng hồ sơ trước khi lọc kỳ. Lượt 1–2 là khách mới, 3–5 là khách quay lại, từ lượt 6 là khách quen. Không áp ngược hạng tự động hiện tại.
+- Dấu sao xác nhận khách quen có sẵn nên toàn bộ lịch sử của hồ sơ được tính là khách quen. Bỏ sao thì phân loại lại từng lượt theo thứ tự thực tế. Lượt không gắn hồ sơ là khách lẻ. Tổng bốn nhóm phải bằng tổng lượt phục vụ.
+- Thực thu bình quân/lượt bằng thực thu từ giao dịch phục vụ sau khi trừ hoàn tiền tương ứng chia tổng lượt phục vụ. Loại bán thẻ đơn thuần khỏi cả hai vế. Mẫu số gồm cả lượt dùng thẻ và phục vụ miễn phí. Không có lượt thì hiển thị **—**. Cách xác định khoản hoàn tương ứng theo kỳ còn mở.
+
+- [ ] Kiểm tra các mốc 0, 1, 2, 3, 5, 6 lượt, đổi hồ sơ và bật/tắt sao qua nhiều kỳ.
+
+### V0.6.5 – KPI & Report Export
+
+Cho phép đặt và sửa mục tiêu doanh thu tùy chọn cho từng tháng. Tính trên doanh thu tháng sau hoàn tiền. Tỷ lệ có thể vượt 100%. Số ngày còn lại gồm hôm nay. Tháng đã kết thúc chỉ hiển thị kết quả cuối kỳ. Chưa đặt mục tiêu thì không hiển thị tỷ lệ giả.
+
+Một nút sao chép văn bản tiếng Việt tổng hợp cả ba tab cho kỳ đã chọn. Bao gồm phạm vi thời gian, tài chính, doanh thu dịch vụ, lượt thực hiện, tổng lượt và bốn nhóm lượt khách, thực thu bình quân/lượt, KPI nếu có và so sánh kỳ trước nếu bật. Loại mọi thông tin nhận diện khách hàng và ghi chú riêng tư. Không tích hợp AI trực tiếp.
+
+- [ ] Đối chiếu bản sao với cả ba tab khi bật và tắt so sánh. Kiểm tra tháng chưa đặt mục tiêu, vượt mục tiêu và đã kết thúc.
 
 ## 9. MILESTONE 07 – V0.7
 
@@ -738,11 +772,11 @@ Tổng V0.1–V0.3 đạt **161/161 kiểm thử tự động** và **68/68 bư�
 
 Trong PR #2, Codex báo cáo đã bổ sung kiểm thử tích hợp bằng Playwright trên Chromium, kiểm tra sáu theme, nhiều chiều rộng màn hình, điều hướng, cập nhật Service Worker và hoạt động ngoại tuyến. Kết quả này được ghi riêng, không cộng vào tổng trên và không thay thế nghiệm thu trên iPhone của chủ sản phẩm.
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. Milestone tiếp theo là **V0.6 – Business Reports**.
+**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. Tiếp theo là **V0.5.4 – Refund Engine & UI**, một bước độc lập trước **V0.6 – Business Reports**. Không mở lại Appointments.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần xác nhận đầy đủ nghiệp vụ hoàn tiền giao dịch thông thường, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần chốt các chi tiết hoàn tiền còn mở, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 **Lịch sử V0.1–V0.4**
 
@@ -755,4 +789,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.3
+END OF DEVELOPMENT ROADMAP V1.4
