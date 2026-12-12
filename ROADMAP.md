@@ -441,7 +441,7 @@ Bước độc lập sau khi đóng Appointments và trước V0.6. Chủ sản 
 - Ghi giảm doanh thu vào ngày thực trả lại tiền, phân bổ theo tỷ trọng doanh thu còn được hoàn của từng dòng. Hoàn tiền không phải chi phí và không thay đổi số lượt phục vụ hay lượt thực hiện dịch vụ.
 - Chỉ hoàn thực thu dương của lần phục vụ còn hiệu lực, gồm lịch hẹn và phần thu thêm khi dùng thẻ. Loại giao dịch bán thẻ, giao dịch đã xóa và chính khoản hoàn. Không trả lượt thẻ hay mở lại lịch.
 - Trong Thu chi, xem thực thu gốc, tổng đã hoàn, số còn lại và lịch sử. Xác nhận khi lưu. Cho sửa số tiền nguyên VND dương, ngày và ghi chú, giữ cố định giao dịch gốc. Ngày mặc định hôm nay, cho chọn từ ngày giao dịch đến hôm nay.
-- Xóa mềm vào thùng rác chung. Khi không còn khoản hoàn hiệu lực, bỏ khóa do hoàn tiền, giữ các khóa khác. Chỉ khôi phục khi bản gốc còn hợp lệ, tương thích và đủ số dư. Giữ lịch sử và nhật ký kiểm toán.
+- Xóa mềm vào thùng rác chung. Khi không còn khoản hoàn hiệu lực, bỏ khóa do hoàn tiền, giữ các khóa khác. Khôi phục giữ nguyên phân bổ đã lưu. Chỉ khôi phục khi bản gốc còn hợp lệ, tương thích và từng dòng đủ số dư. Giữ lịch sử và nhật ký kiểm toán.
 - Chia theo phần dư lớn nhất, cùng phần dư thì ưu tiên thứ tự dòng gốc. Tổng đúng đến từng đồng, không vượt doanh thu từng dòng. Hoàn hết đưa doanh thu ròng mọi dòng về 0.
 
 - [ ] Kiểm tra hoàn một lần và nhiều lần đến đúng thực thu gốc, từ chối vượt trần và kiểm tra khóa bản gốc.

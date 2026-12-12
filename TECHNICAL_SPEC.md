@@ -800,14 +800,15 @@ Không khôi phục nếu gây sai lệch dữ liệu.
 - Ghi giảm doanh thu vào ngày thực trả lại tiền, phân bổ theo tỷ trọng doanh thu còn được hoàn của từng dòng. Hoàn tiền không phải chi phí và không thay đổi số lượt phục vụ hay lượt thực hiện dịch vụ.
 - Chỉ hoàn thực thu dương của lần phục vụ còn hiệu lực, gồm lịch hẹn và phần thu thêm khi dùng thẻ. Loại giao dịch bán thẻ, giao dịch đã xóa và chính khoản hoàn. Không trả lượt thẻ hay mở lại lịch.
 - Trong Thu chi, xem thực thu gốc, tổng đã hoàn, số còn lại và lịch sử. Xác nhận khi lưu. Cho sửa số tiền nguyên VND dương, ngày và ghi chú, giữ cố định giao dịch gốc. Ngày mặc định hôm nay, cho chọn từ ngày giao dịch đến hôm nay.
-- Xóa mềm vào thùng rác chung. Khi không còn khoản hoàn hiệu lực, bỏ khóa do hoàn tiền, giữ các khóa khác. Chỉ khôi phục khi bản gốc còn hợp lệ, tương thích và đủ số dư. Giữ lịch sử và nhật ký kiểm toán.
+- Xóa mềm vào thùng rác chung. Khi không còn khoản hoàn hiệu lực, bỏ khóa do hoàn tiền, giữ các khóa khác. Khôi phục giữ nguyên phân bổ đã lưu. Chỉ khôi phục khi bản gốc còn hợp lệ, tương thích và từng dòng đủ số dư. Giữ lịch sử và nhật ký kiểm toán.
 - Chia theo phần dư lớn nhất, cùng phần dư thì ưu tiên thứ tự dòng gốc. Tổng đúng đến từng đồng, không vượt doanh thu từng dòng. Hoàn hết đưa doanh thu ròng mọi dòng về 0.
 
 - Giao diện phân biệt sửa sai với trả tiền thực tế. Lưu `type = refund`, `relatedTransactionId` trỏ giao dịch gốc, `isVisit = false`, `receivedAmount` dương và `businessDate` là ngày hoàn thực tế.
 - Trong cùng transaction ghi, kiểm tra lại liên kết và số còn được hoàn bằng thực thu gốc trừ tổng refund hợp lệ đã có. Kiểm tra khóa tại cả giao diện và tầng ghi khi sửa hoặc xóa bản gốc.
 - Giữ DB_VERSION 2, 15 stores. Trong `transactions`, mỗi refund chứa `refundBasis` (ID gốc, khách, ngày, thực thu, liên kết thẻ/lịch và snapshot các dòng) và `allocations` gồm `itemId` cùng `amount`. Không tạo thêm dòng phục vụ. Kiểm tra snapshot khi khôi phục, bỏ qua thay đổi ghi chú và mốc cập nhật. Thay ID dòng được xem là thay đổi cấu trúc.
 - Khi tạo hoặc sửa, đối chiếu phiên bản gốc và lịch sử hoàn kể cả bản đã xóa. Khi bảo trì, đối chiếu thêm phiên bản khoản hoàn. Ghi cùng audit trước/sau trong một transaction IndexedDB.
-- Trừ phân bổ các khoản khác còn hiệu lực khỏi `allocatedRevenue` mỗi dòng. Dùng BigInt và thuật toán mục 8.2 trên số dư đó khi tạo, đổi tiền hoặc khôi phục. Sửa riêng ngày hoặc ghi chú giữ phân bổ cũ. Xóa chỉ giải phóng phần đã phân bổ của khoản bị xóa.
+- Trừ phân bổ các khoản khác còn hiệu lực khỏi `allocatedRevenue` mỗi dòng. Dùng BigInt và thuật toán mục 8.2 trên số dư đó khi tạo hoặc sửa số tiền. Sửa riêng ngày hoặc ghi chú giữ phân bổ cũ. Xóa chỉ giải phóng phần đã phân bổ của khoản bị xóa.
+- Khi khôi phục, đối chiếu `refundBasis`, số dòng và từng `itemId` theo thứ tự gốc. Mỗi `amount` phải là số nguyên VND không âm, không vượt số dư dòng sau các khoản hoàn khác. Tổng phải bằng `receivedAmount`. Nếu bất kỳ điều kiện nào sai, từ chối toàn bộ thao tác, không phân bổ lại dù tổng số dư còn đủ.
 
 ## 13. BÁO CÁO
 

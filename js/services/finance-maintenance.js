@@ -254,16 +254,22 @@ export function createMaintenanceService(
     const incompatible = () => fail("Giao dịch gốc không còn tương thích");
     const remaining = items.map(item => validateMoney(item.allocatedRevenue, "Doanh thu", true));
     if (validateMoneyTotal(remaining) !== validateMoney(source.receivedAmount)) incompatible();
+
+    function validateAllocations(row) {
+      if (!Array.isArray(row.allocations) || row.allocations.length !== items.length ||
+          validateMoneyTotal(row.allocations.map(line => line?.amount)) !== row.receivedAmount) incompatible();
+      row.allocations.forEach(({ itemId, amount }, index) => {
+        if (itemId !== items[index].id) incompatible();
+        if (amount > remaining[index]) fail("Dòng dịch vụ không còn đủ số tiền để hoàn");
+      });
+    }
+
     for (const row of history) {
       if (row.deletedAt && row !== old) continue;
       if (JSON.stringify(row.refundBasis) !== JSON.stringify(basis)) incompatible();
       if (row === old) continue;
-      if (row.allocations.length !== items.length ||
-          validateMoneyTotal(row.allocations.map(line => line.amount)) !== row.receivedAmount) incompatible();
-      row.allocations.forEach(({ itemId, amount }, index) => {
-        if (itemId !== items[index].id || amount > remaining[index]) incompatible();
-        remaining[index] -= amount;
-      });
+      validateAllocations(row);
+      row.allocations.forEach(({ amount }, index) => { remaining[index] -= amount; });
     }
 
     const fields = creating || action === "update" ? input : old;
@@ -273,10 +279,14 @@ export function createMaintenanceService(
       fail("Ngày hoàn phải từ ngày giao dịch đến hôm nay");
     }
     if (receivedAmount > validateMoneyTotal(remaining)) fail("Vượt số tiền còn được hoàn");
-    // Leave other refunds untouched, including their rounding decisions.
-    const amounts = allocateRevenue(remaining, receivedAmount);
-    const allocations = old && action !== "restore" && old.receivedAmount === receivedAmount
-      ? old.allocations : items.map((line, i) => ({ itemId: line.id, amount: amounts[i] }));
+    // Restore the historical split only if every original line still covers it.
+    let allocations = old?.allocations;
+    if (action === "restore") {
+      validateAllocations(old);
+    } else if (creating || (action === "update" && old.receivedAmount !== receivedAmount)) {
+      const amounts = allocateRevenue(remaining, receivedAmount);
+      allocations = items.map((line, i) => ({ itemId: line.id, amount: amounts[i] }));
+    }
     const timestamp = old
       ? new Date(Math.max(Date.now(), Date.parse(old.updatedAt) + 1)).toISOString() : now();
     const transaction = {

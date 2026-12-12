@@ -94,7 +94,7 @@ async function run(browser) {
   console.log("Offline upgrade, six themes, calendar and refund CRUD OK");
 
   await page.evaluate(async ([customerId, other, id]) => {
-    const { openDB, getAll } = await import("/js/db.js");
+    const { openDB, getAll, updateRecord } = await import("/js/db.js");
     const db = await openDB();
     const check = (ok, message) => { if (!ok) throw Error(message); };
     check(db.version === 2 && db.objectStoreNames.length === 15 && db.name === "HomBeautyRefundTEST", "schema");
@@ -126,6 +126,39 @@ async function run(browser) {
       version: (await read(key)).refunds.version, receivedAmount, businessDate: date
     });
     const save = async (key, amount, date) => m.saveRefund(key, await payload(key, amount, date));
+
+    // With [2,2] revenue the first đồng goes to line one. After a new
+    // refund the weights are [1,2], so recomputing would move it to line two.
+    const { transaction: pair } = await createIncome({ businessDate,
+      items: [2, 2].map(unitPrice => ({ serviceId: "s", unitPrice })) });
+    const initial = await save(pair.id, 1);
+    const archivedPair = await remove(initial);
+    await save(pair.id, 1);
+    // Corrupt only the TEST copy, keeping the version and source snapshot intact.
+    const [one, two] = archivedPair.allocations;
+    for (const allocations of [[{ ...one, itemId: two.itemId }, two], [one, { ...two, amount: 1 }]]) {
+      await updateRecord("transactions", { ...archivedPair, allocations });
+      await reject(restore(archivedPair));
+    }
+    await updateRecord("transactions", archivedPair);
+    const recovered = await restore(archivedPair);
+    const originalSplit = JSON.stringify(initial.allocations);
+    check(initial.allocations[0].amount === 1 &&
+      JSON.stringify(recovered.allocations) === originalSplit &&
+      JSON.stringify((await read(initial.id)).transaction.allocations) === originalSplit,
+      "restore must preserve the saved split");
+
+    // Now [0,1] remains. The total covers the refund but its own line cannot.
+    const archivedAgain = await remove(recovered);
+    await save(pair.id, 2);
+    check((await read(pair.id)).refunds.refunded === 3, "one đồng still available");
+    const auditCount = (await getAll("auditLogs")).length;
+    await reject(restore(archivedAgain));
+    const unchanged = (await read(initial.id)).transaction;
+    check(unchanged.deletedAt === archivedAgain.deletedAt &&
+      JSON.stringify(unchanged.allocations) === originalSplit &&
+      (await getAll("auditLogs")).length === auditCount, "failed restore must be atomic");
+
     for (const amount of [0, -1, 1.5, 10]) await reject(save(t.id, amount));
     for (const date of ["2020-03-01", "2021-02-29", "9999-12-31"]) await reject(save(t.id, 1, date));
     const input = await payload(t.id, 1);
