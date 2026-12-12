@@ -1,12 +1,12 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.12
+# HÔM BEAUTY – MASTER CONTEXT V1.13
 
 Ngày chốt: 12/12/2026
 
-Tham chiếu: TECHNICAL_SPEC.md V1.12 và ROADMAP.md V1.13
+Tham chiếu: TECHNICAL_SPEC.md V1.13 và ROADMAP.md V1.14
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
-**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** triển khai qua PR #24; chờ kiểm thử lần cuối trên head mới nhất và nghiệm thu iPhone. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
+**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3-dev** đang triển khai; chỉ merge sau review và CI. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
 
 Lộ trình V0.7
 
@@ -414,6 +414,8 @@ V0.7.1-dev cho phép vào Khác → Sao lưu dữ liệu → Tạo bản sao lư
 
 V0.7.2-dev bổ sung kiểm tra file JSON độc lập trong Khác → Sao lưu dữ liệu, không ghi IndexedDB và không khôi phục. Kết quả kiểm tra không xác thực nguồn gốc file. Chỉ hỗ trợ backup v1/DB v2. Chỉ merge khi kiểm thử head cuối cùng đạt.
 
+V0.7.3: Khôi phục thay thế toàn bộ 14 store, không gộp. Hiển thị số bản ghi hiện tại và bản sao, yêu cầu xác nhận rõ ràng. Giữ một snapshot nội bộ gần nhất trước lần khôi phục thành công; có thể xuất ra Tệp. Lỗi ghi hoặc dữ liệu thay đổi sau preview phải hủy toàn bộ. Nên xuất file hiện tại ra iCloud và đóng cửa sổ khác trước khôi phục. Giữ DB v2, 15 stores.
+
 Yêu cầu toàn bộ milestone
 
 - Sao lưu toàn bộ dữ liệu trong một file JSON.
@@ -687,9 +689,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.12
-- TECHNICAL_SPEC.md V1.12
-- ROADMAP.md V1.13
+- MASTER_CONTEXT.md V1.13
+- TECHNICAL_SPEC.md V1.13
+- ROADMAP.md V1.14
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -702,4 +704,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.12
+END OF MASTER CONTEXT V1.13

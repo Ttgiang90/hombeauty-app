@@ -1,16 +1,16 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.13
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.14
 
 Ngày cập nhật: 12/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
-Phiên bản hiện tại: V0.7.2-dev (PR #24)
+Phiên bản hiện tại: V0.7.3-dev (đang triển khai)
 Database version: 2
 
 Đã hoàn thành V0.1–V0.6. Đã nghiệm thu V0.5.4. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3.
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.12
-- TECHNICAL_SPEC.md V1.12
+- MASTER_CONTEXT.md V1.13
+- TECHNICAL_SPEC.md V1.13
 
 ## 1. NGUYÊN TẮC TRIỂN KHAI
 
@@ -554,11 +554,16 @@ V0.7.1-dev
 - [x] Chia sẻ hoặc tải xuống có xác nhận. Ghi thời điểm và nhắc trong Khác.
 - [x] Nghiệm thu iPhone 2/2 (PR #23, 5b01ee7).
 
-V0.7.2-dev (PR #24)
+V0.7.3-dev (đang triển khai)
 
 - [x] GitHub Actions run 49009143571 (head b233182): Backup Validation 5/5, Report Engine 17/17, regression 358/358, Playwright 5/5, git diff --check.
-- [ ] CI trên head cuối sau review bổ sung; không merge trước khi đạt.
-- [ ] Nghiệm thu trên iPhone. Không khôi phục ở phiên bản này.
+- [x] CI cuối head 2489427, run 49009722492 và 49009726725 đều thành công.
+- [x] V0.7.2 nghiệm thu iPhone 2/2; PR #24, main 9e7d137.
+
+V0.7.3-dev
+
+- [ ] CI và review khôi phục, snapshot, rollback, offline, file thực tế và regression.
+- [ ] Nghiệm thu iPhone trên dữ liệu TEST.
 
 Mục tiêu:
 Hoàn thiện bảo vệ và chuyển đổi dữ liệu.
@@ -572,10 +577,10 @@ Công việc:
 
 - [x] Xuất JSON đầy đủ.
 - [x] Lưu file bên ngoài ứng dụng (V0.7.1 nghiệm thu iPhone).
-- [ ] Kiểm tra checksum.
-- [ ] Kiểm tra cấu trúc backup.
-- [ ] Kiểm tra liên kết dữ liệu.
-- [ ] Kiểm tra phiên bản backup.
+- [x] Kiểm tra checksum (V0.7.2).
+- [x] Kiểm tra cấu trúc backup (V0.7.2).
+- [x] Kiểm tra liên kết dữ liệu (V0.7.2).
+- [x] Kiểm tra phiên bản backup (V0.7.2).
 - [ ] Snapshot trước khôi phục.
 - [ ] Khôi phục nguyên tử.
 - [ ] Xử lý khôi phục thất bại.
@@ -793,7 +798,7 @@ GitHub Pages:
 https://ttgiang90.github.io/hombeauty-app/
 
 Phiên bản hiện tại:
-V0.7.2-dev (PR #24).
+V0.7.3-dev (đang triển khai).
 
 Database:
 HomBeautyApp.
@@ -828,7 +833,7 @@ Trong PR #2, Codex báo cáo đã bổ sung kiểm thử tích hợp bằng Play
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
-**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** triển khai qua PR #24; chờ kiểm thử lần cuối trên head mới nhất và nghiệm thu iPhone. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
+**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3-dev** đang triển khai; chỉ merge sau review và CI. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
@@ -845,4 +850,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.13
+END OF DEVELOPMENT ROADMAP V1.14
