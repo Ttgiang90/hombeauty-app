@@ -1,6 +1,6 @@
-// V0.7.3-dev: atomic restore with a pre-restore snapshot.
+// V0.7.4-dev CSV export
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.7.3-b2";
+const CACHE_NAME = CACHE_PREFIX + "v0.7.4-b2";
 
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;
@@ -19,6 +19,8 @@ const APP_FILES = [
   "./js/migrations.js",
   "./js/validation.js",
   "./js/services/backup.js",
+  "./js/services/csv-export.js",
+  "./js/screens/csv-export.js",
   "./js/services/backup-validation.js",
   "./js/services/restore.js",
   "./js/screens/restore.js",

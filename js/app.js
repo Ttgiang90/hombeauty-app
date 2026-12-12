@@ -1,3 +1,4 @@
+import { renderCsv } from "./screens/csv-export.js";
 import { renderBackup, showBackupStatus } from "./screens/backup.js";
 import { renderRestore } from "./screens/restore.js";
 import { renderReports } from "./screens/reports.js";
@@ -285,6 +286,7 @@ function navigate(route, options = null) {
     "more",
     "settings",
     "backup",
+    "csv",
     "restore",
     "service-catalog",
     "expense-catalog",
@@ -337,6 +339,7 @@ function updateNavigation() {
     "cards",
     "settings",
     "backup",
+    "csv",
     "restore",
     "service-catalog",
     "expense-catalog",
@@ -459,7 +462,7 @@ function renderMore() {
     ["Mục tiêu doanh thu", "◎"],
     ["Sao lưu dữ liệu", "↑", "backup"],
     ["Khôi phục dữ liệu", "↓", "restore"],
-    ["Xuất dữ liệu CSV", "⇩"],
+    ["Xuất dữ liệu CSV", "⇩", "csv"],
     ["Thùng rác", "□", "trash"]
   ];
 
@@ -714,6 +717,10 @@ function render(options) {
 
     case "reports":
       renderReports(main);
+      break;
+
+    case "csv":
+      renderCsv(main);
       break;
 
     case "backup":

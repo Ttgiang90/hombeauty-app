@@ -16,7 +16,7 @@ export async function showBackupStatus(target, time) {
   }
 }
 
-function download(file) {
+export function download(file) {
   const link = document.createElement("a");
   link.download = file.name;
   link.href = URL.createObjectURL(file);

@@ -42,3 +42,4 @@ jobs:
           BACKUP_OUTPUT="$RUNNER_TEMP/restore-fixtures" node tests/refunds.cjs
           node tests/restore.cjs "$RUNNER_TEMP/restore-fixtures"
           node tests/backup.cjs
+          UPDATE_073=1 node tests/refunds.cjs
