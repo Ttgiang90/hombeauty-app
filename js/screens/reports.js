@@ -42,10 +42,14 @@ function value(n, count = false) {
   return (n.numerator < 0n ? "-" : "") + formatMoney(rounded(n));
 }
 
-function growth(n) {
+function percentage(n) {
   if (!n) return "";
   const scaled = rounded(n, 10n);
-  return ` (${n.numerator < 0n ? "-" : ""}${scaled / 10n},${scaled % 10n}%)`;
+  return `${n.numerator < 0n ? "-" : ""}${scaled / 10n},${scaled % 10n}%`;
+}
+
+function growth(n) {
+  return n ? ` (${percentage(n)})` : "";
 }
 
 function finance({ current, previous }) {
@@ -115,12 +119,77 @@ function chart(root, days) {
   select(plot.firstElementChild);
 }
 
+function serviceReport(root, { current, previous }, sort, onSort) {
+  const total = data => ({ revenue: data.finance.revenue, performed: data.services.performed });
+  const now = total(current);
+  const before = previous && total(previous);
+  const counts = n => n.toLocaleString("vi-VN") + " lượt";
+
+  function comparison(row, prior, key, format) {
+    if (!previous) return "";
+    const old = prior?.[key] ?? 0n;
+    const change = compareMetric(row[key], old);
+    return `<small>Kỳ trước ${format(old)}<br>Thay đổi ${format(change.difference)}${growth(change.growth)}</small>`;
+  }
+
+  const groups = current.services.groups;
+  root.innerHTML = `<section class="rp-summary">
+    <div class="rp-metric">Doanh thu dịch vụ sau hoàn tiền<strong>${formatMoney(now.revenue)}</strong>
+      ${comparison(now, before, "revenue", formatMoney)}</div>
+    <div class="rp-metric">Lượt thực hiện dịch vụ<strong>${counts(now.performed)}</strong>
+      ${comparison(now, before, "performed", counts)}</div>
+    </section>
+    ${groups.length ? "" : "<p>Không có phát sinh dịch vụ trong kỳ.</p>"}
+    <section class="rp-services"><h3>Chi tiết dịch vụ</h3>
+      <label>Sắp xếp giảm dần theo<select>
+        <option value="revenue">Doanh thu</option>
+        <option value="performed">Lượt thực hiện</option>
+      </select></label></section>`;
+  const list = root.querySelector(".rp-services");
+  const select = list.querySelector("select");
+  select.value = sort;
+  select.onchange = () => onSort(select.value);
+  if (!groups.length && !previous?.services.groups.length) return list.remove();
+
+  function append(parent, rows, earlier = []) {
+    const old = new Map(earlier.map(row => [row.id, row]));
+    const pairs = rows.map(row => {
+      const prior = old.get(row.id);
+      old.delete(row.id);
+      return [row, prior];
+    });
+    // Insert previous-only rows at zero, ahead of negative current revenue.
+    const negative = rows.findIndex(row => row[sort] < 0n);
+    const split = negative < 0 ? rows.length : negative;
+    const missing = Array.from(old.values(), prior => [{
+      name: prior.name, revenue: 0n, performed: 0n, children: []
+    }, prior]);
+    const ordered = missing.length ? pairs.slice(0, split).concat(missing, pairs.slice(split)) : pairs;
+    for (const [row, prior] of ordered) {
+      const nested = row.children.length || prior?.children.length;
+      const item = document.createElement(nested ? "details" : "div");
+      const heading = document.createElement(nested ? "summary" : "div");
+      heading.className = "rp-service";
+      const share = now.revenue > 0n ? " · Tỷ trọng " + (percentage(row.share) || "0,0%") : "";
+      heading.innerHTML = `<b></b><strong>${formatMoney(row.revenue)}${share}</strong>
+        ${comparison(row, prior, "revenue", formatMoney)}
+        <span>${counts(row.performed)}</span>
+        ${comparison(row, prior, "performed", counts)}`;
+      heading.querySelector("b").textContent = row.name;
+      item.append(heading);
+      parent.append(item);
+      if (nested) append(item, row.children, prior?.children);
+    }
+  }
+  append(list, groups, previous?.services.groups);
+}
+
 export function renderReports(main) {
   main.innerHTML = '<section class="screen reports"><h2 class="screen-title">Báo cáo</h2><div class="rp-filter"></div><div aria-live="polite"></div></section>';
   const filter = main.querySelector(".rp-filter");
   const result = filter.nextElementSibling;
   let tab = 0, type = "month", compare = false, date = today(), start = date, end = date;
-  let request = 0;
+  let request = 0, sort = "revenue";
 
   function buttons(items, selected, attr) {
     return Object.entries(items).map(([key, label]) =>
@@ -129,7 +198,7 @@ export function renderReports(main) {
 
   async function refresh() {
     const token = ++request;
-    const options = { type, date, start, end, compare, reference: today() };
+    const options = { type, date, start, end, compare, sort, reference: today() };
     const custom = type === "custom";
     const field = (key, label, day) => `<label>${label}<input type="date" min="${MIN_DATE}" max="${MAX_DATE}" name="${key}" value="${day}"></label>`;
     filter.innerHTML = `<div class="rp-row">${buttons(tabs, tab, "tab")}</div>
@@ -152,13 +221,20 @@ export function renderReports(main) {
       filter.querySelector("b").textContent = span(selected);
       filter.querySelector("small").textContent = actual ? "Thực tế " + span(actual) +
         (compare ? "\nĐối chiếu " + span(previous) : "") : "Chưa đến kỳ này";
-      if (tab || !actual) {
-        result.textContent = tab ? "Báo cáo " + tabs[tab] + " chưa triển khai." : "Chưa có dữ liệu thực tế.";
+      if (tab === 2 || !actual) {
+        result.textContent = tab === 2 ? "Báo cáo " + tabs[tab] + " chưa triển khai." : "Chưa có dữ liệu thực tế.";
         return;
       }
       result.textContent = "Đang tải báo cáo…";
       const report = await readReport(options);
       if (token !== request || !result.isConnected) return;
+      if (tab === 1) {
+        serviceReport(result, report, sort, key => {
+          sort = key;
+          refresh();
+        });
+        return;
+      }
       result.innerHTML = finance(report);
       chart(result, report.current.finance.days);
     } catch {

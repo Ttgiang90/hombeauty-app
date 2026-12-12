@@ -166,9 +166,8 @@ function history(data, reference) {
 function addLine(groups, item, amount, performed) {
   let level = groups;
   for (const field of ["group", "service", "variant"]) {
-    const id = item[field + "Id"];
-    if (!id) break;
-    if (!level.has(id)) level.set(id, { id, name: item[field + "NameSnapshot"],
+    const id = item[field + "Id"] ?? null;
+    if (!level.has(id)) level.set(id, { id, name: id === null ? "Không phân loại" : item[field + "NameSnapshot"],
       revenue: 0n, performed: 0n, children: new Map() });
     const node = level.get(id);
     node.revenue += amount;
@@ -178,7 +177,7 @@ function addLine(groups, item, amount, performed) {
 }
 
 function breakdown(level, total, sort) {
-  return [...level.values()].sort((a, b) => order(b[sort], a[sort]) || order(a.id, b.id))
+  return [...level.values()].sort((a, b) => order(b[sort], a[sort]) || order(a.id ?? "", b.id ?? ""))
     .map(node => ({ ...node, share: percent(node.revenue, total),
       children: breakdown(node.children, total, sort) }));
 }
@@ -208,6 +207,7 @@ function summarize({ events, expenses }, range, sort) {
       receipts += event.visitNet;
     }
     items.forEach((item, i) => {
+      if (row.type === "refund" && amounts[i] === 0n) return;
       const count = row.isVisit && !item.isUpgradeSurcharge ? BigInt(item.quantity) : 0n;
       performed += count;
       addLine(groups, item, amounts[i], count);
@@ -254,6 +254,27 @@ function monthlyKpi(events, date, reference, target) {
     requiredPerDay: goal === null ? null : ratio(shortfall, remainingDays) };
 }
 
+// Only drill into a service if at least one displayed period has a real variant.
+function alignVariants(current, previous) {
+  const byGroup = new Map();
+  for (const period of [current, previous]) {
+    for (const group of period?.services.groups ?? []) {
+      if (!byGroup.has(group.id)) byGroup.set(group.id, new Map());
+      const services = byGroup.get(group.id);
+      for (const service of group.children) {
+        if (!services.has(service.id)) services.set(service.id, []);
+        services.get(service.id).push(service);
+      }
+    }
+  }
+  for (const services of byGroup.values()) {
+    for (const pair of services.values()) {
+      if (pair.some(service => service.children.some(child => child.id !== null))) continue;
+      for (const service of pair) service.children = [];
+    }
+  }
+}
+
 export function buildReport(data, options = {}) {
   const period = reportPeriod(options);
   const { sort = "revenue", kpiDate = period.reference, target, compare = false } = options;
@@ -261,6 +282,7 @@ export function buildReport(data, options = {}) {
   const ledger = history(data, period.reference);
   const current = summarize(ledger, period.actual, sort);
   const previous = compare && period.previous ? summarize(ledger, period.previous, sort) : null;
+  alignVariants(current, previous);
   const changes = previous && Object.fromEntries(["revenue", "expenses", "balance"].map(key =>
     [key, compareMetric(current.finance[key], previous.finance[key])]));
   return { period, current, previous, changes, profiles: ledger.profiles,

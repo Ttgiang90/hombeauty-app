@@ -246,3 +246,51 @@ test("preserve a one-unit cross product beyond floating point precision", () => 
   assert.deepEqual(result.difference, fraction(1n, n * (n + 1n)));
   assert.deepEqual(result.growth, fraction(100n, n * n - 1n));
 });
+
+test("mixed variants reconcile per period, including refunds, shares and both sorts", () => {
+  const data = empty();
+  const source = sale(data, "old", "2024-02-01", [100, 50]);
+  const unclassified = { variantId: null, variantNameSnapshot: null };
+  Object.assign(data.transactionItems[0], unclassified, { quantity: 3 });
+  refund(data, source, "refund", "2024-03-01", [70, 0]);
+  sale(data, "new", "2024-03-02", [120, 0]);
+  Object.assign(data.transactionItems.at(-1), unclassified, { quantity: 4 });
+  const snapshot = structuredClone(data);
+  for (const sort of ["revenue", "performed"]) {
+    const { current, previous } = buildReport(data, { ...options, sort });
+    for (const period of [current, previous]) {
+      const service = period.services.groups[0].children[0];
+      assert.equal(service.children.length, 2);
+      for (const key of ["revenue", "performed"])
+        assert.equal(service.children.reduce((sum, v) => sum + v[key], 0n), service[key]);
+      const missing = service.children.find(v => v.id === null);
+      assert.equal(missing.name, "Không phân loại");
+      assert.deepEqual([missing.revenue, missing.performed],
+        period === current ? [-70n, 4n] : [100n, 3n]);
+      if (period === current) {
+        assert.deepEqual(missing.share, fraction(-7000n, 50n));
+        assert.equal(service.children[0].id, sort === "performed" ? null : "v0");
+      }
+    }
+  }
+  assert.deepEqual(data, snapshot);
+});
+
+test("only expand unclassified rows when a displayed period includes a variant", () => {
+  for (const variant of [0, 1, -1]) {
+    const data = empty();
+    sale(data, "old", "2024-02-01", [30]);
+    sale(data, "new", "2024-03-01", [40]);
+    data.transactionItems.forEach((item, i) => {
+      if (i !== variant) {
+        delete item.variantId;
+        delete item.variantNameSnapshot;
+      }
+    });
+    const children = period => period.services.groups[0].children[0].children;
+    const { current, previous } = buildReport(data, options);
+    assert.deepEqual(children(current).map(v => v.id), variant < 0 ? [] : [variant === 1 ? "v0" : null]);
+    assert.deepEqual(children(previous).map(v => v.id), variant < 0 ? [] : [variant === 0 ? "v0" : null]);
+    assert.equal(children(buildReport(data, { reference }).current).length, variant === 1 ? 1 : 0);
+  }
+});
