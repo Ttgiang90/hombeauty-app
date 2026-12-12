@@ -308,3 +308,48 @@ test("monthly progress follows refund dates, ignores future sales and includes t
   assert.deepEqual(progress().completion, fraction(-5000n, 100n));
   assert.deepEqual(progress().requiredPerDay, fraction(150n, 29n));
 });
+
+test("calendar partitions reconcile display VND and preserve exact ratios", () => {
+  for (const [month, count] of [["2023-02",28], ["2024-02",29], ["2024-04",30], ["2024-01",31], ["2025-01",31]]) {
+    for (const kpiMode of ["week", "ten", "month"]) {
+      const { stages, expected } = buildReport(empty(), {
+        reference: "2026-01-01", kpiDate: month + "-01", target: 100003, kpiMode
+      }).kpi;
+      assert.equal(expected, null);
+      assert.equal(stages.reduce((sum, s) => sum + s.displayTarget, 0n), 100003n);
+      assert.equal(stages.reduce((sum, s) => sum + s.selected.days, 0), count);
+      if (kpiMode === "ten") assert.deepEqual(stages.map(s => s.selected.days), [10,10,count - 20]);
+      if (kpiMode === "week" && month === "2025-01") assert.equal(stages[0].selected.end, "2025-01-05");
+      for (const s of stages) {
+        assert.deepEqual(s.target, fraction(100003n * BigInt(s.selected.days), BigInt(count)));
+        assert.equal(s.selected.start.slice(0, 7), month);
+        assert.equal(s.selected.end.slice(0, 7), month);
+      }
+    }
+  }
+});
+
+test("pace, refund timing, custom limits and absent targets", () => {
+  const data = empty();
+  const old = sale(data, "old", "2024-02-29", [150]);
+  sale(data, "new", "2024-03-02", [30]);
+  sale(data, "later", "2024-03-04", [500]);
+  const progress = (target, kpiRange) => buildReport(data, {
+    reference, target, kpiMode: kpiRange ? "custom" : "ten", kpiRange
+  }).kpi;
+  assert.equal(progress(310).status, "Đúng tiến độ");
+  assert.equal(progress(309).status, "Vượt tiến độ");
+  assert.equal(progress(311).status, "Chậm tiến độ");
+  const [current, future] = progress(310).stages;
+  assert.deepEqual(current.expected, fraction(930n, 31n));
+  assert.equal(current.displayTarget, 100n);
+  assert.equal(future.revenue, null);
+  assert.equal(future.completion, null);
+  refund(data, old, "refund", "2024-03-03", [150]);
+  const range = { start: reference, end: "2024-03-04" };
+  assert.equal(progress(null, range).stages[0].revenue, -150n);
+  assert.equal(progress(null, range).delta, null);
+  assert.deepEqual(progress(310, range).stages[0].completion, fraction(-465000n, 620n));
+  assert.throws(() => progress(310, { ...range, end: "2024-04-01" }));
+  assert.throws(() => progress(310, { ...range, end: "2024-03-01" }));
+});

@@ -286,15 +286,55 @@ function summarize({ events, expenses }, range, sort) {
   };
 }
 
-function monthlyKpi(events, date, reference, target) {
+function monthlyKpi(events, date, reference, target, { kpiMode = "month", kpiRange }) {
   const { selected, actual } = reportPeriod({ date, reference });
-  const revenue = events.reduce((sum, e) => actual && e.row.businessDate >= actual.start &&
-    e.row.businessDate <= actual.end ? sum + e.revenue : sum, 0n);
+  const sumRange = range => events.reduce((sum, e) => e.row.businessDate >= range.start &&
+    e.row.businessDate <= range.end ? sum + e.revenue : sum, 0n);
+  const revenue = actual ? sumRange(actual) : 0n;
   const elapsedBeforeToday = actual ? actual.days - 1 : 0;
   const remainingDays = reference > selected.end ? 0 : selected.days - elapsedBeforeToday;
   const goal = target == null ? null : BigInt(validateMoney(target, "Mục tiêu"));
   const shortfall = goal === null ? null : goal > revenue ? goal - revenue : 0n;
+  const days = BigInt(selected.days);
+  const allocate = count => goal === null ? null : ratio(goal * BigInt(count), days);
+  const tracking = goal !== null && actual && remainingDays > 0;
+  const expected = tracking ? allocate(actual.days) : null;
+  const delta = expected ? ratio(revenue * days - expected.numerator, days) : null;
+  const status = !delta ? null : delta.numerator > 0n ? "Vượt tiến độ" :
+    delta.numerator < 0n ? "Chậm tiến độ" : "Đúng tiến độ";
+
+  check(["month", "week", "ten", "custom"].includes(kpiMode), "chế độ KPI");
+  const custom = kpiMode === "custom";
+  const range = custom && kpiRange ? kpiRange : selected;
+  check(range.start >= selected.start && range.end <= selected.end, "tháng KPI");
+  // Differences of rounded cumulative bounds telescope to exactly the monthly goal.
+  const boundary = count => (goal * BigInt(count) + days / 2n) / days;
+  const stages = [];
+  let offset = 0;
+  let start = range.start;
+  while (true) {
+    let end = range.end;
+    if (kpiMode === "week") {
+      const sunday = reportPeriod({ type: "week", date: start, reference }).selected.end;
+      if (sunday < end) end = sunday;
+    } else if (kpiMode === "ten" && offset < 20) end = shiftDay(start, 9);
+    const stage = reportPeriod({ type: "custom", start, end, reference });
+    const count = stage.selected.days;
+    const amount = stage.actual ? sumRange(stage.actual) : null;
+    const target = allocate(count);
+    stages.push({
+      selected: stage.selected, actual: stage.actual, revenue: amount, target,
+      displayTarget: !target ? null : custom ? target : boundary(offset + count) - boundary(offset),
+      completion: target && stage.actual ? percent(amount * days, target.numerator) : null,
+      expected: stage.actual && stage.actual.days < count ? allocate(stage.actual.days) : null
+    });
+    offset += count;
+    if (end === range.end) break;
+    start = shiftDay(end, 1);
+  }
   return { month: date.slice(0, 7), revenue, remainingDays, goal, shortfall,
+    selected, actual, stages, mode: kpiMode, expected, delta, status, dailyTarget: allocate(1),
+    expectedPercent: tracking ? percent(BigInt(actual.days), days) : null,
     completion: goal === null ? null : percent(revenue, goal),
     requiredPerDay: goal === null ? null : ratio(shortfall, remainingDays) };
 }
@@ -331,5 +371,5 @@ export function buildReport(data, options = {}) {
   const changes = previous && Object.fromEntries(["revenue", "expenses", "balance"].map(key =>
     [key, compareMetric(current.finance[key], previous.finance[key])]));
   return { period, current, previous, changes, profiles: ledger.profiles,
-    kpi: monthlyKpi(ledger.events, kpiDate, period.reference, target) };
+    kpi: monthlyKpi(ledger.events, kpiDate, period.reference, target, options) };
 }

@@ -1,16 +1,16 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.10
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.11
 
 Ngày cập nhật: 12/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
-Phiên bản hiện tại: V0.6.5-dev
+Phiên bản hiện tại: V0.6.5.1-dev
 Database version: 2
 
 Đã hoàn thành V0.1–V0.5. Đã nghiệm thu V0.5.4. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3.
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.9
-- TECHNICAL_SPEC.md V1.9
+- MASTER_CONTEXT.md V1.10
+- TECHNICAL_SPEC.md V1.10
 
 ## 1. NGUYÊN TẮC TRIỂN KHAI
 
@@ -528,9 +528,15 @@ Trong Tài chính, bộ lọc tháng dùng tháng đang xem. Các kỳ khác lu�
 
 Một nút sao chép văn bản tiếng Việt tổng hợp cả ba tab cho kỳ đã chọn. Bao gồm phạm vi thời gian, tài chính, doanh thu dịch vụ, lượt thực hiện, tổng lượt và bốn nhóm lượt khách, thực thu bình quân/lượt, KPI nếu có và so sánh kỳ trước nếu bật. Loại mọi thông tin nhận diện khách hàng và ghi chú riêng tư. Không tích hợp AI trực tiếp.
 
-- [ ] Đối chiếu bản sao với cả ba tab khi bật và tắt so sánh. Kiểm tra tháng chưa đặt mục tiêu, vượt mục tiêu và đã kết thúc.
+- [x] Đối chiếu bản sao với cả ba tab khi bật và tắt so sánh. Kiểm tra tháng chưa đặt mục tiêu, vượt mục tiêu và đã kết thúc.
 
-- [ ] Nghiệm thu iPhone V0.6.5, gồm cập nhật PWA, bảo toàn dữ liệu, mở lại offline và sao chép thủ công trên Safari.
+- [x] Nghiệm thu iPhone V0.6.5 (2/2, PR #21 tại `ae98769`), gồm cập nhật PWA, bảo toàn dữ liệu, mở lại offline và sao chép thủ công trên Safari.
+
+### V0.6.5.1 – KPI Progress Tracking (QT06)
+
+- [x] Phân bổ mục tiêu tháng theo ngày lịch cho tuần, ba giai đoạn 10 ngày và khoảng tùy chọn.
+- [x] Hiển thị tiến độ thực tế, kỳ vọng, chênh lệch và chi tiết thu gọn. Đồng bộ bản sao offline.
+- [ ] Nghiệm thu iPhone trước V0.7. Kiểm tra cập nhật PWA giữ mục tiêu, chọn giai đoạn và đối chiếu bản sao khi offline.
 
 ## 9. MILESTONE 07 – V0.7
 
@@ -769,7 +775,7 @@ GitHub Pages:
 https://ttgiang90.github.io/hombeauty-app/
 
 Phiên bản hiện tại:
-V0.6.5-dev.
+V0.6.5.1-dev.
 
 Database:
 HomBeautyApp.
@@ -787,6 +793,7 @@ Milestone đã nghiệm thu trong phạm vi hiện hành:
 - V0.6.2 Financial Reports (iPhone 3/3, PR #18, `64eca6d`).
 - V0.6.3 Service Reports (iPhone 2/2, PR #19, `dd2dc75`).
 - V0.6.4 Customer Reports & Customer Ranking (iPhone 2/2, PR #20, `a5bebb0`).
+- V0.6.5 KPI & Report Export (iPhone 2/2, PR #21, `ae98769`).
 
 Kết quả kiểm thử do chủ sản phẩm xác nhận trên thiết bị thử nghiệm:
 
@@ -800,7 +807,7 @@ Tổng V0.1–V0.3 đạt **161/161 kiểm thử tự động** và **68/68 bư�
 
 Trong PR #2, Codex báo cáo đã bổ sung kiểm thử tích hợp bằng Playwright trên Chromium, kiểm tra sáu theme, nhiều chiều rộng màn hình, điều hướng, cập nhật Service Worker và hoạt động ngoại tuyến. Kết quả này được ghi riêng, không cộng vào tổng trên và không thay thế nghiệm thu trên iPhone của chủ sản phẩm.
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5-dev – KPI & Report Export** đang chờ nghiệm thu iPhone. Milestone V0.6 vẫn mở.
+**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1-dev – KPI Progress Tracking** chờ nghiệm thu iPhone. Milestone V0.6 vẫn mở.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
@@ -817,4 +824,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.10
+END OF DEVELOPMENT ROADMAP V1.11
