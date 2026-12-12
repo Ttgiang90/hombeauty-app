@@ -1,3 +1,4 @@
+import { renderBackup, showBackupStatus } from "./screens/backup.js";
 import { renderReports } from "./screens/reports.js";
 /**
  * HÔM BEAUTY APP
@@ -282,6 +283,7 @@ function navigate(route, options = null) {
     "reports",
     "more",
     "settings",
+    "backup",
     "service-catalog",
     "expense-catalog",
     "income",
@@ -332,6 +334,7 @@ function updateNavigation() {
   if ([
     "cards",
     "settings",
+    "backup",
     "service-catalog",
     "expense-catalog",
     "trash"
@@ -451,7 +454,7 @@ function renderMore() {
 
     ["Thẻ dịch vụ", "♡", "cards"],
     ["Mục tiêu doanh thu", "◎"],
-    ["Sao lưu dữ liệu", "↑"],
+    ["Sao lưu dữ liệu", "↑", "backup"],
     ["Khôi phục dữ liệu", "↓"],
     ["Xuất dữ liệu CSV", "⇩"],
     ["Thùng rác", "□", "trash"]
@@ -510,6 +513,7 @@ function renderMore() {
 
             <span class="list-item-content">
               ${name}
+              ${route === "backup" ? '<small class="backup-note" data-backup-status></small>' : ""}
             </span>
 
             <span class="list-item-arrow">
@@ -709,8 +713,13 @@ function render(options) {
       renderReports(main);
       break;
 
+    case "backup":
+      renderBackup(main);
+      break;
+
     case "more":
       main.innerHTML = renderMore();
+      showBackupStatus(main.querySelector("[data-backup-status]"));
       break;
 
     case "settings":

@@ -1058,3 +1058,26 @@ summary.rp-service { cursor: pointer; }
 .rp-kpi select { width: auto; display: block; min-height: 44px; font-size: 16px; color: var(--primary-dark); background: var(--primary-soft); border: 0; border-radius: 10px; padding: 4px; }
 .rp-kpi summary { line-height: 44px; cursor: pointer; color: var(--primary-dark); }
 .rp-kpi article { font-size: 14px; line-height: 1.6; padding: 10px 0; border-top: 1px solid var(--primary-soft); }
+
+.backup-note {
+  display: block;
+  font-weight: 400;
+  color: var(--primary-dark);
+  white-space: normal;
+}
+
+.backup-panel {
+  display: grid;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.backup-panel [hidden],
+.backup-panel p:empty {
+  display: none;
+}
+
+.backup-warning {
+  color: var(--danger);
+}
