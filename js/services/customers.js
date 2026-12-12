@@ -4,9 +4,11 @@
  */
 
 import { isProfileVisit, profileRank } from "./reports.js";
-import { openDB } from "../db.js";
+import { guarded, openDB, writeFailure } from "../db.js";
 
 import {
+  nextRevision,
+  operationKey,
   createId,
   today,
   now,
@@ -78,7 +80,7 @@ export function validateChannels(value, name) {
 /* CUSTOMER VALIDATION */
 
 function buildCustomer(input, previous) {
-  const timestamp = now();
+  const timestamp = nextRevision(previous);
 
   const name = validateRequiredText(
     input.name ?? previous?.name,
@@ -111,7 +113,7 @@ function buildCustomer(input, previous) {
   return {
     ...previous,
 
-    id: previous?.id ?? createId(),
+    id: previous?.id ?? operationKey(input),
 
     name,
     phone,
@@ -194,10 +196,7 @@ export function createCustomerService(
     const db = await databaseProvider();
 
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(
-        ["customers", "auditLogs"],
-        "readwrite"
-      );
+      const tx = guarded(db, ["customers", "auditLogs"], "readwrite", reject);
 
       const store =
         tx.objectStore("customers");
@@ -225,7 +224,6 @@ export function createCustomerService(
 
           if (
             previous &&
-            input.expectedUpdatedAt != null &&
             previous.updatedAt !==
               input.expectedUpdatedAt
           ) {
@@ -262,7 +260,7 @@ export function createCustomerService(
           });
 
         } catch (error) {
-          failure = error;
+          failure = writeFailure(error);
           tx.abort();
         }
       }

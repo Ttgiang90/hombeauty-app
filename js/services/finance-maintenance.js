@@ -5,8 +5,8 @@ import { syncAppointment } from "./appointment-link.js";
  * Finance Maintenance - V0.3.3
  */
 
-import { openDB } from "../db.js";
-import { createId, now, today, sameJson } from "../utils.js";
+import { guarded, openDB, writeFailure } from "../db.js";
+import { nextRevision, operationKey, createId, now, today, sameJson } from "../utils.js";
 
 import {
   allocateRevenue, validateRevenue,
@@ -67,7 +67,7 @@ export function createMaintenanceService(
         names.push("auditLogs");
       }
 
-      const tx = db.transaction(names, mode);
+      const tx = guarded(db, names, mode, reject);
       const data = {};
 
       let remaining = STORES.length;
@@ -93,7 +93,7 @@ export function createMaintenanceService(
           try {
             result = action(tx, data);
           } catch (error) {
-            failure = error;
+            failure = writeFailure(error);
             tx.abort();
           }
         };
@@ -291,7 +291,7 @@ export function createMaintenanceService(
     const timestamp = old
       ? new Date(Math.max(Date.now(), Date.parse(old.updatedAt) + 1)).toISOString() : now();
     const transaction = {
-      id: old?.id ?? createId(), type: "refund", isVisit: false,
+      id: old?.id ?? operationKey(input), type: "refund", isVisit: false,
       customerId: source.customerId, relatedTransactionId: source.id,
       businessDate, receivedAmount, note: validateOptionalText(fields.note, "Ghi chú"),
       allocations, refundBasis: basis, createdAt: old?.createdAt ?? timestamp,
@@ -647,7 +647,7 @@ export function createMaintenanceService(
           input.note, "Ghi chú"
         ),
 
-        updatedAt: now()
+        updatedAt: nextRevision(record)
       };
 
       tx.objectStore("expenses").put(updated);

@@ -1,6 +1,6 @@
-// V0.7.5.1-dev Data integrity
+// V0.7.5.2-dev Operational data safety
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.7.5.1-b1";
+const CACHE_NAME = CACHE_PREFIX + "v0.7.5.2-b2-r2";
 
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;

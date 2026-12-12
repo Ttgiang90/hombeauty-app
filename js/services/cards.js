@@ -1,6 +1,6 @@
 import { syncAppointment } from "./appointment-link.js";
 import { openDB } from "../db.js";
-import { createId, now, today } from "../utils.js";
+import { operationKey, createId, now, today } from "../utils.js";
 import {
   ValidationError, validateDate, validateId, validateMoney,
   validateMoneyTotal, validateOptionalText, validateQuantity, validateEnum
@@ -219,7 +219,7 @@ export function createCardService(databaseProvider = openDB) {
 
         // Keep versions distinct even for successive writes within one millisecond.
         const timestamp = old ? new Date(Math.max(Date.now(), Date.parse(old.updatedAt) + 1)).toISOString() : now();
-        const transactionId = old?.id ?? createId();
+        const transactionId = old?.id ?? operationKey(input);
         function persist(transaction, items, usage) {
           syncAppointment(tx, data, audit, action, transaction, input);
           const method = old ? "put" : "add";
@@ -329,7 +329,7 @@ export function createCardService(databaseProvider = openDB) {
       (tx, catalog) => {
         validateCustomerLink(customerId, catalog.customers);
         const timestamp = now();
-        const transactionId = createId();
+        const transactionId = operationKey(input);
         const item = buildItem(
           { serviceId, variantId, unitPrice: salePrice },
           catalog, transactionId, timestamp

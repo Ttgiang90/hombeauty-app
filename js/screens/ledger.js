@@ -710,6 +710,7 @@ export function renderLedgerEditor(
       const note = el("textarea");
       note.maxLength = 5000;
       note.value = old?.note ?? "";
+      const operationId = crypto.randomUUID();
       const limit = remaining + (old?.receivedAmount ?? 0);
       form.append(field("Số tiền hoàn (đ)", amount),
         el("p", "text-secondary", "Tối đa " + formatMoney(limit)),
@@ -736,7 +737,7 @@ export function renderLedgerEditor(
           if (!window.confirm(message)) return;
           busy = true;
           unlock = lockControls(root);
-          const payload = { version, expectedUpdatedAt: old?.updatedAt,
+          const payload = { operationId, version, expectedUpdatedAt: old?.updatedAt,
             receivedAmount, businessDate: date.value, note: note.value };
           if (remove) saved = await maintenance.deleteRecord("income", old.id, old.updatedAt);
           else if (old) saved = await maintenance.editRefund(old.id, payload);

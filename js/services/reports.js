@@ -1,27 +1,41 @@
-import { openDB } from "../db.js";
+import { goalRevisionKey, guarded, openDB, writeFailure } from "../db.js";
 import { validateMonth, validateBoolean, validateDate, validateId, validateMoney, validateQuantity, ValidationError } from "../validation.js";
 import { validateRevenue } from "./finance.js";
 import { refundBasis } from "./finance-maintenance.js";
 import { reportPeriod, shiftDay } from "./report-period.js";
-import { createId, now, today, sameJson } from "../utils.js";
+import { nextRevision, createId, today, sameJson } from "../utils.js";
 
-// A null amount explicitly removes the goal. Serialize lookup and audit with the write.
-export async function saveMonthlyGoal(month, targetAmount, provider = openDB) {
+// Existing DB2/DB3 goals and restored files have no local history yet.
+// A deleted goal retains its month clock, so an old empty form cannot match.
+function goalRevision(goal, lastChange) {
+  const stamp = lastChange ?? goal?.updatedAt;
+  return stamp ? JSON.stringify([goal?.id ?? null, stamp]) : null;
+}
+
+export async function saveMonthlyGoal(month, targetAmount, expectedRevision = null, provider = openDB) {
   validateMonth(month);
   if (targetAmount !== null) validateMoney(targetAmount, "Mục tiêu");
   const db = await provider();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(["monthlyGoals", "auditLogs"], "readwrite");
+    const tx = guarded(db, ["monthlyGoals", "auditLogs"], "readwrite", reject);
     const goals = tx.objectStore("monthlyGoals");
+    const local = tx.objectStore("localState");
+    const key = goalRevisionKey(month);
+    const clock = local.get(key);
     const lookup = goals.index("month").get(month);
     tx.oncomplete = () => resolve();
-    tx.onabort = () => reject(tx.error || new Error("Không lưu được mục tiêu"));
+    let failure;
+    tx.onabort = () => reject(failure || tx.error || new Error("Không lưu được mục tiêu"));
     lookup.onsuccess = () => {
       try {
         const before = lookup.result ?? null;
+        if (goalRevision(before, clock.result) !== expectedRevision) {
+          throw new Error("Mục tiêu đã thay đổi. Hãy sao chép nội dung và tải lại.");
+        }
         if ((before?.targetAmount ?? null) === targetAmount) return;
         const id = before?.id ?? createId();
-        const updatedAt = now();
+        const updatedAt = nextRevision(clock.result ? {updatedAt:clock.result} : before);
+        local.put(updatedAt, key);
         const after = targetAmount === null ? null : {
           id, month, targetAmount, createdAt: before?.createdAt ?? updatedAt, updatedAt
         };
@@ -32,7 +46,8 @@ export async function saveMonthlyGoal(month, targetAmount, provider = openDB) {
           action: !after ? "delete" : before ? "update" : "create",
           before, after, createdAt: updatedAt
         });
-      } catch {
+      } catch (error) {
+        failure = writeFailure(error);
         tx.abort();
       }
     };
@@ -46,14 +61,17 @@ export async function readReport(options = {}, provider = openDB) {
   const kpiDate = options.kpiDate ?? reference;
   const db = await provider();
   const snapshot = await new Promise((resolve, reject) => {
-    const tx = db.transaction([...stores, "monthlyGoals"], "readonly");
+    const month = kpiDate.slice(0, 7);
+    const tx = db.transaction([...stores, "monthlyGoals", "localState"], "readonly");
     const requests = stores.map(name => [name, tx.objectStore(name).getAll()]);
-    requests.push(["goal", tx.objectStore("monthlyGoals").index("month").get(kpiDate.slice(0, 7))]);
+    requests.push(["goal", tx.objectStore("monthlyGoals").index("month").get(month)]);
+    requests.push(["lastChange", tx.objectStore("localState").get(goalRevisionKey(month))]);
     tx.onabort = () => reject(tx.error || new Error("Không đọc được dữ liệu báo cáo"));
     tx.oncomplete = () => resolve(Object.fromEntries(requests.map(([k, r]) => [k, r.result])));
   });
   if (snapshot.goal) validateMoney(snapshot.goal.targetAmount, "Mục tiêu");
-  return buildReport(snapshot, { ...options, reference, kpiDate, target: options.target ?? snapshot.goal?.targetAmount });
+  const report = buildReport(snapshot, { ...options, reference, kpiDate, target: options.target ?? snapshot.goal?.targetAmount });
+  return { ...report, goalRevision: goalRevision(snapshot.goal, snapshot.lastChange) };
 }
 
 function check(ok, id) {

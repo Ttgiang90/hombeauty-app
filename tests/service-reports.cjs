@@ -2,7 +2,7 @@ const assert = require("node:assert/strict");
 
 module.exports = async function serviceReports(page) {
   await page.evaluate(async () => {
-    const { addRecord, updateRecord, openDB } = await import("/js/db.js");
+    const { addRecord, openDB } = await import("/js/db.js");
     if ((await openDB()).name !== "HomBeautyRefundTEST") throw Error("Wrong DB");
     const { createIncome } = await import("/js/services/finance.js");
     const { maintenance } = await import("/js/services/finance-maintenance.js");
@@ -24,7 +24,7 @@ module.exports = async function serviceReports(page) {
     const { refunds } = await maintenance.getRecord("income", transaction.id);
     await maintenance.saveRefund(transaction.id, { version: refunds.version,
       receivedAmount: 100000, businessDate: "2021-03-05" });
-    await updateRecord("services", { id: "spa", groupId: "spa", name: "Đã đổi", isActive: false });
+    await window.putFixture("services", { id: "spa", groupId: "spa", name: "Đã đổi", isActive: false });
     await addRecord("services", { id: "unsafe", name: "<img src=x> & TEST",
       groupId: "spa", defaultPrice: 0, isActive: true });
     await sale("2021-04-01", { serviceId: "unsafe" });

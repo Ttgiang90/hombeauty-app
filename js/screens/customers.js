@@ -805,6 +805,7 @@ export function renderCustomerScreen(
 
       loading.remove();
 
+      const operationId = crypto.randomUUID();
       const form = el("form", "card");
 
       const name = input(
@@ -958,7 +959,7 @@ export function renderCustomerScreen(
 
           if (busy) return;
 
-          const data = {
+          const data = { operationId,
             id: record?.id,
 
             expectedUpdatedAt:

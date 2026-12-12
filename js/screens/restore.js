@@ -78,10 +78,21 @@ export function renderRestore(main) {
       message.textContent="File hợp lệ. Chưa thay đổi dữ liệu.";
       add("File: "+file.name);
       for (const warning of plan.info.warnings) add("Cảnh báo: " + warning);
-      add("Ngày xuất: "+formatTime(plan.info.exportedAt));
+      add("Thời điểm chụp: "+formatTime(plan.info.exportedAt));
       add("Phiên bản: "+plan.info.appVersion+" · Backup: "+plan.info.backupVersion+" · DB: "+plan.info.dbVersion);
       add("Số bản ghi hiện tại → trong file (gồm lịch sử đã xóa):");
       for (const [name,count] of Object.entries(plan.info.counts)) add(labels[name]+": "+plan.currentCounts[name]+" → "+count);
+      if (!plan.changed) {
+        message.textContent="Không có thay đổi. Dữ liệu và bản dự phòng được giữ nguyên.";
+        return;
+      }
+      if (plan.replacesSnapshot) {
+        add("Bản dự phòng trước đó sẽ bị thay thế. Có thể xuất ra Tệp bằng nút bên dưới trước khi xác nhận.");
+        recoveryFile=null;
+        exportButton.textContent="Xuất bản dự phòng";
+        await refreshRecovery();
+        if (!fresh()) return;
+      }
       confirmation.hidden=false;
     } catch (error) {
       if (fresh()) message.textContent=error instanceof RecoveryError ? error.message : "Không thể kiểm tra file. File không hợp lệ hoặc không đọc được dữ liệu hiện tại. Chưa thay đổi dữ liệu.";
@@ -91,7 +102,7 @@ export function renderRestore(main) {
   cancel.onclick = () => { if (!busy) { reset(); message.textContent="Đã hủy. Dữ liệu không thay đổi."; } };
   apply.onclick = async () => {
     if (!prepared || !agree.checked || busy || restored) return;
-    if (!window.confirm("Thay thế toàn bộ dữ liệu hiện tại bằng file đã chọn? Bản dự phòng nội bộ sẽ được tạo trước khi ghi.")) return;
+    if (!window.confirm(prepared.replacesSnapshot ? "Thay toàn bộ dữ liệu và ghi đè bản dự phòng trước đó?" : "Thay thế toàn bộ dữ liệu hiện tại bằng file đã chọn? Bản dự phòng nội bộ sẽ được tạo trước khi ghi.")) return;
     const plan=prepared;
     busy=true;
     for (const control of [choose,apply,cancel,agree,exportButton]) control.disabled=true;
@@ -105,7 +116,7 @@ export function renderRestore(main) {
     } catch (error) {
       clear();
       const detail=error?.message;
-      message.textContent=typeof detail==="string" && /^(Dữ liệu đã thay đổi|Dữ liệu kiểm tra sau ghi|Không xác nhận được bản dự phòng)/.test(detail)
+      message.textContent=typeof detail==="string" && /^(Phiên dữ liệu|Không đủ dung lượng|Bản dự phòng đã thay đổi|Dữ liệu đã thay đổi|Dữ liệu kiểm tra sau ghi|Không xác nhận được bản dự phòng)/.test(detail)
         ? detail : "Khôi phục thất bại. Không ghi nhận khôi phục; vui lòng kiểm tra lại và thử lại.";
     } finally {
       busy=false;

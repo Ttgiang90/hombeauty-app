@@ -12,7 +12,7 @@ import { createMaintenanceService } from "./js/services/finance-maintenance.js";
 
 const output = document.querySelector("#results");
 const name = "HomBeautyMaintenanceTEST-" + crypto.randomUUID();
-const request = indexedDB.open(name, 2);
+const request = indexedDB.open(name, 3);
 request.onupgradeneeded = e =>
   runMigrations(request.result, request.transaction, e.oldVersion, e.newVersion);
 
@@ -24,6 +24,7 @@ function result(req) {
 }
 
 const db = await result(request);
+      await (await import("./js/db.js")).pinSession(db);
 const provider = () => db;
 const api = createCardService(provider);
 const ledger = createMaintenanceService(provider);

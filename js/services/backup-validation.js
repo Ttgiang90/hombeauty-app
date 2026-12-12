@@ -367,7 +367,7 @@ export async function readBackupText(source) {
   checkJson(envelope);
   need(clean(envelope,fields), "File", "Cấu trúc bản sao không hợp lệ");
   need(envelope.appId === "hombeauty", "File", "Không phải bản sao Hôm Beauty");
-  need(envelope.backupVersion === CONFIG.BACKUP_VERSION && envelope.dbVersion === CONFIG.DB_VERSION,
+  need(envelope.backupVersion === CONFIG.BACKUP_VERSION && envelope.dbVersion === CONFIG.FILE_DB_VERSION,
     "File", "Phiên bản bản sao chưa được hỗ trợ");
   need(typeof envelope.appVersion === "string" && /^\d+\.\d+(?:\.\d+){1,2}(?:-dev)?$/.test(envelope.appVersion),
     "File", "Phiên bản ứng dụng không hợp lệ");
@@ -376,8 +376,10 @@ export async function readBackupText(source) {
     "File","Checksum không hợp lệ");
   need(await checksum(envelope) === envelope.checksum, "File","Checksum không khớp");
   const counts = validateRecords(envelope.data);
+  const warnings = auditWarnings(envelope.data);
+  if (Date.parse(envelope.exportedAt) > Date.now()) warnings.push("Thời điểm chụp dữ liệu nằm trong tương lai.");
   return { envelope, info: { appVersion: envelope.appVersion, backupVersion: envelope.backupVersion,
-    dbVersion: envelope.dbVersion, exportedAt: envelope.exportedAt, warnings: auditWarnings(envelope.data), counts } };
+    dbVersion: envelope.dbVersion, exportedAt: envelope.exportedAt, warnings, counts } };
 }
 
 export async function validateBackupText(source) {

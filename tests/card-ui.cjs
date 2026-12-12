@@ -141,12 +141,13 @@ async function cardUI(browser, url) {
     assert.equal(await label("Thực thu (đ)").inputValue(), "100000");
   }
 
+  await page.addInitScript(require("./fixture-write.cjs"));
   await page.goto(url);
   const old = await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     const { openDB, addRecord } = await import("/js/db.js");
     const db = await openDB();
-    if (db.name !== "HomBeautyCardUITEST" || db.version !== 2 || db.objectStoreNames.length !== 15)
+    if (db.name !== "HomBeautyCardUITEST" || db.version !== 3 || db.objectStoreNames.length !== 16)
       throw Error("Wrong test database");
     const { saveCustomer } = await import("/js/services/customers.js");
     await saveCustomer({ name: "TEST An" });
@@ -325,7 +326,7 @@ async function cardUI(browser, url) {
   console.log("Offline sale edit, deletion and trash restore OK");
 
   const preserved = await page.evaluate(async id => {
-    const { getById, getAll, addRecord, updateRecord } = await import("/js/db.js");
+    const { getById, getAll, addRecord } = await import("/js/db.js");
     const cards = await getAll("cards");
     const transactions = await getAll("transactions");
     if (cards.length !== 3 || transactions.length !== 3 || transactions.some(t => t.isVisit))
@@ -335,7 +336,7 @@ async function cardUI(browser, url) {
     await addRecord("cardUsages", { id: "deleted", cardId: exhausted.id, sessionsUsed: 1,
       businessDate: "2020-02-03", deletedAt: "2020-02-04" });
     const expired = cards.find(c => c.customerId === id && !c.variantId);
-    await updateRecord("cards", { ...expired, expiryDate: "2020-03-01" });
+    await window.putFixture("cards", { ...expired, expiryDate: "2020-03-01" });
     return getById("customers", id);
   }, old.id);
   assert.deepEqual(preserved, old);
@@ -482,18 +483,18 @@ async function cardUI(browser, url) {
   await rows.first().waitFor();
   assert.match(await rows.innerText(), /Hết lượt/);
   await page.evaluate(async () => {
-    const { getAll, updateRecord } = await import("/js/db.js");
+    const { getAll } = await import("/js/db.js");
     const card = (await getAll("cards")).find(c => c.variantId);
-    await updateRecord("cards", { ...card, status: "cancelled" });
+    await window.putFixture("cards", { ...card, status: "cancelled" });
   });
   await list();
   await main.getByText("Đã hủy").click();
   await detail.waitFor();
   assert.match(await detail.innerText(), /Đã hủy/);
   await page.evaluate(async () => {
-    const { getAll, updateRecord } = await import("/js/db.js");
+    const { getAll } = await import("/js/db.js");
     const card = (await getAll("cards")).find(c => c.variantId);
-    await updateRecord("cards", { ...card, saleTransactionId: "missing" });
+    await window.putFixture("cards", { ...card, saleTransactionId: "missing" });
   });
   await back();
   await main.getByText("Đã hủy").click();

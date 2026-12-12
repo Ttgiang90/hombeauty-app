@@ -4,9 +4,11 @@
  * Version 0.2
  */
 
-import { openDB } from "../db.js";
+import { guarded, openDB, writeFailure } from "../db.js";
 
 import {
+  nextRevision,
+  operationKey,
   createId,
   now
 } from "../utils.js";
@@ -75,7 +77,7 @@ async function runCatalog(mode, action) {
       names.push("auditLogs");
     }
 
-    const tx = db.transaction(names, mode);
+    const tx = guarded(db, names, mode, reject);
 
     const data = {};
 
@@ -92,7 +94,7 @@ async function runCatalog(mode, action) {
     );
 
     function abort(error) {
-      failure = error;
+      failure = writeFailure(error);
       tx.abort();
     }
 
@@ -304,7 +306,7 @@ export async function saveCatalogItem(
 
       const id = editing
         ? validateId(input.id)
-        : createId();
+        : operationKey(input);
 
       const before = editing
         ? records.find(item => item.id === id)
@@ -322,7 +324,10 @@ export async function saveCatalogItem(
         0
       );
 
-      const timestamp = now();
+      if (before && before.updatedAt !== input.expectedUpdatedAt) {
+        throw new ValidationError("Danh mục đã thay đổi. Hãy sao chép nội dung và tải lại.");
+      }
+      const timestamp = nextRevision(before);
 
       const record = {
         ...(before || {}),
@@ -439,9 +444,11 @@ export async function saveCatalogItem(
 export function setCatalogItemActive(
   storeName,
   id,
-  isActive
+  isActive,
+  expectedUpdatedAt
 ) {
   return saveCatalogItem(storeName, {
+    expectedUpdatedAt,
     id: validateId(id),
     isActive: validateBoolean(isActive)
   });

@@ -67,7 +67,7 @@ async function run(browser) {
   const cachesAfterUpgrade = await page.evaluate(() => caches.keys());
   assert.equal(cachesAfterUpgrade.length, 1);
   assert.notEqual(oldCaches[0], cachesAfterUpgrade[0]);
-  assert.equal(cachesAfterUpgrade[0].replace(/-b\d+$/, ""), "hombeauty-app-v" + version);
+  assert.equal(cachesAfterUpgrade[0].replace(/-b\d+(?:-r\d+)?$/, ""), "hombeauty-app-v" + version);
   console.log("Upgrade, offline, empty profile OK");
   const today = await page.evaluate(async () => (await import("/js/utils.js")).today());
   await click("Ghi thu");

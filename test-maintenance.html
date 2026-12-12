@@ -101,7 +101,7 @@
 
     function openTestDB() {
       return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 2);
+        const req = indexedDB.open(DB_NAME, 3);
 
         req.onupgradeneeded = event => {
           runMigrations(
@@ -180,6 +180,7 @@
 
       try {
         db = await openTestDB();
+      await (await import("./js/db.js")).pinSession(db);
 
         const finance =
           createFinanceService(async () => db);

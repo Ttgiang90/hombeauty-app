@@ -1,6 +1,6 @@
 import { sameJson } from "../utils.js";
 import { CONFIG } from "../config.js";
-import { openDB } from "../db.js";
+import { guarded, openDB, rotateSession, writeFailure } from "../db.js";
 import { STORES } from "../migrations.js";
 import { backupName, verifiedFile, readBackupData } from "./backup.js";
 import { readBackupFile } from "./backup-validation.js";
@@ -9,13 +9,14 @@ const stores = STORES.filter(name => name !== "restoreSnapshots");
 const snapshotId = "latest";
 const keyOf = (name,row) => name === "settings" ? row.key : row.id;
 const ordered = (name,rows) => [...rows].sort((a,b) => indexedDB.cmp(keyOf(name,a),keyOf(name,b)));
+const matches = (live, data) => stores.every(n => sameJson(live[n], ordered(n, data[n])));
 const counts = data => Object.fromEntries(stores.map(n => [n,data[n].length]));
 
-function atomicReplace(db, incoming, snapshot) {
+function atomicReplace(db, incoming, snapshot, previous) {
   const expected = snapshot.payload.data;
   return new Promise((resolve,reject) => {
     // All business stores and the recovery snapshot share the same write lock.
-    const tx = db.transaction(STORES, "readwrite", {durability:"strict"});
+    const tx = guarded(db, STORES, "readwrite", reject, {durability:"strict"});
     let failure, verified = false, result;
     tx.onabort = () => reject(failure || new Error("Khôi phục thất bại. Dữ liệu trước đó được giữ nguyên."));
     tx.oncomplete = () => {
@@ -23,7 +24,7 @@ function atomicReplace(db, incoming, snapshot) {
       else reject(new Error("Không thể xác nhận kết quả khôi phục."));
     };
     function stop(error) {
-      failure = error;
+      failure = writeFailure(error);
       tx.abort();
     }
     // Never await promises or WebCrypto inside an active IDB transaction.
@@ -41,11 +42,21 @@ function atomicReplace(db, incoming, snapshot) {
       }
     }
     try {
+      const prior = tx.objectStore("restoreSnapshots").getAll();
       collect(before => {
         // Detect any intervening write between preview and confirmation.
         if (!stores.every(n => sameJson(before[n], expected[n]))) {
           throw new Error("Dữ liệu đã thay đổi sau khi xem trước. Vui lòng chọn và kiểm tra lại file.");
         }
+        if (!sameJson(prior.result, previous)) {
+          throw new Error("Bản dự phòng đã thay đổi. Hãy kiểm tra lại file.");
+        }
+        if (matches(before, incoming)) {
+          verified = true;
+          result = { changed:false };
+          return;
+        }
+        rotateSession(tx);
         const recovery = tx.objectStore("restoreSnapshots");
         recovery.clear();
         recovery.add(snapshot);
@@ -66,7 +77,7 @@ function atomicReplace(db, incoming, snapshot) {
                 throw new Error("Không xác nhận được bản dự phòng. Đã hủy khôi phục.");
               }
               verified = true;
-              result = { restoredAt:new Date().toISOString(), counts:counts(after) };
+              result = { changed:true, restoredAt:new Date().toISOString(), counts:counts(after) };
             } catch (error) { stop(error); }
           };
         });
@@ -89,27 +100,28 @@ export class RecoveryError extends Error {}
 export async function prepareRestore(file, provider = openDB) {
   const { envelope, info } = await readBackupFile(file);
   const db = await provider();
-  const expected = await readBackupData(() => db);
+  const {restoreSnapshots:previous, ...expected} = await readBackupData(() => db, true);
+  const changed = !matches(expected, envelope.data);
   // Keep the validated payload private and unchanged until the writer has
   // compared it with the live stores under the lock. Never hash inside IDB.
   const createdAt = new Date().toISOString();
-  const snapshot = { id:snapshotId, createdAt, reason:"before_restore", payload:{
-    appId:"hombeauty", backupVersion:CONFIG.BACKUP_VERSION, dbVersion:CONFIG.DB_VERSION,
+  const snapshot = { id:snapshotId, revision:crypto.randomUUID(), createdAt, reason:"before_restore", payload:{
+    appId:"hombeauty", backupVersion:CONFIG.BACKUP_VERSION, dbVersion:CONFIG.FILE_DB_VERSION,
     appVersion:CONFIG.APP_VERSION, exportedAt:createdAt, data:expected
   }};
   try {
-    await recoveryFile(snapshot);
+    if (changed) await recoveryFile(snapshot);
   } catch (error) {
     throw new RecoveryError("Không thể nhập lại bản dự phòng của dữ liệu hiện tại. " +
       error.message + ". Đã dừng khôi phục. Dữ liệu chưa thay đổi.");
   }
   let used = false;
   return {
-    info, currentCounts:counts(expected),
+    info, changed, replacesSnapshot:changed && previous.length > 0, currentCounts:counts(expected),
     async apply() {
       if (used) throw new Error("Vui lòng chọn và kiểm tra lại file.");
       used = true;
-      return atomicReplace(db,envelope.data,snapshot);
+      return atomicReplace(db,envelope.data,snapshot,previous);
     }
   };
 }

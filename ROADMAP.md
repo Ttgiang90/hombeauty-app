@@ -1,16 +1,16 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.16
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.17
 
 Ngày cập nhật: 12/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
-Phiên bản hiện tại: 0.7.5.1-dev (V0.7.5B1)
-Database version: 2
+Phiên bản hiện tại: 0.7.5.2-dev (V0.7.5B2)
+Database version: 3
 
 Đã hoàn thành V0.1–V0.6. Đã nghiệm thu V0.5.4. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3.
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.15
-- TECHNICAL_SPEC.md V1.15
+- MASTER_CONTEXT.md V1.16
+- TECHNICAL_SPEC.md V1.16
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -18,13 +18,20 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 
 | Giai đoạn | Phạm vi | Trạng thái |
 | --- | --- | --- |
-| B1 – Toàn vẹn dữ liệu | H1 phân bổ và khả năng nhập lại backup, H5 số lượt và trạng thái thẻ, M1 liên kết và audit, M2 quy tắc nhập và ghi, M3 kênh liên hệ CSV | Đã sửa trong bản `0.7.5.1-dev`, chờ duyệt |
-| B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Còn mở |
+| B1 – Toàn vẹn dữ liệu | H1 phân bổ và khả năng nhập lại backup, H5 số lượt và trạng thái thẻ, M1 liên kết và audit, M2 quy tắc nhập và ghi, M3 kênh liên hệ CSV | Đã merge PR #27, nghiệm thu iPhone 2/2 |
+| B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã triển khai, chờ duyệt và nghiệm thu iPhone |
 | B3 – Tăng cường bảo mật | M6, M7, L1 | Còn mở |
-| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Còn mở, B1 giữ nguyên origin |
+| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Còn mở, B2 giữ nguyên origin |
 | C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Chưa thực hiện |
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
+
+### Nghiệm thu B2 còn lại
+
+- Trên iPhone TEST, cập nhật từ B1 khi còn cửa sổ cũ, đóng cửa sổ chặn migration và đối chiếu dữ liệu cùng bản dự phòng. Sau khi lên DB 3, mã B1 không mở được DB. Không hạ phiên bản bằng cách xóa dữ liệu.
+- Thử khôi phục hai lần cùng file, xuất bản dự phòng ra Tệp trước khi nhập file khác và thử lưu từ biểu mẫu cũ sau khi mở lại app.
+- Kiểm tra cảnh báo sau giao dịch mới, hủy chia sẻ, quyền lưu trữ và khả năng sao chép nội dung khi xung đột. Chromium và lỗi quota mô phỏng chưa xác nhận hành vi Safari, iCloud hay thiết bị đầy thật.
+- B3, B4 và kiểm toán lại vẫn là các giai đoạn riêng.
 
 **Phương án backup A** giữ JSON hiện tại, lưu trên iCloud Drive riêng tư vào cuối mỗi ngày có giao dịch và giữ thêm một bản độc lập định kỳ. Chưa triển khai mã hóa bằng mật khẩu. Xem quy trình cứu hộ trong [đặc tả kỹ thuật](TECHNICAL_SPEC.md#quy-trình-cứu-hộ-trên-test).
 
@@ -824,13 +831,13 @@ GitHub Pages:
 https://ttgiang90.github.io/hombeauty-app/
 
 Phiên bản hiện tại:
-0.7.5.1-dev (V0.7.5B1).
+0.7.5.2-dev (V0.7.5B2).
 
 Database:
 HomBeautyApp.
 
 Database version:
-2.
+3.
 
 Milestone đã nghiệm thu trong phạm vi hiện hành:
 - V0.1 Foundation.
@@ -859,7 +866,7 @@ Trong PR #2, Codex báo cáo đã bổ sung kiểm thử tích hợp bằng Play
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
-**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4** đã nghiệm thu iPhone 2/2. Đang triển khai V0.7.5B1. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
+**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4** đã nghiệm thu iPhone 2/2. B1 đã merge PR #27 tại `9e3a133`, nghiệm thu iPhone 2/2. B2 dùng `0.7.5.2-dev`, giữ nguyên origin và tên HomBeautyApp. DB vật lý lên 3 với 16 store. File vẫn dùng backup v1, DB v2 và 14 store.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
@@ -876,4 +883,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.16
+END OF DEVELOPMENT ROADMAP V1.17

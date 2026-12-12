@@ -2,9 +2,9 @@ const assert = require("node:assert/strict");
 
 module.exports = async function customerReports(page) {
   await page.evaluate(async () => {
-    const { openDB, updateRecord } = await import("/js/db.js");
+    const { openDB } = await import("/js/db.js");
     const db = await openDB();
-    if (db.name !== "HomBeautyRefundTEST" || db.version !== 2 || db.objectStoreNames.length !== 15)
+    if (db.name !== "HomBeautyRefundTEST" || db.version !== 3 || db.objectStoreNames.length !== 16)
       throw Error("Unexpected TEST database");
     const { saveCustomer, listCustomers } = await import("/js/services/customers.js");
     const { getCustomerHistory } = await import("/js/services/customer-history.js");
@@ -22,14 +22,14 @@ module.exports = async function customerReports(page) {
       if (rows.find(c => c.id === id).rank !== a || rows.find(c => c.id === other.id).rank !== b)
         throw Error("Unexpected ranks after mutation");
     }
-    await saveCustomer({ ...other, isKnownCustomer: false });
+    const edited = await saveCustomer({ ...other, expectedUpdatedAt: other.updatedAt, isKnownCustomer: false });
     await checkRanks("regular", null);
-    await updateRecord("transactions", { ...first, customerId: other.id });
+    await window.putFixture("transactions", { ...first, customerId: other.id });
     await checkRanks("returning", "new");
-    await updateRecord("transactions", { ...first, deletedAt: new Date().toISOString() });
+    await window.putFixture("transactions", { ...first, deletedAt: new Date().toISOString() });
     await checkRanks("returning", null);
-    await updateRecord("transactions", first);
-    await saveCustomer(other);
+    await window.putFixture("transactions", first);
+    await saveCustomer({...other, expectedUpdatedAt: edited.updatedAt});
     await checkRanks("regular", "regular");
     const report = await readReport({ date: "2019-03-04", reference: today(), type: "month" });
     const { stats } = await getCustomerHistory(id);

@@ -8,14 +8,15 @@ export { checksum };
 
 const stores = STORES.filter(name => name !== "restoreSnapshots");
 
-export async function readBackupData(provider = openDB) {
+export async function readBackupData(provider = openDB, includeSnapshot = false) {
   const db = await provider();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(stores, "readonly");
+    const names = includeSnapshot ? STORES : stores;
+    const tx = db.transaction(names, "readonly");
     const data = {};
     tx.onabort = () => reject(tx.error);
     tx.oncomplete = () => resolve(data);
-    for (const name of stores) {
+    for (const name of names) {
       const request = tx.objectStore(name).getAll();
       request.onsuccess = () => { data[name] = request.result; };
     }
@@ -54,7 +55,7 @@ export async function createBackup() {
   const payload = {
     appId: "hombeauty",
     backupVersion: CONFIG.BACKUP_VERSION,
-    dbVersion: CONFIG.DB_VERSION,
+    dbVersion: CONFIG.FILE_DB_VERSION,
     appVersion: CONFIG.APP_VERSION,
     exportedAt: now.toISOString(),
     data: await readBackupData()
@@ -70,8 +71,14 @@ export async function createRescue() {
   return new File([JSON.stringify(raw)], name, { type: "application/json" });
 }
 
+// Exclude settings (including the receipt itself) and local recovery state.
+export function businessDigest({settings, ...business}) {
+  return checksum({data:business});
+}
+
 export function backupStatus(value, now = Date.now()) {
   if (!value) return "Chưa từng sao lưu";
+  if (Date.parse(value) > now) return "Thời điểm sao lưu nằm trong tương lai. Hãy kiểm tra đồng hồ.";
   return now - Date.parse(value) > 7 * 86400000
-    ? "Đã quá 7 ngày · Nên sao lưu ngay" : "Đã sao lưu trong 7 ngày qua";
+    ? "Đã quá 7 ngày · Nên sao lưu ngay" : "Đã ghi nhận xuất bản sao trong 7 ngày qua";
 }

@@ -34,6 +34,7 @@ async function run(browser) {
   const main = page.locator("main");
   const click = text => main.getByText(text, { exact: true }).click();
   const nav = route => page.locator('.bottom-nav [data-route="' + route + '"]').click();
+  await page.addInitScript(require("./fixture-write.cjs"));
   await page.goto(url);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
@@ -93,6 +94,8 @@ async function run(browser) {
     return Promise.all(getStoreNames().map(getAll));
   });
   const original = await snapshot();
+  const legacy073 = process.env.UPDATE_073 && await page.evaluate(async () =>
+    (await (await import("/js/services/backup.js")).createBackup()).text());
   legacy = false;
   // Poll synchronously. A Promise returned by an async predicate is
   // truthy even while registration.waiting is still empty. The banner
@@ -108,10 +111,10 @@ async function run(browser) {
   await page.locator("#update-button").waitFor({ timeout: 45000 });
   await Promise.all([page.waitForEvent("load", { timeout: 45000 }), page.click("#update-button")]);
   assert.equal(await page.evaluate(() => performance.getEntriesByType("navigation")[0].type), "reload");
-  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.7.5.1-dev");
+  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.7.5.2-dev");
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.1-b1"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.2-b2-r2"]);
   assert.deepEqual(await snapshot(), original);
   if (legacyTie) {
     assert.equal(JSON.parse(legacyTie).appVersion,"0.7.4-dev");
@@ -122,17 +125,22 @@ async function run(browser) {
       return JSON.parse(await (await createBackup()).text()).data;
     },legacyTie);
     assert.deepEqual(result, JSON.parse(legacyTie).data);
-    console.log("V0.7.4 tie regression reproduced, B1 restore and re-export unchanged");
+    console.log("V0.7.4 tie regression reproduced, B2 restore and re-export unchanged");
     return assert.deepEqual(errors, []);
   }
   if (process.env.UPDATE_073) {
+    await page.evaluate(async source => {
+      const {prepareRestore}=await import("/js/services/restore.js");
+      const plan=await prepareRestore(new File([source],"073.json"));
+      if (plan.changed || (await plan.apply()).changed) throw Error("V0.7.3 changed during migration");
+    },legacy073);
     await require("./csv.cjs")(page);
     return assert.deepEqual(errors, []);
   }
   await page.evaluate(async () => {
     const { readReport, saveMonthlyGoal } = await import("/js/services/reports.js");
     if ((await readReport({ kpiDate: "2017-01-01" })).kpi.goal !== 123456n) throw Error("lost goal");
-    await saveMonthlyGoal("2017-01", null);
+    await saveMonthlyGoal("2017-01", null, (await readReport({kpiDate:"2017-01-01"})).goalRevision);
   });
   await nav("calendar");
   await click("Chi tiết / Hoàn tiền ›");
@@ -170,10 +178,10 @@ async function run(browser) {
   console.log("Offline upgrade, six themes, calendar and refund CRUD OK");
 
   const states = await page.evaluate(async ([customerId, other, id]) => {
-    const { openDB, getAll, updateRecord } = await import("/js/db.js");
+    const { openDB, getAll } = await import("/js/db.js");
     const db = await openDB();
     const check = (ok, message) => { if (!ok) throw Error(message); };
-    check(db.version === 2 && db.objectStoreNames.length === 15 && db.name === "HomBeautyRefundTEST", "schema");
+    check(db.version === 3 && db.objectStoreNames.length === 16 && db.name === "HomBeautyRefundTEST", "schema");
     const { maintenance: m } = await import("/js/services/finance-maintenance.js");
     const { getCustomerHistory } = await import("/js/services/customer-history.js");
     const { createIncome } = await import("/js/services/finance.js");
@@ -184,10 +192,10 @@ async function run(browser) {
     let reads = 0, write;
     const provider = () => ({
       transaction(names, mode) {
-        check(mode === "readonly" && names.length === 5 && names.includes("monthlyGoals"), "single snapshot");
+        check(mode === "readonly" && names.length === 6 && names.includes("localState") && names.includes("monthlyGoals"), "single snapshot");
         reads++;
         const tx = db.transaction(names, mode);
-        write = updateRecord("customers", { ...reportCustomer, isKnownCustomer: true });
+        write = window.putFixture("customers", { ...reportCustomer, isKnownCustomer: true });
         return tx;
       }
     });
@@ -198,7 +206,7 @@ async function run(browser) {
       reportAfter.customers.categories.regular === 1 && reportBefore.finance.revenue === 30000n &&
       reportBefore.services.groups[0].revenue === 30000n && reportAfter.customers.receipts === 30000n,
       "offline snapshot and refund reconciliation");
-    await updateRecord("customers", reportCustomer);
+    await window.putFixture("customers", reportCustomer);
     const stats = (await getCustomerHistory(customerId)).stats;
     check(stats.totalSpent === 30000n && stats.visitCount === 1, "customer totals");
     const read = key => m.getRecord("income", key);
@@ -233,10 +241,10 @@ async function run(browser) {
     // Corrupt only the TEST copy, keeping the version and source snapshot intact.
     const [one, two] = archivedPair.allocations;
     for (const allocations of [[{ ...one, itemId: two.itemId }, two], [one, { ...two, amount: 1 }]]) {
-      await updateRecord("transactions", { ...archivedPair, allocations });
+      await window.putFixture("transactions", { ...archivedPair, allocations });
       await reject(restore(archivedPair));
     }
-    await updateRecord("transactions", archivedPair);
+    await window.putFixture("transactions", archivedPair);
     const recovered = await restore(archivedPair);
     const originalSplit = JSON.stringify(initial.allocations);
     check(initial.allocations[0].amount === 1 &&
@@ -360,9 +368,10 @@ async function run(browser) {
   await page.setViewportSize({ width: 320, height: 812 });
   const sample = await page.evaluate(async () => {
     const { createBackup } = await import("/js/services/backup.js");
-    const { saveMonthlyGoal } = await import("/js/services/reports.js");
+    const { readReport, saveMonthlyGoal } = await import("/js/services/reports.js");
     const { getAll } = await import("/js/db.js");
-    await saveMonthlyGoal("2017-01", 123456);
+    const current = await readReport({kpiDate:"2017-01-01"});
+    await saveMonthlyGoal("2017-01", 123456, current.goalRevision);
     const file = await createBackup();
     const text = await file.text();
     const { data } = JSON.parse(text);
@@ -371,7 +380,7 @@ async function run(browser) {
         throw Error("Invalid backup of " + name);
     }
     if (!data.transactions.some(row => row.type === "refund")) throw Error("Missing refund");
-    await saveMonthlyGoal("2017-01", null);
+    await saveMonthlyGoal("2017-01", null, (await readReport({kpiDate:"2017-01-01"})).goalRevision);
     return { name: file.name, text };
   });
   if (process.env.BACKUP_OUTPUT) fs.writeFileSync(process.env.BACKUP_OUTPUT + "/" + sample.name, sample.text);

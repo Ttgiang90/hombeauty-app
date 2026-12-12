@@ -235,6 +235,7 @@ export function buildCustomerPicker(
     dialog.oncancel = event => {
       if (editor.inert) event.preventDefault();
     };
+    const operationId = crypto.randomUUID();
     editor.onsubmit = async event => {
       event.preventDefault();
       if (editor.inert) return;
@@ -242,7 +243,7 @@ export function buildCustomerPicker(
       error.textContent = "";
       let customer;
       try {
-        customer = await saveCustomer({
+        customer = await saveCustomer({ operationId,
           name: name.value, phone: phone.value, note: note.value
         });
       } catch (err) {
@@ -738,6 +739,7 @@ export function renderFinanceEntry(
         dirty = true;
       });
 
+      const operationId = crypto.randomUUID();
       form.addEventListener("submit", async event => {
         event.preventDefault();
 
@@ -748,6 +750,7 @@ export function renderFinanceEntry(
         try {
           data = {
             ...collect(),
+            operationId,
             businessDate: date.value,
             note: note.value
           };

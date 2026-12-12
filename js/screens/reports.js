@@ -457,13 +457,15 @@ export function renderReports(main) {
         refresh(true);
       }, expanded, async amount => {
         if (token !== request) return;
-        const saving = ++request;
-        result.textContent = "Đang lưu mục tiêu…";
+        const form = result.querySelector(".rp-kpi form");
+        if (!form || form.inert) return;
+        form.inert = true;
         try {
-          await saveMonthlyGoal(report.kpi.month, amount);
-          if (saving === request && result.isConnected) refresh();
-        } catch {
-          if (saving === request) result.textContent = "Không lưu được mục tiêu. Vui lòng chọn lại kỳ và thử lại.";
+          await saveMonthlyGoal(report.kpi.month, amount, report.goalRevision);
+          if (token === request && result.isConnected) refresh();
+        } catch (error) {
+          form.inert = false;
+          form.querySelector("small").textContent = error.message || "Không lưu được mục tiêu.";
         }
       });
       showCopy(result, report, type, sort);
