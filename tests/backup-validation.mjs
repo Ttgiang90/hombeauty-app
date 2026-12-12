@@ -88,3 +88,36 @@ test("future income is allowed; active card/refund links remain constrained",asy
   d.cards[0].expiryDate="2026-12-31";
   await assert.rejects(validateBackupText(await envelope(d)));
 });
+
+test("current usage lines share a version even when the visit has a newer version", async () => {
+  const d = fixture(), visit = d.transactions[2], usage = d.cardUsages[0];
+  const covered = d.transactionItems[2];
+  const newer = "2026-12-12T08:00:01.000Z";
+  const extra = {...covered,id:"extra",position:1,cardUsageId:null,updatedAt:newer};
+  d.transactionItems.push(extra);
+  await assert.rejects(validateBackupText(await envelope(d)), /transactions/);
+  extra.updatedAt = stamp;
+  visit.updatedAt = usage.updatedAt = newer;
+  d.transactionItems.push({...covered,id:"old",deletedAt:newer,updatedAt:newer});
+  await validateBackupText(await envelope(d));
+  usage.deletedAt = visit.deletedAt = newer;
+  usage.restoreBlockedReason = "Đã đổi dịch vụ";
+  await validateBackupText(await envelope(d));
+  extra.updatedAt = newer;
+  await assert.rejects(validateBackupText(await envelope(d)), /transactions/);
+});
+
+test("JSON comparison ignores object order, retains explicit null, array order and values", async () => {
+  const {sameJson} = await import("../js/utils.js");
+  assert.ok(sameJson({a:1,b:undefined,c:[undefined]},{c:[null],a:1}));
+  assert.ok(!sameJson({a:null},{}));
+  assert.ok(!sameJson([1,2],[2,1]));
+  assert.ok(!sameJson({a:1},{a:"1"}));
+  const e=JSON.parse(await envelope());
+  const refund=e.data.transactions[3];
+  refund.refundBasis=Object.fromEntries(Object.entries(refund.refundBasis).reverse());
+  assert.equal(await checksum(e),e.checksum);
+  await validateBackupText(JSON.stringify(e));
+  refund.refundBasis.items[0].serviceNameSnapshot="Khác";
+  await assert.rejects(validateBackupText(await envelope(e.data)),/transactions/);
+});

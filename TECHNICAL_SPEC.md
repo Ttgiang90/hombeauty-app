@@ -1,11 +1,11 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.12
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.13
 
 Ngày: 12/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.12 và ROADMAP.md V1.13
+Tham chiếu: MASTER_CONTEXT.md V1.13 và ROADMAP.md V1.14
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
-**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** triển khai qua PR #24; chờ kiểm thử lần cuối trên head mới nhất và nghiệm thu iPhone. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
+**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3-dev** đang triển khai; chỉ merge sau review và CI. Giữ nguyên origin, DB_VERSION 2 và 15 object stores.
 
 Lộ trình V0.7
 
@@ -1155,6 +1155,18 @@ Nếu khôi phục thất bại:
 Khuyến nghị xuất bản sao hiện tại
 ra file bên ngoài trước khi khôi phục.
 
+### 17.1. V0.7.3-dev – Khôi phục nguyên tử
+
+prepareRestore đọc và xác thực file v1/DB v2 rồi đọc snapshot hiện tại (readonly). File hợp lệ nằm trong closure, xác nhận một lần. Mở một transaction readwrite trên 15 stores; đọc lại toàn bộ 14 store, từ chối nếu khác thời điểm preview. Xóa snapshot cũ, thêm restoreSnapshots id latest, reason before_restore, payload dữ liệu trước đó không lồng snapshot; clear/add 14 store, đọc lại từng bản ghi theo khóa chính và snapshot trước khi transaction hoàn tất. Bất kỳ lỗi hoặc sai lệch đều abort, kể cả snapshot cũ; không chờ WebCrypto trong transaction. Yêu cầu durability strict nếu trình duyệt hỗ trợ. Không deleteDatabase, không migration schema, không gộp dữ liệu. Giữ settings và auditLogs đúng file; không sửa lastBackupAt. Chỉ giữ snapshot gần nhất của lần khôi phục thành công, cho xuất JSON checksum qua giao diện, không ghi thời điểm sao lưu hiện tại. File snapshot vẫn cần qua validator nếu muốn khôi phục. Sau thành công khóa điều hướng đến khi tải lại app. Khuyến nghị đóng cửa sổ app khác; không cam kết khóa mọi tab đang chạy mã cũ. Không dùng snapshot nội bộ thay thế file ngoài. APP_VERSION 0.7.3-dev, cache v0.7.3-b2.
+
+### 17.2. Điều kiện an toàn trước khi xác nhận
+
+- Sau khi đọc dữ liệu hiện tại, tạo payload dự phòng với thời điểm xem trước. Dùng chung hàm tạo file với nút xuất dự phòng. Đo byte UTF-8 bằng Blob với trường checksum dài 64 ký tự ASCII trước khi băm. Kiểm tra lại kích thước File thực tế, checksum SHA-256 v1, giới hạn 64 MiB, 2.000.000 nút và độ sâu 64, schema và liên kết bằng chính readBackupFile. So sánh dữ liệu đọc lại với bản đã lấy từ IndexedDB.
+- Nếu không thể nhập lại bản dự phòng, hiển thị lý do và không cho xác nhận. Không ghi bất kỳ store nào. Khi xác nhận, so sánh từng store với dữ liệu đã kiểm tra ngay trong transaction ghi, kể cả khi số bản ghi không đổi. Chỉ ghi snapshot đã kiểm tra. Mọi thao tác WebCrypto ở ngoài transaction.
+- Validator và nghiệp vụ thẻ dùng chung validateUsageSet cho các dòng hiện hành theo position. Các dòng này có cùng updatedAt với nhau, có thể khác updatedAt của giao dịch sau xóa hoặc khôi phục. Không đưa dòng lưu trữ sau sửa vào tập hiện hành. Giữ lịch sử lượt đã xóa có restoreBlockedReason hợp lệ.
+- So sánh refundBasis trong kiểm tra backup, xử lý hoàn tiền và báo cáo bằng cùng hàm sameJson. Khôi phục cũng dùng hàm này để đối chiếu bản ghi. Bỏ qua thứ tự khóa object và thuộc tính undefined, giữ null tường minh, giá trị và thứ tự mảng theo JSON. Không đổi checksum v1.
+- Kiểm thử Chromium dùng file TEST do mã nguồn tại 5b01ee7 và 9e7d137 xuất, thử nhập lại Unicode đúng 64 MiB và từ chối khi vượt một byte. Kiểm tra rollback khi ghi trùng khóa hoặc đọc lại sai ở cả snapshot và dữ liệu nghiệp vụ.
+
 ## 18. XUẤT CSV
 
 Xuất các bảng dữ liệu phù hợp:
@@ -1365,4 +1377,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.12
+END OF TECHNICAL SPECIFICATION V1.13

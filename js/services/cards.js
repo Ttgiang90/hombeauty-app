@@ -61,20 +61,29 @@ function readUsage(data, id, expected) {
   const [usage] = usages;
   const items = data.transactionItems.filter(row => row.transactionId === id && !row.deletedAt)
     .sort((a, b) => a.position - b.position);
+  if (hasExternalLink(data, transaction) ||
+      data.cards.some(row => row.saleTransactionId === id) || usages.length !== 1 ||
+      data.transactions.some(row => row.id !== id && row.cardUsageId === usage.id) ||
+      data.transactionItems.some(row => row.transactionId !== id && row.cardUsageId === usage.id)) {
+    throw new ValidationError("Liên kết sử dụng thẻ không hợp lệ");
+  }
+  validateUsageSet(transaction, usage, items);
+  return { transaction, items, usage };
+}
+
+// Callers check reverse links and supply only the current lines in position order.
+export function validateUsageSet(transaction, usage, items) {
   const [covered, ...paid] = items;
   // A previous edit may have archived whole sets of lines. Only the latest
   // set is live, including while the transaction is in the trash.
   const matches = row => sameService(row, covered) &&
     row.serviceNameSnapshot === covered.serviceNameSnapshot &&
     row.variantNameSnapshot === covered.variantNameSnapshot;
-  if (transaction.type !== "service" || transaction.isVisit !== true || hasExternalLink(data, transaction) ||
-      data.cards.some(row => row.saleTransactionId === id) ||
-      usages.length !== 1 || !usage.id || usage.id !== transaction.cardUsageId ||
+  if (transaction.type !== "service" || transaction.isVisit !== true ||
+      !usage.id || usage.id !== transaction.cardUsageId || usage.transactionId !== transaction.id ||
       usage.cardId !== transaction.cardId || usage.businessDate !== transaction.businessDate ||
       usage.note !== transaction.note || usage.deletedAt !== transaction.deletedAt ||
       usage.updatedAt !== transaction.updatedAt ||
-      data.transactions.some(row => row.id !== id && row.cardUsageId === usage.id) ||
-      data.transactionItems.some(row => row.transactionId !== id && row.cardUsageId === usage.id) ||
       !covered || !covered.serviceId || !covered.serviceNameSnapshot ||
       covered.cardUsageId !== usage.id || covered.quantity !== usage.sessionsUsed ||
       !matches(usage) || covered.unitPrice !== 0 || covered.allocatedRevenue !== 0 || covered.isUpgradeSurcharge ||
@@ -92,7 +101,6 @@ function readUsage(data, id, expected) {
       paid.some((row, index) => row.allocatedRevenue !== allocations[index])) {
     throw new ValidationError("Doanh thu giao dịch thẻ không nhất quán");
   }
-  return { transaction, items, usage };
 }
 
 export function validateRefundUsage(data, source) {
