@@ -3,11 +3,11 @@
 Ngày: 12/12/2026
 Tham chiếu: MASTER_CONTEXT.md V1.3 và ROADMAP.md V1.4
 
-**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. Tiếp theo là **V0.5.4 – Refund Engine & UI**, một bước độc lập trước **V0.6 – Business Reports**. Không mở lại Appointments.
+**Đã hoàn thành V0.1–V0.5 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4-dev – Refund Engine & UI** đang chờ chủ sản phẩm nghiệm thu. Đây là bước độc lập trước **V0.6 – Business Reports**. Không mở lại Appointments.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần chốt các chi tiết hoàn tiền còn mở, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Hoàn tiền, báo cáo, KPI, sao lưu chính thức, khôi phục toàn bộ dữ liệu và xuất CSV chưa hoàn thành. Cần nghiệm thu hoàn tiền, đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 **Lịch sử V0.1–V0.4**
 
@@ -591,7 +591,7 @@ Chỉ bán thẻ không tính lượt khách.
 - `js/screens/cards.js` dùng chung bộ chọn với Ghi thu. Bán thẻ bắt buộc chọn hồ sơ. Bán thẻ và nâng cấp đều chọn một dịch vụ. Lưu qua `cards.sellCard`, khóa form, chặn chuyển màn hình và kích hoạt bản cập nhật trong lúc ghi.
 - `getCard` và `getCardBySale` đọc chủ thẻ, giao dịch và lượt dùng trong cùng snapshot. Giá bán lấy từ subtotal và thực thu lấy từ receivedAmount. Không tự tạo lịch sử khi thiếu ngày sử dụng.
 - Sắp thẻ active trước, hết lượt cuối. Trong từng nhóm sắp tăng dần theo ngày mua, createdAt và id. Bộ lọc khách còn thẻ chỉ lấy active.
-- Cache `hombeauty-app-v0.5.3` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
+- Cache `hombeauty-app-v0.5.4` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
 - Chạy `node tests/card-ui.cjs` và `node tests/customer-profile.cjs` từ thư mục gốc với Playwright và Chromium (biến CHROMIUM nếu cần). Máy chủ localhost thay tên DB cho TEST. Bộ đầu chạy 12 trang HTML rồi thử giao diện thẻ, bộ sau kiểm tra nâng cấp từ bản cũ và hồ sơ khách. Kết quả Chromium không thay thế nghiệm thu iPhone.
 
 ### 9.2. Sử dụng thẻ
@@ -662,7 +662,7 @@ Khôi phục lượt đã xóa:
 
 `js/services/customer-history.js` đọc customers, transactions và transactionItems trong cùng một transaction IndexedDB chỉ đọc. Hàm `getCustomerHistory` trả về null nếu khách không tồn tại hoặc đã xóa mềm. Hàm lọc theo chỉ mục customerId, bỏ giao dịch đã xóa mềm và tra từng nhóm chi tiết theo transactionId.
 
-- Cộng receivedAmount bằng BigInt cho service và card_sale, trừ số tiền refund. Khả năng đọc các loại này chưa bao hàm quy trình bán thẻ và hoàn tiền.
+- Cộng receivedAmount bằng BigInt cho service và card_sale, trừ số tiền refund.
 - Mỗi giao dịch có isVisit bằng true và khác refund tính một lượt. Ngày đầu và gần nhất lấy theo businessDate của các lượt này. Bên ghi dữ liệu phải đặt isVisit bằng false khi chỉ bán thẻ.
 - Sắp xếp giảm dần theo businessDate rồi createdAt, cuối cùng theo id tăng dần nếu trùng cả hai.
 
@@ -762,7 +762,7 @@ Module `js/services/appointments.js` dùng store appointments hiện có, DB_VER
 
 ## 12. SỬA, XÓA VÀ HOÀN TIỀN
 
-Mục 12.1–12.3 áp dụng cho giao dịch thông thường theo điều kiện liên kết và khóa tại 12.4. Quy tắc bảo trì chính refund còn mở.
+Mục 12.1–12.3 áp dụng cho giao dịch thông thường theo điều kiện liên kết và khóa tại 12.4.
 
 ### 12.1. Sửa
 
@@ -797,11 +797,17 @@ Không khôi phục nếu gây sai lệch dữ liệu.
 
 - Khi nhập sai, sửa hoặc xóa giao dịch gốc theo điều kiện bảo trì. Khi thực sự trả tiền cho khách, tạo giao dịch `refund` riêng liên kết với giao dịch gốc. Không triển khai hoàn tiền thẻ dịch vụ.
 - Cho phép hoàn một phần, toàn bộ hoặc nhiều lần. Tổng các khoản hoàn hợp lệ không vượt thực thu gốc. Khóa cả sửa và xóa giao dịch gốc khi còn bất kỳ khoản hoàn hợp lệ nào.
-- Ghi giảm doanh thu vào ngày thực trả lại tiền, phân bổ theo tỷ trọng doanh thu gốc. Hoàn tiền không phải chi phí và không thay đổi số lượt phục vụ hay lượt thực hiện dịch vụ.
+- Ghi giảm doanh thu vào ngày thực trả lại tiền, phân bổ theo tỷ trọng doanh thu còn được hoàn của từng dòng. Hoàn tiền không phải chi phí và không thay đổi số lượt phục vụ hay lượt thực hiện dịch vụ.
+- Chỉ hoàn thực thu dương của lần phục vụ còn hiệu lực, gồm lịch hẹn và phần thu thêm khi dùng thẻ. Loại giao dịch bán thẻ, giao dịch đã xóa và chính khoản hoàn. Không trả lượt thẻ hay mở lại lịch.
+- Trong Thu chi, xem thực thu gốc, tổng đã hoàn, số còn lại và lịch sử. Xác nhận khi lưu. Cho sửa số tiền nguyên VND dương, ngày và ghi chú, giữ cố định giao dịch gốc. Ngày mặc định hôm nay, cho chọn từ ngày giao dịch đến hôm nay.
+- Xóa mềm vào thùng rác chung. Khi không còn khoản hoàn hiệu lực, bỏ khóa do hoàn tiền, giữ các khóa khác. Chỉ khôi phục khi bản gốc còn hợp lệ, tương thích và đủ số dư. Giữ lịch sử và nhật ký kiểm toán.
+- Chia theo phần dư lớn nhất, cùng phần dư thì ưu tiên thứ tự dòng gốc. Tổng đúng đến từng đồng, không vượt doanh thu từng dòng. Hoàn hết đưa doanh thu ròng mọi dòng về 0.
 
 - Giao diện phân biệt sửa sai với trả tiền thực tế. Lưu `type = refund`, `relatedTransactionId` trỏ giao dịch gốc, `isVisit = false`, `receivedAmount` dương và `businessDate` là ngày hoàn thực tế.
 - Trong cùng transaction ghi, kiểm tra lại liên kết và số còn được hoàn bằng thực thu gốc trừ tổng refund hợp lệ đã có. Kiểm tra khóa tại cả giao diện và tầng ghi khi sửa hoặc xóa bản gốc.
-- Tỷ trọng mỗi dòng bằng `allocatedRevenue` gốc của dòng chia thực thu gốc. Tổng phân bổ phải khớp khoản hoàn. Khi thực thu gốc bằng 0, không còn số tiền để hoàn. Mục 8.2 quy định phân bổ thu ban đầu, chưa quyết định cách xử lý phần dư qua nhiều lần hoàn.
+- Giữ DB_VERSION 2, 15 stores. Trong `transactions`, mỗi refund chứa `refundBasis` (ID gốc, khách, ngày, thực thu, liên kết thẻ/lịch và snapshot các dòng) và `allocations` gồm `itemId` cùng `amount`. Không tạo thêm dòng phục vụ. Kiểm tra snapshot khi khôi phục, bỏ qua thay đổi ghi chú và mốc cập nhật. Thay ID dòng được xem là thay đổi cấu trúc.
+- Khi tạo hoặc sửa, đối chiếu phiên bản gốc và lịch sử hoàn kể cả bản đã xóa. Khi bảo trì, đối chiếu thêm phiên bản khoản hoàn. Ghi cùng audit trước/sau trong một transaction IndexedDB.
+- Trừ phân bổ các khoản khác còn hiệu lực khỏi `allocatedRevenue` mỗi dòng. Dùng BigInt và thuật toán mục 8.2 trên số dư đó khi tạo, đổi tiền hoặc khôi phục. Sửa riêng ngày hoặc ghi chú giữ phân bổ cũ. Xóa chỉ giải phóng phần đã phân bổ của khoản bị xóa.
 
 ## 13. BÁO CÁO
 
@@ -836,7 +842,7 @@ Ví dụ kiểm thử với ba ngày có doanh thu ròng 120.000, 0 và −30.00
 
 - Hiển thị tổng lượt phục vụ và lượt bình quân/ngày. Xác định thứ tự từng lượt trong toàn bộ lịch sử hợp lệ của từng hồ sơ trước khi lọc kỳ. Lượt 1–2 là khách mới, 3–5 là khách quay lại, từ lượt 6 là khách quen. Không áp ngược hạng tự động hiện tại.
 - Dấu sao xác nhận khách quen có sẵn nên toàn bộ lịch sử của hồ sơ được tính là khách quen. Bỏ sao thì phân loại lại từng lượt theo thứ tự thực tế. Lượt không gắn hồ sơ là khách lẻ. Tổng bốn nhóm phải bằng tổng lượt phục vụ.
-- Thực thu bình quân/lượt bằng thực thu từ giao dịch phục vụ sau khi trừ hoàn tiền tương ứng chia tổng lượt phục vụ. Loại bán thẻ đơn thuần khỏi cả hai vế. Mẫu số gồm cả lượt dùng thẻ và phục vụ miễn phí. Không có lượt thì hiển thị **—**. Cách xác định khoản hoàn tương ứng theo kỳ còn mở.
+- Thực thu bình quân/lượt bằng thực thu từ giao dịch phục vụ sau khi trừ hoàn tiền tương ứng chia tổng lượt phục vụ. Loại bán thẻ đơn thuần khỏi cả hai vế. Mẫu số gồm cả lượt dùng thẻ và phục vụ miễn phí. Không có lượt thì hiển thị **—**. Gắn toàn bộ khoản hoàn hợp lệ với lần phục vụ ban đầu khi tính bình quân, kể cả hoàn khác kỳ. Báo cáo tài chính và dịch vụ ghi giảm theo ngày hoàn thực tế.
 
 Ví dụ kiểm thử với hồ sơ chưa đánh sao có sáu lượt hợp lệ. Nếu kỳ chỉ chứa lượt 5 và 6 thì có một lượt quay lại và một lượt quen. Đánh sao chuyển cả hai thành lượt quen.
 
@@ -1280,10 +1286,6 @@ trước khi vượt qua các kiểm thử cần thiết.
 
 ## 23. VẤN ĐỀ CẦN XÁC NHẬN KHI TRIỂN KHAI
 
-- Quy tắc chi tiết khi sửa, xóa và khôi phục chính giao dịch `refund`.
-- Giới hạn ngày hoàn tiền.
-- Cách phân bổ phần dư khi hoàn nhiều lần.
-- Cách xác định khoản hoàn đưa vào thực thu bình quân/lượt theo kỳ, nhất là khi phục vụ và hoàn tiền khác kỳ.
 - Xử lý nhiều thẻ trong một lần phục vụ.
 - Quy tắc chi tiết khi khôi phục bản ghi liên kết.
 - Chính sách lưu snapshot nội bộ.

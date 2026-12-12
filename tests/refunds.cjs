@@ -1,0 +1,228 @@
+// From repo root: node tests/refunds.cjs (Playwright + Chromium).
+// Serve the accepted release, then switch to the checkout on the same test origin.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const http = require("node:http");
+const { execFileSync } = require("node:child_process");
+const { chromium } = require("playwright");
+
+const base = "995af76";
+let legacy = true;
+const server = http.createServer((req, res) => {
+  const file = req.url === "/" ? "index.html" : req.url.slice(1);
+  const type = { html: "text/html", js: "text/javascript", css: "text/css",
+    json: "application/json" }[file.split(".").pop()];
+  if (!type || !/^(?:(?:js|css|js\/services|js\/screens)\/)?[\w-]+\.\w+$/.test(file)
+      || !fs.existsSync(file)) return res.writeHead(404).end();
+  let body = legacy ? execFileSync("git", ["show", base + ":" + file], {
+    encoding: "utf8"
+  }) : fs.readFileSync(file, "utf8");
+  if (file === "js/config.js") {
+    body = body.replace('"HomBeautyApp"', '"HomBeautyRefundTEST"');
+  }
+  res.writeHead(200, { "Content-Type": type + "; charset=utf-8", "Cache-Control": "no-store" });
+  res.end(body);
+});
+
+async function run(browser) {
+  const url = "http://127.0.0.1:" + server.address().port + "/";
+  const errors = [];
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true });
+  page.on("pageerror", e => errors.push(e.message));
+  page.setDefaultTimeout(15000);
+  const main = page.locator("main");
+  const click = text => main.getByText(text, { exact: true }).click();
+  const nav = route => page.locator('.bottom-nav [data-route="' + route + '"]').click();
+  await page.goto(url);
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  const oldCaches = await page.evaluate(() => caches.keys());
+  assert.equal(oldCaches.length, 1);
+  const ids = await page.evaluate(async () => {
+    const { openDB, addRecord } = await import("/js/db.js");
+    if ((await openDB()).name !== "HomBeautyRefundTEST") throw Error("Wrong DB");
+    const { saveCustomer } = await import("/js/services/customers.js");
+    const a = await saveCustomer({ name: "TEST An", note: "Ghi chú chung TEST" });
+    const b = await saveCustomer({ name: "TEST Bình" });
+    await addRecord("serviceGroups", { id: "g", name: "TEST", isActive: true });
+    await addRecord("services", { id: "s", groupId: "g", name: "Gội TEST",
+      defaultPrice: 50000, isActive: true });
+    const { today } = await import("/js/utils.js");
+    const { createIncome } = await import("/js/services/finance.js");
+    const { transaction } = await createIncome({ customerId: a.id, businessDate: today(),
+      items: [{ serviceId: "s" }] });
+    return [a.id, b.id, transaction.id];
+  });
+  legacy = false;
+  await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
+  await Promise.all([page.waitForEvent("load"), page.click("#update-button")]);
+  await page.context().setOffline(true);
+  await page.reload();
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.5.4"]);
+  await nav("calendar");
+  await click("Chi tiết / Hoàn tiền ›");
+  await click("Hoàn tiền");
+  const amount = main.getByLabel("Số tiền hoàn (đ)");
+  await amount.fill("10000");
+  await main.getByLabel("Ghi chú hoàn tiền").fill("TEST");
+  for (const width of [320, 390, 430]) {
+    await page.setViewportSize({ width, height: 812 });
+    for (const theme of ["olive", "pink", "lavender", "blue", "caramel", "teal"]) {
+      assert.ok(await page.evaluate(theme => {
+        document.documentElement.dataset.theme = theme;
+        return document.documentElement.scrollWidth <= innerWidth;
+      }, theme));
+    }
+  }
+  page.once("dialog", dialog => dialog.dismiss());
+  await click("Lưu khoản hoàn");
+  page.on("dialog", dialog => dialog.accept());
+  await click("Lưu khoản hoàn");
+  await main.getByText("Hoàn tiền", { exact: true }).waitFor();
+  assert.match(await main.locator(".month-summary").innerText(), /40\.000[^]*Tổng chi[^]*0[^]*40\.000/);
+  assert.match(await main.locator(".calendar-day.selected").innerText(), /40\.000/);
+  await main.locator(".daily-section .card").filter({ has: page.getByText("Hoàn tiền", { exact: true }) }).getByRole("button").click();
+  await amount.fill("20000");
+  await click("Lưu khoản hoàn");
+  await main.locator(".daily-section .card").filter({ has: page.getByText("Hoàn tiền", { exact: true }) }).getByRole("button").click();
+  await click("Chuyển vào thùng rác");
+  await main.locator(".month-summary").waitFor();
+  await nav("more");
+  await main.locator("[data-route=trash]").click();
+  await click("Khôi phục");
+  await main.getByText("Khôi phục", { exact: true }).waitFor({ state: "detached" });
+  await page.reload();
+  console.log("Offline upgrade, six themes, calendar and refund CRUD OK");
+
+  await page.evaluate(async ([customerId, other, id]) => {
+    const { openDB, getAll } = await import("/js/db.js");
+    const db = await openDB();
+    const check = (ok, message) => { if (!ok) throw Error(message); };
+    check(db.version === 2 && db.objectStoreNames.length === 15 && db.name === "HomBeautyRefundTEST", "schema");
+    const { maintenance: m } = await import("/js/services/finance-maintenance.js");
+    const { getCustomerHistory } = await import("/js/services/customer-history.js");
+    const { createIncome } = await import("/js/services/finance.js");
+    const { cards } = await import("/js/services/cards.js");
+    const { appointments } = await import("/js/services/appointments.js");
+    const stats = (await getCustomerHistory(customerId)).stats;
+    check(stats.totalSpent === 30000n && stats.visitCount === 1, "customer totals");
+    const read = key => m.getRecord("income", key);
+    const refund = (await read(id)).refunds.history[0];
+    const logs = (await getAll("auditLogs")).filter(row => row.entityId === refund.id);
+    check(logs.length === 4 && logs.some(row => row.action === "restore" && row.before.transaction.deletedAt), "audit");
+    const reject = async promise => {
+      try { await promise; } catch { return; }
+      throw Error("Unexpected success");
+    };
+    const businessDate = "2020-03-02";
+    const booking = () => appointments.createAppointment({ businessDate, customerId: other,
+      startTime: "09:00", plannedServices: [{ serviceId: "s" }] });
+    const link = a => ({ appointmentId: a.id, expectedAppointmentUpdatedAt: a.updatedAt });
+    const a = await booking();
+    const { transaction: t, items } = await createIncome({ businessDate, customerId: other,
+      ...link(a), items: [3, 3, 3].map(unitPrice => ({ serviceId: "s", unitPrice })) });
+    const remove = row => m.deleteRecord("income", row.id, row.updatedAt);
+    const restore = row => m.restoreRecord("income", row.id, row.updatedAt);
+    const payload = async (key, receivedAmount, date = businessDate) => ({
+      version: (await read(key)).refunds.version, receivedAmount, businessDate: date
+    });
+    const save = async (key, amount, date) => m.saveRefund(key, await payload(key, amount, date));
+    for (const amount of [0, -1, 1.5, 10]) await reject(save(t.id, amount));
+    for (const date of ["2020-03-01", "2021-02-29", "9999-12-31"]) await reject(save(t.id, 1, date));
+    const input = await payload(t.id, 1);
+    const add = () => m.saveRefund(t.id, input);
+    const attempts = await Promise.allSettled([add(), add()]);
+    check(attempts.filter(row => row.status === "fulfilled").length === 1, "duplicate");
+    const first = (await read(t.id)).refunds.history[0];
+    check(first.allocations[0].amount === 1, "tie");
+    await reject(save(first.id, 1));
+    await reject(remove(t));
+    const edit = { businessDate, items, receivedAmount: 8, expectedUpdatedAt: t.updatedAt };
+    await reject(m.editIncome(t.id, edit));
+    const second = await save(t.id, 2);
+    check(second.allocations.map(line => line.amount).join() === "0,1,1", "remaining weights");
+    const changes = { ...await payload(t.id, 4), expectedUpdatedAt: first.updatedAt };
+    await reject(m.editRefund(first.id, { ...changes, relatedTransactionId: id }));
+    const revised = await m.editRefund(first.id, changes);
+    await reject(m.editRefund(first.id, changes));
+    await reject(m.editRefund(second.id, { ...await payload(t.id, 6), expectedUpdatedAt: second.updatedAt }));
+    const deleted = await remove(second);
+    const last = await save(t.id, 5);
+    await reject(restore(deleted));
+    await reject(save(t.id, 1));
+    const full = async () => {
+      const live = (await read(t.id)).refunds.history.filter(row => !row.deletedAt);
+      for (const row of live) check(row.allocations.reduce((n, line) => n + line.amount, 0) === row.receivedAmount, "sum");
+      items.forEach((item, i) => check(live.reduce((n, row) => n + row.allocations[i].amount, 0) === 3, "line cap"));
+    };
+    await full();
+    await remove(last);
+    const restored = await restore(deleted);
+    const end = await save(t.id, 3);
+    await full();
+    check((await appointments.getAppointment(a.id)).transactionId === t.id, "appointment");
+    await remove(end);
+    await remove(restored);
+    const archived = await remove(revised);
+    const changed = await m.editIncome(t.id, edit);
+    await reject(restore(archived));
+    const trash = await remove(changed.transaction);
+    await reject(save(t.id, 1));
+    await reject(restore(archived));
+    await restore(trash);
+
+    const sale = await cards.sellCard({ customerId: other, businessDate, serviceId: "s",
+      salePrice: 90, receivedAmount: 90, purchasedSessions: 3, bonusSessions: 0 });
+    await reject(save(sale.transaction.id, 1));
+    const cardId = sale.card.id;
+    const free = await cards.useCard({ cardId, businessDate });
+    await reject(save(free.transaction.id, 1));
+    const use = await cards.useCard({ cardId, businessDate, ...link(await booking()), customerId: other,
+      upgrade: { serviceId: "s" }, surcharge: 2, extras: [{ serviceId: "s", unitPrice: 3 }] });
+    const original = use.transaction;
+    const state = async () => JSON.stringify(await Promise.all(["cards", "cardUsages", "appointments",
+      "transactionItems"].map(name => getAll(name))));
+    const before = await state();
+    const paid = await save(original.id, 5);
+    check(paid.allocations.map(line => line.amount).join() === "0,2,3" && before === await state(), "card state");
+    await reject(cards.deleteUsage(original.id, original.updatedAt));
+    await reject(cards.editUsage(original.id, { expectedUpdatedAt: original.updatedAt, businessDate }));
+    await remove(paid);
+    await cards.deleteUsage(original.id, original.updatedAt);
+    // A refund in another month affects cash on its own date, never visits.
+    await save(t.id, 8, "2020-04-01");
+    const { renderLedger } = await import("/js/screens/ledger.js");
+    const container = document.createElement("div");
+    document.body.append(container);
+    await renderLedger(container, { month: "2020-04", selectedDate: "2020-04-01" }, () => {});
+    check(container.querySelector(".calendar-day.selected .calendar-day-income").textContent === "-8" &&
+      container.querySelector(".summary-balance").textContent.includes("-8"), "negative month");
+    container.remove();
+    const count = async () => (await getAll("transactions")).length;
+    const n = await count();
+    const originalAdd = IDBObjectStore.prototype.add;
+    IDBObjectStore.prototype.add = function (...args) {
+      if (this.name === "auditLogs") throw Error("TEST rollback");
+      return originalAdd.apply(this, args);
+    };
+    try { await reject(save(id, 1, refund.businessDate)); }
+    finally { IDBObjectStore.prototype.add = originalAdd; }
+    check(await count() === n, "rollback");
+    await save(id, 1, refund.businessDate);
+  }, ids);
+  assert.deepEqual(errors, []);
+  console.log("Allocation, conflict, restore, locks, appointments, cards, customer, audit and rollback OK");
+}
+
+server.listen(0, "127.0.0.1", async () => {
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
+    await run(browser);
+  } catch (error) {
+    console.error(error);
+    process.exitCode = 1;
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+});

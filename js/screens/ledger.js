@@ -515,7 +515,7 @@ export async function renderLedger(
 
       const d = daily.get(date);
 
-      if (d?.income) {
+      if (d?.records.some(row => row.kind === "income")) {
         cell.append(el(
           "span",
           "calendar-day-income",
@@ -597,11 +597,15 @@ export async function renderLedger(
         continue;
       }
       if (!sale && link && row.record.cardUsageId) {
+        if (row.record.receivedAmount) card.append(button("Chi tiết hoàn tiền ›", "btn-text btn-block",
+          () => onEdit("income", row.record.id)));
         card.append(button("Sửa hoặc xóa lượt dùng ›", "btn-text btn-block", () =>
           onCard({ ...link, transactionId: row.record.id, fromLedger: true })));
       }
       card.append(button(
-        link ? "Chi tiết thẻ ›" : "Sửa / Xóa ›",
+        link ? "Chi tiết thẻ ›" :
+          row.record.type === "service" && row.record.receivedAmount > 0
+            ? "Chi tiết / Hoàn tiền ›" : "Sửa / Xóa ›",
         "btn-text btn-block",
         () => link ? onCard(link) : onEdit(row.kind, row.record.id)
       ));
@@ -653,6 +657,96 @@ export function renderLedgerEditor(
 
   root.append(loading);
 
+  function showRefunds({ transaction, refunds }) {
+    const { source, items, history, version, refunded } = refunds;
+    const editing = transaction.type === "refund";
+    const remaining = source.receivedAmount - refunded;
+    const panel = el("section", "card");
+    const exclusive = editing || refunded > 0 || source.cardUsageId;
+    root.querySelector("h2").textContent = editing ? "Sửa khoản hoàn" : "Chi tiết giao dịch";
+    panel.append(
+      el("strong", "", dateLabel(source.businessDate) + " · " + recordTitle("income", source, items)),
+      el("p", "", "Thực thu ban đầu " + formatMoney(source.receivedAmount)),
+      el("p", "", "Tổng đã hoàn " + formatMoney(refunded)),
+      el("strong", "text-primary", "Còn được hoàn " + formatMoney(remaining))
+    );
+    if (source.note) panel.append(el("p", "profile-note", source.note));
+    if (refunded) panel.append(el("p", "text-secondary",
+      "Đang khóa sửa và xóa giao dịch gốc vì còn khoản hoàn."));
+    if (history.length) panel.append(el("h3", "card-title", "Lịch sử hoàn tiền"));
+    for (const row of history.sort((a, b) => b.businessDate.localeCompare(a.businessDate))) {
+      const entry = el("p", "profile-note", dateLabel(row.businessDate) + " · " +
+        formatMoney(-row.receivedAmount) + (row.deletedAt ? " · Đã xóa" : "") +
+        (row.note ? " · " + row.note : ""));
+      if (!editing && !row.deletedAt) entry.append(button("Sửa / Xóa khoản hoàn", "btn-text btn-block",
+        () => openForm(row)));
+      panel.append(entry);
+    }
+    root.append(panel);
+    if (editing) openForm(transaction);
+    else if (remaining > 0 && source.businessDate <= today()) {
+      panel.append(button("Hoàn tiền", "btn-secondary btn-block", () => openForm(null)));
+    }
+    return exclusive;
+
+    function openForm(old) {
+      if (busy || (dirty && !window.confirm("Bỏ thay đổi chưa lưu?"))) return;
+      dirty = false;
+      root.replaceChildren(root.firstElementChild, panel);
+      panel.querySelectorAll("button").forEach(node => node.remove());
+      root.querySelector("h2").textContent = old ? "Sửa khoản hoàn" : "Hoàn tiền";
+      const form = el("form", "card");
+      const amount = numeric(old?.receivedAmount ?? "");
+      const date = input("date", old?.businessDate ?? today());
+      date.min = source.businessDate;
+      date.max = today();
+      date.required = true;
+      const note = el("textarea");
+      note.maxLength = 5000;
+      note.value = old?.note ?? "";
+      const limit = remaining + (old?.receivedAmount ?? 0);
+      form.append(field("Số tiền hoàn (đ)", amount),
+        el("p", "text-secondary", "Tối đa " + formatMoney(limit)),
+        field("Ngày hoàn", date), field("Ghi chú hoàn tiền", note),
+        el("button", "btn btn-primary btn-block", "Lưu khoản hoàn"));
+      form.oninput = () => { dirty = true; };
+      form.onsubmit = event => {
+        event.preventDefault();
+        submit(false);
+      };
+      if (old) form.append(button("Chuyển vào thùng rác", "btn-danger btn-block", () => submit(true)));
+      root.append(form);
+      if (!editing) amount.focus();
+
+      async function submit(remove) {
+        if (busy) return;
+        let unlock, saved;
+        try {
+          const receivedAmount = remove ? old.receivedAmount : integer(amount.value, "Tiền hoàn");
+          if (!receivedAmount || receivedAmount > limit) throw Error("Số tiền hoàn không hợp lệ");
+          const message = remove ? "Chuyển khoản hoàn vào thùng rác?" :
+            (old ? "Cập nhật khoản hoàn " : "Xác nhận hoàn ") +
+            formatMoney(receivedAmount) + " ngày " + dateLabel(date.value) + "?";
+          if (!window.confirm(message)) return;
+          busy = true;
+          unlock = lockControls(root);
+          const payload = { version, expectedUpdatedAt: old?.updatedAt,
+            receivedAmount, businessDate: date.value, note: note.value };
+          if (remove) saved = await maintenance.deleteRecord("income", old.id, old.updatedAt);
+          else if (old) saved = await maintenance.editRefund(old.id, payload);
+          else saved = await maintenance.saveRefund(source.id, payload);
+          dirty = false;
+        } catch (error) {
+          toast(error.message, true);
+        } finally {
+          busy = false;
+          unlock?.();
+        }
+        if (saved) onSaved(saved.businessDate);
+      }
+    }
+  }
+
   async function load() {
     try {
       const [data, catalog, records] =
@@ -679,6 +773,11 @@ export function renderLedgerEditor(
         );
       }
 
+      if (income && (record.type === "refund" || record.receivedAmount || data.refunds.history.length)
+          && showRefunds(data)) {
+        loading.remove();
+        return;
+      }
       const form = el("form", "card");
 
       const date = input(

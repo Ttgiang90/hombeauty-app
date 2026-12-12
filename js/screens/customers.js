@@ -220,7 +220,7 @@ function profileHistory(history) {
 
     if (transaction.note) {
       entry.append(
-        el("div", "customer-stat-label", "Ghi chú lần phục vụ"),
+        el("div", "customer-stat-label", transaction.type === "refund" ? "Ghi chú hoàn tiền" : "Ghi chú lần phục vụ"),
         el("p", "profile-note", transaction.note)
       );
     }

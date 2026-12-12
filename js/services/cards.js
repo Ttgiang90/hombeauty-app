@@ -49,7 +49,7 @@ function sameService(a, b) {
 
 function hasExternalLink(data, record) {
   return record.relatedTransactionId ||
-    data.transactions.some(row => row.relatedTransactionId === record.id);
+    data.transactions.some(row => row.relatedTransactionId === record.id && !(row.type === "refund" && row.deletedAt));
 }
 
 function readUsage(data, id, expected) {
@@ -93,6 +93,15 @@ function readUsage(data, id, expected) {
     throw new ValidationError("Doanh thu giao dịch thẻ không nhất quán");
   }
   return { transaction, items, usage };
+}
+
+export function validateRefundUsage(data, source) {
+  readUsage(data, source.id, source.updatedAt);
+  const card = data.cards.find(row => row.id === source.cardId);
+  if (!card || card.deletedAt || card.customerId !== source.customerId) {
+    throw new ValidationError("Liên kết chủ thẻ không hợp lệ");
+  }
+  readSale(data, card);
 }
 
 function readSale(data, card) {
