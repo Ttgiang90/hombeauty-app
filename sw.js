@@ -1,6 +1,6 @@
-// V0.7.2-dev: read-only backup validation.
+// V0.7.3-dev: atomic restore with a pre-restore snapshot.
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.7.2-b1";
+const CACHE_NAME = CACHE_PREFIX + "v0.7.3-b1";
 
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;
@@ -20,6 +20,8 @@ const APP_FILES = [
   "./js/validation.js",
   "./js/services/backup.js",
   "./js/services/backup-validation.js",
+  "./js/services/restore.js",
+  "./js/screens/restore.js",
   "./js/screens/backup.js",
   "./js/services/catalog.js",
   "./js/services/finance.js",

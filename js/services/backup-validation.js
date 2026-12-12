@@ -276,7 +276,7 @@ export function validateRecords(data) {
   return Object.fromEntries(names.map(name => [name,data[name].length]));
 }
 
-export async function validateBackupText(source) {
+export async function readBackupText(source) {
   need(typeof source === "string" && source.length <= MAX_BACKUP_BYTES, "File", "File quá lớn");
   let envelope;
   try { envelope = JSON.parse(source); } catch { fail("File","JSON không đọc được"); }
@@ -292,11 +292,19 @@ export async function validateBackupText(source) {
     "File","Checksum không hợp lệ");
   need(await checksum(envelope) === envelope.checksum, "File","Checksum không khớp");
   const counts = validateRecords(envelope.data);
-  return { appVersion: envelope.appVersion, backupVersion: envelope.backupVersion,
-    dbVersion: envelope.dbVersion, exportedAt: envelope.exportedAt, counts };
+  return { envelope, info: { appVersion: envelope.appVersion, backupVersion: envelope.backupVersion,
+    dbVersion: envelope.dbVersion, exportedAt: envelope.exportedAt, counts } };
+}
+
+export async function validateBackupText(source) {
+  return (await readBackupText(source)).info;
+}
+
+export async function readBackupFile(file) {
+  need(file && Number.isSafeInteger(file.size) && file.size <= MAX_BACKUP_BYTES, "File","File quá lớn hoặc không hợp lệ");
+  return readBackupText(await file.text());
 }
 
 export async function validateBackupFile(file) {
-  need(file && Number.isSafeInteger(file.size) && file.size <= MAX_BACKUP_BYTES, "File","File quá lớn hoặc không hợp lệ");
-  return validateBackupText(await file.text());
+  return (await readBackupFile(file)).info;
 }

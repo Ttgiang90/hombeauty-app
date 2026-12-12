@@ -1,4 +1,5 @@
 import { renderBackup, showBackupStatus } from "./screens/backup.js";
+import { renderRestore } from "./screens/restore.js";
 import { renderReports } from "./screens/reports.js";
 /**
  * HÔM BEAUTY APP
@@ -284,6 +285,7 @@ function navigate(route, options = null) {
     "more",
     "settings",
     "backup",
+    "restore",
     "service-catalog",
     "expense-catalog",
     "income",
@@ -335,6 +337,7 @@ function updateNavigation() {
     "cards",
     "settings",
     "backup",
+    "restore",
     "service-catalog",
     "expense-catalog",
     "trash"
@@ -455,7 +458,7 @@ function renderMore() {
     ["Thẻ dịch vụ", "♡", "cards"],
     ["Mục tiêu doanh thu", "◎"],
     ["Sao lưu dữ liệu", "↑", "backup"],
-    ["Khôi phục dữ liệu", "↓"],
+    ["Khôi phục dữ liệu", "↓", "restore"],
     ["Xuất dữ liệu CSV", "⇩"],
     ["Thùng rác", "□", "trash"]
   ];
@@ -715,6 +718,10 @@ function render(options) {
 
     case "backup":
       renderBackup(main);
+      break;
+
+    case "restore":
+      leaveGuard = renderRestore(main);
       break;
 
     case "more":

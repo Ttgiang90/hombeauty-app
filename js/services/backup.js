@@ -4,8 +4,8 @@ import { STORES } from "../migrations.js";
 
 const stores = STORES.filter(name => name !== "restoreSnapshots");
 
-async function snapshot() {
-  const db = await openDB();
+export async function readBackupData(provider = openDB) {
+  const db = await provider();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(stores, "readonly");
     const data = {};
@@ -53,7 +53,7 @@ export async function createBackup() {
     dbVersion: CONFIG.DB_VERSION,
     appVersion: CONFIG.APP_VERSION,
     exportedAt: now.toISOString(),
-    data: await snapshot()
+    data: await readBackupData()
   };
   // Normalize stored values using the same JSON semantics as the file.
   const envelope = JSON.parse(JSON.stringify(payload));
