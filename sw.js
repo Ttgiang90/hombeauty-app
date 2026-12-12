@@ -1,6 +1,6 @@
-// V0.6.2-dev build 2: refresh the cached report period and screen together.
+// V0.6.3-dev: service reports.
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.6.2";
+const CACHE_NAME = CACHE_PREFIX + "v0.6.3";
 
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;
