@@ -177,6 +177,7 @@ V0.5.3-dev bổ sung 31/31 ca liên kết, tổng 14 bộ đạt 358/358 trên C
 - V0.5.1 triển khai engine lịch hẹn và kiểm tra cập nhật ứng dụng.
 - V0.5.2-dev triển khai lịch tuần từ thứ Hai đến Chủ nhật, đặt lịch từ Khác, Thêm mới và hồ sơ khách. Chỉ sửa hoặc hủy lịch chờ phục vụ chưa liên kết. Không phát sinh thu chi hay lượt đến.
 - V0.5.3-dev cho phép ghi thu hoặc dùng thẻ từ lịch chờ phục vụ. Lưu thành công mới tính lượt đến và hoàn thành lịch. Xóa giao dịch mở lại lịch, khôi phục chỉ khi lịch vẫn chờ và chưa thay đổi. Không tự ghép giao dịch theo tên hoặc thời gian.
+- Khi có dịch vụ dự kiến nhưng không dịch vụ nào trùng thẻ, người dùng phải chọn nâng cấp hoặc dịch vụ ngoài thẻ. Có thể chủ động nâng cấp miễn phí.
 
 
 - Tích hợp từ phiên bản đầu tiên.

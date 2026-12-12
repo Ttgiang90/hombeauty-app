@@ -151,7 +151,10 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
     const save = el("button", "btn btn-primary btn-block", edit ? "Lưu thay đổi" : "Xác nhận sử dụng");
     save.type = "submit";
     const rows = [];
+    let needsChoice = false;
+    const suggestions = [];
     let upgrade = null;
+    const missingChoice = () => needsChoice && !upgrade && !rows.length;
     let auto = true;
 
     function refresh() {
@@ -159,7 +162,11 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
       const valid = Number.isInteger(n) && n > 0 && n <= available;
       balance.textContent = valid ? "Sau khi dùng còn " + (available - n) + " lượt"
         : "Chọn từ 1 đến " + available + " lượt";
-      save.disabled = !valid;
+      save.disabled = !valid || missingChoice();
+      for (const { choice, panel, promote } of suggestions) {
+        panel.hidden = upgrade === choice || rows.some(row => row.choice === choice);
+        promote.disabled = Boolean(upgrade);
+      }
       const total = rows.reduce((sum, row) => sum + Number(row.qty.value) * Number(row.price.value),
         upgrade ? Number(difference.value) : 0);
       actual.readOnly = !rows.length && !upgrade;
@@ -243,14 +250,33 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
       const planned = plannedChoices(form, catalog, appointment);
       const coveredIndex = planned.findIndex(c => c && c.serviceId === card.serviceId &&
         c.variantId === card.variantId);
-      if (coveredIndex >= 0) planned.splice(coveredIndex, 1);
-      else if (planned[0]) {
-        const choice = planned.shift();
-        resetUpgrade(choice);
-        replacement.open = true;
+      if (coveredIndex >= 0) {
+        planned.splice(coveredIndex, 1);
+        for (const choice of planned) if (choice) addExtra(choice);
+        extra.open = rows.length > 0;
+      } else if (planned.length) {
+        needsChoice = true;
+        replacement.before(el("p", "form-hint",
+          "Dịch vụ dự kiến không trùng thẻ. Chọn nâng cấp hoặc thêm dịch vụ ngoài thẻ trước khi xác nhận."));
+        for (const item of planned) {
+          if (!item) continue;
+          // Repeated bookings of the same service are separate choices.
+          const choice = { ...item };
+          const panel = el("div", "card");
+          const promote = btn("Chọn nâng cấp", "btn-secondary", () => {
+            resetUpgrade(choice);
+            replacement.open = true;
+            change();
+          });
+          panel.append(el("strong", "", choice.label), promote,
+            btn("Tính ngoài thẻ", "btn-secondary", () => {
+              addExtra(choice);
+              extra.open = true;
+            }));
+          suggestions.push({ choice, panel, promote });
+          replacement.before(panel);
+        }
       }
-      for (const choice of planned) if (choice) addExtra(choice);
-      extra.open = rows.length > 0;
       dirty = false;
     }
     if (edit) {
@@ -279,7 +305,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
       submit(false);
     };
     async function submit(deleting) {
-      if (busy) return;
+      if (busy || missingChoice()) return;
       busy = form.inert = save.disabled = true;
       try {
         if (deleting) {

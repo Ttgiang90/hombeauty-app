@@ -282,4 +282,55 @@ async function appointmentUI(browser, url) {
   assert.ok(visits.every(t => t.appointmentId && t.customerId === old.id));
   assert.deepEqual(errors, []);
   console.log("Offline appointment income, unavailable services, update guard, double save and card use OK");
+
+  await page.evaluate(async id => {
+    const db = await import("/js/db.js");
+    const { appointments } = await import("/js/services/appointments.js");
+    const { cards } = await import("/js/services/cards.js");
+    await db.addRecord("services", { id: "other", name: "Uốn TEST", groupId: "g",
+      isActive: true, defaultPrice: 80000 });
+    await cards.sellCard({ customerId: id, businessDate: "2030-02-01", serviceId: "s",
+      salePrice: 120000, receivedAmount: 120000, purchasedSessions: 3, bonusSessions: 0 });
+    for (const [startTime, planned] of [["12:00", { serviceId: "other" }],
+      ["13:00", { serviceId: "s", variantId: "v" }]]) {
+      await appointments.createAppointment({ customerId: id, businessDate: "2031-02-01",
+        startTime, plannedServices: [planned] });
+    }
+  }, old.id);
+  await at("11:00").click();
+  await back();
+  const confirmUse = main.getByText("Xác nhận sử dụng", { exact: true });
+  for (const [time, remaining, amount] of [["12:00", 3, 0], ["13:00", 2, 60000]]) {
+    const booking = (await records("appointments")).find(a => a.startTime === time);
+    const before = await records("cardUsages");
+    await at(time).click();
+    await click("Sử dụng thẻ");
+    await main.getByText(new RegExp("TEST Đào.*Còn " + remaining + " lượt")).click();
+    await main.getByText(/Dịch vụ dự kiến không trùng thẻ/).waitFor();
+    assert.ok(await confirmUse.isDisabled());
+    assert.equal(await main.getByText(/^Nâng cấp ·/).count(), 0);
+    await main.locator("form").evaluate(form => form.requestSubmit());
+    assert.deepEqual(await records("cardUsages"), before);
+    assert.deepEqual((await records("appointments")).find(a => a.id === booking.id), booking);
+    const select = amount ? "Tính ngoài thẻ" : "Chọn nâng cấp";
+    await click(select);
+    assert.ok(await confirmUse.isEnabled());
+    await click(amount ? "Bỏ dịch vụ" : "Bỏ nâng cấp");
+    assert.ok(await confirmUse.isDisabled());
+    await click(select);
+    assert.equal(await actual.inputValue(), String(amount));
+    await confirmUse.click();
+    await at(time).getByText("Đã hoàn thành").waitFor();
+    const transaction = (await records("transactions")).find(t => t.appointmentId === booking.id);
+    assert.equal(transaction.receivedAmount, amount);
+    const items = (await records("transactionItems")).filter(i => i.transactionId === transaction.id);
+    assert.equal(items.length, amount ? 2 : 1);
+    const covered = items.find(i => i.cardUsageId);
+    assert.equal(covered.serviceId, amount ? "s" : "other");
+    assert.equal(covered.variantId, null);
+    if (amount) assert.equal(items.find(i => !i.cardUsageId).variantId, "v");
+    assert.equal((await records("cardUsages")).length, before.length + 1);
+  }
+  assert.deepEqual(errors, []);
+  console.log("Mismatched service and variant require explicit free upgrade or paid extra OK");
 }
