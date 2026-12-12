@@ -1,0 +1,214 @@
+import { inclusiveDays, reportPeriod, shiftDay } from "../services/report-period.js";
+import { readReport, compareMetric } from "../services/reports.js";
+import { formatMoney, formatDate, today } from "../utils.js";
+
+const types = { day: "Ngày", week: "Tuần", month: "Tháng", year: "Năm", custom: "Tùy chọn" };
+const MIN_DATE = "1000-01-01";
+const MAX_DATE = "9998-12-31";
+const MAX_DAYS = 366;
+const boundaryMessage = "Kỳ báo cáo phải nằm trong khoảng 01/01/1000 – 31/12/9998.";
+
+function checkedPeriod(options) {
+  const { type, start, end, date } = options;
+  const dates = type === "custom" ? [start, end] : [date];
+  if (dates.some(day => !day)) throw new Error("Vui lòng chọn đầy đủ ngày hợp lệ.");
+  if (dates.some(day => day < MIN_DATE || day > MAX_DATE || day.length !== 10))
+    throw new Error(boundaryMessage);
+  if (type === "custom" && start > end)
+    throw new Error("Ngày kết thúc phải từ ngày bắt đầu trở đi.");
+
+  // Reject oversized input before reportPeriod derives the comparison dates.
+  if (type === "custom" && inclusiveDays(start, end) > MAX_DAYS)
+    throw new Error(`Vui lòng chọn tối đa ${MAX_DAYS} ngày, tính cả ngày bắt đầu và kết thúc.`);
+  const period = reportPeriod(options);
+  const { selected } = period;
+  if (selected.start < MIN_DATE || selected.end > MAX_DATE) throw new Error(boundaryMessage);
+  return period;
+}
+
+const tabs = ["Tài chính", "Dịch vụ", "Khách hàng"];
+const span = ({ start, end }) => start === end ? formatDate(start) : formatDate(start) + " – " + formatDate(end);
+
+// Round only the final display value, keeping the sign even below half a đồng.
+function rounded({ numerator, denominator }, scale = 1n) {
+  const magnitude = numerator < 0n ? -numerator : numerator;
+  return (magnitude * scale + denominator / 2n) / denominator;
+}
+
+function value(n, count = false) {
+  if (n == null) return "—";
+  if (count) return n + " ngày";
+  if (typeof n !== "object") return formatMoney(n);
+  return (n.numerator < 0n ? "-" : "") + formatMoney(rounded(n));
+}
+
+function growth(n) {
+  if (!n) return "";
+  const scaled = rounded(n, 10n);
+  return ` (${n.numerator < 0n ? "-" : ""}${scaled / 10n},${scaled % 10n}%)`;
+}
+
+function finance({ current, previous }) {
+  const f = current.finance;
+  function metric(key, label) {
+    const extreme = key === "highest" || key === "lowest";
+    const count = key === "zeroDays";
+    const get = data => extreme ? data[key]?.revenue ?? null : data[key];
+    const show = data => (extreme && data[key] ? formatDate(data[key].date) + " · " : "") +
+      value(get(data), count);
+    let comparison = "";
+    if (previous) {
+      const p = previous.finance;
+      const change = compareMetric(get(f), get(p));
+      comparison = `<small>Kỳ trước ${show(p)}<br>Thay đổi ${value(change?.difference, count)}${growth(change?.growth)}</small>`;
+    }
+    return `<div class="rp-metric" data-metric="${key}">${label}<strong>${show(f)}</strong>${comparison}</div>`;
+  }
+  return `${f.hasData ? "" : "<p>Không có giao dịch hoặc chi phí trong kỳ.</p>"}
+    <section class="rp-summary">
+      ${metric("revenue", "Doanh thu sau hoàn tiền")}
+      ${metric("expenses", "Tổng chi phí")}
+      ${metric("balance", "Chênh lệch thu chi")}
+    </section>
+    <section><h3>Doanh thu ròng từng ngày</h3>
+      <output></output><div class="rp-chart"></div>
+      <small>Chạm vào cột để xem chi tiết · Chấm tròn biểu thị 0 ₫</small>
+    </section>
+    <section><h3>Chỉ số chi tiết</h3>
+      ${metric("calendarAverage", "Bình quân / ngày lịch")}
+      ${metric("positiveAverage", "Bình quân / ngày có doanh thu dương")}
+      ${metric("highest", "Doanh thu cao nhất")}
+      ${metric("lowest", "Doanh thu thấp nhất")}
+      ${metric("zeroDays", "Doanh thu ròng bằng 0")}
+    </section>`;
+}
+
+function chart(root, days) {
+  const plot = root.querySelector(".rp-chart");
+  const output = root.querySelector("output");
+  let low = 0, high = 0;
+  for (const { revenue } of days) {
+    low = Math.min(low, Number(revenue));
+    high = Math.max(high, Number(revenue));
+  }
+  const scale = 120 / (high - low || 1);
+  const baseline = 10 + high * scale;
+  plot.style.setProperty("--zero", baseline + "px");
+  const step = days.length > 31 ? 7 : days.length > 7 ? 3 : 2;
+  plot.innerHTML = days.map(({ date, revenue }, i) => {
+    const height = Math.max(3, Math.abs(Number(revenue)) * scale);
+    const top = baseline - (revenue > 0n ? height : revenue ? 0 : 3);
+    return `<button aria-label="${formatDate(date)} · ${formatMoney(revenue)}">
+      <i class="${revenue < 0n ? "negative" : revenue ? "" : "zero"}"
+        style="top:${top}px;height:${height}px"></i>
+      ${i % step ? "" : formatDate(date).slice(0, 5)}</button>`;
+  }).join("");
+  function select(button) {
+    plot.querySelector("[aria-pressed]")?.removeAttribute("aria-pressed");
+    button.setAttribute("aria-pressed", "true");
+    output.textContent = button.getAttribute("aria-label");
+  }
+  plot.onclick = e => {
+    const button = e.target.closest("button");
+    if (button) select(button);
+  };
+  select(plot.firstElementChild);
+}
+
+export function renderReports(main) {
+  main.innerHTML = '<section class="screen reports"><h2 class="screen-title">Báo cáo</h2><div class="rp-filter"></div><div aria-live="polite"></div></section>';
+  const filter = main.querySelector(".rp-filter");
+  const result = filter.nextElementSibling;
+  let tab = 0, type = "month", compare = false, date = today(), start = date, end = date;
+  let request = 0;
+
+  function buttons(items, selected, attr) {
+    return Object.entries(items).map(([key, label]) =>
+      `<button data-${attr}="${key}" aria-pressed="${key === String(selected)}">${label}</button>`).join("");
+  }
+
+  async function refresh() {
+    const token = ++request;
+    const options = { type, date, start, end, compare, reference: today() };
+    const custom = type === "custom";
+    const field = (key, label, day) => `<label>${label}<input type="date" min="${MIN_DATE}" max="${MAX_DATE}" name="${key}" value="${day}"></label>`;
+    filter.innerHTML = `<div class="rp-row">${buttons(tabs, tab, "tab")}</div>
+      <div class="rp-row">${buttons(types, type, "type")}</div>
+      <div class="rp-row rp-dates">${custom ? field("start", "Từ", start) + field("end", "Đến", end)
+        : field("date", "Ngày trong kỳ", date)}
+      </div>
+      <div class="rp-row"><button aria-label="Kỳ trước" data-action="back">‹</button>
+        <b></b><button aria-label="Kỳ sau" data-action="next">›</button></div>
+      <small></small><div class="rp-row"><button data-action="now">Hiện tại</button><button aria-pressed="${compare}" data-action="compare">${compare ? "✓ " : ""}So sánh kỳ trước</button></div>`;
+    let period;
+    try {
+      period = checkedPeriod(options);
+    } catch (error) {
+      result.textContent = error.message;
+      return;
+    }
+    try {
+      const { selected, actual, previous } = period;
+      filter.querySelector("b").textContent = span(selected);
+      filter.querySelector("small").textContent = actual ? "Thực tế " + span(actual) +
+        (compare ? "\nĐối chiếu " + span(previous) : "") : "Chưa đến kỳ này";
+      if (tab || !actual) {
+        result.textContent = tab ? "Báo cáo " + tabs[tab] + " chưa triển khai." : "Chưa có dữ liệu thực tế.";
+        return;
+      }
+      result.textContent = "Đang tải báo cáo…";
+      const report = await readReport(options);
+      if (token !== request || !result.isConnected) return;
+      result.innerHTML = finance(report);
+      chart(result, report.current.finance.days);
+    } catch {
+      if (token === request) result.textContent = "Không thể đọc báo cáo. Kiểm tra kỳ đã chọn và thử lại.";
+    }
+  }
+
+  filter.onchange = ({ target }) => {
+    if (target.name === "date") date = target.value;
+    if (target.name === "start") start = target.value;
+    if (target.name === "end") end = target.value;
+    refresh();
+  };
+  filter.onclick = e => {
+    const button = e.target.closest("button");
+    if (!button) return;
+    const data = button.dataset;
+    if (data.tab != null) tab = Number(data.tab);
+    if (data.type) type = data.type;
+    if (data.action === "compare") compare = !compare;
+    if (data.action === "now" || data.action === "back" || data.action === "next") {
+      const candidate = { type, date, start, end };
+      try {
+        if (data.action === "now" && type !== "custom") {
+          candidate.date = today();
+        } else {
+          const { selected } = checkedPeriod(candidate);
+          const forward = data.action === "next";
+          if (data.action === "now") {
+            candidate.end = today();
+            candidate.date = candidate.end;
+            candidate.start = shiftDay(candidate.end, 1 - selected.days);
+          } else if (type === "custom") {
+            const offset = forward ? selected.days : -selected.days;
+            candidate.start = shiftDay(start, offset);
+            candidate.end = shiftDay(end, offset);
+          } else {
+            candidate.date = forward ? shiftDay(selected.end, 1) : shiftDay(selected.start, -1);
+          }
+        }
+        // Commit both endpoints together only after checking the destination.
+        checkedPeriod(candidate);
+        ({ date, start, end } = candidate);
+      } catch (error) {
+        ++request;
+        result.textContent = error.message;
+        return;
+      }
+    }
+    refresh();
+  };
+  refresh();
+}

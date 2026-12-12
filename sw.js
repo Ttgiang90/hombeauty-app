@@ -1,5 +1,6 @@
+// V0.6.2-dev build 2: refresh the cached report period and screen together.
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.6.1";
+const CACHE_NAME = CACHE_PREFIX + "v0.6.2";
 
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;
@@ -32,6 +33,7 @@ const APP_FILES = [
   "./js/screens/cards.js",
   "./js/screens/appointments.js",
   "./js/screens/ledger.js",
+  "./js/screens/reports.js",
   "./js/screens/customers.js",
   "./js/app.js"
 ].map(path => new URL(path, BASE_URL).href);

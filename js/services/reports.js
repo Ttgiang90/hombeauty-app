@@ -188,14 +188,19 @@ function summarize({ events, expenses }, range, sort) {
   for (let i = 0; i < (range?.days ?? 0); i++) daily.set(shiftDay(range.start, i), 0n);
   const groups = new Map();
   const categories = { new: 0, returning: 0, regular: 0, walkIn: 0 };
+  let hasData = false;
   let visits = 0, receipts = 0n, costs = 0n, performed = 0n;
   for (const e of expenses) {
-    if (daily.has(e.businessDate)) costs += e.amount;
+    if (daily.has(e.businessDate)) {
+      hasData = true;
+      costs += e.amount;
+    }
   }
   for (const event of events) {
     const { row, revenue, items, amounts, category } = event;
     const date = row.businessDate;
     if (!daily.has(date)) continue;
+    hasData = true;
     daily.set(date, daily.get(date) + revenue);
     if (category) {
       visits++;
@@ -228,7 +233,7 @@ function summarize({ events, expenses }, range, sort) {
     Object.values(categories).reduce((a, b) => a + b) === visits, "tổng kỳ");
   return {
     range,
-    finance: { revenue, expenses: costs, balance: revenue - costs, days, highest, lowest,
+    finance: { hasData, revenue, expenses: costs, balance: revenue - costs, days, highest, lowest,
       zeroDays, calendarAverage: ratio(revenue, days.length), positiveAverage: ratio(positive, positiveDays) },
     services: { groups: services, performed },
     customers: { visits, categories, receipts, perDay: ratio(BigInt(visits), days.length),

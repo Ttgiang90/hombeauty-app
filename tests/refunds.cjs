@@ -7,7 +7,7 @@ const { execFileSync } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const quickCustomers = require("./quick-customers.js");
-const base = "44e73b7";
+const base = "a12d35b";
 let legacy = true;
 const server = http.createServer((req, res) => {
   const file = req.url === "/" ? "index.html" : req.url.slice(1);
@@ -28,7 +28,7 @@ const server = http.createServer((req, res) => {
 async function run(browser) {
   const url = "http://127.0.0.1:" + server.address().port + "/";
   const errors = [];
-  const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true });
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   page.on("pageerror", e => errors.push(e.message));
   page.setDefaultTimeout(15000);
   const main = page.locator("main");
@@ -37,7 +37,7 @@ async function run(browser) {
   await page.goto(url);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   const oldCaches = await page.evaluate(() => caches.keys());
-  assert.deepEqual(oldCaches, ["hombeauty-app-v0.5.4.1"]);
+  assert.deepEqual(oldCaches, ["hombeauty-app-v0.6.1"]);
   const ids = await page.evaluate(async () => {
     const { openDB, addRecord } = await import("/js/db.js");
     if ((await openDB()).name !== "HomBeautyRefundTEST") throw Error("Wrong DB");
@@ -59,7 +59,7 @@ async function run(browser) {
   await Promise.all([page.waitForEvent("load"), page.click("#update-button")]);
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.6.1"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.6.2"]);
   await nav("calendar");
   await click("Chi tiết / Hoàn tiền ›");
   await click("Hoàn tiền");
@@ -285,6 +285,7 @@ async function run(browser) {
   }
   await page.setViewportSize({ width: 320, height: 812 });
   await quickCustomers(page);
+  await require("./financial-reports.cjs")(page);
   assert.deepEqual(errors, []);
   console.log("Allocation, conflict, restore, locks, appointments, cards, customer, audit and rollback OK");
 }

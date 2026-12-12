@@ -1,3 +1,4 @@
+import { renderReports } from "./screens/reports.js";
 /**
  * HÔM BEAUTY APP
  * Application Controller - V0.4.2
@@ -389,34 +390,6 @@ function changeMonth(offset) {
   render();
 }
 
-/* PLACEHOLDER */
-
-function renderPlaceholder(
-  title, icon, description
-) {
-  return `
-    <section class="screen">
-      <h2 class="screen-title">
-        ${title}
-      </h2>
-
-      <div class="card empty-state">
-        <div class="empty-state-icon">
-          ${icon}
-        </div>
-
-        <div class="empty-state-title">
-          Đang phát triển
-        </div>
-
-        <div class="empty-state-description">
-          ${description}
-        </div>
-      </div>
-    </section>
-  `;
-}
-
 /* ADD MENU */
 
 function renderAdd() {
@@ -733,11 +706,7 @@ function render(options) {
       break;
 
     case "reports":
-      main.innerHTML = renderPlaceholder(
-        "Báo cáo",
-        "▥",
-        "Báo cáo kinh doanh sẽ được hoàn thiện trong V0.6."
-      );
+      renderReports(main);
       break;
 
     case "more":
