@@ -591,7 +591,7 @@ Chỉ bán thẻ không tính lượt khách.
 - `js/screens/cards.js` dùng chung bộ chọn với Ghi thu. Bán thẻ bắt buộc chọn hồ sơ. Bán thẻ và nâng cấp đều chọn một dịch vụ. Lưu qua `cards.sellCard`, khóa form, chặn chuyển màn hình và kích hoạt bản cập nhật trong lúc ghi.
 - `getCard` và `getCardBySale` đọc chủ thẻ, giao dịch và lượt dùng trong cùng snapshot. Giá bán lấy từ subtotal và thực thu lấy từ receivedAmount. Không tự tạo lịch sử khi thiếu ngày sử dụng.
 - Sắp thẻ active trước, hết lượt cuối. Trong từng nhóm sắp tăng dần theo ngày mua, createdAt và id. Bộ lọc khách còn thẻ chỉ lấy active.
-- Cache `hombeauty-app-v0.6.3` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
+- Cache `hombeauty-app-v0.6.3-b2` gồm cả module giao diện và engine. Giữ DB_VERSION 2 và 15 stores.
 - Chạy `node tests/card-ui.cjs` và `node tests/customer-profile.cjs` từ thư mục gốc với Playwright và Chromium (biến CHROMIUM nếu cần). Máy chủ localhost thay tên DB cho TEST. Bộ đầu chạy 12 trang HTML rồi thử giao diện thẻ, bộ sau kiểm tra nâng cấp từ bản cũ và hồ sơ khách. Kết quả Chromium không thay thế nghiệm thu iPhone.
 
 ### 9.2. Sử dụng thẻ
@@ -853,6 +853,8 @@ Service Worker lưu `js/screens/reports.js` cùng CSS hiện có. Mỗi lần m�
 Ví dụ kiểm thử với ba ngày có doanh thu ròng 120.000, 0 và −30.000 đồng. Bình quân lịch là 30.000 đồng, bình quân ngày dương là 120.000 đồng và có một ngày không doanh thu.
 
 ### 13.3. V0.6.3 – Service Reports
+
+Report Engine gom dòng thiếu biến thể vào “Không phân loại” bằng khóa `null` trong bộ nhớ, không ghi vào danh mục. Trong cùng nhóm và dịch vụ, chỉ giữ cấp phân loại nếu có biến thể thực trong kỳ hiện tại hoặc kỳ trước đang so sánh. Dòng này dùng chung quy tắc sắp xếp, tỷ trọng và so sánh. Tổng doanh thu và lượt của các dòng con phải bằng dòng cha ở từng kỳ. Khoản hoàn theo ngày hoàn dùng biến thể của dòng gốc, bỏ qua phần phân bổ hoàn bằng 0 và giữ nguyên lượt.
 
 Tab Dịch vụ giữ kỳ và trạng thái so sánh khi chuyển tab. Chạm nhóm hoặc dịch vụ để mở và thu gọn. Tỷ trọng tính trên tổng doanh thu toàn kỳ, có thể âm hoặc vượt 100%. So sánh theo ID trong từng cấp, dùng 0 cho bên thiếu và chỉ hiển thị tăng trưởng khi giá trị kỳ trước dương.
 

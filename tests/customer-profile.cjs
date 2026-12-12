@@ -64,9 +64,10 @@ async function run(browser) {
   assert.match(await main.innerText(), /Chưa có giao dịch/);
   assert.match(await main.innerText(), /Ghi chú chung TEST/);
   const version = fs.readFileSync("js/config.js", "utf8").match(/APP_VERSION: "([0-9.]+)(?:-dev)?"/)[1];
-  const expectedCache = "hombeauty-app-v" + version;
-  assert.notEqual(oldCaches[0], expectedCache);
-  assert.deepEqual(await page.evaluate(() => caches.keys()), [expectedCache]);
+  const cachesAfterUpgrade = await page.evaluate(() => caches.keys());
+  assert.equal(cachesAfterUpgrade.length, 1);
+  assert.notEqual(oldCaches[0], cachesAfterUpgrade[0]);
+  assert.equal(cachesAfterUpgrade[0].replace(/-b\d+$/, ""), "hombeauty-app-v" + version);
   console.log("Upgrade, offline, empty profile OK");
   const today = await page.evaluate(async () => (await import("/js/utils.js")).today());
   await click("Ghi thu");

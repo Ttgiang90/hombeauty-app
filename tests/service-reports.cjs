@@ -16,6 +16,7 @@ module.exports = async function serviceReports(page) {
       isActive: true, defaultPrice: 300000 });
     const spa = { serviceId: "spa", variantId: "deep" };
     await sale("2021-02-03", spa);
+    await sale("2021-02-04", { serviceId: "spa", quantity: 3 });
     await sale("2021-03-03", { ...spa, quantity: 2 });
     await sale("2021-03-04", { serviceId: "hair", quantity: 4, unitPrice: 0 });
     await sale("2021-02-03", { serviceId: "old" });
@@ -56,6 +57,7 @@ module.exports = async function serviceReports(page) {
   await shot("overview");
   await expand();
   await list.evaluate(el => el.scrollIntoView());
+  assert.equal(await list.getByText("Không phân loại").count(), 0);
   await shot("tree");
   await list.locator("select").selectOption("performed");
   assert.match(await headings.first().innerText(), /Chăm sóc tóc/);
@@ -65,7 +67,10 @@ module.exports = async function serviceReports(page) {
   await tap('[data-tab="1"]');
   await expand();
   assert.equal(await page.inputValue(".reports input"), "2021-03-05");
-  assert.match(await list.locator("details details div.rp-service").innerText(), /300.000.*100,0%[\s\S]*1 lượt.*100,0%/);
+  const variants = list.locator("details details div.rp-service");
+  assert.equal(await variants.count(), 2);
+  assert.match(await variants.last().innerText(), /Không phân loại[\s\S]*Kỳ trước 150.000[\s\S]*Kỳ trước 3 lượt/);
+  assert.match(await variants.first().innerText(), /300.000.*100,0%[\s\S]*1 lượt.*100,0%/);
   assert.match(await headings.nth(2).innerText(), /Massage[\s\S]*-50.000/);
   assert.doesNotMatch(await headings.nth(1).innerText(), /Thay đổi .*%/);
   for (const theme of ["olive", "pink", "lavender", "blue", "caramel", "teal"]) {

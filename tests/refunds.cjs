@@ -59,7 +59,7 @@ async function run(browser) {
   await Promise.all([page.waitForEvent("load"), page.click("#update-button")]);
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.6.3"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.6.3-b2"]);
   await nav("calendar");
   await click("Chi tiết / Hoàn tiền ›");
   await click("Hoàn tiền");
