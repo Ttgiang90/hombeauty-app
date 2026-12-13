@@ -1,6 +1,6 @@
 export const CONFIG = Object.freeze({
   APP_NAME: "Hôm Beauty",
-  APP_VERSION: "0.7.5.7-dev",
+  APP_VERSION: "0.7.5.7.1-dev",
   DB_NAME: "HomBeautyApp",
   DB_VERSION: 3,
   FILE_DB_VERSION: 2,

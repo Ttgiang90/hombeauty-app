@@ -1,8 +1,8 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.26
+# HÔM BEAUTY – MASTER CONTEXT V1.27
 
 Ngày chốt: 13/12/2026 (UTC)
 
-Tham chiếu: TECHNICAL_SPEC.md V1.26 và ROADMAP.md V1.27
+Tham chiếu: TECHNICAL_SPEC.md V1.27 và ROADMAP.md V1.28
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -17,17 +17,21 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | B1 – Toàn vẹn dữ liệu | H1 phân bổ và khả năng nhập lại backup, H5 số lượt và trạng thái thẻ, M1 liên kết và audit, M2 quy tắc nhập và ghi, M3 kênh liên hệ CSV | Đã merge PR #27, nghiệm thu iPhone 2/2 |
 | B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã merge PR #28 tại `f6f02d5`, nghiệm thu iPhone 3/3 |
 | B3 – Tăng cường bảo mật | M6, M7, L1 | Đã merge PR #29 tại `dcbf1c7`, nghiệm thu iPhone 2/2 |
-| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | B4 trên iPhone đạt Safari 3/3 và PWA 3/3. B4-R2 `75ab49c` đạt cập nhật và ngoại tuyến 2/2, chuyển dữ liệu TEST 4/4. H4 còn mở |
+| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | B4 trên iPhone đạt Safari 3/3 và PWA 3/3. B4-R2 `75ab49c` đạt cập nhật và ngoại tuyến 2/2, chuyển dữ liệu TEST 4/4. Xem kết quả H4 ở E |
 | C – Kiểm toán lại | C1–C9 và các điểm còn mở sau B4 | Chủ sản phẩm đã duyệt lộ trình khắc phục |
 | D1 – V0.7.5.5 | C1, C3, C5 | Đã review PASS, merge PR #34 tại `35778c4`, CI sau merge đạt |
 | D2 – V0.7.5.6 | C2, C4, C6 | C2, C4 và phòng ngừa C6 đạt. Đề xuất chấp nhận có điều kiện rủi ro không thể khôi phục sổ thống nhất khi vượt trần |
-| D3 – V0.7.5.7 | C7, C8 | Đã merge PR #36 tại `8b6584a`, CI sau merge đạt. Chờ phát hành và nghiệm thu iPhone |
-| D4 – V0.7.5.8 | C9, H4, L1 | Đã rà soát cấu hình. C9 và L1 đạt trong phạm vi một chủ. H4 chờ kiểm tra trực tiếp hai site ở E |
-| E | Nghiệm thu tổng hợp | Sẵn sàng chuyển sang E. Chưa đóng V0.7 |
+| D3 – V0.7.5.7 | C7, C8 | Đã merge PR #36 tại `8b6584a`, CI sau merge đạt. Đã phát hành TEST, iPhone cập nhật giữ nguyên dữ liệu |
+| D4 – V0.7.5.8 | C9, H4, L1 | Đã rà soát cấu hình. C9 và L1 đạt trong phạm vi một chủ. Chủ sản phẩm xác nhận H4 đạt 3/3 trên Chrome MagicPad 2 ở E1 |
+| E | Nghiệm thu tổng hợp | Tạm dừng nghiệm thu khôi phục. Đang kiểm thử hotfix V0.7.5.7.1, chưa đóng V0.7 |
 
-D1–D3 chờ chủ sản phẩm duyệt phát hành chung trên TEST. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
+D1–D3 đã [phát hành chung trên TEST](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49149809242) tại `42c298a`. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
+
+### E – Khôi phục dữ liệu lịch sử
+
+Chủ sản phẩm đã kiểm tra file trước cập nhật. Sau khi lên D3, MagicPad không khôi phục được và iPhone báo lỗi thứ tự tại auditLogs #23. Giữ nguyên PWA iPhone và file gốc. Chưa nghiệm thu hotfix trên thiết bị. Xem [phạm vi sửa](TECHNICAL_SPEC.md#hotfix-v07571).
 
 ### D4 – Bảo mật cho salon một chủ
 
@@ -783,9 +787,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.26
-- TECHNICAL_SPEC.md V1.26
-- ROADMAP.md V1.27
+- MASTER_CONTEXT.md V1.27
+- TECHNICAL_SPEC.md V1.27
+- ROADMAP.md V1.28
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -798,4 +802,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.26
+END OF MASTER CONTEXT V1.27

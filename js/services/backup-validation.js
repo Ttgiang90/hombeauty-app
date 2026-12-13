@@ -131,9 +131,9 @@ export function validateRecords(data) {
     if (row.key === "installationId") validateId(row.value);
   });
   const byTx = new Map();
-  const line = row => {
+  const line = (row, legacyAudit = false) => {
     service(row); text(row.groupNameSnapshot);
-    validateQuantity(row.position, "Thứ tự", true);
+    if (!legacyAudit) validateQuantity(row.position, "Thứ tự", true);
     assert(row.lineTotal === calculateLineTotal(row.quantity, row.unitPrice));
     money(row.allocatedRevenue);
     if (row.isUpgradeSurcharge !== undefined) validateBoolean(row.isUpgradeSurcharge);
@@ -184,7 +184,7 @@ export function validateRecords(data) {
   }
 
   const revisions = new Map();
-  function checkTransactionAudit(snapshot, current) {
+  function checkTransactionAudit(snapshot, current, isEditResult) {
     const { transaction:record } = snapshot;
     const entityId = current.id;
     validateEnum(record.type, ["service","card_sale","refund"]);
@@ -196,6 +196,13 @@ export function validateRecords(data) {
     assert(record.type === current.type && record.isVisit === (record.type === "service"));
     assert(record.createdAt === current.createdAt && record.updatedAt <= current.updatedAt);
     assert(Array.isArray(snapshot.items));
+    // Before V0.3.3, createIncome omitted both position and deletedAt on
+    // every line. The first edit added positions only to the new revision.
+    const legacy = !isEditResult && record.updatedAt < current.updatedAt &&
+      record.type === "service" && record.customerId === null && record.appointmentId === null &&
+      record.cardId == null && record.cardUsageId == null &&
+      snapshot.items.every(item => !own(item,"position") && !own(item,"deletedAt") &&
+        item.cardUsageId === null && item.createdAt === record.createdAt && item.updatedAt === record.createdAt);
     if (record.type === "refund") {
       assert(!snapshot.items.length && record.relatedTransactionId === current.relatedTransactionId &&
         sameJson(record.refundBasis, current.refundBasis));
@@ -207,16 +214,19 @@ export function validateRecords(data) {
         assert(link("transactionItems", item.id).transactionId === entityId && item.transactionId === entityId);
         assert(!ids.has(item.id));
         ids.add(item.id);
-        line(item);
-        assert(active(item) && item.position < snapshot.items.length && !positions.has(item.position));
-        positions.add(item.position);
+        line(item, legacy);
+        assert(active(item));
+        if (!legacy) {
+          assert(item.position < snapshot.items.length && !positions.has(item.position));
+          positions.add(item.position);
+        }
       }
       assert(sum(snapshot.items.map(i=>i.lineTotal)) === money(record.subtotal));
       validateRevenue(snapshot.items, record.receivedAmount);
     }
     // getAll() orders by primary key, whereas create/edit use line position.
     // Compare the same revision only, never infer event order from audit IDs.
-    const items = [...snapshot.items].sort((a,b) => a.position - b.position);
+    const items = [...snapshot.items].sort((a,b) => legacy ? a.id.localeCompare(b.id) : a.position - b.position);
     const revision = { transaction:record, items };
     if (!revisions.has(entityId)) revisions.set(entityId, new Map());
     const history = revisions.get(entityId);
@@ -278,7 +288,7 @@ export function validateRecords(data) {
           (action === "update" && entityType !== "cardUsage")) assert(active(record));
       switch (entityType) {
         case "transaction":
-          checkTransactionAudit(snapshot, current);
+          checkTransactionAudit(snapshot, current, action === "update" && snapshot === after);
           break;
         case "monthlyGoal": validateMonth(record.month); validateMoney(record.targetAmount); break;
         case "customer":
@@ -445,7 +455,7 @@ export async function readBackupText(source) {
   need(envelope.appId === "hombeauty", "File", "Không phải bản sao Hôm Beauty");
   need(envelope.backupVersion === CONFIG.BACKUP_VERSION && envelope.dbVersion === CONFIG.FILE_DB_VERSION,
     "File", "Phiên bản bản sao chưa được hỗ trợ");
-  need(typeof envelope.appVersion === "string" && /^\d+\.\d+(?:\.\d+){1,2}(?:-dev)?$/.test(envelope.appVersion),
+  need(typeof envelope.appVersion === "string" && /^\d+\.\d+(?:\.\d+){1,3}(?:-dev)?$/.test(envelope.appVersion),
     "File", "Phiên bản ứng dụng không hợp lệ");
   try { time(envelope.exportedAt); } catch { fail("File","Thời điểm xuất không hợp lệ"); }
   need(typeof envelope.checksum === "string" && /^[a-f0-9]{64}$/.test(envelope.checksum),
