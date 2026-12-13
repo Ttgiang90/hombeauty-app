@@ -1,11 +1,11 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.16
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.17
 
-Ngày: 12/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.16 và ROADMAP.md V1.17
+Ngày: 13/12/2026
+Tham chiếu: MASTER_CONTEXT.md V1.17 và ROADMAP.md V1.18
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
-**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4** đã nghiệm thu iPhone 2/2. B1 đã merge PR #27 tại `9e3a133`, nghiệm thu iPhone 2/2. B2 dùng `0.7.5.2-dev`, giữ nguyên origin và tên HomBeautyApp. DB vật lý lên 3 với 16 store. File vẫn dùng backup v1, DB v2 và 14 store.
+**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4** đã nghiệm thu iPhone 2/2. B1 đã merge PR #27 tại `9e3a133`, nghiệm thu iPhone 2/2. B2 đã merge PR #28 tại `f6f02d5`, chủ sản phẩm nghiệm thu iPhone 3/3. B3 dùng `0.7.5.3-dev`, giữ nguyên origin, HomBeautyApp v3 với 16 store và định dạng file backup v1, DB v2 với 14 store.
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -14,14 +14,35 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | Giai đoạn | Phạm vi | Trạng thái |
 | --- | --- | --- |
 | B1 – Toàn vẹn dữ liệu | H1 phân bổ và khả năng nhập lại backup, H5 số lượt và trạng thái thẻ, M1 liên kết và audit, M2 quy tắc nhập và ghi, M3 kênh liên hệ CSV | Đã merge PR #27, nghiệm thu iPhone 2/2 |
-| B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã triển khai, chờ duyệt và nghiệm thu iPhone |
-| B3 – Tăng cường bảo mật | M6, M7, L1 | Còn mở |
-| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Còn mở, B2 giữ nguyên origin |
+| B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã merge PR #28 tại `f6f02d5`, nghiệm thu iPhone 3/3 |
+| B3 – Tăng cường bảo mật | M6, M7, L1 | Đã triển khai trên nhánh B3, chờ duyệt, phát hành Pages và nghiệm thu iPhone |
+| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Còn mở, B3 giữ nguyên origin |
 | C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Chưa thực hiện |
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
 
-### V0.7.5B2 – Quy tắc hiện hành
+### V0.7.5B3 – Đóng gói, CSP và CI
+
+**M6.** `npm run build` tạo mới `dist/` từ 39 đường dẫn chính xác trong `scripts/production.json`. Chỉ có index, manifest, hai icon PNG, CSS, ES module và Service Worker. Không sao chép đệ quy thư mục nguồn hay đi theo liên kết tượng trưng. Khi đổi tài nguyên, cập nhật danh sách này và `APP_FILES` trong `sw.js`. Cache `hombeauty-app-v0.7.5.3-b3` chứa cả hai icon và URL thư mục. Trình duyệt quản lý riêng script `sw.js`. Giữ manifest ID `/hombeauty-app/`, start_url và scope `./`, không đổi origin hoặc IndexedDB. Bản đang chạy chỉ cập nhật khi người dùng chấp nhận hoặc khi worker cũ hết client.
+
+**M7.** Meta CSP trong `index.html` đứng ngay sau charset. Mặc định chặn tài nguyên, object, base và gửi form. Script, worker, kết nối, CSS, ảnh và manifest giới hạn ở `'self'`. Không cấp `unsafe-inline`, `unsafe-eval`, `data:` hoặc `blob:` cho script. Biểu đồ gán chiều cao và vị trí qua thuộc tính CSSOM. SVG trong tài liệu, font hệ thống, đọc File cục bộ và tải file bằng liên kết Blob không cần nới chính sách. Form do JavaScript xử lý tại chỗ.
+
+Meta chỉ áp dụng từ vị trí khai báo trong tài liệu. Nó không đặt HTTP header cho phản hồi khác như script Service Worker và không hỗ trợ `frame-ancestors` hay chế độ Report-Only. GitHub Pages không cung cấp cấu hình header tùy chỉnh cho từng dự án. Muốn cấm nhúng trang bằng `frame-ancestors 'none'` cần CSP trong HTTP response header ở nơi phân phối có hỗ trợ. Đường dẫn repository và `'self'` không cách ly các dự án cùng origin. H4 thuộc B4.
+
+**L1.** `.github/workflows/backup-validation-ci.yml` chạy không lọc đường dẫn trên PR vào main, push main và chạy thủ công. Actions ghim SHA theo tag chính thức. Job checks chỉ đọc contents, không lưu thông tin xác thực, lấy đủ lịch sử cho bản cũ. Chỉ push main qua kiểm thử mới upload `dist/` thành artifact `github-pages`. Job deploy phụ thuộc checks, chỉ có quyền ghi Pages và ID token, không checkout hay chạy mã của PR. PR và chạy thủ công chỉ kiểm thử.
+
+**Tái hiện trên TEST.** Dùng checkout đầy đủ lịch sử Git, Node 24 và Bash. Chạy `npm ci --ignore-scripts`, `npx --no-install playwright install --with-deps --no-shell chromium`, rồi `npm test`. Lockfile ghim Playwright và dependency. CI dùng Chromium theo Playwright. Khi chạy với Chromium hệ thống, đặt biến `CHROMIUM` trỏ tới file thực thi và ghi rõ khác biệt này trong báo cáo.
+
+- Node kiểm tra danh sách file và đối chiếu byte với nguồn, manifest, icon, đường dẫn, CSP và các phiên bản. Playwright dùng máy chủ 127.0.0.1 cổng tạm, hồ sơ riêng và thay tên DB bằng tên TEST trong phản hồi config, không sửa artifact. Chỉ máy chủ regression mới phục vụ 14 trang HTML. Các trang dừng nếu thiếu cấu hình TEST. Fixture khôi phục nằm trong thư mục tạm.
+- Luồng giao diện dùng bản đóng gói. Kiểm tra vi phạm CSP, biểu đồ, tải Blob, backup, restore, CSV và offline. Bộ `tests/release.cjs` chạy dưới `/hombeauty-app/`, kiểm tra cài và mở PWA bằng Chromium, đối chiếu cache, cập nhật từ mã B2 tại `f6f02d5`, so 16 store và nhập file B2. Các kiểm tra này chưa xác nhận Pages, Safari, Tệp hay iCloud thực tế.
+
+#### Chuyển GitHub Pages sau khi duyệt PR
+
+1. Chủ sản phẩm kiểm tra CI của PR. Sau khi duyệt và **trước khi merge**, mở **Settings → Pages → Build and deployment → Source**. Nếu đang dùng **Deploy from a branch**, chuyển sang **GitHub Actions** để tránh phát hành thư mục gốc khi merge. Nếu đã dùng Actions, kiểm tra không còn workflow khác phát hành gốc. Không đổi tên repository, hostname hoặc tên miền.
+2. Trong **Settings → Environments → github-pages**, giới hạn nhánh triển khai ở `main` nếu chưa có. Duy trì các yêu cầu phê duyệt hiện có. Merge khi sẵn sàng và theo dõi **Actions → Hôm Beauty CI** của commit main, gồm cả checks và deploy. Nếu lỗi, kiểm tra log và chạy lại lần push đã sửa lỗi. Không quay lại xuất bản gốc repository.
+3. Sau deploy, dùng phiên trình duyệt TEST mới kiểm tra [trang chính](https://ttgiang90.github.io/hombeauty-app/), manifest, hai icon, CSS, module và SW. Kiểm tra HTTP 404 cho `test-db.html`, `tests/fixture-write.cjs`, `MASTER_CONTEXT.md`, `package.json` và `scripts/build.mjs`. Dùng thiết bị TEST có B2 kiểm tra cập nhật và offline, không xóa dữ liệu trình duyệt để ép cập nhật. Bản cũ, cache HTTP hoặc trang đã mở có thể còn tồn tại đến khi cập nhật.
+
+### V0.7.5B2 – Quy tắc an toàn dữ liệu
 
 Các mô tả DB v2 và cache cũ dưới đây ghi lại từng đợt phát hành. B2 dùng cache `hombeauty-app-v0.7.5.2-b2-r2`. Chỉ nâng DB vật lý. `FILE_DB_VERSION=2` và `BACKUP_VERSION=1` giữ khả năng đọc file V0.7.1 đến V0.7.5.1.
 
@@ -71,7 +92,7 @@ Lộ trình V0.7
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Cần nghiệm thu xuất CSV trên iPhone. Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 **Lịch sử V0.1–V0.4**
 
@@ -1443,4 +1464,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.16
+END OF TECHNICAL SPECIFICATION V1.17

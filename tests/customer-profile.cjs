@@ -2,32 +2,17 @@
 // Serve the accepted release, then switch to the checkout on the same test origin.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const http = require("node:http");
-const { execFileSync } = require("node:child_process");
+const { testServer, testPage } = require("./server.cjs");
 const { chromium } = require("playwright");
 
 const base = "c0438eedf37aef97ac743f0ae7a4abb2fcbde8e8";
 let legacy = true;
-const server = http.createServer((req, res) => {
-  const file = req.url === "/" ? "index.html" : req.url.slice(1);
-  const type = { html: "text/html", js: "text/javascript", css: "text/css",
-    json: "application/json" }[file.split(".").pop()];
-  if (!type || !/^(?:(?:js|css|js\/services|js\/screens)\/)?[\w-]+\.\w+$/.test(file)
-      || !fs.existsSync(file)) return res.writeHead(404).end();
-  let body = legacy ? execFileSync("git", ["show", base + ":" + file], {
-    encoding: "utf8"
-  }) : fs.readFileSync(file, "utf8");
-  if (file === "js/config.js") {
-    body = body.replace('"HomBeautyApp"', '"HomBeautyProfileTEST"');
-  }
-  res.writeHead(200, { "Content-Type": type + "; charset=utf-8", "Cache-Control": "no-store" });
-  res.end(body);
-});
+const server = testServer("HomBeautyProfileTEST", { revision: () => legacy && base });
 
 async function run(browser) {
   const url = "http://127.0.0.1:" + server.address().port + "/";
   const errors = [];
-  const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true });
+  const page = await testPage(browser, { viewport: { width: 375, height: 812 }, isMobile: true });
   page.on("pageerror", e => errors.push(e.message));
   page.setDefaultTimeout(6000);
   const main = page.locator("main");
@@ -199,7 +184,7 @@ async function run(browser) {
 server.listen(0, "127.0.0.1", async () => {
   let browser;
   try {
-    browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
     await run(browser);
   } catch (error) {
     console.error(error);

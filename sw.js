@@ -1,6 +1,6 @@
-// V0.7.5.2-dev Operational data safety
+// V0.7.5.3-dev Security & release hardening
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.7.5.2-b2-r2";
+const CACHE_NAME = CACHE_PREFIX + "v0.7.5.3-b3";
 
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;
@@ -9,6 +9,8 @@ const APP_FILES = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./assets/icons/icon-192.png",
+  "./assets/icons/icon-512.png",
   "./css/base.css",
   "./css/themes.css",
   "./css/components.css",

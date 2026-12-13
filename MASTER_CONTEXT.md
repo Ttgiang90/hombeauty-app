@@ -1,12 +1,12 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.16
+# HÔM BEAUTY – MASTER CONTEXT V1.17
 
-Ngày chốt: 12/12/2026
+Ngày chốt: 13/12/2026
 
-Tham chiếu: TECHNICAL_SPEC.md V1.16 và ROADMAP.md V1.17
+Tham chiếu: TECHNICAL_SPEC.md V1.17 và ROADMAP.md V1.18
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
-**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4** đã nghiệm thu iPhone 2/2. B1 đã merge PR #27 tại `9e3a133`, nghiệm thu iPhone 2/2. B2 dùng `0.7.5.2-dev`, giữ nguyên origin và tên HomBeautyApp. DB vật lý lên 3 với 16 store. File vẫn dùng backup v1, DB v2 và 14 store.
+**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4** đã nghiệm thu iPhone 2/2. B1 đã merge PR #27 tại `9e3a133`, nghiệm thu iPhone 2/2. B2 đã merge PR #28 tại `f6f02d5`, chủ sản phẩm nghiệm thu iPhone 3/3. B3 dùng `0.7.5.3-dev`, giữ nguyên origin, HomBeautyApp v3 với 16 store và định dạng file backup v1, DB v2 với 14 store.
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -15,12 +15,20 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | Giai đoạn | Phạm vi | Trạng thái |
 | --- | --- | --- |
 | B1 – Toàn vẹn dữ liệu | H1 phân bổ và khả năng nhập lại backup, H5 số lượt và trạng thái thẻ, M1 liên kết và audit, M2 quy tắc nhập và ghi, M3 kênh liên hệ CSV | Đã merge PR #27, nghiệm thu iPhone 2/2 |
-| B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã triển khai, chờ duyệt và nghiệm thu iPhone |
-| B3 – Tăng cường bảo mật | M6, M7, L1 | Còn mở |
-| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Còn mở, B2 giữ nguyên origin |
+| B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã merge PR #28 tại `f6f02d5`, nghiệm thu iPhone 3/3 |
+| B3 – Tăng cường bảo mật | M6, M7, L1 | Đã triển khai trên nhánh B3, chờ duyệt, phát hành Pages và nghiệm thu iPhone |
+| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Còn mở, B3 giữ nguyên origin |
 | C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Chưa thực hiện |
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
+
+### V0.7.5B3 – Bảo mật và phát hành
+
+- M6 chỉ đóng gói ứng dụng và tài nguyên chạy PWA trong `dist/`. Các trang regression, công cụ và dữ liệu thử ở môi trường TEST riêng.
+- M7 đặt CSP qua meta trước tài nguyên đầu tiên. GitHub Pages chưa cho đặt header CSP tùy chỉnh. Chính sách cùng origin vẫn cho phép nguồn từ dự án cùng hostname.
+- L1 chạy kiểm thử cho PR vào main và cho từng lần push lên main. Chỉ lần push lên main đạt kiểm thử mới được phát hành artifact. Chủ sản phẩm xem [hướng dẫn chuyển Pages](TECHNICAL_SPEC.md#chuyển-github-pages-sau-khi-duyệt-pr) trước khi merge.
+
+B3 giữ địa chỉ https://ttgiang90.github.io/hombeauty-app/ và không đổi nghiệp vụ, giao diện, schema hay cách bảo vệ file backup. Chưa tách origin. Chỉ dùng dữ liệu TEST.
 
 ### V0.7.5B2 – An toàn vận hành
 
@@ -42,7 +50,7 @@ Lộ trình V0.7
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Cần nghiệm thu xuất CSV trên iPhone. Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 **Lịch sử V0.1–V0.4**
 
@@ -717,9 +725,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.16
-- TECHNICAL_SPEC.md V1.16
-- ROADMAP.md V1.17
+- MASTER_CONTEXT.md V1.17
+- TECHNICAL_SPEC.md V1.17
+- ROADMAP.md V1.18
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -732,4 +740,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.16
+END OF MASTER CONTEXT V1.17

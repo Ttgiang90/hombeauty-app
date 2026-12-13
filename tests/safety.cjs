@@ -1,4 +1,5 @@
 // Two independent module realms, one TEST origin. Serve actual PR #27 code too.
+const { testConfig } = require("./server.cjs");
 const http = require("node:http");
 const fs = require("node:fs");
 const {execFileSync} = require("node:child_process");
@@ -9,7 +10,7 @@ const server = http.createServer((req,res) => {
   if (!match) return res.writeHead(404).end();
   const source = match[1] ? execFileSync("git",["show","9e3a133:"+match[2]],{encoding:"utf8"})
     : fs.readFileSync(match[2],"utf8");
-  res.writeHead(200,{"Content-Type":"text/javascript"}).end(source.replace('"HomBeautyApp"','"SafetyTEST"'));
+  res.writeHead(200,{"Content-Type":"text/javascript"}).end(match[2] === "js/config.js" ? testConfig(source,"SafetyTEST") : source);
 });
 
 async function setup() {
@@ -35,7 +36,7 @@ async function setup() {
 server.listen(0,"127.0.0.1",async()=>{
   let browser;
   try {
-    browser = await chromium.launch({executablePath:process.env.CHROMIUM || "/usr/bin/chromium"});
+    browser = await chromium.launch({executablePath:process.env.CHROMIUM});
     const context = await browser.newContext();
     const url = "http://127.0.0.1:"+server.address().port;
     const page = await context.newPage();

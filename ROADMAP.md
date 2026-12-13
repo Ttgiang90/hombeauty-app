@@ -1,16 +1,16 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.17
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.18
 
-Ngày cập nhật: 12/12/2026
+Ngày cập nhật: 13/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
-Phiên bản hiện tại: 0.7.5.2-dev (V0.7.5B2)
+Phiên bản hiện tại: 0.7.5.3-dev (V0.7.5B3)
 Database version: 3
 
 Đã hoàn thành V0.1–V0.6. Đã nghiệm thu V0.5.4. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3.
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.16
-- TECHNICAL_SPEC.md V1.16
+- MASTER_CONTEXT.md V1.17
+- TECHNICAL_SPEC.md V1.17
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -19,19 +19,22 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | Giai đoạn | Phạm vi | Trạng thái |
 | --- | --- | --- |
 | B1 – Toàn vẹn dữ liệu | H1 phân bổ và khả năng nhập lại backup, H5 số lượt và trạng thái thẻ, M1 liên kết và audit, M2 quy tắc nhập và ghi, M3 kênh liên hệ CSV | Đã merge PR #27, nghiệm thu iPhone 2/2 |
-| B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã triển khai, chờ duyệt và nghiệm thu iPhone |
-| B3 – Tăng cường bảo mật | M6, M7, L1 | Còn mở |
-| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Còn mở, B2 giữ nguyên origin |
+| B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã merge PR #28 tại `f6f02d5`, nghiệm thu iPhone 3/3 |
+| B3 – Tăng cường bảo mật | M6, M7, L1 | Đã triển khai trên nhánh B3, chờ duyệt, phát hành Pages và nghiệm thu iPhone |
+| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Còn mở, B3 giữ nguyên origin |
 | C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Chưa thực hiện |
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
 
-### Nghiệm thu B2 còn lại
+### V0.7.5B3 – Từ PR đến nghiệm thu
 
-- Trên iPhone TEST, cập nhật từ B1 khi còn cửa sổ cũ, đóng cửa sổ chặn migration và đối chiếu dữ liệu cùng bản dự phòng. Sau khi lên DB 3, mã B1 không mở được DB. Không hạ phiên bản bằng cách xóa dữ liệu.
-- Thử khôi phục hai lần cùng file, xuất bản dự phòng ra Tệp trước khi nhập file khác và thử lưu từ biểu mẫu cũ sau khi mở lại app.
-- Kiểm tra cảnh báo sau giao dịch mới, hủy chia sẻ, quyền lưu trữ và khả năng sao chép nội dung khi xung đột. Chromium và lỗi quota mô phỏng chưa xác nhận hành vi Safari, iCloud hay thiết bị đầy thật.
-- B3, B4 và kiểm toán lại vẫn là các giai đoạn riêng.
+B2 đã nghiệm thu iPhone 3/3. Phần B3 có quy trình tạo artifact theo danh sách cho phép, CSP qua meta, kiểm thử cài mới và cập nhật từ B2 trên Chromium, cùng workflow Pages tách quyền kiểm thử và phát hành.
+
+- [ ] Duyệt PR và kiểm tra kết quả GitHub Actions trên đúng commit. Chủ sản phẩm [chuyển nguồn Pages](TECHNICAL_SPEC.md#chuyển-github-pages-sau-khi-duyệt-pr) nếu cần, rồi mới merge.
+- [ ] Xác nhận deploy trên main thành công, đúng URL và phiên bản. Kiểm tra tài nguyên và các đường dẫn bị loại trên Pages thực tế.
+- [ ] Với iPhone TEST đang ở B2, lưu file riêng, cập nhật có xác nhận, đối chiếu dữ liệu, bản dự phòng và giao diện biểu đồ. Tắt mạng, đóng mở lại và thử ghi.
+- [ ] Trên thiết bị TEST riêng, thêm vào Màn hình chính, thử offline, xuất JSON, nhập lại file B2 và xuất sáu bảng CSV qua Tệp. Kiểm tra nội dung đã lưu.
+- [ ] B4 xử lý H4 riêng. Sau đó kiểm toán lại và nghiệm thu trước khi đóng V0.7.
 
 **Phương án backup A** giữ JSON hiện tại, lưu trên iCloud Drive riêng tư vào cuối mỗi ngày có giao dịch và giữ thêm một bản độc lập định kỳ. Chưa triển khai mã hóa bằng mật khẩu. Xem quy trình cứu hộ trong [đặc tả kỹ thuật](TECHNICAL_SPEC.md#quy-trình-cứu-hộ-trên-test).
 
@@ -822,7 +825,7 @@ mã nguồn nếu đã đọc được trên GitHub.
 
 ## 16. TRẠNG THÁI HIỆN TẠI
 
-Ngày: 12/12/2026.
+Ngày: 13/12/2026.
 
 Repository:
 Ttgiang90/hombeauty-app.
@@ -831,7 +834,7 @@ GitHub Pages:
 https://ttgiang90.github.io/hombeauty-app/
 
 Phiên bản hiện tại:
-0.7.5.2-dev (V0.7.5B2).
+0.7.5.3-dev (V0.7.5B3).
 
 Database:
 HomBeautyApp.
@@ -866,11 +869,11 @@ Trong PR #2, Codex báo cáo đã bổ sung kiểm thử tích hợp bằng Play
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
-**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4** đã nghiệm thu iPhone 2/2. B1 đã merge PR #27 tại `9e3a133`, nghiệm thu iPhone 2/2. B2 dùng `0.7.5.2-dev`, giữ nguyên origin và tên HomBeautyApp. DB vật lý lên 3 với 16 store. File vẫn dùng backup v1, DB v2 và 14 store.
+**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4** đã nghiệm thu iPhone 2/2. B1 đã merge PR #27 tại `9e3a133`, nghiệm thu iPhone 2/2. B2 đã merge PR #28 tại `f6f02d5`, chủ sản phẩm nghiệm thu iPhone 3/3. B3 dùng `0.7.5.3-dev`, giữ nguyên origin, HomBeautyApp v3 với 16 store và định dạng file backup v1, DB v2 với 14 store.
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Cần nghiệm thu xuất CSV trên iPhone. Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
 
 **Lịch sử V0.1–V0.4**
 
@@ -883,4 +886,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.17
+END OF DEVELOPMENT ROADMAP V1.18
