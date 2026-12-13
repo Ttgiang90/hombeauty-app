@@ -1,7 +1,7 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.18
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.19
 
 Ngày: 13/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.18 và ROADMAP.md V1.19
+Tham chiếu: MASTER_CONTEXT.md V1.19 và ROADMAP.md V1.20
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -16,7 +16,7 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | B1 – Toàn vẹn dữ liệu | H1 phân bổ và khả năng nhập lại backup, H5 số lượt và trạng thái thẻ, M1 liên kết và audit, M2 quy tắc nhập và ghi, M3 kênh liên hệ CSV | Đã merge PR #27, nghiệm thu iPhone 2/2 |
 | B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã merge PR #28 tại `f6f02d5`, nghiệm thu iPhone 3/3 |
 | B3 – Tăng cường bảo mật | M6, M7, L1 | Đã merge PR #29 tại `dcbf1c7`, nghiệm thu iPhone 2/2 |
-| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Đã chuẩn bị trên nhánh B4, chờ duyệt, triển khai đích và nghiệm thu iPhone. H4 còn mở |
+| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Đã phát hành TEST tại `5b4c4f7`. Safari 3/3, PWA 3/3 trên iPhone. Chưa chuyển JSON, H4 còn mở |
 | C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Chưa thực hiện |
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
@@ -25,7 +25,15 @@ Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần t�
 
 **Ranh giới H4.** B3 ở `https://ttgiang90.github.io/hombeauty-app/` dùng chung origin với các trang cùng hostname. CSP `'self'`, tên DB và phạm vi Service Worker không ngăn mã của một trang cùng origin truy cập IndexedDB. B4 dành riêng `https://hombeauty-app.github.io/` cho ứng dụng này. Cấm bật Pages cho dự án khác dưới hostname đó, kể cả POC, bản xem trước và trang thử. Giới hạn quyền quản trị tổ chức, tạo site và sửa workflow. Kiểm tra lại toàn bộ site Pages của tổ chức trước mỗi lần phát hành. Dữ liệu B3 còn trên máy vẫn chịu rủi ro của origin cũ.
 
-**PWA.** Đổi manifest ID từ `/hombeauty-app/` sang `/`. `start_url` và `scope` là `./`, cùng trỏ về root. Từ cả `/` và `/index.html`, liên kết manifest, Apple touch icon, CSS, module và đăng ký `./sw.js` đều tương đối. Hai icon tương đối với manifest. Worker tại `/sw.js` có scope mặc định `/`, tính URL từ vị trí script, phục vụ trang chủ và các URL tĩnh đã liệt kê. Cache `hombeauty-app-v0.7.5.4-b4` độc lập với B3. Không có chuyển hướng, cầu nối hay đọc DB giữa hai origin. Giữ CSP, allowlist 39 file và cơ chế xác nhận cập nhật của B3. DB vật lý `HomBeautyApp` v3 có 16 store. JSON v1/DB v2 mang 14 store. Hai store `localState` và `restoreSnapshots` thuộc riêng từng bản cài.
+**PWA.** Đổi manifest ID từ `/hombeauty-app/` sang `/`. `start_url` và `scope` là `./`, cùng trỏ về root. Từ cả `/` và `/index.html`, liên kết manifest, Apple touch icon, CSS, module và đăng ký `./sw.js` đều tương đối. Hai icon tương đối với manifest. Worker tại `/sw.js` có scope mặc định `/`, tính URL từ vị trí script, phục vụ trang chủ và các URL tĩnh đã liệt kê. Cache `hombeauty-app-v0.7.5.4-b4` của bản TEST đầu tiên độc lập với B3. Không có chuyển hướng, cầu nối hay đọc DB giữa hai origin. Giữ CSP, allowlist 39 file và cơ chế xác nhận cập nhật của B3. DB vật lý `HomBeautyApp` v3 có 16 store. JSON v1/DB v2 mang 14 store. Hai store `localState` và `restoreSnapshots` thuộc riêng từng bản cài.
+
+#### Nhận diện cập nhật khi cài lần đầu
+
+Bản TEST `5b4c4f7` đã [triển khai qua GitHub Actions](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49069335680). Trên iPhone, Safari và PWA đều hiện thông báo cập nhật khi mở lần đầu. Đóng rồi mở lại thì thông báo biến mất. Đã tái hiện trên Chromium khi Service Worker đầu tiên tạm ở `registration.waiting` trong lúc chưa có worker kiểm soát trang. Bản TEST hiện thông báo ngay lúc đó và không ẩn lại khi worker tự kích hoạt.
+
+Bản sửa chờ duyệt giữ `APP_VERSION=0.7.5.4-dev`, đổi cache thành `hombeauty-app-v0.7.5.4-b4-r2` để bản đã cài nhận mã mới. Chỉ báo cập nhật khi trang đã do worker đang hoạt động của ứng dụng kiểm soát (`controller === registration.active`, cả hai khác `null`) và có một worker khác đã cài xong đang chờ. “Để sau” ẩn thông báo cho worker đó đến lần tải lại. Khi cửa sổ khác kích hoạt worker mới, cập nhật lại trạng thái thông báo. Chỉ cửa sổ đã xác nhận cập nhật mới tự tải lại khi controller thay đổi. Vẫn kiểm tra biểu mẫu chưa lưu trước khi cho phép cập nhật.
+
+Kiểm thử trên máy TEST sạch, giữ nguyên bản cài và dữ liệu của chủ sản phẩm. Khi mở lần đầu, thông báo phải luôn ẩn, kể cả lúc worker chuyển trạng thái. Với bản B4 đã cài, lần nhận cache mới là cập nhật thật dù số phiên bản không đổi. Kiểm tra cả trì hoãn, xác nhận cập nhật, hai cửa sổ, dữ liệu và mở lại ngoại tuyến.
 
 #### Phát hành sau phê duyệt
 
@@ -45,7 +53,7 @@ Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần t�
 
 **Rollback.** Nếu lỗi trước khi phát sinh dữ liệu mới, ngừng dùng B4, kiểm tra B3 đúng mốc chốt rồi chỉ tiếp tục trên B3. Nếu đã ghi ở B4 hoặc nghi ngờ ghi cả hai, dừng cả hai, bảo toàn thiết bị và xuất riêng từng bản nếu có thể. Không nhập đè B3, không tiếp tục với dữ liệu cũ, không tự gộp. Kiểm chứng bản mới nhất trên thiết bị TEST trống, đối chiếu chênh lệch và xin duyệt một nguồn duy nhất trước khi tiếp tục. Nếu lỗi mã, ưu tiên bản sửa tương thích tại root với cache mới qua cùng quy trình review và CI. Không hạ DB, xóa cache thủ công hoặc dùng bản subpath làm bản rollback tại root.
 
-**Kiểm thử tự động.** Chạy `npm test` theo hướng dẫn B3. `tests/release.cjs` phục vụ B3 tại `dcbf1c7` dưới subpath và B4 tại root trên hai cổng loopback trong cùng hồ sơ Chromium với cùng tên DB TEST. Kiểm tra cài PWA, khởi động standalone, xuất B3, nhập offline qua giao diện, đối chiếu 14 store có dữ liệu, kiểm tra hai store cục bộ, xuất lại, ghi offline, cập nhật mô phỏng và so 16 store ở mỗi bên. Ca cập nhật cùng origin từ B2 là hồi quy độc lập. Chưa kiểm chứng file riêng của chủ sản phẩm, GitHub Pages mới hay iPhone.
+**Kiểm thử tự động.** Chạy `npm test` theo hướng dẫn B3. `tests/release.cjs` phục vụ B3 tại `dcbf1c7` dưới subpath và B4 tại root trên hai cổng loopback trong cùng hồ sơ Chromium với cùng tên DB TEST. Kiểm tra cài PWA, khởi động standalone, xuất B3, nhập offline qua giao diện, đối chiếu 14 store có dữ liệu, kiểm tra hai store cục bộ, xuất lại, ghi offline, cập nhật mô phỏng và so 16 store ở mỗi bên. Ca cập nhật cùng origin từ B2 và B4 kiểm tra riêng việc đổi cache và so 16 store. Bộ kiểm thử cục bộ không dùng file riêng của chủ sản phẩm. Chủ sản phẩm đã xác nhận Safari 3/3, PWA 3/3 trên iPhone với B4 ban đầu, chưa khôi phục JSON.
 
 ### V0.7.5B3 – Đóng gói, CSP và CI (lịch sử)
 
@@ -1484,4 +1492,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.18
+END OF TECHNICAL SPECIFICATION V1.19

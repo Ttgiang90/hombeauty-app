@@ -99,7 +99,7 @@ async function run(browser) {
   assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.7.5.4-dev");
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.4-b4"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.4-b4-r2"]);
   assert.deepEqual(await snapshot(), original);
   if (legacyTie) {
     assert.equal(JSON.parse(legacyTie).appVersion,"0.7.4-dev");

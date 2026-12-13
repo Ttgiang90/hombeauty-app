@@ -9,7 +9,7 @@ let revision, offerUpdate = false;
 const server = testServer("HomBeautyReleaseTEST", {
   revision: () => revision, offerUpdate: () => offerUpdate
 });
-const cache = "hombeauty-app-v0.7.5.4-b4";
+const cache = "hombeauty-app-v0.7.5.4-b4-r2";
 
 async function open(browser, url) {
   const page = await browser.newPage();
@@ -158,7 +158,18 @@ async function fresh(browser, url, oldUrl) {
   const file = await exportB3(old);
   const original = await snapshot(old);
   assert.notEqual(new URL(oldUrl).origin, new URL(url).origin);
+  // Observe from document creation. A final hidden banner alone misses a flash
+  // while the first worker transitions from installed to activating.
+  await browser.addInitScript(() => {
+    window.sawUpdate = false;
+    new MutationObserver(records => {
+      if (records.some(r => r.target.id === "update-banner" && !r.target.hidden)) {
+        window.sawUpdate = true;
+      }
+    }).observe(document, { subtree: true, attributeFilter: ["hidden"] });
+  });
   const page = await open(browser, url);
+  assert.equal(await page.evaluate(() => window.sawUpdate), false, "first install advertised an update");
   const cdp = await page.context().newCDPSession(page);
   const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");
   assert.deepEqual(installabilityErrors, []);
@@ -180,11 +191,17 @@ async function fresh(browser, url, oldUrl) {
     await window.locator("main .month-summary").waitFor({ timeout: 15000 });
     assert.equal(await window.evaluate(() => matchMedia("(display-mode: standalone)").matches), true);
     assert.equal(window.url(), url);
+    assert.equal(await window.evaluate(() => window.sawUpdate), false, "standalone launch advertised an update");
     await migrate(window, file, original);
     const migrated = await snapshot(window);
+    const otherTabStart = await page.evaluate(() => performance.timeOrigin);
+    assert.equal(await page.evaluate(() => window.sawUpdate), false, "offline reopen advertised an update");
     offerUpdate = true;
     await browser.setOffline(false);
-    await acceptUpdate(window, "0.7.5.4-dev");
+    await acceptUpdate(window, "0.7.5.4-dev", page);
+    await page.locator("#update-banner").waitFor({ state: "hidden" });
+    assert.equal(await page.evaluate(() => performance.timeOrigin), otherTabStart);
+    console.log("No install prompt, real waiting worker shown, stale prompt cleared without reloading other tab");
     await browser.setOffline(true);
     await window.reload();
     assert.equal(await window.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
@@ -211,7 +228,7 @@ async function fresh(browser, url, oldUrl) {
   console.log("Fresh B4: Chromium installability, offline shell, icons, SVG and CSP OK");
 }
 
-async function acceptUpdate(page, currentVersion) {
+async function acceptUpdate(page, currentVersion, otherTab) {
   const registration = await page.evaluateHandle(async () => {
     const reg = await navigator.serviceWorker.ready;
     await reg.update();
@@ -220,39 +237,45 @@ async function acceptUpdate(page, currentVersion) {
   await page.waitForFunction(reg => reg.waiting?.state === "installed", registration, { timeout: 45000 });
   await registration.dispose();
   await page.locator("#update-button").waitFor();
+  if (otherTab) await otherTab.locator("#update-banner").waitFor();
   assert.equal(await page.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
     currentVersion);
   await Promise.all([page.waitForEvent("load"), page.click("#update-button")]);
 }
 
-async function upgrade(browser, url) {
+async function upgrade(browser, url, base, version, previousCache) {
   offerUpdate = false;
-  revision = "f6f02d5";
+  revision = base;
   const page = await open(browser, url);
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.2-b2-r2"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), [previousCache]);
+  // Reopen like an existing installation, without the old release's stale prompt.
+  await page.reload();
+  await page.locator("main .month-summary").waitFor();
+  assert.equal(await page.locator("#update-banner").isHidden(), true);
   const backup = await page.evaluate(async () => {
     const { saveCustomer } = await import("./js/services/customers.js");
-    await saveCustomer({ name: "B2 TEST" });
+    await saveCustomer({ name: "Previous release TEST" });
     return (await (await import("./js/services/backup.js")).createBackup()).text();
   });
-  assert.equal(JSON.parse(backup).appVersion, "0.7.5.2-dev");
+  assert.equal(JSON.parse(backup).appVersion, version);
   const before = await snapshot(page);
   revision = undefined;
-  await acceptUpdate(page, "0.7.5.2-dev");
+  await acceptUpdate(page, version);
   await installed(page, url);
+  assert.equal(await page.locator("#update-banner").isHidden(), true);
   assert.deepEqual(await snapshot(page), before);
   await page.evaluate(async text => {
     const { saveCustomer } = await import("./js/services/customers.js");
     const { prepareRestore } = await import("./js/services/restore.js");
     await saveCustomer({ name: "B4 offline TEST" });
-    const plan = await prepareRestore(new File([text], "B2.json"));
-    if (!(await plan.apply()).changed) throw Error("B2 restore did not run");
+    const plan = await prepareRestore(new File([text], "previous.json"));
+    if (!(await plan.apply()).changed) throw Error("Restore did not run");
   }, backup);
   await page.reload();
   assert.deepEqual(await page.evaluate(async () =>
     (await (await import("./js/services/backup.js")).readBackupData())), JSON.parse(backup).data);
   assert.deepEqual(await page.evaluate(() => window.violations), []);
-  console.log("B2 → B4 (same-origin regression): controlled update, all 16 stores unchanged, offline write and B2 restore OK");
+  console.log(previousCache, "→", cache, "controlled update, 16 stores unchanged, offline write and restore OK");
 }
 
 server.listen(0, "127.0.0.1", async () => {
@@ -266,7 +289,10 @@ server.listen(0, "127.0.0.1", async () => {
     await fresh(context, url, "http://127.0.0.1:" + legacy.address().port + legacyScope);
     await context.close();
     context = await chromium.launchPersistentContext("", options);
-    await upgrade(context, url);
+    await upgrade(context, url, "f6f02d5", "0.7.5.2-dev", "hombeauty-app-v0.7.5.2-b2-r2");
+    await context.close();
+    context = await chromium.launchPersistentContext("", options);
+    await upgrade(context, url, "5b4c4f7", "0.7.5.4-dev", "hombeauty-app-v0.7.5.4-b4");
   } catch (error) {
     console.error(error);
     process.exitCode = 1;
