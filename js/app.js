@@ -931,19 +931,28 @@ async function registerServiceWorker() {
     let nextCheck = 0;
     const shell = document.getElementById("app");
 
-    function showUpdate() {
-      if (!registration.waiting || registration.waiting === deferredWorker || updateRequested) return;
-      banner.hidden = false;
-      updateButton.disabled = false;
+    function waitingUpdate() {
+      // The first install can briefly have a waiting worker before clients.claim().
+      const current = navigator.serviceWorker.controller;
+      const waiting = registration.waiting;
+      if (!current || current !== registration.active || waiting === current ||
+          waiting?.state !== "installed") return null;
+      return waiting;
+    }
+
+    function syncUpdateBanner() {
+      if (updateRequested) return;
+      const worker = waitingUpdate();
+      banner.hidden = !worker || worker === deferredWorker;
     }
 
     function watchInstalling() {
       const worker = registration.installing;
-      worker?.addEventListener("statechange", showUpdate);
+      worker?.addEventListener("statechange", syncUpdateBanner);
     }
 
     async function checkUpdate() {
-      showUpdate();
+      syncUpdateBanner();
       if (checking || updateRequested || !navigator.onLine || Date.now() < nextCheck) return;
       checking = true;
       nextCheck = Date.now() + 60000;
@@ -953,7 +962,7 @@ async function registerServiceWorker() {
         // Network failures must not interrupt local work.
       } finally {
         checking = false;
-        showUpdate();
+        syncUpdateBanner();
       }
     }
 
@@ -968,9 +977,8 @@ async function registerServiceWorker() {
     updateButton.addEventListener(
       "click",
       () => {
-        if (updateRequested || !registration.waiting) {
-          return;
-        }
+        const worker = waitingUpdate();
+        if (updateRequested || !worker) return;
 
         if (
           leaveGuard &&
@@ -986,10 +994,10 @@ async function registerServiceWorker() {
           updateRequested = false;
           shell.inert = false;
           updateButton.disabled = false;
-          banner.hidden = !registration.waiting;
+          syncUpdateBanner();
         }
         try {
-          registration.waiting.postMessage({ type: "SKIP_WAITING" });
+          worker.postMessage({ type: "SKIP_WAITING" });
           window.setTimeout(unlock, 15000);
         } catch {
           unlock();
@@ -1002,7 +1010,7 @@ async function registerServiceWorker() {
       () => {
         if (updateRequested) return;
         deferredWorker = registration.waiting;
-        banner.hidden = true;
+        syncUpdateBanner();
       }
     );
 
@@ -1011,6 +1019,9 @@ async function registerServiceWorker() {
       () => {
         if (updateRequested) {
           window.location.reload();
+        } else {
+          // Another tab may have activated the waiting worker.
+          syncUpdateBanner();
         }
       }
     );
