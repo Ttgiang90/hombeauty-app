@@ -275,6 +275,12 @@ function updateHeader() {
 
 /* NAVIGATION */
 
+function canLeave() {
+  // The quick customer editor is a modal alongside the parent form.
+  if (main.querySelector("dialog[open]") || state.savingTheme) return false;
+  return !leaveGuard || leaveGuard();
+}
+
 function navigate(route, options = null) {
   const routes = [
     "appointments", "book",
@@ -303,9 +309,7 @@ function navigate(route, options = null) {
     !state.editTarget
   ) return;
 
-  if (leaveGuard && !leaveGuard()) {
-    return;
-  }
+  if (!canLeave()) return;
 
   leaveGuard = null;
 
@@ -716,15 +720,15 @@ function render(options) {
       break;
 
     case "reports":
-      renderReports(main);
+      leaveGuard = renderReports(main);
       break;
 
     case "csv":
-      renderCsv(main);
+      leaveGuard = renderCsv(main);
       break;
 
     case "backup":
-      renderBackup(main);
+      leaveGuard = renderBackup(main);
       break;
 
     case "restore":
@@ -741,7 +745,7 @@ function render(options) {
       break;
 
     case "service-catalog":
-      renderCatalogScreen(
+      leaveGuard = renderCatalogScreen(
         main,
         "service",
         toast
@@ -749,7 +753,7 @@ function render(options) {
       break;
 
     case "expense-catalog":
-      renderCatalogScreen(
+      leaveGuard = renderCatalogScreen(
         main,
         "expense",
         toast
@@ -980,10 +984,7 @@ async function registerServiceWorker() {
         const worker = waitingUpdate();
         if (updateRequested || !worker) return;
 
-        if (
-          leaveGuard &&
-          !leaveGuard()
-        ) return;
+        if (!canLeave()) return;
 
         // Prevent a new sale from starting while the worker takes control.
         shell.inert = true;

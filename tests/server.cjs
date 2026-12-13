@@ -1,3 +1,4 @@
+const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const http = require("node:http");
 const { execFileSync } = require("node:child_process");
@@ -12,8 +13,12 @@ function testConfig(source, name) {
   return source.replace('DB_NAME: "HomBeautyApp"', `DB_NAME: "${name}"`);
 }
 
+const sha256 = data => createHash("sha256").update(data).digest("hex");
+const buildId = fs.readFileSync("dist/sw.js", "utf8").match(/^const BUILD_ID = "([a-f0-9]{64})";/)[1];
+const currentCache = "hombeauty-app-v0.7.5.7-d3-" + buildId;
+
 // Only the regression runner opts into serving HTML test pages alongside dist/.
-function testServer(name, { scope = "/", revision, offerUpdate, regression = false } = {}) {
+function testServer(name, { scope = "/", revision, offerUpdate, fault, regression = false } = {}) {
   return http.createServer((req, res) => {
     const path = req.url.split("?")[0];
     if (!path.startsWith(scope)) return res.writeHead(404).end();
@@ -24,13 +29,21 @@ function testServer(name, { scope = "/", revision, offerUpdate, regression = fal
     if (!fs.existsSync(source)) return res.writeHead(404).end();
     const base = revision?.();
     let body = base ? execFileSync("git", ["show", base + ":" + file]) : fs.readFileSync(source);
-    if (file === "js/config.js") body = testConfig(body.toString(), name);
-    if (offerUpdate?.()) {
-      // Simulate another build without changing the cache ownership prefix.
-      if (file === "sw.js") body = body.toString().replace(/(const CACHE_NAME = .+);/, '$1 + "-test";');
-      if (file === "js/config.js") body = body.replace(/(APP_VERSION: "[^"]+)/, "$1+test");
+    const update = offerUpdate?.();
+    function config(source) {
+      const test = testConfig(source, name);
+      return update ? test.replace(/(APP_VERSION: "[^"]+)/, "$1+test") : test;
     }
-    res.writeHead(200, { "Content-Type": types[file.split(".").pop()], "Cache-Control": "no-store" });
+    if (file === "js/config.js") body = config(body.toString());
+    if (!base && file === "sw.js") {
+      // Only the TEST DB name and simulated version differ from the built shell.
+      const original = fs.readFileSync("dist/js/config.js", "utf8");
+      body = body.toString().replace(sha256(original), sha256(config(original)));
+      if (update) body = body.replace(buildId, buildId + "-test");
+    }
+    const type = types[file.split(".").pop()];
+    if (fault?.(req, res, body, type)) return;
+    res.writeHead(200, { "Content-Type": type, "Cache-Control": "no-store" });
     res.end(body);
   });
 }
@@ -48,4 +61,21 @@ async function testPage(browser, options) {
   return page;
 }
 
-module.exports = { testConfig, testServer, testPage };
+async function snapshot(page) {
+  return page.evaluate(async () => {
+    const db = await (await import("./js/db.js")).openDB();
+    if (db.version !== 3 || db.objectStoreNames.length !== 16) throw Error("Unexpected schema");
+    const tx = db.transaction(db.objectStoreNames);
+    const rows = {};
+    return new Promise((resolve, reject) => {
+      for (const name of db.objectStoreNames) {
+        const req = tx.objectStore(name).getAll();
+        req.onsuccess = () => { rows[name] = req.result; };
+      }
+      tx.oncomplete = () => resolve(rows);
+      tx.onabort = () => reject(tx.error);
+    });
+  });
+}
+
+module.exports = { snapshot, testConfig, testServer, testPage, currentCache };

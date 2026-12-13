@@ -1,8 +1,8 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.23
+# HÔM BEAUTY – MASTER CONTEXT V1.24
 
 Ngày chốt: 13/12/2026
 
-Tham chiếu: TECHNICAL_SPEC.md V1.23 và ROADMAP.md V1.24
+Tham chiếu: TECHNICAL_SPEC.md V1.24 và ROADMAP.md V1.25
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -21,13 +21,22 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | C – Kiểm toán lại | C1–C9 và các điểm còn mở sau B4 | Chủ sản phẩm đã duyệt lộ trình khắc phục |
 | D1 – V0.7.5.5 | C1, C3, C5 | Đã review PASS, merge PR #34 tại `35778c4`, CI sau merge đạt |
 | D2 – V0.7.5.6 | C2, C4, C6 | C2, C4 và phòng ngừa C6 đạt. Đề xuất chấp nhận có điều kiện rủi ro không thể khôi phục sổ thống nhất khi vượt trần |
-| D3 – V0.7.5.7 | C7, C8 | Đã lên kế hoạch |
+| D3 – V0.7.5.7 | C7, C8 | Đã kiểm thử cục bộ, chờ review và nghiệm thu |
 | D4 – V0.7.5.8 | C9, H4, L1 | Đã lên kế hoạch |
 | E | Xác minh cuối và đề nghị đóng V0.7 | Chưa thực hiện |
 
 Ưu tiên phát hành chung D1–D3 sau khi hoàn thành. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
+
+### D3 – Cập nhật an toàn
+
+Bản phát triển `0.7.5.7-dev` dựa trên D2 đã merge qua PR #35 tại `7975828`. Giữ IndexedDB v3 với 16 store và backup v1/DB v2. Bản TEST trên iPhone vẫn là B4-R2.
+
+- **C7.** Ứng dụng chỉ đề nghị cập nhật khi đã tải và lưu đủ tài nguyên khớp với cùng một bản build. Nếu tải hoặc lưu thất bại, tiếp tục dùng bản đang chạy, kể cả ngoại tuyến.
+- **C8.** Khi đang sửa KPI hoặc danh mục dịch vụ, chi phí, có thể từ chối bỏ nội dung để tiếp tục nhập. Ứng dụng chặn chuyển màn hình và cập nhật trong lúc lưu. Cập nhật từ cửa sổ khác không tự tải lại cửa sổ đang nhập.
+
+Khi nâng từ bản cũ lên D3 lần đầu, hãy lưu xong các biểu mẫu trước khi chọn cập nhật. Cơ chế bảo vệ mới chỉ áp dụng khi giao diện D3 đã chạy. Xem [kiểm thử D3](ROADMAP.md#kết-quả-d3).
 
 ### D2 – Sao lưu và khôi phục
 
@@ -766,9 +775,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.23
-- TECHNICAL_SPEC.md V1.23
-- ROADMAP.md V1.24
+- MASTER_CONTEXT.md V1.24
+- TECHNICAL_SPEC.md V1.24
+- ROADMAP.md V1.25
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -781,4 +790,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.23
+END OF MASTER CONTEXT V1.24

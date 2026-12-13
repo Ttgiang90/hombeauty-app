@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { lstatSync, readFileSync, readdirSync } from "node:fs";
@@ -7,7 +8,7 @@ const json = path => JSON.parse(readFileSync(path, "utf8"));
 const files = json("scripts/production.json");
 const html = readFileSync("dist/index.html", "utf8");
 
-test("dist contains only unmodified runtime files, with no links or test tools", () => {
+test("dist contains only allowlisted runtime files, with no links or test tools", () => {
   const paths = readdirSync("dist", { recursive: true });
   const actual = paths.filter(path => !lstatSync("dist/" + path).isDirectory());
   assert.deepEqual(actual.sort(), files);
@@ -15,11 +16,22 @@ test("dist contains only unmodified runtime files, with no links or test tools",
     assert.match(file, /^(?:index\.html|manifest\.json|sw\.js|css\/[\w-]+\.css|js\/(?:(?:screens|services)\/)?[\w-]+\.js|assets\/icons\/icon-(192|512)\.png)$/);
     assert.doesNotMatch(file, /test|fixture|mock|spec/i);
     assert.ok(lstatSync("dist/" + file).isFile());
-    assert.deepEqual(readFileSync("dist/" + file), readFileSync(file));
+    if (file !== "sw.js") assert.deepEqual(readFileSync("dist/" + file), readFileSync(file));
   }
   assert.equal(CONFIG.DB_NAME, "HomBeautyApp");
-  assert.equal(CONFIG.APP_VERSION, "0.7.5.6-dev");
+  assert.equal(CONFIG.APP_VERSION, "0.7.5.7-dev");
   assert.deepEqual([CONFIG.DB_VERSION, CONFIG.FILE_DB_VERSION, CONFIG.BACKUP_VERSION], [3, 2, 1]);
+});
+
+test("worker pins every shell asset and its own source to the build", () => {
+  const sha256 = data => createHash("sha256").update(data).digest("hex");
+  const source = readFileSync("sw.js", "utf8");
+  const assets = files.filter(f => f !== "sw.js").concat("");
+  const hashes = Object.fromEntries(assets.map(f => [f, sha256(readFileSync(f || "index.html"))]));
+  const manifest = JSON.stringify(hashes);
+  const id = sha256(source + manifest);
+  assert.equal(readFileSync("dist/sw.js", "utf8"),
+    `const BUILD_ID = "${id}";\nconst HASHES = ${manifest};\n${source}`);
 });
 
 test("manifest, icons and HTML references resolve at the dedicated Pages root", () => {

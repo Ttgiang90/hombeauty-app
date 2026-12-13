@@ -194,6 +194,7 @@ export function renderBackup(main) {
       busy = action.disabled = cancel.disabled = false;
     }
   };
+  return () => !busy;
 }
 
 function bindValidation(panel) {

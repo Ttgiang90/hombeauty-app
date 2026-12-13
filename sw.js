@@ -1,62 +1,44 @@
-// V0.7.5.6-dev Backup and recovery
+// V0.7.5.7-dev. scripts/build.mjs supplies BUILD_ID and HASHES in dist/sw.js.
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.7.5.6-d2";
-
+const CACHE_NAME = CACHE_PREFIX + "v0.7.5.7-d3-" + BUILD_ID;
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;
+const FILES = new Map(Object.entries(HASHES).map(([path, hash]) =>
+  [new URL(path, BASE_URL).href, hash]));
+const TYPES = {
+  html: ["text/html"],
+  css: ["text/css"],
+  js: ["text/javascript", "application/javascript"],
+  json: ["application/json", "application/manifest+json"],
+  png: ["image/png"]
+};
 
-const APP_FILES = [
-  "./",
-  "./index.html",
-  "./manifest.json",
-  "./assets/icons/icon-192.png",
-  "./assets/icons/icon-512.png",
-  "./css/base.css",
-  "./css/themes.css",
-  "./css/components.css",
-  "./css/screens.css",
-  "./js/config.js",
-  "./js/utils.js",
-  "./js/db.js",
-  "./js/migrations.js",
-  "./js/validation.js",
-  "./js/services/backup.js",
-  "./js/services/csv-export.js",
-  "./js/screens/csv-export.js",
-  "./js/services/backup-capacity.js",
-  "./js/services/backup-validation.js",
-  "./js/services/restore.js",
-  "./js/screens/restore.js",
-  "./js/screens/backup.js",
-  "./js/services/catalog.js",
-  "./js/services/finance.js",
-  "./js/services/report-period.js",
-  "./js/services/reports.js",
-  "./js/services/appointment-link.js",
-  "./js/services/cards.js",
-  "./js/services/appointments.js",
-  "./js/services/finance-maintenance.js",
-  "./js/services/customers.js",
-  "./js/services/customer-history.js",
-  "./js/screens/catalog.js",
-  "./js/screens/finance.js",
-  "./js/screens/cards.js",
-  "./js/screens/appointments.js",
-  "./js/screens/ledger.js",
-  "./js/screens/reports.js",
-  "./js/screens/customers.js",
-  "./js/app.js"
-].map(path => new URL(path, BASE_URL).href);
+async function fetchAsset(url) {
+  const response = await fetch(url, { cache: "no-store", redirect: "error" });
+  const extension = url === BASE_URL.href ? "html" : url.split(".").pop();
+  const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (response.status !== 200 || !TYPES[extension]?.includes(type)) {
+    throw Error("Unexpected response for " + url);
+  }
+  const digest = await crypto.subtle.digest("SHA-256", await response.clone().arrayBuffer());
+  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  if (hash !== FILES.get(url)) throw Error("Build mismatch for " + url);
+  return response;
+}
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
+    // Validate the entire shell before writing anything. A failed install
+    // leaves the active worker and its separate cache in control.
+    const urls = [...FILES.keys()];
+    const responses = await Promise.all(urls.map(fetchAsset));
     const cache = await caches.open(CACHE_NAME);
-
-    await cache.addAll(
-      APP_FILES.map(url =>
-        new Request(url, { cache: "reload" })
-      )
-    );
+    try {
+      for (const [i, url] of urls.entries()) await cache.put(url, responses[i]);
+    } catch (error) {
+      await caches.delete(CACHE_NAME);
+      throw error;
+    }
   })());
 });
 
@@ -95,21 +77,12 @@ self.addEventListener("fetch", event => {
     url.pathname === BASE_URL.pathname ||
     url.pathname === new URL(HOME_URL).pathname;
 
-  if (request.mode === "navigate" && isHome) {
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(HOME_URL);
-      return cached || fetch(request);
-    })());
-
-    return;
-  }
-
-  if (!APP_FILES.includes(request.url)) return;
+  const asset = request.mode === "navigate" && isHome ? HOME_URL : request.url;
+  if (!FILES.has(asset)) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(request);
-    return cached || fetch(request);
+    // Never fill a gap in the running shell with bytes from a different build.
+    return await cache.match(asset) || fetchAsset(asset);
   })());
 });

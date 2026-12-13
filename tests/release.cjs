@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
-const { testServer } = require("./server.cjs");
+const { testServer, snapshot, currentCache: cache } = require("./server.cjs");
 const files = require("../scripts/production.json");
 
 const legacyScope = "/hombeauty-app/";
@@ -9,7 +9,6 @@ let revision, offerUpdate = false;
 const server = testServer("HomBeautyReleaseTEST", {
   revision: () => revision, offerUpdate: () => offerUpdate
 });
-const cache = "hombeauty-app-v0.7.5.6-d2";
 
 async function open(browser, url) {
   const page = await browser.newPage();
@@ -36,7 +35,7 @@ async function installed(page, url) {
   await page.goto(url + "index.html");
   await page.locator("main .month-summary").waitFor();
   assert.equal(await page.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
-    "0.7.5.6-dev");
+    "0.7.5.7-dev");
   assert.equal(await page.evaluate(() => Array.from(document.styleSheets).filter(s => s.cssRules.length).length), 4);
   assert.equal(await page.locator(".bottom-nav svg:visible").count(), 5);
   await page.evaluate(async () => {
@@ -48,23 +47,6 @@ async function installed(page, url) {
     }
   });
   assert.deepEqual(await page.evaluate(() => window.violations), []);
-}
-
-async function snapshot(page) {
-  return page.evaluate(async () => {
-    const db = await (await import("./js/db.js")).openDB();
-    if (db.version !== 3 || db.objectStoreNames.length !== 16) throw Error("Unexpected schema");
-    const tx = db.transaction(db.objectStoreNames);
-    const rows = {};
-    return new Promise((resolve, reject) => {
-      for (const name of db.objectStoreNames) {
-        const req = tx.objectStore(name).getAll();
-        req.onsuccess = () => { rows[name] = req.result; };
-      }
-      tx.oncomplete = () => resolve(rows);
-      tx.onabort = () => reject(tx.error);
-    });
-  });
 }
 
 async function exportB3(page) {
@@ -142,7 +124,7 @@ async function migrate(page, file, original) {
     const { createBackup } = await import("./js/services/backup.js");
     return JSON.parse(await (await createBackup()).text());
   });
-  assert.equal(exported.appVersion, "0.7.5.6-dev");
+  assert.equal(exported.appVersion, "0.7.5.7-dev");
   assert.deepEqual(exported.data, data);
   await page.evaluate(async () => {
     const { saveCustomer } = await import("./js/services/customers.js");
@@ -198,20 +180,20 @@ async function fresh(browser, url, oldUrl) {
     assert.equal(await page.evaluate(() => window.sawUpdate), false, "offline reopen advertised an update");
     offerUpdate = true;
     await browser.setOffline(false);
-    await acceptUpdate(window, "0.7.5.6-dev", page);
+    await acceptUpdate(window, "0.7.5.7-dev", page);
     await page.locator("#update-banner").waitFor({ state: "hidden" });
     assert.equal(await page.evaluate(() => performance.timeOrigin), otherTabStart);
     console.log("No install prompt, real waiting worker shown, stale prompt cleared without reloading other tab");
     await browser.setOffline(true);
     await window.reload();
     assert.equal(await window.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
-      "0.7.5.6-dev+test");
+      "0.7.5.7-dev+test");
     assert.deepEqual(await snapshot(window), migrated);
     await old.reload();
     assert.deepEqual(await snapshot(old), original);
     assert.deepEqual(await old.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.3-b3"]);
     assert.deepEqual(await page.evaluate(() => caches.keys()), [cache + "-test"]);
-    console.log("B3 subpath → independent D2 root: offline JSON restore, 14 populated stores, re-export, D2 update and B3 preservation OK");
+    console.log("B3 subpath → independent D3 root: offline JSON restore, 14 populated stores, re-export, D3 update and B3 preservation OK");
   } finally {
     await cdp.send("PWA.uninstall", app);
   }
@@ -225,7 +207,7 @@ async function fresh(browser, url, oldUrl) {
     window.violations.includes("connect-src"));
   assert.equal(await page.evaluate(() => window.inlineRan), undefined);
   await page.close();
-  console.log("Fresh D2: Chromium installability, offline shell, icons, SVG and CSP OK");
+  console.log("Fresh D3: Chromium installability, offline shell, icons, SVG and CSP OK");
 }
 
 async function acceptUpdate(page, currentVersion, otherTab) {
@@ -299,6 +281,9 @@ server.listen(0, "127.0.0.1", async () => {
     await context.close();
     context = await chromium.launchPersistentContext("", options);
     await upgrade(context, url, "35778c4", "0.7.5.5-dev", "hombeauty-app-v0.7.5.5-d1");
+    await context.close();
+    context = await chromium.launchPersistentContext("", options);
+    await upgrade(context, url, "7975828", "0.7.5.6-dev", "hombeauty-app-v0.7.5.6-d2");
   } catch (error) {
     console.error(error);
     process.exitCode = 1;
