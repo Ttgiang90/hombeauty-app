@@ -1,8 +1,8 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.22
+# HÔM BEAUTY – MASTER CONTEXT V1.23
 
 Ngày chốt: 13/12/2026
 
-Tham chiếu: TECHNICAL_SPEC.md V1.22 và ROADMAP.md V1.23
+Tham chiếu: TECHNICAL_SPEC.md V1.23 và ROADMAP.md V1.24
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -19,8 +19,8 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | B3 – Tăng cường bảo mật | M6, M7, L1 | Đã merge PR #29 tại `dcbf1c7`, nghiệm thu iPhone 2/2 |
 | B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | B4 trên iPhone đạt Safari 3/3 và PWA 3/3. B4-R2 `75ab49c` đạt cập nhật và ngoại tuyến 2/2, chuyển dữ liệu TEST 4/4. H4 còn mở |
 | C – Kiểm toán lại | C1–C9 và các điểm còn mở sau B4 | Chủ sản phẩm đã duyệt lộ trình khắc phục |
-| D1 – V0.7.5.5 | C1, C3, C5 | Đã sửa và kiểm thử trên TEST, chờ review |
-| D2 – V0.7.5.6 | C2, C4, C6 | Kế tiếp |
+| D1 – V0.7.5.5 | C1, C3, C5 | Đã review PASS, merge PR #34 tại `35778c4`, CI sau merge đạt |
+| D2 – V0.7.5.6 | C2, C4, C6 | C2, C4 và phòng ngừa C6 đạt. Đề xuất chấp nhận có điều kiện rủi ro không thể khôi phục sổ thống nhất khi vượt trần |
 | D3 – V0.7.5.7 | C7, C8 | Đã lên kế hoạch |
 | D4 – V0.7.5.8 | C9, H4, L1 | Đã lên kế hoạch |
 | E | Xác minh cuối và đề nghị đóng V0.7 | Chưa thực hiện |
@@ -28,6 +28,20 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 Ưu tiên phát hành chung D1–D3 sau khi hoàn thành. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
+
+### D2 – Sao lưu và khôi phục
+
+Bản phát triển `0.7.5.6-dev` giữ DB v3 và backup JSON v1/DB v2. Bản TEST trên iPhone vẫn là B4-R2. [Kiểm thử D2](ROADMAP.md#kết-quả-d2) dùng dữ liệu giả.
+
+**Nguyên tắc thiết kế.** Hôm Beauty là salon nhỏ do một chủ vận hành. Ưu tiên quy trình chủ salon có thể tự thực hiện và kiểm tra hằng ngày với một sổ và một file sao lưu. Giữ kiến trúc hiện tại, giới hạn an toàn và công cụ cứu hộ trên TEST. D2 không triển khai sao lưu nhiều phần. Chỉ xem xét tăng độ phức tạp khi có số liệu sử dụng thực tế và chủ sản phẩm phê duyệt.
+
+- **C2.** Nếu chỉ khác biên nhận `lastBackupAt`, giữ nguyên dữ liệu, biên nhận hiện tại, phiên và bản dự phòng. Vẫn kiểm tra các cài đặt khác và mọi thay đổi trong lúc xác nhận.
+- **C4.** Sau hoàn tiền thông thường, chỉ cảnh báo thay đổi khi nội dung nghiệp vụ hoặc audit khác file đã xuất. Giữ checksum v1.
+- **C6.** Nhắc sao lưu khi đạt 80% bất kỳ giới hạn nào của file JSON. Hủy toàn bộ lần ghi nếu vượt 64 MiB UTF-8, 2.000.000 nút hoặc độ sâu 64. Không giới hạn số khách. Nếu dữ liệu cũ đã vượt trần, giữ nguyên máy và bản dự phòng, tải file cứu hộ riêng tư và làm theo [quy trình TEST](TECHNICAL_SPEC.md#quy-trình-cứu-hộ-trên-test). Không nhập lần lượt các phần vào cùng ứng dụng.
+
+**Rủi ro còn lại.** Công cụ cứu hộ có thể giúp đối chiếu lịch sử theo từng phần nhưng không khôi phục được một sổ thống nhất vượt trần. Một nhóm liên kết quá lớn có thể khiến việc chia file thất bại. Khi hết chỗ, ứng dụng có thể phải từ chối ghi thu chi. Xuất file không làm giảm dung lượng của sổ.
+
+**Đề xuất chấp nhận có điều kiện.** Ngay khi dữ liệu thực tế chạm cảnh báo 80% ở bất kỳ giới hạn nào, chủ salon sao lưu, kiểm tra file và [đánh giá lại C6](ROADMAP.md#kết-quả-d2) trước khi chạm trần. Không tự xóa dữ liệu, audit hoặc snapshot để lấy chỗ.
 
 ### D1 – Toàn vẹn dữ liệu
 
@@ -752,9 +766,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.22
-- TECHNICAL_SPEC.md V1.22
-- ROADMAP.md V1.23
+- MASTER_CONTEXT.md V1.23
+- TECHNICAL_SPEC.md V1.23
+- ROADMAP.md V1.24
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -767,4 +781,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.22
+END OF MASTER CONTEXT V1.23

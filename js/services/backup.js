@@ -4,9 +4,8 @@ import { STORES } from "../migrations.js";
 
 import { checksum, sameJson } from "../utils.js";
 import { readBackupFile, checkJson, checkBackupSize } from "./backup-validation.js";
+import { backupStores as stores, payloadFor } from "./backup-capacity.js";
 export { checksum };
-
-const stores = STORES.filter(name => name !== "restoreSnapshots");
 
 export async function readBackupData(provider = openDB, includeSnapshot = false) {
   const db = await provider();
@@ -52,23 +51,38 @@ export function backupName(date) {
 
 export async function createBackup() {
   const now = new Date();
-  const payload = {
-    appId: "hombeauty",
-    backupVersion: CONFIG.BACKUP_VERSION,
-    dbVersion: CONFIG.FILE_DB_VERSION,
-    appVersion: CONFIG.APP_VERSION,
-    exportedAt: now.toISOString(),
-    data: await readBackupData()
-  };
+  const payload = payloadFor(await readBackupData(),now.toISOString());
   return verifiedFile(payload, backupName(now));
 }
 
 export async function createRescue() {
   const now = new Date();
-  const raw = { rescueOnly: true, exportedAt: now.toISOString(), appVersion: CONFIG.APP_VERSION,
-    data: await readBackupData() };
+  const db = await openDB();
   const name = backupName(now).replace(CONFIG.BACKUP_PREFIX, "hombeauty-RESCUE-ONLY");
-  return new File([JSON.stringify(raw)], name, { type: "application/json" });
+  // Keep one consistent snapshot without a second database-sized JS string.
+  const header = {rescueOnly:true, exportedAt:now.toISOString(), appVersion:CONFIG.APP_VERSION};
+  const parts = [JSON.stringify(header).slice(0,-1), ',"data":{'];
+  await new Promise((resolve,reject) => {
+    const tx = db.transaction(stores, "readonly");
+    tx.onabort = () => reject(tx.error || Error("Không thể đọc dữ liệu cứu hộ."));
+    tx.oncomplete = resolve;
+    let index = 0;
+    function batch(range) {
+      const store = tx.objectStore(stores[index]);
+      if (!range) parts.push((index ? "," : "") + JSON.stringify(store.name) + ":[");
+      store.getAll(range,128).onsuccess = ({target}) => {
+        const rows = target.result;
+        if (rows.length) {
+          parts.push(new Blob([range ? "," : "",JSON.stringify(rows).slice(1,-1)]));
+        }
+        if (rows.length === 128) return batch(IDBKeyRange.lowerBound(rows.at(-1)[store.keyPath],true));
+        parts.push("]");
+        if (++index < stores.length) batch();
+      };
+    }
+    batch();
+  });
+  return new File([...parts,"}}"], name, {type:"application/json"});
 }
 
 // Exclude settings (including the receipt itself) and local recovery state.

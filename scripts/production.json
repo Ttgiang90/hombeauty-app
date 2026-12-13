@@ -22,6 +22,7 @@
   "js/screens/restore.js",
   "js/services/appointment-link.js",
   "js/services/appointments.js",
+  "js/services/backup-capacity.js",
   "js/services/backup-validation.js",
   "js/services/backup.js",
   "js/services/cards.js",

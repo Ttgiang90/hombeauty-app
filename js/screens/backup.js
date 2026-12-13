@@ -1,26 +1,37 @@
 import { CONFIG } from "../config.js";
-import { getById, updateRecord } from "../db.js";
+import { updateRecord } from "../db.js";
 import { backupStatus, businessDigest, readBackupData, createBackup, createRescue } from "../services/backup.js";
 import { readBackupFile, validateBackupFile } from "../services/backup-validation.js";
+import { capacityOf, checkCapacity } from "../services/backup-capacity.js";
 
 let busy = false;
 
 export async function showBackupStatus(target, time) {
   try {
-    const receipt = await getById("settings", "lastBackupAt");
+    const data = await readBackupData();
+    const receipt = data.settings.find(row => row.key === "lastBackupAt");
     const value = receipt?.value;
     let status = backupStatus(value);
-    if (receipt?.digest && receipt.digest !== await businessDigest(await readBackupData())) {
-      status += " · Dữ liệu nghiệp vụ đã thay đổi sau khi chụp. Nên sao lưu lại.";
-    }
-    if (value && !receipt.digest) status += " · Mốc cũ, chưa rõ thời điểm chụp và các thay đổi sau đó.";
-    target.textContent = status;
     const format = date => new Date(date).toLocaleString(CONFIG.LOCALE, {timeZone:CONFIG.TIMEZONE});
     if (time) time.textContent = !value ? "Chưa có" : receipt.digest
       ? "Chụp dữ liệu " + format(value) + " · Xuất file " + format(receipt.updatedAt)
       : format(value);
+    let warning;
+    try { warning = checkCapacity(capacityOf(data)); }
+    catch (error) {
+      target.textContent = status + " · " + error.message + ". Giữ nguyên thiết bị và tải dữ liệu cứu hộ.";
+      return false;
+    }
+    if (warning) status += " · " + warning;
+    if (receipt?.digest && receipt.digest !== await businessDigest(data)) {
+      status += " · Dữ liệu nghiệp vụ đã thay đổi sau khi chụp. Nên sao lưu lại.";
+    }
+    if (value && !receipt.digest) status += " · Mốc cũ, chưa rõ thời điểm chụp và các thay đổi sau đó.";
+    target.textContent = status;
+    return true;
   } catch {
     target.textContent = "Không đọc được lịch sử sao lưu";
+    return false;
   }
 }
 
@@ -80,7 +91,7 @@ export function renderBackup(main) {
         <button class="btn btn-primary">Tạo bản sao lưu JSON</button>
         <button class="btn btn-secondary" hidden>Hủy</button>
         <div data-rescue hidden>
-          <p class="backup-warning">Dữ liệu cứu hộ chưa mã hóa, có thể có lỗi. Chỉ lưu riêng tư để kiểm tra trên TEST. Không dùng để khôi phục trực tiếp.</p>
+          <p class="backup-warning">Dữ liệu cứu hộ chưa mã hóa, có thể có lỗi. Lưu riêng tư để kiểm tra trên TEST. Không dùng để khôi phục trực tiếp. Giữ bản gốc và lịch sử trên máy. Có thể xuất riêng bản dự phòng ở Khôi phục dữ liệu.</p>
           <button class="btn btn-secondary">Tải dữ liệu cứu hộ</button>
         </div>
       </div>
@@ -109,7 +120,11 @@ export function renderBackup(main) {
   const panel = main.querySelector(".backup-panel");
   const [action, cancel] = panel.querySelectorAll("button");
   const message = panel.querySelector("[role=status]");
-  const refresh = () => showBackupStatus(panel.querySelector("[data-status]"), panel.querySelector("[data-time]"));
+  const rescue = panel.querySelector("[data-rescue]");
+  const refresh = async () => {
+    const available = await showBackupStatus(panel.querySelector("[data-status]"), panel.querySelector("[data-time]"));
+    if (!available) rescue.hidden = false;
+  };
   refresh();
   const initial = action.textContent;
   let file, step, exportedAt;
@@ -123,7 +138,6 @@ export function renderBackup(main) {
     file = null;
     set("create", initial, note);
   }
-  const rescue = panel.querySelector("[data-rescue]");
   rescue.querySelector("button").onclick = async () => {
     if (busy) return;
     busy = true;

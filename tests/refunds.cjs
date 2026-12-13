@@ -96,10 +96,10 @@ async function run(browser) {
   await page.locator("#update-button").waitFor({ timeout: 45000 });
   await Promise.all([page.waitForEvent("load", { timeout: 45000 }), page.click("#update-button")]);
   assert.equal(await page.evaluate(() => performance.getEntriesByType("navigation")[0].type), "reload");
-  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.7.5.5-dev");
+  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.7.5.6-dev");
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.5-d1"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.6-d2"]);
   assert.deepEqual(await snapshot(), original);
   if (legacyTie) {
     assert.equal(JSON.parse(legacyTie).appVersion,"0.7.4-dev");

@@ -11,6 +11,7 @@ EXPORT_071=1 BACKUP_OUTPUT="$fixtures" node tests/refunds.cjs
 BACKUP_OUTPUT="$fixtures" node tests/refunds.cjs
 node tests/restore.cjs "$fixtures"
 node tests/backup.cjs
+node tests/recovery.cjs
 node tests/integrity.cjs
 node tests/safety.cjs
 UPDATE_073=1 node tests/refunds.cjs
