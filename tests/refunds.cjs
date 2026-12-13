@@ -96,10 +96,10 @@ async function run(browser) {
   await page.locator("#update-button").waitFor({ timeout: 45000 });
   await Promise.all([page.waitForEvent("load", { timeout: 45000 }), page.click("#update-button")]);
   assert.equal(await page.evaluate(() => performance.getEntriesByType("navigation")[0].type), "reload");
-  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.7.5.3-dev");
+  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.7.5.4-dev");
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.3-b3"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.4-b4"]);
   assert.deepEqual(await snapshot(), original);
   if (legacyTie) {
     assert.equal(JSON.parse(legacyTie).appVersion,"0.7.4-dev");
@@ -110,7 +110,7 @@ async function run(browser) {
       return JSON.parse(await (await createBackup()).text()).data;
     },legacyTie);
     assert.deepEqual(result, JSON.parse(legacyTie).data);
-    console.log("V0.7.4 tie regression reproduced, B3 restore and re-export unchanged");
+    console.log("V0.7.4 tie regression reproduced, B4 restore and re-export unchanged");
     return assert.deepEqual(errors, []);
   }
   if (process.env.UPDATE_073) {
