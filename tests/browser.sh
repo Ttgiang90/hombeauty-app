@@ -16,4 +16,5 @@ node tests/integrity.cjs
 node tests/safety.cjs
 UPDATE_073=1 node tests/refunds.cjs
 UPDATE_074=1 node tests/refunds.cjs
+node tests/update-safety.cjs
 node tests/release.cjs

@@ -67,4 +67,5 @@ export function renderCsv(main) {
       action.disabled = select.disabled = cancel.disabled = false;
     }
   };
+  return () => !action.disabled;
 }

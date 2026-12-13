@@ -49,7 +49,7 @@ const LABELS = {
   expenseCategories: "danh mục chi phí"
 };
 
-export async function renderCatalogScreen(
+export function renderCatalogScreen(
   main,
   kind,
   toast
@@ -63,6 +63,12 @@ export async function renderCatalogScreen(
   let catalog;
   let editor = null;
   let busy = false;
+
+  function canLeave() {
+    if (busy) return false;
+    const dirty = [...root.querySelectorAll("form input")].some(input => input.value !== input.defaultValue);
+    return !dirty || window.confirm("Bỏ thay đổi danh mục chưa lưu?");
+  }
 
   function alive() {
     return root.isConnected;
@@ -96,6 +102,7 @@ export async function renderCatalogScreen(
 
       saved = true;
       editor = null;
+      root.querySelector("form")?.remove();
 
       toast("Đã lưu danh mục");
 
@@ -121,7 +128,7 @@ export async function renderCatalogScreen(
   }
 
   function openEditor(store, record, parentId) {
-    if (busy) return;
+    if (!canLeave()) return;
 
     editor = {
       store,
@@ -153,7 +160,7 @@ export async function renderCatalogScreen(
     const input = node("input");
 
     input.name = name;
-    input.value = value ?? "";
+    input.defaultValue = value ?? "";
     input.required = true;
     input.type = "text";
     input.autocomplete = "off";
@@ -251,6 +258,7 @@ export async function renderCatalogScreen(
       "Hủy",
       "btn-outline",
       () => {
+        if (!canLeave()) return;
         editor = null;
         draw();
       }
@@ -370,14 +378,15 @@ export async function renderCatalogScreen(
       button(
         record.isActive ? "Ẩn" : "Hiện lại",
         "btn-outline",
-        () => perform(() =>
-          setCatalogItemActive(
+        () => {
+          if (!canLeave()) return;
+          perform(() => setCatalogItemActive(
             store,
             record.id,
             !record.isActive,
             record.updatedAt
-          )
-        )
+          ));
+        }
       )
     );
 
@@ -552,10 +561,7 @@ export async function renderCatalogScreen(
     )
   );
 
-  try {
-    await reload();
-
-  } catch (error) {
+  reload().catch(() => {
     if (!alive()) return;
 
     const back = button(
@@ -575,7 +581,8 @@ export async function renderCatalogScreen(
     );
 
     toast("Lỗi tải danh mục", true);
-  }
+  });
+  return canLeave;
 }
 
 /* END CATALOG SCREEN */

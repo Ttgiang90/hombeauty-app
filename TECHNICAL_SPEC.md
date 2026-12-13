@@ -1,7 +1,7 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.23
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.24
 
 Ngày: 13/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.23 và ROADMAP.md V1.24
+Tham chiếu: MASTER_CONTEXT.md V1.24 và ROADMAP.md V1.25
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -20,13 +20,27 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | C – Kiểm toán lại | C1–C9 và các điểm còn mở sau B4 | Chủ sản phẩm đã duyệt lộ trình khắc phục |
 | D1 – V0.7.5.5 | C1, C3, C5 | Đã review PASS, merge PR #34 tại `35778c4`, CI sau merge đạt |
 | D2 – V0.7.5.6 | C2, C4, C6 | C2, C4 và phòng ngừa C6 đạt. Đề xuất chấp nhận có điều kiện rủi ro không thể khôi phục sổ thống nhất khi vượt trần |
-| D3 – V0.7.5.7 | C7, C8 | Đã lên kế hoạch |
+| D3 – V0.7.5.7 | C7, C8 | Đã kiểm thử cục bộ, chờ review và nghiệm thu |
 | D4 – V0.7.5.8 | C9, H4, L1 | Đã lên kế hoạch |
 | E | Xác minh cuối và đề nghị đóng V0.7 | Chưa thực hiện |
 
 Ưu tiên phát hành chung D1–D3 sau khi hoàn thành. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
+
+### D3 – V0.7.5.7 – Cập nhật an toàn
+
+`APP_VERSION=0.7.5.7-dev`. Giữ nguyên DB v3, 16 store và backup v1/DB v2. Không có migration.
+
+**C7.** Chỉ phục vụ gói `dist/` do `npm run build` tạo. Từ D3, `scripts/production.json` là danh sách duy nhất. Trong 40 file phát hành, 39 file tĩnh được băm SHA-256 và URL thư mục phải khớp `index.html`. Build chèn bảng băm và mã bản build vào đầu `dist/sw.js`. Mã này băm cả mã nguồn worker và bảng băm để tách cache `hombeauty-app-v0.7.5.7-d3-<mã build>` ngay cả khi giữ số phiên bản.
+
+- Worker tải toàn bộ với `no-store`, từ chối chuyển hướng, yêu cầu HTTP 200, MIME đúng loại và nội dung khớp từng SHA-256 trước khi ghi cache. Nếu ghi lỗi, xóa cache đang tạo và hủy cài đặt. Chỉ dọn cache cũ của ứng dụng ở `activate`. Nếu thiếu mục trong cache khi chạy, phản hồi mạng phải qua cùng kiểm tra.
+- Trình duyệt quản lý riêng script worker. Việc đối chiếu xác nhận tài nguyên nhận được khớp gói đã build. Vẫn cần kiểm thử chính gói đó trước khi phát hành.
+
+**C8.** Điều hướng và nút cập nhật dùng chung `canLeave()` với `leaveGuard` của màn hình. KPI và danh mục so giá trị hiện tại với giá trị ban đầu, hỏi trước khi bỏ thay đổi và chặn rời trong khi lưu. Lỗi lưu giữ nguyên form. Đổi kỳ, tab, chế độ theo dõi KPI, đổi mục sửa hoặc ẩn mục cũng qua kiểm tra này. Khi từ chối, khôi phục lựa chọn cũ.
+
+- Không rời khi đang mở hộp tạo nhanh khách, lưu giao diện hoặc đang thực hiện thao tác sao lưu, xuất CSV. Giữ cơ chế khóa giao diện trong lúc chờ chuyển worker. Chỉ cửa sổ đã yêu cầu cập nhật mới tải lại khi controller đổi.
+- Không lưu nháp vào DB. Cơ chế này áp dụng từ giao diện D3, không bảo đảm phục hồi nội dung nếu đóng cưỡng bức ứng dụng. [Kết quả D3](ROADMAP.md#kết-quả-d3).
 
 ### D2 – V0.7.5.6 – Sao lưu và khôi phục
 
@@ -1574,4 +1588,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.23
+END OF TECHNICAL SPECIFICATION V1.24

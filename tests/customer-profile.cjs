@@ -1,8 +1,7 @@
 // From repo root: node tests/customer-profile.cjs (Playwright + Chromium).
 // Serve the accepted release, then switch to the checkout on the same test origin.
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const { testServer, testPage } = require("./server.cjs");
+const { testServer, testPage, currentCache } = require("./server.cjs");
 const { chromium } = require("playwright");
 
 const base = "c0438eedf37aef97ac743f0ae7a4abb2fcbde8e8";
@@ -48,11 +47,10 @@ async function run(browser) {
   await profile("TEST An");
   assert.match(await main.innerText(), /Chưa có giao dịch/);
   assert.match(await main.innerText(), /Ghi chú chung TEST/);
-  const version = fs.readFileSync("js/config.js", "utf8").match(/APP_VERSION: "([0-9.]+)(?:-dev)?"/)[1];
   const cachesAfterUpgrade = await page.evaluate(() => caches.keys());
   assert.equal(cachesAfterUpgrade.length, 1);
   assert.notEqual(oldCaches[0], cachesAfterUpgrade[0]);
-  assert.equal(cachesAfterUpgrade[0].replace(/-[bd]\d+(?:-r\d+)?$/, ""), "hombeauty-app-v" + version);
+  assert.equal(cachesAfterUpgrade[0], currentCache);
   console.log("Upgrade, offline, empty profile OK");
   const today = await page.evaluate(async () => (await import("/js/utils.js")).today());
   await click("Ghi thu");

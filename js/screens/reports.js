@@ -245,7 +245,7 @@ function progressBar(rate, label) {
   return `<progress aria-label="${label}" max="1000" value="${scaled > 1000n ? 1000 : scaled}"></progress>`;
 }
 
-function trackingControls(section, kpi, update, expanded) {
+function trackingControls(section, kpi, update, expanded, canLeave) {
   const { mode, selected, stages } = kpi;
   const picker = (name, label) => {
     const options = Array.from({ length: selected.days }, (_, i) => {
@@ -265,6 +265,10 @@ function trackingControls(section, kpi, update, expanded) {
     }).join("")}</details>`);
   section.querySelectorAll("select").forEach(select => {
     select.onchange = () => {
+      if (!canLeave()) {
+        select.value = select.name === "mode" ? mode : stages[0].selected[select.name];
+        return;
+      }
       if (select.name === "mode") return update(select.value);
       const range = { start: section.querySelector('[name=start]').value, end: section.querySelector('[name=end]').value };
       if (range.start > range.end) range[select.name === "start" ? "end" : "start"] = select.value;
@@ -291,7 +295,7 @@ function kpiRows(kpi) {
 
 const kpiTitle = kpi => "KPI tháng " + kpi.month.split("-").reverse().join("/");
 
-function showGoal(root, kpi, update, expanded, save) {
+function showGoal(root, kpi, update, expanded, canLeave, save) {
   const section = document.createElement("section");
   section.className = "rp-kpi";
   section.innerHTML = `<h3>${kpiTitle(kpi)}</h3>
@@ -300,7 +304,7 @@ function showGoal(root, kpi, update, expanded, save) {
     ${kpiRows(kpi).map(([label, amount, style = ""]) =>
       `<div class="${style}">${label}<strong>${amount}</strong></div>`).join("")}
     <button>${kpi.goal === null ? "Đặt" : "Sửa"} mục tiêu</button>`;
-  trackingControls(section, kpi, update, expanded);
+  trackingControls(section, kpi, update, expanded, canLeave);
   root.querySelector(".rp-summary")?.after(section);
   if (!section.parentNode) root.append(section);
   const edit = section.querySelector("button");
@@ -315,6 +319,7 @@ function showGoal(root, kpi, update, expanded, save) {
     input.focus();
     const [, cancel, remove] = form.querySelectorAll("button");
     cancel.onclick = () => {
+      if (!canLeave()) return;
       form.remove();
       edit.hidden = false;
     };
@@ -409,6 +414,13 @@ export function renderReports(main) {
   let kpiMode = "month", kpiRange;
   let request = 0, sort = "revenue";
 
+  function canLeave() {
+    const input = result.querySelector(".rp-kpi form input");
+    if (!input) return true;
+    if (input.form.inert) return false;
+    return input.value === input.defaultValue || window.confirm("Bỏ thay đổi KPI chưa lưu?");
+  }
+
   function buttons(items, selected, attr) {
     return Object.entries(items).map(([key, label]) =>
       `<button data-${attr}="${key}" aria-pressed="${key === String(selected)}">${label}</button>`).join("");
@@ -461,7 +473,7 @@ export function renderReports(main) {
         kpiMode = mode;
         kpiRange = range;
         refresh(true);
-      }, expanded, async amount => {
+      }, expanded, canLeave, async amount => {
         if (token !== request) return;
         const form = result.querySelector(".rp-kpi form");
         if (!form || form.inert) return;
@@ -480,11 +492,11 @@ export function renderReports(main) {
     }
   }
 
-  filter.oninput = () => {
-    ++request;
-    result.replaceChildren();
-  };
   filter.onchange = ({ target }) => {
+    if (!canLeave()) {
+      target.value = target.defaultValue;
+      return;
+    }
     if (target.name === "date") date = target.value;
     if (target.name === "start") start = target.value;
     if (target.name === "end") end = target.value;
@@ -492,7 +504,7 @@ export function renderReports(main) {
   };
   filter.onclick = e => {
     const button = e.target.closest("button");
-    if (!button) return;
+    if (!button || !canLeave()) return;
     const data = button.dataset;
     if (data.tab != null) tab = Number(data.tab);
     if (data.type) type = data.type;
@@ -529,4 +541,5 @@ export function renderReports(main) {
     refresh();
   };
   refresh();
+  return canLeave;
 }
