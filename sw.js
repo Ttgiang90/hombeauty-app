@@ -1,6 +1,6 @@
-// V0.7.5.5-dev Data integrity
+// V0.7.5.6-dev Backup and recovery
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.7.5.5-d1";
+const CACHE_NAME = CACHE_PREFIX + "v0.7.5.6-d2";
 
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;
@@ -23,6 +23,7 @@ const APP_FILES = [
   "./js/services/backup.js",
   "./js/services/csv-export.js",
   "./js/screens/csv-export.js",
+  "./js/services/backup-capacity.js",
   "./js/services/backup-validation.js",
   "./js/services/restore.js",
   "./js/screens/restore.js",

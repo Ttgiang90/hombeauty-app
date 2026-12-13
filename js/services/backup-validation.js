@@ -1,7 +1,6 @@
 // Read-only validation of v1 JSON backup envelopes. Never opens IndexedDB.
 import { sameJson, checksum, today } from "../utils.js";
 import { CONFIG } from "../config.js";
-import { STORES } from "../migrations.js";
 import { validateChannels } from "./customers.js";
 import { validateDate, validateTime, validateId, validateMoney, validateQuantity,
   ValidationError, validateBoolean, validateMonth, validateEnum, validateRequiredText,
@@ -9,9 +8,8 @@ import { validateDate, validateTime, validateId, validateMoney, validateQuantity
 import { validateRevenue, calculateLineTotal } from "./finance.js";
 import { sameServiceSnapshot, calculateCardSummary, validateCardScope, validateBlockedUsage, validateUsageSet } from "./cards.js";
 import { refundBasis, validateRefundDate, validateRefundAllocations } from "./finance-maintenance.js";
-
-export const MAX_BACKUP_BYTES = 64 * 1024 * 1024;
-const names = STORES.filter(name => name !== "restoreSnapshots");
+import { backupStores as names, checkJson, MAX_BACKUP_BYTES } from "./backup-capacity.js";
+export { checkJson, MAX_BACKUP_BYTES };
 const fields = ["appId", "backupVersion", "dbVersion", "appVersion", "exportedAt", "data", "checksum"];
 const active = row => row.deletedAt == null;
 const plain = row => row !== null && typeof row === "object" && !Array.isArray(row)
@@ -41,26 +39,6 @@ function customerFields(row) {
   for (const channel of row.channels) bounded(channel.accountName, 200, "Tên tài khoản");
 }
 const clean = (obj, keys) => plain(obj) && Object.keys(obj).length === keys.length && keys.every(k => own(obj,k));
-
-// Bound traversal before recursive checksum, and reject ambiguous object keys.
-export function checkJson(root) {
-  const stack = [[root, 0]];
-  let count = 0;
-  while (stack.length) {
-    const [value, depth] = stack.pop();
-    need(++count <= 2000000, "File", "Cấu trúc quá lớn (tối đa 2.000.000 nút)");
-    need(depth <= 64, "File", "Cấu trúc quá sâu (tối đa 64 cấp)");
-    if (value && typeof value === "object") {
-      need(Array.isArray(value) || plain(value), "File", "Cấu trúc không hợp lệ");
-      for (const key of Object.keys(value)) {
-        need(!["__proto__", "constructor", "prototype"].includes(key), "File", "Khóa dữ liệu không hợp lệ");
-        stack.push([value[key], depth + 1]);
-      }
-    } else if (typeof value === "number") {
-      need(Number.isFinite(value), "File", "Giá trị số không hợp lệ");
-    }
-  }
-}
 
 const auditStores = {
   customer:"customers", serviceGroup:"serviceGroups", service:"services", serviceVariant:"serviceVariants",

@@ -111,10 +111,12 @@ export function sameJson(a, b) {
 }
 
 // Write keys directly so numeric-looking keys also follow UTF-16 order.
+// Match JSON for optional fields in live IndexedDB rows (including audit
+// images). These cases cannot occur in parsed v1 files.
 function canonical(value) {
-  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  if (Array.isArray(value)) return "[" + Array.from(value, item => canonical(item ?? null)).join(",") + "]";
   if (value !== null && typeof value === "object") {
-    return "{" + Object.keys(value).sort().map(key =>
+    return "{" + Object.keys(value).filter(key => value[key] !== undefined).sort().map(key =>
       JSON.stringify(key) + ":" + canonical(value[key])
     ).join(",") + "}";
   }

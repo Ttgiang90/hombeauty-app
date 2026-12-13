@@ -1,18 +1,18 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.23
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.24
 
 Ngày cập nhật: 13/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
 Bản TEST đang chạy: 0.7.5.4-dev (B4-R2)
-Bản phát triển: 0.7.5.5-dev (D1)
-Giai đoạn tiếp theo: D2 – V0.7.5.6
+Bản phát triển: 0.7.5.6-dev (D2)
+Giai đoạn tiếp theo: D3 – V0.7.5.7
 Database version: 3
 
 Đã hoàn thành V0.1–V0.6. Đã nghiệm thu V0.5.4. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3.
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.22
-- TECHNICAL_SPEC.md V1.22
+- MASTER_CONTEXT.md V1.23
+- TECHNICAL_SPEC.md V1.23
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -25,8 +25,8 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | B3 – Tăng cường bảo mật | M6, M7, L1 | Đã merge PR #29 tại `dcbf1c7`, nghiệm thu iPhone 2/2 |
 | B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | B4 trên iPhone đạt Safari 3/3 và PWA 3/3. B4-R2 `75ab49c` đạt cập nhật và ngoại tuyến 2/2, chuyển dữ liệu TEST 4/4. H4 còn mở |
 | C – Kiểm toán lại | C1–C9 và các điểm còn mở sau B4 | Chủ sản phẩm đã duyệt lộ trình khắc phục |
-| D1 – V0.7.5.5 | C1, C3, C5 | Đã sửa và kiểm thử trên TEST, chờ review |
-| D2 – V0.7.5.6 | C2, C4, C6 | Kế tiếp |
+| D1 – V0.7.5.5 | C1, C3, C5 | Đã review PASS, merge PR #34 tại `35778c4`, CI sau merge đạt |
+| D2 – V0.7.5.6 | C2, C4, C6 | Đã sửa và kiểm thử trên TEST, chờ review |
 | D3 – V0.7.5.7 | C7, C8 | Đã lên kế hoạch |
 | D4 – V0.7.5.8 | C9, H4, L1 | Đã lên kế hoạch |
 | E | Xác minh cuối và đề nghị đóng V0.7 | Chưa thực hiện |
@@ -34,6 +34,18 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 Ưu tiên phát hành chung D1–D3 sau khi hoàn thành. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
+
+### Kết quả D2
+
+CI trên `main` sau PR #34 đạt tại `35778c4`. `tests/recovery.cjs` chạy lại chính mã đó trên TEST để tái hiện cả ba lỗi rồi đối chiếu với D2.
+
+- [x] **C2.** Trước sửa, nhập file vừa xuất làm mất snapshot hữu ích. D2 giữ snapshot và biên nhận khi file thiếu hoặc khác biên nhận. Đổi theme vẫn cần xác nhận. Ghi xen giữa, kể cả chỉ đổi biên nhận, làm mất hiệu lực bản xem trước.
+- [x] **C4.** Hoàn 41 trên giao dịch thường 100 có trường thẻ `undefined`. Digest hiện khớp JSON, cảnh báo vẫn xuất hiện khi ghi thêm khách. Có kiểm thử ghi xen giữa tải file và xác nhận lưu.
+- [x] **C6.** Với 6.400 hồ sơ có ghi chú 4.929 ký tự ASCII và audit tạo, D1 ghi được hồ sơ cùng cỡ thứ 6.401 rồi không xuất được backup hoặc khôi phục. D2 cảnh báo, hủy ghi vượt trần cùng audit. Hai cửa sổ cùng ghi hồ sơ nhỏ hơn, chỉ một lần ghi vừa chỗ và file 6.401 hồ sơ nhập lại được. Đúng 64 MiB, 2.000.000 nút và độ sâu 64 đều đạt. Vượt từng ngưỡng một đơn vị đều bị chặn. Sửa và thêm khách khi đã có bộ đếm không gọi `getAll`.
+- [x] Đã tải cứu hộ DB vượt trần, đóng gói thành hai file v1, nhập vào hai DB TEST trống riêng rồi xuất lại. Đối chiếu đủ 6.401 hồ sơ và 6.401 audit với file cứu hộ.
+- [x] Thử thêm dữ liệu TEST hơn 2 triệu nút có thẻ, lịch, hoàn tiền, KPI và audit. Ba file v1 qua kiểm tra, đối chiếu đủ bản ghi gốc sau khi loại phần danh mục lặp khi so sánh.
+- [x] `CHROMIUM=/usr/bin/chromium npm test` đạt trên Node 24.22.3 và Chromium 156. Đạt 39/39 kiểm thử Node, 360/360 ca trên 14 trang và toàn bộ luồng Playwright, gồm cập nhật ngoại tuyến từ D1 lên D2 giữ nguyên 16 store.
+- [ ] Chờ review, phê duyệt phát hành và nghiệm thu iPhone. D3–D4 chưa triển khai.
 
 ### Kết quả D1
 
@@ -43,7 +55,7 @@ Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần t�
 - [x] **C3.** Khôi phục thẻ thiếu `variantId`, dùng một trong hai lượt, đọc báo cáo và xuất lại thành công. Chặn ngày hoàn tương lai, điện thoại dài do khoảng trắng và biên nhận thiếu `updatedAt`. Giữ biên nhận cũ chưa có digest.
 - [x] **C5.** Sửa chi từ 1 lên 2 với phiên bản đúng. Từ chối sửa thành 3 với phiên bản cũ và thành 4 khi thiếu phiên bản. Kiểm tra cả sửa, xóa, khôi phục và tính nguyên tử khi từ chối.
 - [x] `CHROMIUM=/usr/bin/chromium npm test` đạt trên Node 24.22.3 và Chromium hệ thống 156. Có 39/39 kiểm thử Node, 360/360 ca trên 14 trang và toàn bộ luồng Playwright, gồm cập nhật ngoại tuyến từ B4-R2 lên D1 trên máy TEST, giữ nguyên 16 store.
-- [ ] Nghiệm thu iPhone khi có bản phát hành được duyệt. Chưa triển khai D2–D4, chưa đóng V0.7.
+- [ ] Nghiệm thu iPhone khi có bản phát hành được duyệt. Chưa đóng V0.7.
 
 ### V0.7.5B4 – Tách origin và chuyển dữ liệu TEST
 
@@ -916,4 +928,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.23
+END OF DEVELOPMENT ROADMAP V1.24

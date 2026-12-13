@@ -199,7 +199,8 @@ server.listen(0,"127.0.0.1",async()=>{
       const {createBackup}=await import("/js/services/backup.js");
       const {MAX_BACKUP_BYTES}=await import("/js/services/backup-validation.js");
       const file=new File([old],"TEST.json");
-      const put=value=>updateRecord("settings",{key:"sizeTEST",value});
+      // Reproduce an already oversized legacy ledger outside the guarded writer.
+      const put=value=>window.putFixture("settings",{key:"sizeTEST",value});
       const reject=async pattern=>{
         const before=JSON.stringify(await window.dump());
         let rejected = false;

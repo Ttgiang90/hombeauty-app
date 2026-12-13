@@ -1,22 +1,26 @@
 import { sameJson } from "../utils.js";
 import { CONFIG } from "../config.js";
-import { guarded, openDB, rotateSession, writeFailure } from "../db.js";
-import { STORES } from "../migrations.js";
+import { restoreWriter, openDB, rotateSession, writeFailure } from "../db.js";
 import { backupName, verifiedFile, readBackupData } from "./backup.js";
 import { readBackupFile } from "./backup-validation.js";
+import { backupStores as stores, payloadFor, capacityOf, checkCapacity } from "./backup-capacity.js";
 
-const stores = STORES.filter(name => name !== "restoreSnapshots");
 const snapshotId = "latest";
 const keyOf = (name,row) => name === "settings" ? row.key : row.id;
 const ordered = (name,rows) => [...rows].sort((a,b) => indexedDB.cmp(keyOf(name,a),keyOf(name,b)));
-const matches = (live, data) => stores.every(n => sameJson(live[n], ordered(n, data[n])));
+// Only the decision to replace data ignores the export receipt. The
+// under-lock comparison with the preview and the readback remain exact.
+const comparable = (name,rows) => name === "settings"
+  ? rows.filter(row => row.key !== "lastBackupAt") : rows;
+const matches = (live, data) => stores.every(n =>
+  sameJson(comparable(n,live[n]), ordered(n,comparable(n,data[n]))));
 const counts = data => Object.fromEntries(stores.map(n => [n,data[n].length]));
 
 function atomicReplace(db, incoming, snapshot, previous) {
   const expected = snapshot.payload.data;
   return new Promise((resolve,reject) => {
     // All business stores and the recovery snapshot share the same write lock.
-    const tx = guarded(db, STORES, "readwrite", reject, {durability:"strict"});
+    const tx = restoreWriter(db, reject);
     let failure, verified = false, result;
     tx.onabort = () => reject(failure || new Error("Khôi phục thất bại. Dữ liệu trước đó được giữ nguyên."));
     tx.oncomplete = () => {
@@ -105,10 +109,17 @@ export async function prepareRestore(file, provider = openDB) {
   // Keep the validated payload private and unchanged until the writer has
   // compared it with the live stores under the lock. Never hash inside IDB.
   const createdAt = new Date().toISOString();
-  const snapshot = { id:snapshotId, revision:crypto.randomUUID(), createdAt, reason:"before_restore", payload:{
-    appId:"hombeauty", backupVersion:CONFIG.BACKUP_VERSION, dbVersion:CONFIG.FILE_DB_VERSION,
-    appVersion:CONFIG.APP_VERSION, exportedAt:createdAt, data:expected
-  }};
+  const snapshot = { id:snapshotId, revision:crypto.randomUUID(), createdAt, reason:"before_restore",
+    payload:payloadFor(expected,createdAt) };
+  // A valid older file may grow when exported with today's version or number formatting.
+  if (changed) {
+    try {
+      const warning = checkCapacity(capacityOf(envelope.data));
+      if (warning) info.warnings.push(warning);
+    } catch (error) {
+      throw new RecoveryError("Không thể sao lưu lại dữ liệu sau khôi phục. " + error.message);
+    }
+  }
   try {
     if (changed) await recoveryFile(snapshot);
   } catch (error) {

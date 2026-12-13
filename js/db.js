@@ -11,6 +11,8 @@ import {
   runMigrations
 } from "./migrations.js";
 
+import { backupStores, capacityKey, measuredWriter } from "./services/backup-capacity.js";
+
 let databasePromise = null;
 
 // Pinned before the screen is mounted. Reopening a connection cannot renew it.
@@ -38,11 +40,22 @@ export function writeFailure(error) {
 
 // The first request runs before any queued writes. Abort also rolls back
 // requests queued synchronously by callers, including adds without a lookup.
-export function guarded(db, names, mode, reject, options) {
+export function guarded(db, names, mode, reject) {
   if (mode !== "readwrite") return db.transaction(names, mode);
+  return sessionWriter(db, reject, false);
+}
+
+export function restoreWriter(db, reject) {
+  return sessionWriter(db, reject, true);
+}
+
+function sessionWriter(db, reject, restoring) {
   const expected = sessions.get(db.name);
   if (!expected) throw new Error(expired);
-  const tx = db.transaction([].concat(names, "localState"), mode, options);
+  const scope = restoring ? STORES : backupStores;
+  const tx = db.transaction([...scope,"localState"], "readwrite", restoring ? {durability:"strict"} : {});
+  const warn = detail => globalThis.dispatchEvent?.(new CustomEvent("data-warning", {detail}));
+  let capacityError;
   const read = tx.objectStore("localState").get("session");
   let stale = false;
   read.onsuccess = () => {
@@ -54,13 +67,18 @@ export function guarded(db, names, mode, reject, options) {
   tx.addEventListener("abort", () => {
     const message = stale ? expired : tx.error?.name === "QuotaExceededError"
       ? writeFailure(tx.error).message
-      : null;
+      : capacityError;
     if (message) {
       reject(new Error(message));
-      globalThis.dispatchEvent?.(new CustomEvent("data-warning", {detail:message}));
+      warn(message);
     }
   });
-  return tx;
+  if (restoring) return tx;
+  return measuredWriter(tx, error => {
+    capacityError = "Đã hủy ghi để bảo đảm có thể sao lưu và khôi phục. " +
+      writeFailure(error).message + " Hãy mở Sao lưu dữ liệu và giữ nguyên lịch sử.";
+    tx.abort();
+  }, warn);
 }
 
 // Array keys keep per-month revisions separate from the string session key.
@@ -69,6 +87,7 @@ export const goalRevisionKey = month => ["goalRevision", month];
 export function rotateSession(tx) {
   const local = tx.objectStore("localState");
   local.put(crypto.randomUUID(), "session");
+  local.delete(capacityKey);
   // A changed restore starts a new revision history. Only clear KPI keys.
   local.delete(IDBKeyRange.bound(goalRevisionKey(""), goalRevisionKey("\uffff")));
 }
