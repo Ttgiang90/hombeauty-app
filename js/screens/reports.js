@@ -99,14 +99,20 @@ function chart(root, days) {
   const baseline = 10 + high * scale;
   plot.style.setProperty("--zero", baseline + "px");
   const step = days.length > 31 ? 7 : days.length > 7 ? 3 : 2;
-  plot.innerHTML = days.map(({ date, revenue }, i) => {
+  const bars = days.map(({ date, revenue }, i) => {
     const height = Math.max(3, Math.abs(Number(revenue)) * scale);
     const top = baseline - (revenue > 0n ? height : revenue ? 0 : 3);
-    return `<button aria-label="${formatDate(date)} · ${formatMoney(revenue)}">
-      <i class="${revenue < 0n ? "negative" : revenue ? "" : "zero"}"
-        style="top:${top}px;height:${height}px"></i>
-      ${i % step ? "" : formatDate(date).slice(0, 5)}</button>`;
-  }).join("");
+    const button = document.createElement("button");
+    button.setAttribute("aria-label", `${formatDate(date)} · ${formatMoney(revenue)}`);
+    const bar = document.createElement("i");
+    bar.className = revenue < 0n ? "negative" : revenue ? "" : "zero";
+    bar.style.top = top + "px";
+    bar.style.height = height + "px";
+    button.append(bar);
+    if (i % step === 0) button.append(formatDate(date).slice(0, 5));
+    return button;
+  });
+  plot.replaceChildren(...bars);
   function select(button) {
     plot.querySelector("[aria-pressed]")?.removeAttribute("aria-pressed");
     button.setAttribute("aria-pressed", "true");

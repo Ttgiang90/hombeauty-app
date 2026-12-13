@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const http = require("node:http");
+const { testServer, testPage } = require("./server.cjs");
 const { chromium } = require("playwright");
 const dir=process.argv[2];
 if (!dir) throw Error("Pass the directory of real TEST backup fixtures");
@@ -11,20 +11,12 @@ const old=fs.readFileSync(path.join(dir,"v072-original.json"),"utf8");
 const fullName=fs.readdirSync(dir).find(n=>/^hombeauty-backup-.*\.json$/.test(n));
 if (!fullName) throw Error("Missing full linked TEST backup");
 const full=fs.readFileSync(path.join(dir,fullName),"utf8");
-const server=http.createServer((req,res)=>{
-  const file=req.url==="/"?"index.html":req.url.slice(1).split("?")[0];
-  const types={html:"text/html",js:"text/javascript",css:"text/css",json:"application/json"};
-  if (!/^(?:(?:js|css|js\/services|js\/screens)\/)?[\w-]+\.(html|js|css|json)$/.test(file)||!fs.existsSync(file)) return res.writeHead(404).end();
-  let body=fs.readFileSync(file,"utf8");
-  if(file==="js/config.js")body=body.replace('"HomBeautyApp"','"HomBeautyRestoreTEST"');
-  res.writeHead(200,{"Content-Type":types[file.split(".").pop()]+"; charset=utf-8"});
-  res.end(body);
-});
+const server = testServer("HomBeautyRestoreTEST");
 server.listen(0,"127.0.0.1",async()=>{
   let browser;
   try {
-    browser=await chromium.launch({executablePath:process.env.CHROMIUM||"/usr/bin/chromium"});
-    const page=await browser.newPage({viewport:{width:375,height:812},hasTouch:true,isMobile:true});
+    browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+    const page=await testPage(browser, {viewport:{width:375,height:812},hasTouch:true,isMobile:true});
     page.setDefaultTimeout(12000);
     const errors=[];page.on("pageerror",e=>errors.push(e.message));
     await page.addInitScript(require("./fixture-write.cjs"));

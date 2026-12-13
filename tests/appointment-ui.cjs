@@ -1,26 +1,15 @@
-// Run from the checkout with node tests/appointment-ui.cjs (Playwright + Chromium).
+// Run after npm run build with node tests/appointment-ui.cjs (Playwright + Chromium).
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const http = require("node:http");
+const { testServer, testPage } = require("./server.cjs");
 const { chromium } = require("playwright");
 
 let offerUpdate = false;
-const server = http.createServer((req, res) => {
-  const file = req.url === "/" ? "index.html" : req.url.slice(1).split("?")[0];
-  const types = { html: "text/html", js: "text/javascript", css: "text/css", json: "application/json" };
-  if (!/^(?:(?:js|css|js\/services|js\/screens)\/)?[\w-]+\.(html|js|css|json)$/.test(file)
-      || !fs.existsSync(file)) return res.writeHead(404).end();
-  let body = fs.readFileSync(file, "utf8");
-  if (file === "sw.js" && offerUpdate) body = body.replace("hombeauty-app-", "hombeauty-app-next-");
-  if (file === "js/config.js") body = body.replace('"HomBeautyApp"', '"HomBeautyAppointmentUITEST"');
-  res.writeHead(200, { "Content-Type": types[file.split(".").pop()] + "; charset=utf-8" });
-  res.end(body);
-});
+const server = testServer("HomBeautyAppointmentUITEST", { offerUpdate: () => offerUpdate });
 
 server.listen(0, "127.0.0.1", async () => {
   let browser;
   try {
-    browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
     const url = "http://127.0.0.1:" + server.address().port + "/";
     await appointmentUI(browser, url);
   } catch (error) {
@@ -33,7 +22,7 @@ server.listen(0, "127.0.0.1", async () => {
 });
 
 async function appointmentUI(browser, url) {
-  const page = await browser.newPage({ viewport: { width: 320, height: 812 }, isMobile: true });
+  const page = await testPage(browser, { viewport: { width: 320, height: 812 }, isMobile: true });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   page.setDefaultTimeout(5000);

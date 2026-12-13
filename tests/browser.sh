@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export CHROMIUM=${CHROMIUM:-$(node -p 'require("playwright").chromium.executablePath()')}
+fixtures=$(mktemp -d)
+trap 'rm -rf "$fixtures"' EXIT
+
+node tests/card-ui.cjs
+node tests/appointment-ui.cjs
+node tests/customer-profile.cjs
+EXPORT_071=1 BACKUP_OUTPUT="$fixtures" node tests/refunds.cjs
+BACKUP_OUTPUT="$fixtures" node tests/refunds.cjs
+node tests/restore.cjs "$fixtures"
+node tests/backup.cjs
+node tests/safety.cjs
+UPDATE_073=1 node tests/refunds.cjs
+UPDATE_074=1 node tests/refunds.cjs
+node tests/release.cjs

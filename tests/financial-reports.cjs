@@ -66,6 +66,10 @@ module.exports = async function financialReports(page) {
     highest: /01.03.2022.*120\.000/, lowest: /03.03.2022.*-30\.000/, zeroDays: /^1 ngày/
   })) await metric(key, pattern);
   assert.match(await page.locator('[data-metric=revenue] small').innerText(), /30\.000.*50,0%/);
+  assert.deepEqual(await bars.evaluateAll(buttons => buttons.map(button => {
+    const style = getComputedStyle(button.querySelector("i"));
+    return [style.top, style.height];
+  })), [["10px", "96px"], ["103px", "6px"], ["106px", "24px"]]);
   await bars.last().tap();
   assert.match(await page.locator(".reports output").innerText(), /03.03.2022.*-30\.000/);
   for (const theme of ["olive", "pink", "lavender", "blue", "caramel", "teal"]) {

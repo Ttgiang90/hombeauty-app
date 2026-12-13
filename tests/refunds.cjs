@@ -2,33 +2,18 @@
 // Serve the accepted release, then switch to the checkout on the same test origin.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const http = require("node:http");
-const { execFileSync } = require("node:child_process");
+const { testServer, testPage } = require("./server.cjs");
 const { chromium } = require("playwright");
 
-const quickCustomers = require("./quick-customers.js");
+const quickCustomers = require("./quick-customers.cjs");
 const base = process.env.UPDATE_074 ? "c3e9937" : process.env.UPDATE_073 ? "71368f5" : process.env.EXPORT_071 ? "5b01ee7" : "9e7d137";
 let legacy = true;
-const server = http.createServer((req, res) => {
-  const file = req.url === "/" ? "index.html" : req.url.slice(1);
-  const type = { html: "text/html", js: "text/javascript", css: "text/css",
-    json: "application/json" }[file.split(".").pop()];
-  if (!type || !/^(?:(?:js|css|js\/services|js\/screens)\/)?[\w-]+\.\w+$/.test(file)
-      || !fs.existsSync(file)) return res.writeHead(404).end();
-  let body = legacy ? execFileSync("git", ["show", base + ":" + file], {
-    encoding: "utf8"
-  }) : fs.readFileSync(file, "utf8");
-  if (file === "js/config.js") {
-    body = body.replace('"HomBeautyApp"', '"HomBeautyRefundTEST"');
-  }
-  res.writeHead(200, { "Content-Type": type + "; charset=utf-8", "Cache-Control": "no-store" });
-  res.end(body);
-});
+const server = testServer("HomBeautyRefundTEST", { revision: () => legacy && base });
 
 async function run(browser) {
   const url = "http://127.0.0.1:" + server.address().port + "/";
   const errors = [];
-  const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  const page = await testPage(browser, { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   page.on("pageerror", e => errors.push(e.message));
   page.setDefaultTimeout(15000);
   const main = page.locator("main");
@@ -111,10 +96,10 @@ async function run(browser) {
   await page.locator("#update-button").waitFor({ timeout: 45000 });
   await Promise.all([page.waitForEvent("load", { timeout: 45000 }), page.click("#update-button")]);
   assert.equal(await page.evaluate(() => performance.getEntriesByType("navigation")[0].type), "reload");
-  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.7.5.2-dev");
+  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.7.5.3-dev");
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.2-b2-r2"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.3-b3"]);
   assert.deepEqual(await snapshot(), original);
   if (legacyTie) {
     assert.equal(JSON.parse(legacyTie).appVersion,"0.7.4-dev");
@@ -125,7 +110,7 @@ async function run(browser) {
       return JSON.parse(await (await createBackup()).text()).data;
     },legacyTie);
     assert.deepEqual(result, JSON.parse(legacyTie).data);
-    console.log("V0.7.4 tie regression reproduced, B2 restore and re-export unchanged");
+    console.log("V0.7.4 tie regression reproduced, B3 restore and re-export unchanged");
     return assert.deepEqual(errors, []);
   }
   if (process.env.UPDATE_073) {
@@ -409,7 +394,7 @@ async function run(browser) {
 server.listen(0, "127.0.0.1", async () => {
   let browser;
   try {
-    browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
     await run(browser);
   } catch (error) {
     console.error(error);

@@ -1,25 +1,16 @@
-// Run from the checkout with node tests/backup.cjs (Playwright + Chromium).
+// Run after npm run build with node tests/backup.cjs (Playwright + Chromium).
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const http = require("node:http");
+const { testServer, testPage } = require("./server.cjs");
 const { chromium } = require("playwright");
 
-const server = http.createServer((req, res) => {
-  const file = req.url === "/" ? "index.html" : req.url.slice(1).split("?")[0];
-  const types = { html: "text/html", js: "text/javascript", css: "text/css", json: "application/json" };
-  if (!/^(?:(?:js|css|js\/services|js\/screens)\/)?[\w-]+\.(html|js|css|json)$/.test(file)
-      || !fs.existsSync(file)) return res.writeHead(404).end();
-  let body = fs.readFileSync(file, "utf8");
-  if (file === "js/config.js") body = body.replace('"HomBeautyApp"', '"HomBeautyBackupTEST"');
-  res.writeHead(200, { "Content-Type": types[file.split(".").pop()] + "; charset=utf-8" });
-  res.end(body);
-});
+const server = testServer("HomBeautyBackupTEST");
 
 server.listen(0, "127.0.0.1", async () => {
   let browser;
   try {
-    browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
-    const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+    const page = await testPage(browser, { viewport: { width: 375, height: 812 } });
     page.setDefaultTimeout(5000);
     await page.addInitScript(require("./fixture-write.cjs"));
     await page.goto("http://127.0.0.1:" + server.address().port);
@@ -119,7 +110,7 @@ server.listen(0, "127.0.0.1", async () => {
     assert.match(download.suggestedFilename(), /^hombeauty-backup-\d{8}-\d{6}\.json$/);
     const backup = JSON.parse(fs.readFileSync(await download.path()));
     assert.deepEqual([backup.appId, backup.backupVersion, backup.dbVersion, backup.appVersion],
-      ["hombeauty", 1, 2, "0.7.5.2-dev"]);
+      ["hombeauty", 1, 2, "0.7.5.3-dev"]);
     assert.deepEqual(backup.data, expected);
     assert.deepEqual(await page.evaluate(() => window.dump()), expected);
 
