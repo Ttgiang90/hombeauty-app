@@ -1,18 +1,18 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.27
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.28
 
 Ngày cập nhật: 13/12/2026 (UTC)
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
-Bản TEST đang chạy: 0.7.5.4-dev (B4-R2)
-Bản phát triển: 0.7.5.7-dev (D3)
-Giai đoạn hiện tại: D4 – V0.7.5.8 (đã rà soát cấu hình, chuẩn bị E)
+Bản TEST đang chạy: 0.7.5.7-dev (D3)
+Bản phát triển: 0.7.5.7.1-dev
+Giai đoạn hiện tại: E – Kiểm thử hotfix khôi phục backup
 Database version: 3
 
 Đã hoàn thành V0.1–V0.6. Đã nghiệm thu V0.5.4. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3.
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.26
-- TECHNICAL_SPEC.md V1.26
+- MASTER_CONTEXT.md V1.27
+- TECHNICAL_SPEC.md V1.27
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -23,15 +23,15 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | B1 – Toàn vẹn dữ liệu | H1 phân bổ và khả năng nhập lại backup, H5 số lượt và trạng thái thẻ, M1 liên kết và audit, M2 quy tắc nhập và ghi, M3 kênh liên hệ CSV | Đã merge PR #27, nghiệm thu iPhone 2/2 |
 | B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã merge PR #28 tại `f6f02d5`, nghiệm thu iPhone 3/3 |
 | B3 – Tăng cường bảo mật | M6, M7, L1 | Đã merge PR #29 tại `dcbf1c7`, nghiệm thu iPhone 2/2 |
-| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | B4 trên iPhone đạt Safari 3/3 và PWA 3/3. B4-R2 `75ab49c` đạt cập nhật và ngoại tuyến 2/2, chuyển dữ liệu TEST 4/4. H4 còn mở |
+| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | B4 trên iPhone đạt Safari 3/3 và PWA 3/3. B4-R2 `75ab49c` đạt cập nhật và ngoại tuyến 2/2, chuyển dữ liệu TEST 4/4. Xem kết quả H4 ở E |
 | C – Kiểm toán lại | C1–C9 và các điểm còn mở sau B4 | Chủ sản phẩm đã duyệt lộ trình khắc phục |
 | D1 – V0.7.5.5 | C1, C3, C5 | Đã review PASS, merge PR #34 tại `35778c4`, CI sau merge đạt |
 | D2 – V0.7.5.6 | C2, C4, C6 | C2, C4 và phòng ngừa C6 đạt. Đề xuất chấp nhận có điều kiện rủi ro không thể khôi phục sổ thống nhất khi vượt trần |
-| D3 – V0.7.5.7 | C7, C8 | Đã merge PR #36 tại `8b6584a`, CI sau merge đạt. Chờ phát hành và nghiệm thu iPhone |
-| D4 – V0.7.5.8 | C9, H4, L1 | Đã rà soát cấu hình. C9 và L1 đạt trong phạm vi một chủ. H4 chờ kiểm tra trực tiếp hai site ở E |
-| E | Nghiệm thu tổng hợp | Sẵn sàng chuyển sang E. Chưa đóng V0.7 |
+| D3 – V0.7.5.7 | C7, C8 | Đã merge PR #36 tại `8b6584a`, CI sau merge đạt. Đã phát hành TEST, iPhone cập nhật giữ nguyên dữ liệu |
+| D4 – V0.7.5.8 | C9, H4, L1 | Đã rà soát cấu hình. C9 và L1 đạt trong phạm vi một chủ. Chủ sản phẩm xác nhận H4 đạt 3/3 trên Chrome MagicPad 2 ở E1 |
+| E | Nghiệm thu tổng hợp | Tạm dừng nghiệm thu khôi phục. Đang kiểm thử hotfix V0.7.5.7.1, chưa đóng V0.7 |
 
-D1–D3 chờ chủ sản phẩm duyệt phát hành chung trên TEST. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
+D1–D3 đã [phát hành chung trên TEST](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49149809242) tại `42c298a`. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
 
@@ -41,11 +41,16 @@ Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần t�
 - [x] **L1.** Nguồn có 4 quy tắc, bắt buộc PR và `checks` của GitHub Actions. Đích có 2 quy tắc, cho phép đồng bộ đúng SHA bằng fast-forward. [Workflow và quyền từng job](TECHNICAL_SPEC.md#xác-minh-d4) tương thích với chính sách Actions do chủ sản phẩm xác nhận.
 - [x] **H4 – cấu hình.** Đã đối chiếu hai URL Pages và HTTPS. Tổ chức có một kho theo xác nhận của chủ sản phẩm. Proxy chặn truy cập trực tiếp cả hai site, phần kiểm tra thực tế chuyển sang E.
 
+### E – Nghiệm thu tổng hợp
+
+- [x] E1. Chủ sản phẩm xác nhận hai origin độc lập và file iPhone hợp lệ trước cập nhật. Thiếu iPhone thứ hai để thử cài sạch iOS.
+- [x] `tests/legacy-audit.cjs` tái hiện lỗi trên D1 và D3 với giao dịch từ V0.2.5 đã sửa và file B4-R2. Hotfix khôi phục và xuất lại giữ nguyên dữ liệu TEST.
+- [ ] Sau khi hotfix được duyệt và phát hành riêng, kiểm tra file gốc và xuất mới trên iPhone, khôi phục trên MagicPad TEST trống. Không nhập đè iPhone.
+
 ### Chuẩn bị nghiệm thu tổng hợp
 
 - [ ] Đối chiếu C1–C9 và 14 phát hiện gốc với bằng chứng TEST. Ghi quyết định của chủ sản phẩm về [rủi ro C6](#kết-quả-d2) và các giới hạn D4.
-- [ ] Hoàn tất [kiểm tra H4 và các ca iPhone còn lại](#bàn-giao-v075c). Kiểm tra hai site hiện có trước khi thay B4-R2, không phát hành lại để thử.
-- [ ] Chỉ khi chủ sản phẩm duyệt, [phát hành chung D1–D3 trên TEST](TECHNICAL_SPEC.md#phát-hành-sau-phê-duyệt). Kiểm tra CI hai kho và so đủ 40 ký tự SHA đã duyệt với `main` hai bên và run thủ công ở đích trước khi duyệt `github-pages`. Dừng nếu lệch, không dùng bypass.
+- [x] Đã [phát hành chung D1–D3 trên TEST](TECHNICAL_SPEC.md#phát-hành-sau-phê-duyệt) sau khi kiểm tra CI và đối chiếu SHA hai kho với lần chạy thủ công.
 - [ ] Nghiệm thu trên iPhone sau cập nhật từ B4-R2 với dữ liệu TEST đã chuyển. Đối chiếu dữ liệu, sao lưu và khôi phục trên máy TEST trống, mở ngoại tuyến và kiểm tra bảo vệ biểu mẫu đang sửa. Ghi kết quả trước khi đề nghị đóng V0.7.
 
 ### Kết quả D3
@@ -105,9 +110,9 @@ CI trên `main` sau PR #34 đạt tại `35778c4`. `tests/recovery.cjs` chạy l
 
 Giữ [bằng chứng bàn giao B4](TECHNICAL_SPEC.md#bàn-giao-từ-b4-sang-v075c) và báo cáo V0.7.5A để đối chiếu khi nghiệm thu ở E. Các mục dưới đây cần bằng chứng thực tế trước khi đóng V0.7. Chỉ dùng dữ liệu TEST.
 
-- [ ] **H4 còn mở.** Mở cả hai URL HTTPS trong cùng một hồ sơ trình duyệt TEST tách biệt với dữ liệu đang dùng. So phạm vi Service Worker và cache với [hai bản đã phát hành](TECHNICAL_SPEC.md#xác-minh-d4), xác nhận IndexedDB độc lập theo [quy trình phát hành](TECHNICAL_SPEC.md#phát-hành-sau-phê-duyệt).
-- [ ] Kiểm tra riêng [cài mới sạch R2](TECHNICAL_SPEC.md#nhận-diện-cập-nhật-khi-cài-lần-đầu) trên iPhone TEST khác. Mở lần đầu trong Safari và PWA, kiểm tra không báo nhầm cập nhật và mở lại ngoại tuyến. Không gỡ bản đang giữ dữ liệu.
-- [ ] Ghi nhận kết quả kiểm tra bảo toàn dữ liệu khi có bản cập nhật sau chuyển đổi. Đợt cập nhật R2 trên iPhone diễn ra trước khi nhập JSON. Không phát hành lại để thử.
+- [x] **H4.** Chủ sản phẩm xác nhận 3/3 trên Chrome MagicPad 2, dữ liệu hai origin độc lập.
+- Giới hạn E1. Chưa kiểm tra riêng [cài mới sạch R2](TECHNICAL_SPEC.md#nhận-diện-cập-nhật-khi-cài-lần-đầu) trên iPhone TEST khác. Mở lần đầu trong Safari và PWA, kiểm tra không báo nhầm cập nhật và mở lại ngoại tuyến. Không gỡ bản đang giữ dữ liệu.
+- [x] Chủ sản phẩm xác nhận nâng B4-R2 lên D3 trên iPhone giữ nguyên dữ liệu đã chuyển.
 - [ ] Đối chiếu đủ 14 phát hiện (5 H, 7 M, 2 L) với mã, kết quả kiểm thử và bằng chứng thực tế. Ghi rõ từng kết luận và điểm chưa xác minh trước khi đề nghị đóng V0.7.
 
 **Phương án backup A** giữ JSON hiện tại, lưu trên iCloud Drive riêng tư vào cuối mỗi ngày có giao dịch và giữ thêm một bản độc lập định kỳ. Chưa triển khai mã hóa bằng mật khẩu. Xem quy trình cứu hộ trong [đặc tả kỹ thuật](TECHNICAL_SPEC.md#quy-trình-cứu-hộ-trên-test).
@@ -907,7 +912,7 @@ Ttgiang90/hombeauty-app.
 GitHub Pages cũ giữ B3 đã nghiệm thu (0.7.5.3-dev):
 https://ttgiang90.github.io/hombeauty-app/
 
-Đích đang chạy TEST B4-R2 (0.7.5.4-dev, `75ab49c`)
+Đích đang chạy TEST D3 (0.7.5.7-dev, `42c298a`)
 https://hombeauty-app.github.io/
 
 Database:
@@ -960,4 +965,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.27
+END OF DEVELOPMENT ROADMAP V1.28

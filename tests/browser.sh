@@ -13,6 +13,7 @@ node tests/restore.cjs "$fixtures"
 node tests/backup.cjs
 node tests/recovery.cjs
 node tests/integrity.cjs
+node tests/legacy-audit.cjs
 node tests/safety.cjs
 UPDATE_073=1 node tests/refunds.cjs
 UPDATE_074=1 node tests/refunds.cjs
