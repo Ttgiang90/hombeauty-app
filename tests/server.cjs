@@ -25,8 +25,10 @@ function testServer(name, { scope = "/", revision, offerUpdate, regression = fal
     const base = revision?.();
     let body = base ? execFileSync("git", ["show", base + ":" + file]) : fs.readFileSync(source);
     if (file === "js/config.js") body = testConfig(body.toString(), name);
-    if (file === "sw.js" && offerUpdate?.()) {
-      body = body.toString().replace("hombeauty-app-", "hombeauty-app-next-");
+    if (offerUpdate?.()) {
+      // Simulate another build without changing the cache ownership prefix.
+      if (file === "sw.js") body = body.toString().replace(/(const CACHE_NAME = .+);/, '$1 + "-test";');
+      if (file === "js/config.js") body = body.replace(/(APP_VERSION: "[^"]+)/, "$1+test");
     }
     res.writeHead(200, { "Content-Type": types[file.split(".").pop()], "Cache-Control": "no-store" });
     res.end(body);

@@ -3,10 +3,13 @@ const { chromium } = require("playwright");
 const { testServer } = require("./server.cjs");
 const files = require("../scripts/production.json");
 
-const scope = "/hombeauty-app/";
-let revision;
-const server = testServer("HomBeautyReleaseTEST", { scope, revision: () => revision });
-const cache = "hombeauty-app-v0.7.5.3-b3";
+const legacyScope = "/hombeauty-app/";
+const legacy = testServer("HomBeautyReleaseTEST", { scope: legacyScope, revision: () => "dcbf1c7" });
+let revision, offerUpdate = false;
+const server = testServer("HomBeautyReleaseTEST", {
+  revision: () => revision, offerUpdate: () => offerUpdate
+});
+const cache = "hombeauty-app-v0.7.5.4-b4";
 
 async function open(browser, url) {
   const page = await browser.newPage();
@@ -33,7 +36,7 @@ async function installed(page, url) {
   await page.goto(url + "index.html");
   await page.locator("main .month-summary").waitFor();
   assert.equal(await page.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
-    "0.7.5.3-dev");
+    "0.7.5.4-dev");
   assert.equal(await page.evaluate(() => Array.from(document.styleSheets).filter(s => s.cssRules.length).length), 4);
   assert.equal(await page.locator(".bottom-nav svg:visible").count(), 5);
   await page.evaluate(async () => {
@@ -47,17 +50,124 @@ async function installed(page, url) {
   assert.deepEqual(await page.evaluate(() => window.violations), []);
 }
 
-async function fresh(browser, url) {
+async function snapshot(page) {
+  return page.evaluate(async () => {
+    const db = await (await import("./js/db.js")).openDB();
+    if (db.version !== 3 || db.objectStoreNames.length !== 16) throw Error("Unexpected schema");
+    const tx = db.transaction(db.objectStoreNames);
+    const rows = {};
+    return new Promise((resolve, reject) => {
+      for (const name of db.objectStoreNames) {
+        const req = tx.objectStore(name).getAll();
+        req.onsuccess = () => { rows[name] = req.result; };
+      }
+      tx.oncomplete = () => resolve(rows);
+      tx.onabort = () => reject(tx.error);
+    });
+  });
+}
+
+async function exportB3(page) {
+  // Generate linked TEST records using the accepted B3 services.
+  await page.evaluate(async () => {
+    const { saveCustomer } = await import("./js/services/customers.js");
+    const { getCatalog, saveCatalogItem } = await import("./js/services/catalog.js");
+    const { createExpense, createIncome } = await import("./js/services/finance.js");
+    const { cards } = await import("./js/services/cards.js");
+    const { appointments } = await import("./js/services/appointments.js");
+    const { saveMonthlyGoal } = await import("./js/services/reports.js");
+    const { serviceGroups, expenseCategories } = await getCatalog();
+    const { id: serviceId } = await saveCatalogItem("services", {
+      groupId: serviceGroups[0].id, name: "TEST", defaultPrice: 50000
+    });
+    const { id: variantId } = await saveCatalogItem("serviceVariants", {
+      serviceId, name: "TEST dài", defaultPrice: 60000
+    });
+    const { id: customerId } = await saveCustomer({ name: "B3 TEST" });
+    const businessDate = "2026-12-12";
+    await createExpense({ businessDate, categoryId: expenseCategories[0].id, amount: 12000 });
+    await createIncome({ businessDate, customerId, items: [{ serviceId, variantId }] });
+    const { card } = await cards.sellCard({ businessDate, customerId, serviceId,
+      purchasedSessions: 3, salePrice: 90000, receivedAmount: 90000 });
+    const booking = await appointments.createAppointment({ businessDate, customerId,
+      startTime: "10:00", plannedServices: [{ serviceId }] });
+    await cards.useCard({ businessDate, customerId, cardId: card.id,
+      appointmentId: booking.id, expectedAppointmentUpdatedAt: booking.updatedAt });
+    await saveMonthlyGoal("2026-12", 500000);
+  });
+  await page.click('.bottom-nav [data-route="more"]');
+  await page.click('[data-route="backup"]');
+  await page.getByText("Tạo bản sao lưu JSON").click();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByText("Tải file JSON").click()]);
+  const buffer = require("node:fs").readFileSync(await download.path());
+  const json = JSON.parse(buffer);
+  assert.deepEqual([json.appVersion, json.backupVersion, json.dbVersion], ["0.7.5.3-dev", 1, 2]);
+  const { localState, restoreSnapshots, ...data } = await snapshot(page);
+  assert.equal(Object.keys(data).length, 14);
+  for (const [name, rows] of Object.entries(data)) assert.ok(rows.length, name);
+  assert.deepEqual(json.data, data);
+  return { name: download.suggestedFilename(), mimeType: "application/json", buffer };
+}
+
+async function migrate(page, file, original) {
+  const before = await snapshot(page);
+  for (const [name, rows] of Object.entries(before)) {
+    if (name !== "localState") assert.deepEqual(rows, [], name);
+  }
+  assert.notDeepEqual(before.localState, original.localState);
+  const preview = async () => {
+    await page.click('.bottom-nav [data-route="more"]');
+    await page.click('[data-route="restore"]');
+    await page.locator('[data-restore] input[type="file"]').setInputFiles(file);
+  };
+  await preview();
+  await page.locator("[data-agree]").check();
+  assert.deepEqual(await snapshot(page), before);
+  page.once("dialog", dialog => dialog.accept());
+  await page.click("[data-apply]");
+  await Promise.all([page.waitForEvent("load"), page.click("[data-reload]")]);
+  const restored = await snapshot(page);
+  const { localState, restoreSnapshots, ...data } = restored;
+  assert.deepEqual(data, JSON.parse(file.buffer).data);
+  assert.equal(localState.length, 1);
+  assert.notDeepEqual(localState, before.localState);
+  assert.ok(!original.localState.includes(localState[0]));
+  assert.equal(restoreSnapshots.length, 1);
+  assert.deepEqual(restoreSnapshots[0].payload.data,
+    Object.fromEntries(Object.keys(data).map(name => [name, []])));
+  await preview();
+  await page.getByText(/Không có thay đổi. Dữ liệu và bản dự phòng được giữ nguyên/).waitFor();
+  assert.deepEqual(await snapshot(page), restored);
+  const exported = await page.evaluate(async () => {
+    const { createBackup } = await import("./js/services/backup.js");
+    return JSON.parse(await (await createBackup()).text());
+  });
+  assert.equal(exported.appVersion, "0.7.5.4-dev");
+  assert.deepEqual(exported.data, data);
+  await page.evaluate(async () => {
+    const { saveCustomer } = await import("./js/services/customers.js");
+    await saveCustomer({ name: "B4 offline TEST" });
+  });
+  await page.reload();
+  assert.equal((await snapshot(page)).customers.length, data.customers.length + 1);
+}
+
+async function fresh(browser, url, oldUrl) {
+  // Same browser profile and DB name. Only the origin separates storage.
+  const old = await open(browser, oldUrl);
+  const file = await exportB3(old);
+  const original = await snapshot(old);
+  assert.notEqual(new URL(oldUrl).origin, new URL(url).origin);
   const page = await open(browser, url);
   const cdp = await page.context().newCDPSession(page);
   const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");
   assert.deepEqual(installabilityErrors, []);
-  // Every packaged module and stylesheet must actually load from this subpath.
+  // Every packaged module and stylesheet must actually load at the new root.
   const loaded = await page.evaluate(() => performance.getEntriesByType("resource").map(r => r.name));
   for (const f of files.filter(f => f.startsWith("js/") || f.startsWith("css/"))) {
     assert.ok(loaded.includes(url + f), f);
   }
-  for (const file of ["test-db.html", "tests/fixture-write.cjs", "MASTER_CONTEXT.md", "package.json"]) {
+  for (const file of ["test-db.html", "tests/fixture-write.cjs", "MASTER_CONTEXT.md", "package.json", "scripts/build.mjs", "hombeauty-app/"]) {
     assert.equal((await page.request.get(url + file)).status(), 404);
   }
   assert.deepEqual(await page.evaluate(() => window.violations), []);
@@ -69,6 +179,22 @@ async function fresh(browser, url) {
     const [window] = await Promise.all([browser.waitForEvent("page", { timeout: 15000 }), cdp.send("PWA.launch", app)]);
     await window.locator("main .month-summary").waitFor({ timeout: 15000 });
     assert.equal(await window.evaluate(() => matchMedia("(display-mode: standalone)").matches), true);
+    assert.equal(window.url(), url);
+    await migrate(window, file, original);
+    const migrated = await snapshot(window);
+    offerUpdate = true;
+    await browser.setOffline(false);
+    await acceptUpdate(window, "0.7.5.4-dev");
+    await browser.setOffline(true);
+    await window.reload();
+    assert.equal(await window.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
+      "0.7.5.4-dev+test");
+    assert.deepEqual(await snapshot(window), migrated);
+    await old.reload();
+    assert.deepEqual(await snapshot(old), original);
+    assert.deepEqual(await old.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.3-b3"]);
+    assert.deepEqual(await page.evaluate(() => caches.keys()), [cache + "-test"]);
+    console.log("B3 subpath → independent B4 root: offline JSON restore, 14 populated stores, re-export, B4 update and B3 preservation OK");
   } finally {
     await cdp.send("PWA.uninstall", app);
   }
@@ -82,31 +208,10 @@ async function fresh(browser, url) {
     window.violations.includes("connect-src"));
   assert.equal(await page.evaluate(() => window.inlineRan), undefined);
   await page.close();
-  console.log("Fresh B3: Chromium installability, offline shell, icons, SVG and CSP OK");
+  console.log("Fresh B4: Chromium installability, offline shell, icons, SVG and CSP OK");
 }
 
-async function upgrade(browser, url) {
-  revision = "f6f02d5";
-  const page = await open(browser, url);
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.2-b2-r2"]);
-  const backup = await page.evaluate(async () => {
-    const { saveCustomer } = await import("./js/services/customers.js");
-    await saveCustomer({ name: "B2 TEST" });
-    return (await (await import("./js/services/backup.js")).createBackup()).text();
-  });
-  assert.equal(JSON.parse(backup).appVersion, "0.7.5.2-dev");
-  const snapshot = () => page.evaluate(async () => {
-    const db = await (await import("./js/db.js")).openDB();
-    const tx = db.transaction(db.objectStoreNames);
-    return Promise.all([...db.objectStoreNames].map(name => new Promise((resolve, reject) => {
-      const req = tx.objectStore(name).getAll();
-      req.onsuccess = () => resolve([name, req.result]);
-      req.onerror = () => reject(req.error);
-    })));
-  });
-  const before = await snapshot();
-  assert.equal(before.length, 16);
-  revision = undefined;
+async function acceptUpdate(page, currentVersion) {
   const registration = await page.evaluateHandle(async () => {
     const reg = await navigator.serviceWorker.ready;
     await reg.update();
@@ -116,14 +221,30 @@ async function upgrade(browser, url) {
   await registration.dispose();
   await page.locator("#update-button").waitFor();
   assert.equal(await page.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
-    "0.7.5.2-dev");
+    currentVersion);
   await Promise.all([page.waitForEvent("load"), page.click("#update-button")]);
+}
+
+async function upgrade(browser, url) {
+  offerUpdate = false;
+  revision = "f6f02d5";
+  const page = await open(browser, url);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.2-b2-r2"]);
+  const backup = await page.evaluate(async () => {
+    const { saveCustomer } = await import("./js/services/customers.js");
+    await saveCustomer({ name: "B2 TEST" });
+    return (await (await import("./js/services/backup.js")).createBackup()).text();
+  });
+  assert.equal(JSON.parse(backup).appVersion, "0.7.5.2-dev");
+  const before = await snapshot(page);
+  revision = undefined;
+  await acceptUpdate(page, "0.7.5.2-dev");
   await installed(page, url);
-  assert.deepEqual(await snapshot(), before);
+  assert.deepEqual(await snapshot(page), before);
   await page.evaluate(async text => {
     const { saveCustomer } = await import("./js/services/customers.js");
     const { prepareRestore } = await import("./js/services/restore.js");
-    await saveCustomer({ name: "B3 offline TEST" });
+    await saveCustomer({ name: "B4 offline TEST" });
     const plan = await prepareRestore(new File([text], "B2.json"));
     if (!(await plan.apply()).changed) throw Error("B2 restore did not run");
   }, backup);
@@ -131,7 +252,7 @@ async function upgrade(browser, url) {
   assert.deepEqual(await page.evaluate(async () =>
     (await (await import("./js/services/backup.js")).readBackupData())), JSON.parse(backup).data);
   assert.deepEqual(await page.evaluate(() => window.violations), []);
-  console.log("B2 → B3: controlled update, all 16 stores unchanged, offline write and B2 restore OK");
+  console.log("B2 → B4 (same-origin regression): controlled update, all 16 stores unchanged, offline write and B2 restore OK");
 }
 
 server.listen(0, "127.0.0.1", async () => {
@@ -140,8 +261,9 @@ server.listen(0, "127.0.0.1", async () => {
     const options = { channel: "chromium", executablePath: process.env.CHROMIUM };
     // A temporary regular profile is required for PWA installation (no incognito).
     context = await chromium.launchPersistentContext("", options);
-    const url = "http://127.0.0.1:" + server.address().port + scope;
-    await fresh(context, url);
+    await new Promise(resolve => legacy.listen(0, "127.0.0.1", resolve));
+    const url = "http://127.0.0.1:" + server.address().port + "/";
+    await fresh(context, url, "http://127.0.0.1:" + legacy.address().port + legacyScope);
     await context.close();
     context = await chromium.launchPersistentContext("", options);
     await upgrade(context, url);
@@ -150,6 +272,7 @@ server.listen(0, "127.0.0.1", async () => {
     process.exitCode = 1;
   } finally {
     await context?.close();
+    legacy.close();
     server.close();
   }
 });

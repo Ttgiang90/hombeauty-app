@@ -1,11 +1,11 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.17
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.18
 
 Ngày: 13/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.17 và ROADMAP.md V1.18
+Tham chiếu: MASTER_CONTEXT.md V1.18 và ROADMAP.md V1.19
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
-**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4** đã nghiệm thu iPhone 2/2. B1 đã merge PR #27 tại `9e3a133`, nghiệm thu iPhone 2/2. B2 đã merge PR #28 tại `f6f02d5`, chủ sản phẩm nghiệm thu iPhone 3/3. B3 dùng `0.7.5.3-dev`, giữ nguyên origin, HomBeautyApp v3 với 16 store và định dạng file backup v1, DB v2 với 14 store.
+**V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4** đã nghiệm thu iPhone 2/2. B1 đã merge PR #27 tại `9e3a133`, nghiệm thu iPhone 2/2. B2 đã merge PR #28 tại `f6f02d5`, chủ sản phẩm nghiệm thu iPhone 3/3. B3 đã merge PR #29 tại `dcbf1c7`, nghiệm thu iPhone 2/2. B4 dùng `0.7.5.4-dev`, giữ HomBeautyApp v3 với 16 store và định dạng backup v1/DB v2 với 14 store.
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -15,13 +15,39 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | --- | --- | --- |
 | B1 – Toàn vẹn dữ liệu | H1 phân bổ và khả năng nhập lại backup, H5 số lượt và trạng thái thẻ, M1 liên kết và audit, M2 quy tắc nhập và ghi, M3 kênh liên hệ CSV | Đã merge PR #27, nghiệm thu iPhone 2/2 |
 | B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã merge PR #28 tại `f6f02d5`, nghiệm thu iPhone 3/3 |
-| B3 – Tăng cường bảo mật | M6, M7, L1 | Đã triển khai trên nhánh B3, chờ duyệt, phát hành Pages và nghiệm thu iPhone |
-| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Còn mở, B3 giữ nguyên origin |
+| B3 – Tăng cường bảo mật | M6, M7, L1 | Đã merge PR #29 tại `dcbf1c7`, nghiệm thu iPhone 2/2 |
+| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Đã chuẩn bị trên nhánh B4, chờ duyệt, triển khai đích và nghiệm thu iPhone. H4 còn mở |
 | C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Chưa thực hiện |
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
 
-### V0.7.5B3 – Đóng gói, CSP và CI
+### V0.7.5B4 – Tách origin và chuyển dữ liệu TEST
+
+**Ranh giới H4.** B3 ở `https://ttgiang90.github.io/hombeauty-app/` dùng chung origin với các trang cùng hostname. CSP `'self'`, tên DB và phạm vi Service Worker không ngăn mã của một trang cùng origin truy cập IndexedDB. B4 dành riêng `https://hombeauty-app.github.io/` cho ứng dụng này. Cấm bật Pages cho dự án khác dưới hostname đó, kể cả POC, bản xem trước và trang thử. Giới hạn quyền quản trị tổ chức, tạo site và sửa workflow. Kiểm tra lại toàn bộ site Pages của tổ chức trước mỗi lần phát hành. Dữ liệu B3 còn trên máy vẫn chịu rủi ro của origin cũ.
+
+**PWA.** Đổi manifest ID từ `/hombeauty-app/` sang `/`. `start_url` và `scope` là `./`, cùng trỏ về root. Từ cả `/` và `/index.html`, liên kết manifest, Apple touch icon, CSS, module và đăng ký `./sw.js` đều tương đối. Hai icon tương đối với manifest. Worker tại `/sw.js` có scope mặc định `/`, tính URL từ vị trí script, phục vụ trang chủ và các URL tĩnh đã liệt kê. Cache `hombeauty-app-v0.7.5.4-b4` độc lập với B3. Không có chuyển hướng, cầu nối hay đọc DB giữa hai origin. Giữ CSP, allowlist 39 file và cơ chế xác nhận cập nhật của B3. DB vật lý `HomBeautyApp` v3 có 16 store. JSON v1/DB v2 mang 14 store. Hai store `localState` và `restoreSnapshots` thuộc riêng từng bản cài.
+
+#### Phát hành sau phê duyệt
+
+1. Tại nguồn `Ttgiang90/hombeauty-app`, xác nhận **Settings → Pages → Source** đang là **GitHub Actions**, B3 phục vụ đúng URL và chỉ workflow đã biết được phép deploy. Nếu khác, dừng trước merge và kiểm tra với chủ sản phẩm. Không đổi tên, transfer, unpublish, chuyển hướng hay chạy lại deploy B3. Sau review và đồng ý của chủ sản phẩm, merge PR nguồn. Xác nhận checks trên SHA main mới đạt, deploy bị bỏ qua và site cũ vẫn là B3.
+2. Chỉ khi được duyệt đưa mã sang đích, kiểm tra `hombeauty-app/hombeauty-app.github.io` còn trống trong lần đầu và không có nguồn xuất bản từ branch. Chọn **GitHub Actions** cho Pages, không đặt custom domain, bật HTTPS, giới hạn environment `github-pages` ở nhánh `main` và đặt người duyệt theo quyền hiện có. Kiểm tra chính sách Actions cho các action đã ghim, quyền ghi Pages và OIDC. Nếu không bảo đảm được cấu hình, dừng để quản trị viên xử lý.
+3. Đối chiếu SHA đầy đủ với commit main nguồn đã duyệt và kiểm tra lịch sử đi kèm không chứa dữ liệu riêng tư. Từ clone đầy đủ, push duy nhất ref `<SHA-đã-duyệt>:refs/heads/main` sang remote đích đã kiểm tra URL. Giữ lịch sử vì CI dùng `git show` các phiên bản trước. Không force, mirror, đẩy tag, nhánh khác hay file trong workspace. Những lần sau chỉ fast-forward. Nếu bị từ chối, quản trị viên kiểm tra quyền Connector, Contents, Workflows và quy tắc nhánh. Không dùng token cá nhân hay bỏ bảo vệ.
+4. Kiểm tra SHA hai bên trùng nhau và CI đích xanh. Push, PR và chạy thủ công để trống `approved_sha` chỉ kiểm thử. **Chỉ sau khi chủ sản phẩm cho phép phát hành**, ở đích chọn **Actions → Hôm Beauty CI → Run workflow → main**, nhập SHA đầy đủ đã duyệt vào `approved_sha`. Workflow B4 chỉ upload `dist/` sau kiểm thử khi đúng repo đích, sự kiện thủ công, ref main và SHA. Job deploy chỉ chạy nếu upload thành công. Đối chiếu SHA trước khi duyệt environment và kiểm tra URL sau deploy. Không chạy lại run cũ để phát hành bản khác.
+5. Kiểm tra từ thiết bị TEST sạch qua HTTPS. Xác nhận phiên bản trong Khác, manifest, hai icon, bốn CSS, module, SW, CSP, offline. Yêu cầu 404 cho `/hombeauty-app/`, `/test-db.html`, `/tests/fixture-write.cjs`, `/MASTER_CONTEXT.md`, `/package.json` và `/scripts/build.mjs`. Kiểm tra lại B3 ở URL cũ. Nếu sai, dừng chuyển dữ liệu.
+
+#### Chuyển trên iPhone và rollback
+
+1. Chỉ dùng TEST. Dừng ghi trên mọi máy, chốt giờ và số liệu ở PWA B3. Trong **Khác → Sao lưu dữ liệu → Kiểm tra file sao lưu**, kiểm tra file đã lưu trong Tệp. Nếu cũ hoặc không chắc, xuất bản mới bằng **Tạo bản sao lưu JSON**, lưu tên riêng và kiểm tra lại. Giữ file gốc cùng bản độc lập ở nơi riêng tư. Không đưa file, dữ liệu, ảnh chụp hay nội dung log nhạy cảm lên GitHub. Đóng app cũ, không gỡ hoặc xóa dữ liệu.
+2. Mở chính xác URL root mới bằng Safari, thêm vào Màn hình chính với tên dễ phân biệt. Mở **từ biểu tượng mới**, kiểm tra B4, đóng và mở lại ngoại tuyến. Safari và PWA có thể dùng kho khác nhau. Không nhập vào cả hai. Dừng nếu thấy dữ liệu hoặc bản dự phòng ngoài dự kiến.
+3. Chỉ trong PWA mới, vào **Khác → Khôi phục dữ liệu → Chọn file khôi phục**. So phiên bản, thời điểm, cảnh báo và số bản ghi của cả 14 nhóm, kể cả đã xóa. Chỉ xác nhận nếu đúng file và đích trống. Thao tác thay thế toàn bộ, không gộp. Tải lại theo hướng dẫn. Trước khi ghi hoặc xuất thêm, chọn lại cùng file để xem trước. Phải hiện **Không có thay đổi** vì ứng dụng so từng bản ghi theo khóa. Không xác nhận thay thế lần hai.
+4. Đối chiếu danh mục, biến thể, khách và lịch sử, thu chi, hoàn tiền, chi tiết, thẻ và lượt còn lại, lịch hẹn, KPI, báo cáo, thùng rác và cài đặt. Xuất lại và kiểm tra JSON B4. So phần `data` của bản xuất đầu tiên với file đã nhập ở nơi riêng tư nếu có công cụ cục bộ. Thời điểm, phiên bản, checksum ngoài `data` có thể khác. Ghi nhận xuất sẽ thay đổi `lastBackupAt` sau lúc chụp. Kiểm tra đóng mở offline và lần cập nhật B4 tiếp theo trên thiết bị TEST.
+5. Khi đối chiếu đạt và được đồng ý, ghi lại thời điểm chuyển. **Chỉ ghi trên PWA mới**. Để biểu tượng cũ riêng, chỉ dùng đối chiếu. Đây là quy tắc vận hành, hai origin không thể khóa ghi lẫn nhau. Tiếp tục sao lưu định kỳ từ B4.
+
+**Rollback.** Nếu lỗi trước khi phát sinh dữ liệu mới, ngừng dùng B4, kiểm tra B3 đúng mốc chốt rồi chỉ tiếp tục trên B3. Nếu đã ghi ở B4 hoặc nghi ngờ ghi cả hai, dừng cả hai, bảo toàn thiết bị và xuất riêng từng bản nếu có thể. Không nhập đè B3, không tiếp tục với dữ liệu cũ, không tự gộp. Kiểm chứng bản mới nhất trên thiết bị TEST trống, đối chiếu chênh lệch và xin duyệt một nguồn duy nhất trước khi tiếp tục. Nếu lỗi mã, ưu tiên bản sửa tương thích tại root với cache mới qua cùng quy trình review và CI. Không hạ DB, xóa cache thủ công hoặc dùng bản subpath làm bản rollback tại root.
+
+**Kiểm thử tự động.** Chạy `npm test` theo hướng dẫn B3. `tests/release.cjs` phục vụ B3 tại `dcbf1c7` dưới subpath và B4 tại root trên hai cổng loopback trong cùng hồ sơ Chromium với cùng tên DB TEST. Kiểm tra cài PWA, khởi động standalone, xuất B3, nhập offline qua giao diện, đối chiếu 14 store có dữ liệu, kiểm tra hai store cục bộ, xuất lại, ghi offline, cập nhật mô phỏng và so 16 store ở mỗi bên. Ca cập nhật cùng origin từ B2 là hồi quy độc lập. Chưa kiểm chứng file riêng của chủ sản phẩm, GitHub Pages mới hay iPhone.
+
+### V0.7.5B3 – Đóng gói, CSP và CI (lịch sử)
 
 **M6.** `npm run build` tạo mới `dist/` từ 39 đường dẫn chính xác trong `scripts/production.json`. Chỉ có index, manifest, hai icon PNG, CSS, ES module và Service Worker. Không sao chép đệ quy thư mục nguồn hay đi theo liên kết tượng trưng. Khi đổi tài nguyên, cập nhật danh sách này và `APP_FILES` trong `sw.js`. Cache `hombeauty-app-v0.7.5.3-b3` chứa cả hai icon và URL thư mục. Trình duyệt quản lý riêng script `sw.js`. Giữ manifest ID `/hombeauty-app/`, start_url và scope `./`, không đổi origin hoặc IndexedDB. Bản đang chạy chỉ cập nhật khi người dùng chấp nhận hoặc khi worker cũ hết client.
 
@@ -35,12 +61,6 @@ Meta chỉ áp dụng từ vị trí khai báo trong tài liệu. Nó không đ�
 
 - Node kiểm tra danh sách file và đối chiếu byte với nguồn, manifest, icon, đường dẫn, CSP và các phiên bản. Playwright dùng máy chủ 127.0.0.1 cổng tạm, hồ sơ riêng và thay tên DB bằng tên TEST trong phản hồi config, không sửa artifact. Chỉ máy chủ regression mới phục vụ 14 trang HTML. Các trang dừng nếu thiếu cấu hình TEST. Fixture khôi phục nằm trong thư mục tạm.
 - Luồng giao diện dùng bản đóng gói. Kiểm tra vi phạm CSP, biểu đồ, tải Blob, backup, restore, CSV và offline. Bộ `tests/release.cjs` chạy dưới `/hombeauty-app/`, kiểm tra cài và mở PWA bằng Chromium, đối chiếu cache, cập nhật từ mã B2 tại `f6f02d5`, so 16 store và nhập file B2. Các kiểm tra này chưa xác nhận Pages, Safari, Tệp hay iCloud thực tế.
-
-#### Chuyển GitHub Pages sau khi duyệt PR
-
-1. Chủ sản phẩm kiểm tra CI của PR. Sau khi duyệt và **trước khi merge**, mở **Settings → Pages → Build and deployment → Source**. Nếu đang dùng **Deploy from a branch**, chuyển sang **GitHub Actions** để tránh phát hành thư mục gốc khi merge. Nếu đã dùng Actions, kiểm tra không còn workflow khác phát hành gốc. Không đổi tên repository, hostname hoặc tên miền.
-2. Trong **Settings → Environments → github-pages**, giới hạn nhánh triển khai ở `main` nếu chưa có. Duy trì các yêu cầu phê duyệt hiện có. Merge khi sẵn sàng và theo dõi **Actions → Hôm Beauty CI** của commit main, gồm cả checks và deploy. Nếu lỗi, kiểm tra log và chạy lại lần push đã sửa lỗi. Không quay lại xuất bản gốc repository.
-3. Sau deploy, dùng phiên trình duyệt TEST mới kiểm tra [trang chính](https://ttgiang90.github.io/hombeauty-app/), manifest, hai icon, CSS, module và SW. Kiểm tra HTTP 404 cho `test-db.html`, `tests/fixture-write.cjs`, `MASTER_CONTEXT.md`, `package.json` và `scripts/build.mjs`. Dùng thiết bị TEST có B2 kiểm tra cập nhật và offline, không xóa dữ liệu trình duyệt để ép cập nhật. Bản cũ, cache HTTP hoặc trang đã mở có thể còn tồn tại đến khi cập nhật.
 
 ### V0.7.5B2 – Quy tắc an toàn dữ liệu
 
@@ -1095,7 +1115,7 @@ Lưu theme trong settings.
 - name: Hôm Beauty
 - short_name: Hôm Beauty
 - display: standalone
-- start_url và scope theo repository.
+- B4 dùng id `/`, start_url và scope `./` tại root origin riêng.
 - Icon riêng cho ứng dụng chính thức.
 - theme_color phù hợp giao diện.
 
@@ -1464,4 +1484,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.17
+END OF TECHNICAL SPECIFICATION V1.18

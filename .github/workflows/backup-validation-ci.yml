@@ -1,6 +1,11 @@
 name: Hôm Beauty CI
 on:
   workflow_dispatch:
+    inputs:
+      approved_sha:
+        description: "Publish only on the dedicated Pages repo. Enter approved main SHA or leave blank for checks."
+        type: string
+        required: false
   pull_request:
     branches: [main]
   push:
@@ -12,6 +17,8 @@ jobs:
   checks:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      uploaded: ${{ steps.upload.outcome }}
     permissions:
       contents: read
     steps:
@@ -27,20 +34,28 @@ jobs:
       - name: Check diff
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^' }}
-        run: git diff --check "$BASE" HEAD
+        run: |
+          # First push of the approved history to the empty Pages repository.
+          if [[ "$BASE" == 0000000000000000000000000000000000000000 ]]; then BASE=HEAD^; fi
+          git diff --check "$BASE" HEAD
       - run: npm ci --ignore-scripts
       - run: npx --no-install playwright install --with-deps --no-shell chromium
       - name: Build, verify production files and run all TEST suites
         run: npm test
       - name: Upload tested Pages artifact
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        id: upload
+        if: >-
+          github.repository == 'hombeauty-app/hombeauty-app.github.io' &&
+          github.event_name == 'workflow_dispatch' &&
+          github.ref == 'refs/heads/main' &&
+          inputs.approved_sha == github.sha
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist
 
   deploy:
     needs: checks
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: needs.checks.outputs.uploaded == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
