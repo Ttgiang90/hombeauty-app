@@ -19,7 +19,7 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | B4 trên iPhone đạt Safari 3/3 và PWA 3/3. B4-R2 `75ab49c` đạt cập nhật và ngoại tuyến 2/2, chuyển dữ liệu TEST 4/4. H4 còn mở |
 | C – Kiểm toán lại | C1–C9 và các điểm còn mở sau B4 | Chủ sản phẩm đã duyệt lộ trình khắc phục |
 | D1 – V0.7.5.5 | C1, C3, C5 | Đã review PASS, merge PR #34 tại `35778c4`, CI sau merge đạt |
-| D2 – V0.7.5.6 | C2, C4, C6 | Đã sửa và kiểm thử trên TEST, chờ review |
+| D2 – V0.7.5.6 | C2, C4, C6 | C2, C4 và phòng ngừa C6 đạt. Đề xuất chấp nhận có điều kiện rủi ro không thể khôi phục sổ thống nhất khi vượt trần |
 | D3 – V0.7.5.7 | C7, C8 | Đã lên kế hoạch |
 | D4 – V0.7.5.8 | C9, H4, L1 | Đã lên kế hoạch |
 | E | Xác minh cuối và đề nghị đóng V0.7 | Chưa thực hiện |
@@ -41,6 +41,16 @@ Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần t�
 - Writer D2 khóa 14 store cùng `localState`. Sau kiểm tra phiên, đọc `backupCapacity` và đối chiếu số hàng từng store. Lần ghi đầu khi chưa có bộ đếm, đổi phiên bản hoặc số hàng lệch sẽ đo lại dữ liệu trong transaction. Khi bộ đếm hợp lệ, chỉ đo hàng thay đổi trước và sau ghi, kể cả audit, settings và biên nhận. Kiểm tra kết quả cả nhóm thao tác trước commit. Vượt trần thì rollback cùng bộ đếm và mốc KPI.
 - Restore kiểm tra cả dung lượng khi xuất lại bằng phiên bản hiện hành và khả năng nhập lại snapshot. Thay dữ liệu thành công sẽ vô hiệu hóa bộ đếm cùng lúc đổi phiên. Không xuất bộ đếm vào JSON. Khi cập nhật cần đóng các cửa sổ chạy mã cũ. Kiểm soát này dành cho các writer D2, không phát hiện mọi sửa đổi trực tiếp IndexedDB giữ nguyên số hàng.
 - [Kiểm thử D2](ROADMAP.md#kết-quả-d2) chạy bằng Chromium trên TEST. Chưa đo giới hạn bộ nhớ thực tế trên iPhone.
+
+#### Giới hạn cứu hộ C6
+
+Với salon nhỏ do một chủ vận hành, D2 giữ một file v1 cho toàn bộ sổ và giữ nguyên kiến trúc. Công cụ [cứu hộ trên TEST](#quy-trình-cứu-hộ-trên-test) chỉ hỗ trợ kiểm tra ngoại tuyến. Ứng dụng không có cơ chế ghép các file độc lập thành một sổ. Đề xuất chấp nhận có điều kiện rủi ro này và [đánh giá lại khi dữ liệu thực tế chạm cảnh báo 80%](ROADMAP.md#kết-quả-d2).
+
+Kiểm tra bổ sung trên TEST tại `66e89c7` cho thấy ba giới hạn vận hành.
+
+- **Sổ bị phân tách.** Đối chiếu ngoài ứng dụng khớp đủ 14 nhóm dữ liệu sau khi tính các danh mục lặp một lần. Trong phép thử nhập nối tiếp ba file vào cùng DB, số audit lần lượt là 3.300, 3.300 và 1. Khi dữ liệu khác nhau, ứng dụng thay thế toàn bộ sổ và chỉ giữ một snapshot ngay trước lần khôi phục đó. Không nhập nối tiếp để gộp lịch sử hoặc tính báo cáo tổng.
+- **Nhóm không thể chia.** Một hồ sơ cùng 6.600 audit hợp lệ tạo ra file v1 dự kiến 69.391.738 byte. Công cụ dừng trước khi xuất bất kỳ phần nào. SHA-256 của file cứu hộ gốc không đổi. Giữ nguyên thiết bị, file cứu hộ và bản sao hợp lệ gần nhất. Không cắt lịch sử hoặc bỏ kiểm tra snapshot.
+- **Sổ chạm trần.** Đúng 64 MiB vẫn xuất được file hợp lệ. Thử thêm khách, ghi chi và tạo biên nhận sao lưu mới đều làm vượt trần nên bị hủy. Xuất file không giải phóng chỗ. Mọi lần ghi vẫn phải nằm trong cả ba giới hạn. Nếu dữ liệu cũ đã vượt trần và không tạo được snapshot có thể nhập lại, ứng dụng cũng chặn khôi phục thay thế.
 
 ### D1 – V0.7.5.5 – Toàn vẹn dữ liệu
 

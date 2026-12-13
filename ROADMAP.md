@@ -26,7 +26,7 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | B4 trên iPhone đạt Safari 3/3 và PWA 3/3. B4-R2 `75ab49c` đạt cập nhật và ngoại tuyến 2/2, chuyển dữ liệu TEST 4/4. H4 còn mở |
 | C – Kiểm toán lại | C1–C9 và các điểm còn mở sau B4 | Chủ sản phẩm đã duyệt lộ trình khắc phục |
 | D1 – V0.7.5.5 | C1, C3, C5 | Đã review PASS, merge PR #34 tại `35778c4`, CI sau merge đạt |
-| D2 – V0.7.5.6 | C2, C4, C6 | Đã sửa và kiểm thử trên TEST, chờ review |
+| D2 – V0.7.5.6 | C2, C4, C6 | C2, C4 và phòng ngừa C6 đạt. Đề xuất chấp nhận có điều kiện rủi ro không thể khôi phục sổ thống nhất khi vượt trần |
 | D3 – V0.7.5.7 | C7, C8 | Đã lên kế hoạch |
 | D4 – V0.7.5.8 | C9, H4, L1 | Đã lên kế hoạch |
 | E | Xác minh cuối và đề nghị đóng V0.7 | Chưa thực hiện |
@@ -45,7 +45,15 @@ CI trên `main` sau PR #34 đạt tại `35778c4`. `tests/recovery.cjs` chạy l
 - [x] Đã tải cứu hộ DB vượt trần, đóng gói thành hai file v1, nhập vào hai DB TEST trống riêng rồi xuất lại. Đối chiếu đủ 6.401 hồ sơ và 6.401 audit với file cứu hộ.
 - [x] Thử thêm dữ liệu TEST hơn 2 triệu nút có thẻ, lịch, hoàn tiền, KPI và audit. Ba file v1 qua kiểm tra, đối chiếu đủ bản ghi gốc sau khi loại phần danh mục lặp khi so sánh.
 - [x] `CHROMIUM=/usr/bin/chromium npm test` đạt trên Node 24.22.3 và Chromium 156. Đạt 39/39 kiểm thử Node, 360/360 ca trên 14 trang và toàn bộ luồng Playwright, gồm cập nhật ngoại tuyến từ D1 lên D2 giữ nguyên 16 store.
-- [ ] Chờ review, phê duyệt phát hành và nghiệm thu iPhone. D3–D4 chưa triển khai.
+- [ ] Chờ phê duyệt phát hành và nghiệm thu iPhone. D3–D4 chưa triển khai.
+
+**Phạm vi chốt tại [PR #35](https://github.com/Ttgiang90/hombeauty-app/pull/35).** Với salon nhỏ có một chủ, giữ sao lưu một file v1, cơ chế phòng ngừa và công cụ cứu hộ hiện tại. Không bổ sung quy trình quản lý nhiều phần. Kết quả đối chiếu từng phần trên TEST không xác nhận khả năng phục hồi một sổ thống nhất vượt giới hạn. [Kiểm tra bổ sung](TECHNICAL_SPEC.md#giới-hạn-cứu-hộ-c6) cho thấy một nhóm liên kết quá lớn có thể không chia được và các lần ghi vượt trần sẽ bị hủy.
+
+**Mốc đánh giá lại C6.** Đề xuất chấp nhận có điều kiện rủi ro trên. Khi dữ liệu thực tế lần đầu đạt 80% ở bất kỳ giới hạn nào (51,2 MiB, 1.600.000 nút hoặc độ sâu 52), chủ salon thực hiện các bước sau.
+
+1. Xuất và kiểm tra file v1, giữ bản hợp lệ gần nhất ở nơi riêng tư.
+2. Đối chiếu mức sử dụng với các lần sao lưu trước để ước tính thời gian còn có thể ghi. Đánh giá khả năng khôi phục và tiếp tục vận hành trên thiết bị thực tế.
+3. Dựa trên kết quả, chủ sản phẩm quyết định có cần thay đổi giải pháp trước khi chạm trần. Cảnh báo không tự cho phép tăng giới hạn, đổi kiến trúc hoặc định dạng.
 
 ### Kết quả D1
 
