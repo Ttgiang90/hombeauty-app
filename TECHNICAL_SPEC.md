@@ -1,7 +1,7 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.24
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.25
 
 Ngày: 13/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.24 và ROADMAP.md V1.25
+Tham chiếu: MASTER_CONTEXT.md V1.25 và ROADMAP.md V1.26
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -20,13 +20,33 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | C – Kiểm toán lại | C1–C9 và các điểm còn mở sau B4 | Chủ sản phẩm đã duyệt lộ trình khắc phục |
 | D1 – V0.7.5.5 | C1, C3, C5 | Đã review PASS, merge PR #34 tại `35778c4`, CI sau merge đạt |
 | D2 – V0.7.5.6 | C2, C4, C6 | C2, C4 và phòng ngừa C6 đạt. Đề xuất chấp nhận có điều kiện rủi ro không thể khôi phục sổ thống nhất khi vượt trần |
-| D3 – V0.7.5.7 | C7, C8 | Đã kiểm thử cục bộ, chờ review và nghiệm thu |
-| D4 – V0.7.5.8 | C9, H4, L1 | Đã lên kế hoạch |
+| D3 – V0.7.5.7 | C7, C8 | Đã merge PR #36 tại `8b6584a`, CI sau merge đạt. Chờ phát hành và nghiệm thu iPhone |
+| D4 – V0.7.5.8 | C9, H4, L1 | Đã kiểm tra GitHub. Còn mở phần bảo vệ nhánh, quyền, 2FA và xác minh site thực tế |
 | E | Xác minh cuối và đề nghị đóng V0.7 | Chưa thực hiện |
 
 Ưu tiên phát hành chung D1–D3 sau khi hoàn thành. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
+
+### Xác minh D4
+
+Ngày 13/12/2026, đối chiếu GitHub API, workflow và hai commit đã phát hành. [CI push sau PR #36](https://github.com/Ttgiang90/hombeauty-app/actions/runs/49124758669) tại `8b6584a848e41baf6d46a94728379adc55c57039` đạt job `checks`, gồm build và kiểm thử. Bước upload và job `deploy` đều bị bỏ qua.
+
+**H4 — Đã xác minh qua GitHub.** Cả hai site công khai dùng GitHub Actions (`build_type=workflow`), bắt buộc HTTPS, không có custom domain. Hai hostname khác nhau tạo hai origin riêng. Bảng ghi lần triển khai thành công gần nhất và giá trị dự kiến theo mã tại SHA tương ứng.
+
+| Kho và URL Pages | Deployment | Scope mặc định của `./sw.js` | Cache |
+| --- | --- | --- | --- |
+| Nguồn `Ttgiang90/hombeauty-app` · https://ttgiang90.github.io/hombeauty-app/ | [B3 `dcbf1c7`](https://github.com/Ttgiang90/hombeauty-app/actions/runs/49052726508) | `/hombeauty-app/` | `hombeauty-app-v0.7.5.3-b3` |
+| Đích `hombeauty-app/hombeauty-app.github.io` · https://hombeauty-app.github.io/ | [B4-R2 `75ab49c`](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49083623473) | `/` | `hombeauty-app-v0.7.5.4-b4-r2` |
+
+**C9 và L1 — Đã xác minh qua GitHub.**
+
+- Mỗi kho chỉ liệt kê `Ttgiang90` với quyền `admin`. Cả hai nhánh `main` trả `protected=false`, không có quy tắc hiệu lực hay status check bắt buộc. CI chạy tự động nhưng chưa ngăn được ghi thẳng vào nguồn.
+- Workflow [Hôm Beauty CI](.github/workflows/backup-validation-ci.yml) giống nhau ở D3 và B4-R2. Tại đích, [push B4-R2](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49083416533) chỉ kiểm thử. Lần chạy thủ công sau đó đã kiểm thử, tải gói `github-pages`, được `Ttgiang90` duyệt và triển khai thành công. SHA của run, artifact, deployment và `main` đích đều là `75ab49c44ddc32b62b94ca6d5b75fe50c42f1891`.
+- Environment `github-pages` ở đích chỉ nhận nhánh `main`, cho chủ tự duyệt (`prevent_self_review=false`). Quản trị viên có thể bỏ qua bảo vệ (`can_admins_bypass=true`). Một người có thể sửa workflow và duyệt phát hành. Bước duyệt giúp phát hiện nhầm bản, không bảo vệ được khi tài khoản chủ bị chiếm.
+- Điều kiện `approved_sha == github.sha` đối chiếu với commit của lần chạy. Workflow không tự đối chiếu SHA nguồn hay phát hiện `main` thay đổi trong lúc chờ duyệt. [Quy trình phát hành](#phát-hành-sau-phê-duyệt) giữ nguyên SHA bằng fast-forward. Yêu cầu PR hoặc CI ở đích trước lần push đó có thể đổi SHA hoặc chặn đồng bộ.
+
+**Chưa xác minh.** Kết nối chỉ được cấp các kho đã chọn. Trong tổ chức chỉ thấy một kho công khai có Pages. Chưa xác nhận đầy đủ kho riêng tư, người có quyền tạo site, thành viên, lời mời, ứng dụng có quyền ghi, deploy key hay 2FA của chủ. API thiếu quyền hoặc không trả thông tin. Proxy trả 403 khi kết nối tới trang chủ, manifest và `sw.js` ở cả hai site. Chưa xác minh nội dung thực tế, scope, cache và IndexedDB trên hai site trong D4. Xem [việc của chủ salon](ROADMAP.md#hướng-dẫn-d4-cho-chủ-salon).
 
 ### D3 – V0.7.5.7 – Cập nhật an toàn
 
@@ -129,7 +149,7 @@ Kết quả ở bước 3 xác nhận PWA mới khớp với file tại thời �
 1. Tại nguồn `Ttgiang90/hombeauty-app`, xác nhận **Settings → Pages → Source** đang là **GitHub Actions**, B3 phục vụ đúng URL và chỉ workflow đã biết được phép deploy. Nếu khác, dừng trước merge và kiểm tra với chủ sản phẩm. Không đổi tên, transfer, unpublish, chuyển hướng hay chạy lại deploy B3. Sau review và đồng ý của chủ sản phẩm, merge PR nguồn. Xác nhận checks trên SHA main mới đạt, deploy bị bỏ qua và site cũ vẫn là B3.
 2. Chỉ khi được duyệt đưa mã sang đích, kiểm tra `hombeauty-app/hombeauty-app.github.io` còn trống trong lần đầu và không có nguồn xuất bản từ branch. Chọn **GitHub Actions** cho Pages, không đặt custom domain, bật HTTPS, giới hạn environment `github-pages` ở nhánh `main` và đặt người duyệt theo quyền hiện có. Kiểm tra chính sách Actions cho các action đã ghim, quyền ghi Pages và OIDC. Nếu không bảo đảm được cấu hình, dừng để quản trị viên xử lý.
 3. Đối chiếu SHA đầy đủ với commit main nguồn đã duyệt và kiểm tra lịch sử đi kèm không chứa dữ liệu riêng tư. Từ clone đầy đủ, push duy nhất ref `<SHA-đã-duyệt>:refs/heads/main` sang remote đích đã kiểm tra URL. Giữ lịch sử vì CI dùng `git show` các phiên bản trước. Không force, mirror, đẩy tag, nhánh khác hay file trong workspace. Những lần sau chỉ fast-forward. Nếu bị từ chối, quản trị viên kiểm tra quyền Connector, Contents, Workflows và quy tắc nhánh. Không dùng token cá nhân hay bỏ bảo vệ.
-4. Kiểm tra SHA hai bên trùng nhau và CI đích xanh. Push, PR và chạy thủ công để trống `approved_sha` chỉ kiểm thử. **Chỉ sau khi chủ sản phẩm cho phép phát hành**, ở đích chọn **Actions → Hôm Beauty CI → Run workflow → main**, nhập SHA đầy đủ đã duyệt vào `approved_sha`. Workflow B4 chỉ upload `dist/` sau kiểm thử khi đúng repo đích, sự kiện thủ công, ref main và SHA. Job deploy chỉ chạy nếu upload thành công. Đối chiếu SHA trước khi duyệt environment và kiểm tra URL sau deploy. Không chạy lại run cũ để phát hành bản khác.
+4. Kiểm tra SHA hai bên trùng nhau và CI đích xanh. Push, PR và chạy thủ công để trống `approved_sha` chỉ kiểm thử. **Chỉ sau khi chủ sản phẩm cho phép phát hành**, ở đích chọn **Actions → Hôm Beauty CI → Run workflow → main**, nhập SHA đầy đủ đã duyệt vào `approved_sha`. Workflow B4 chỉ upload `dist/` sau kiểm thử khi đúng repo đích, sự kiện thủ công, ref main và SHA. Job deploy chỉ chạy nếu upload thành công. Trước khi duyệt environment, so lại SHA của run với bản đã duyệt và commit mới nhất trên `main` của từng kho. Nếu lệch, dừng. Sau deploy, đối chiếu SHA deployment và URL. Không chạy lại run cũ để phát hành bản khác.
 5. Kiểm tra từ thiết bị TEST sạch qua HTTPS. Xác nhận phiên bản trong Khác, manifest, hai icon, bốn CSS, module, SW, CSP, offline. Yêu cầu 404 cho `/hombeauty-app/`, `/test-db.html`, `/tests/fixture-write.cjs`, `/MASTER_CONTEXT.md`, `/package.json` và `/scripts/build.mjs`. Kiểm tra lại B3 ở URL cũ. Nếu sai, dừng chuyển dữ liệu.
 
 #### Chuyển trên iPhone và rollback
@@ -1588,4 +1608,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.24
+END OF TECHNICAL SPECIFICATION V1.25
