@@ -1,7 +1,7 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.19
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.20
 
 Ngày: 13/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.19 và ROADMAP.md V1.20
+Tham chiếu: MASTER_CONTEXT.md V1.20 và ROADMAP.md V1.21
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -16,7 +16,7 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | B1 – Toàn vẹn dữ liệu | H1 phân bổ và khả năng nhập lại backup, H5 số lượt và trạng thái thẻ, M1 liên kết và audit, M2 quy tắc nhập và ghi, M3 kênh liên hệ CSV | Đã merge PR #27, nghiệm thu iPhone 2/2 |
 | B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã merge PR #28 tại `f6f02d5`, nghiệm thu iPhone 3/3 |
 | B3 – Tăng cường bảo mật | M6, M7, L1 | Đã merge PR #29 tại `dcbf1c7`, nghiệm thu iPhone 2/2 |
-| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Đã phát hành TEST tại `5b4c4f7`. Safari 3/3, PWA 3/3 trên iPhone. Chưa chuyển JSON, H4 còn mở |
+| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | B4 trên iPhone đạt Safari 3/3 và PWA 3/3. B4-R2 `75ab49c` đạt cập nhật và ngoại tuyến 2/2, chuyển dữ liệu TEST 4/4. H4 còn mở |
 | C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Chưa thực hiện |
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
@@ -31,9 +31,24 @@ Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần t�
 
 Bản TEST `5b4c4f7` đã [triển khai qua GitHub Actions](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49069335680). Trên iPhone, Safari và PWA đều hiện thông báo cập nhật khi mở lần đầu. Đóng rồi mở lại thì thông báo biến mất. Đã tái hiện trên Chromium khi Service Worker đầu tiên tạm ở `registration.waiting` trong lúc chưa có worker kiểm soát trang. Bản TEST hiện thông báo ngay lúc đó và không ẩn lại khi worker tự kích hoạt.
 
-Bản sửa chờ duyệt giữ `APP_VERSION=0.7.5.4-dev`, đổi cache thành `hombeauty-app-v0.7.5.4-b4-r2` để bản đã cài nhận mã mới. Chỉ báo cập nhật khi trang đã do worker đang hoạt động của ứng dụng kiểm soát (`controller === registration.active`, cả hai khác `null`) và có một worker khác đã cài xong đang chờ. “Để sau” ẩn thông báo cho worker đó đến lần tải lại. Khi cửa sổ khác kích hoạt worker mới, cập nhật lại trạng thái thông báo. Chỉ cửa sổ đã xác nhận cập nhật mới tự tải lại khi controller thay đổi. Vẫn kiểm tra biểu mẫu chưa lưu trước khi cho phép cập nhật.
+Bản sửa B4-R2 trong PR #31 giữ `APP_VERSION=0.7.5.4-dev`, đổi cache thành `hombeauty-app-v0.7.5.4-b4-r2` để bản đã cài nhận mã mới. Chỉ báo cập nhật khi trang đã do worker đang hoạt động của ứng dụng kiểm soát (`controller === registration.active`, cả hai khác `null`) và có một worker khác đã cài xong đang chờ. “Để sau” ẩn thông báo cho worker đó đến lần tải lại. Khi cửa sổ khác kích hoạt worker mới, cập nhật lại trạng thái thông báo. Chỉ cửa sổ đã xác nhận cập nhật mới tự tải lại khi controller thay đổi. Vẫn kiểm tra biểu mẫu chưa lưu trước khi cho phép cập nhật.
 
 Kiểm thử trên máy TEST sạch, giữ nguyên bản cài và dữ liệu của chủ sản phẩm. Khi mở lần đầu, thông báo phải luôn ẩn, kể cả lúc worker chuyển trạng thái. Với bản B4 đã cài, lần nhận cache mới là cập nhật thật dù số phiên bản không đổi. Kiểm tra cả trì hoãn, xác nhận cập nhật, hai cửa sổ, dữ liệu và mở lại ngoại tuyến.
+
+#### Nghiệm thu B4 trên iPhone
+
+Ngày 13/12/2026, [B4-R2 TEST](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49083623473) đã phát hành tại `75ab49c44ddc32b62b94ca6d5b75fe50c42f1891`. Đã đối chiếu SHA-256 của 39/39 file trong gói Pages với mã đã duyệt. Pages nguồn vẫn ở B3 `dcbf1c7`.
+
+Chủ sản phẩm xác nhận B4 ban đầu đạt Safari 3/3 và PWA 3/3. Bản R2 đạt 2/2 khi cập nhật từ B4 và mở lại ngoại tuyến. Cài mới sạch R2 đã được kiểm thử trên Chromium, chưa kiểm tra riêng trên iPhone. Không gỡ bản cài đang giữ dữ liệu để thử lại.
+
+Chủ sản phẩm xác nhận chuyển dữ liệu TEST đạt 4/4 trên iPhone.
+
+1. Ứng dụng xác nhận file JSON nguồn hợp lệ.
+2. Khôi phục trong PWA B4-R2 thành công.
+3. Sau khi tải lại và chọn lại file nguồn để xem trước, ứng dụng báo “Không có thay đổi”. Ứng dụng đã so từng bản ghi theo khóa trong cả 14 nhóm, kể cả lịch sử đã xóa. Hai store cục bộ không thuộc file JSON.
+4. Đối chiếu số liệu giữa hai ứng dụng, mở lại ngoại tuyến và kiểm tra bản sao lưu mới đều đạt.
+
+Kết quả ở bước 3 xác nhận PWA mới khớp với file tại thời điểm kiểm tra. Sau khi xuất bản sao lưu mới, `lastBackupAt` có thể thay đổi. Không nhập lại file cũ để lặp phép so sánh. Không ghi song song. Chờ chủ sản phẩm chốt mốc chuyển trước khi tiếp tục ghi TEST. H4 còn mở và chưa đưa dữ liệu thật vào ứng dụng.
 
 #### Phát hành sau phê duyệt
 
@@ -53,7 +68,7 @@ Kiểm thử trên máy TEST sạch, giữ nguyên bản cài và dữ liệu c�
 
 **Rollback.** Nếu lỗi trước khi phát sinh dữ liệu mới, ngừng dùng B4, kiểm tra B3 đúng mốc chốt rồi chỉ tiếp tục trên B3. Nếu đã ghi ở B4 hoặc nghi ngờ ghi cả hai, dừng cả hai, bảo toàn thiết bị và xuất riêng từng bản nếu có thể. Không nhập đè B3, không tiếp tục với dữ liệu cũ, không tự gộp. Kiểm chứng bản mới nhất trên thiết bị TEST trống, đối chiếu chênh lệch và xin duyệt một nguồn duy nhất trước khi tiếp tục. Nếu lỗi mã, ưu tiên bản sửa tương thích tại root với cache mới qua cùng quy trình review và CI. Không hạ DB, xóa cache thủ công hoặc dùng bản subpath làm bản rollback tại root.
 
-**Kiểm thử tự động.** Chạy `npm test` theo hướng dẫn B3. `tests/release.cjs` phục vụ B3 tại `dcbf1c7` dưới subpath và B4 tại root trên hai cổng loopback trong cùng hồ sơ Chromium với cùng tên DB TEST. Kiểm tra cài PWA, khởi động standalone, xuất B3, nhập offline qua giao diện, đối chiếu 14 store có dữ liệu, kiểm tra hai store cục bộ, xuất lại, ghi offline, cập nhật mô phỏng và so 16 store ở mỗi bên. Ca cập nhật cùng origin từ B2 và B4 kiểm tra riêng việc đổi cache và so 16 store. Bộ kiểm thử cục bộ không dùng file riêng của chủ sản phẩm. Chủ sản phẩm đã xác nhận Safari 3/3, PWA 3/3 trên iPhone với B4 ban đầu, chưa khôi phục JSON.
+**Kiểm thử tự động.** Chạy `npm test` theo hướng dẫn B3. `tests/release.cjs` phục vụ B3 tại `dcbf1c7` dưới subpath và B4 tại root trên hai cổng loopback trong cùng hồ sơ Chromium với cùng tên DB TEST. Kiểm tra cài PWA, khởi động standalone, xuất B3, nhập offline qua giao diện, đối chiếu 14 store có dữ liệu, kiểm tra hai store cục bộ, xuất lại, ghi offline, cập nhật mô phỏng và so 16 store ở mỗi bên. Ca cập nhật cùng origin từ B2 và B4 kiểm tra riêng việc đổi cache và so 16 store. Bộ kiểm thử cục bộ không dùng file riêng của chủ sản phẩm.
 
 ### V0.7.5B3 – Đóng gói, CSP và CI (lịch sử)
 
@@ -1492,4 +1507,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.19
+END OF TECHNICAL SPECIFICATION V1.20
