@@ -90,8 +90,8 @@ try {
   const { stats } = await createCustomerHistoryService(provider).getCustomerHistory("c");
   check(stats.totalSpent === 190000n && stats.visitCount === 0 &&
     stats.transactionCount === 2, "Lịch sử không trùng doanh thu hoặc lượt đến");
-  await rejects(() => ledger.editIncome(transaction.id, {}), "Chặn sửa", /liên kết/);
-  await rejects(() => ledger.deleteRecord("income", transaction.id), "Chặn xóa", /liên kết/);
+  await rejects(() => ledger.editIncome(transaction.id, { expectedUpdatedAt: transaction.updatedAt }), "Chặn sửa", /liên kết/);
+  await rejects(() => ledger.deleteRecord("income", transaction.id, transaction.updatedAt), "Chặn xóa", /liên kết/);
   const usage = { id: "u", cardId: card.id, sessionsUsed: 3 };
   await put("cardUsages", usage);
   await put("cardUsages", { ...usage, id: "x", deletedAt: "2026-02-01" });

@@ -214,3 +214,149 @@ test("M2 field limits and date, time, month, enum and type checks", () => {
     const old=row[key]; row[key]=value; assert.throws(()=>validateRecords(d)); row[key]=old;
   }
 });
+
+function splitRefund() {
+  const d = fixture(), [source,,,refund] = d.transactions;
+  const first = d.transactionItems[0];
+  const second = {...first,id:"second",position:1};
+  d.transactionItems.push(second);
+  source.subtotal = source.receivedAmount = 100000;
+  refund.refundBasis = JSON.parse(JSON.stringify(refundBasis(source, [first, second])));
+  refund.allocations = [first,second].map(item => ({itemId:item.id,amount:5000}));
+  return d;
+}
+
+function log(d, entityType, action, before, after) {
+  const wrap = value => value && entityType === "transaction" ? {transaction:value,items:[]} : value;
+  d.auditLogs.push(structuredClone({id:"log"+d.auditLogs.length,entityType,action,
+    entityId:(after ?? before).id,createdAt:stamp,before:wrap(before),after:wrap(after)}));
+}
+
+test("D1 C1: a sole refund must follow the original weights and tie order, even in trash", async () => {
+  for (const deletedAt of [null,stamp]) {
+    const d = splitRefund(), refund = d.transactions[3];
+    refund.deletedAt = deletedAt;
+    refund.receivedAmount++;
+    refund.allocations[0].amount++;
+    validateRecords(d);
+    refund.allocations[0].amount--;
+    refund.allocations[1].amount++;
+    await assert.rejects(validateBackupText(await envelope(d)), /transactions/);
+  }
+});
+
+test("D1 C1: a deleted sibling may explain a saved split; same-revision audit cannot disagree", async () => {
+  const d = splitRefund(), refund = d.transactions[3];
+  // First 1 đồng goes to line one. While it is active the next goes to line two.
+  refund.receivedAmount = 1;
+  refund.allocations[0].amount = 0;
+  refund.allocations[1].amount = 1;
+  d.transactions.push({...structuredClone(refund),id:"earlier",deletedAt:stamp,
+    allocations:[{itemId:"i",amount:1},{itemId:"second",amount:0}]});
+  const before = JSON.stringify(d);
+  const info = await validateBackupText(await envelope(d));
+  assert.ok(info.warnings.some(w => w.includes("transactions")));
+  assert.equal(JSON.stringify(d),before);
+  log(d,"transaction","create",null,refund);
+  validateRecords(d);
+  refund.allocations[0].amount = 1;
+  refund.allocations[1].amount = 0;
+  await assert.rejects(validateBackupText(await envelope(d)),/auditLogs/);
+});
+
+test("D1 C1: validate both refund snapshots, immutable fields and soft-delete transitions", async () => {
+  const d = splitRefund(), refund = d.transactions[3];
+  const current = {...refund,note:"TEST",updatedAt:"2026-12-12T08:01:00.000Z"};
+  d.transactions[3] = current;
+  log(d,"transaction","update",refund,current);
+  validateRecords(d);
+  for (const change of [
+    r => r.allocations=[],
+    r => r.allocations[0].amount++,
+    r => r.refundBasis.items[0].allocatedRevenue++,
+    r => r.refundBasis.items[0].serviceNameSnapshot="Khác",
+    r => r.relatedTransactionId="sale",
+    r => r.businessDate="9999-12-31",
+    r => r.deletedAt=stamp,
+    r => r.receivedAmount=0
+  ]) {
+    const copy = structuredClone(d);
+    change(copy.auditLogs.at(-1).before.transaction);
+    await assert.rejects(validateBackupText(await envelope(copy)),/auditLogs/);
+  }
+  current.deletedAt = current.updatedAt;
+  d.auditLogs.pop();
+  log(d,"transaction","delete",refund,current);
+  assert.throws(()=>validateRecords(d),/auditLogs/); // delete cannot edit a note
+});
+
+test("D1 C1: reject impossible create, update and cancel states and orphan audit", () => {
+  const d = fixture(), a = d.appointments[0];
+  const pending = {...a,status:"pending",transactionId:null};
+  const cancelled = {...pending,status:"cancelled"};
+  for (const args of [
+    ["appointment","create",null,a],
+    ["appointment","update",cancelled,pending],
+    ["appointment","update",pending,cancelled],
+    ["appointment","cancel",a,cancelled],
+    ["expense","create",null,{...d.expenses[0],deletedAt:stamp}],
+    ["expense","create",null,{...d.expenses[0],id:"absent"}]
+  ]) {
+    const copy = structuredClone(d);
+    log(copy,...args);
+    assert.throws(()=>validateRecords(copy),/auditLogs/);
+  }
+});
+
+test("D1 C3: future refunds fail even with a valid checksum; optional card fields may be absent", async () => {
+  for (const deletedAt of [null,stamp]) {
+    const d = fixture();
+    Object.assign(d.transactions[3],{businessDate:"9999-12-31",deletedAt});
+    await assert.rejects(validateBackupText(await envelope(d)), /transactions/);
+  }
+  const d = fixture();
+  delete d.cards[0].variantId;
+  delete d.cards[0].variantNameSnapshot;
+  delete d.cards[0].expiryDate;
+  delete d.transactionItems[2].variantId;
+  delete d.cardUsages[0].variantNameSnapshot;
+  await validateBackupText(await envelope(d));
+  d.cards[0].variantNameSnapshot = "Không có biến thể";
+  assert.throws(()=>validateRecords(d),/cards/);
+});
+
+test("D1 C3: limits apply before trimming, receipt digest remains optional", async () => {
+  const d = fixture();
+  const receipt = {key:"lastBackupAt",value:stamp,updatedAt:stamp};
+  d.settings.push(receipt);
+  await validateBackupText(await envelope(d));
+  receipt.digest = "a".repeat(64);
+  validateRecords(d);
+  for (const patch of [{updatedAt:null},{digest:"broken"},{digest:0}]) {
+    const copy = structuredClone(d);
+    Object.assign(copy.settings.at(-1),patch);
+    assert.throws(()=>validateRecords(copy),/settings/);
+  }
+  for (const [row,key,size] of [[d.customers[0],"phone",40],[d.expenses[0],"note",5000],
+    [d.expenseCategories[0],"icon",64],[d.services[0],"name",200]]) {
+    row[key] = " ".repeat(size-1) + "1";
+    validateRecords(d);
+    row[key] += " ";
+    assert.throws(()=>validateRecords(d));
+    row[key] = "1";
+  }
+});
+
+test("D1 C1: missing history is allowed, duplicate creation and conflicting revisions are not", () => {
+  const d = splitRefund(), refund = d.transactions[3];
+  const next = {...refund,note:"TEST",updatedAt:"2026-12-12T08:01:00.000Z"};
+  d.transactions[3] = next;
+  log(d,"transaction","update",refund,next);
+  log(d,"transaction","create",null,refund); // audit IDs need not follow time
+  validateRecords(d);
+  log(d,"transaction","create",null,refund);
+  assert.throws(()=>validateRecords(d),/auditLogs/);
+  d.auditLogs.pop();
+  d.auditLogs.at(-1).after.transaction.note = "other";
+  assert.throws(()=>validateRecords(d),/auditLogs/);
+});

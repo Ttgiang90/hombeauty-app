@@ -1,6 +1,6 @@
-// V0.7.5.4-dev Origin isolation & safe migration
+// V0.7.5.5-dev Data integrity
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.7.5.4-b4-r2";
+const CACHE_NAME = CACHE_PREFIX + "v0.7.5.5-d1";
 
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;

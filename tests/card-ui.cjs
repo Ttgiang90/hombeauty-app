@@ -9,7 +9,7 @@ const server = testServer("HomBeautyCardUITEST", { offerUpdate: () => offerUpdat
 async function regression(browser, url) {
   const page = await testPage(browser);
   for (const [name, count] of Object.entries({
-    db: 7, migration: 12, validation: 44, finance: 20, maintenance: 20,
+    db: 7, migration: 12, validation: 44, finance: 20, maintenance: 22,
     customers: 20, "customer-links": 18, "customer-history": 20, cards: 34, "card-usage": 33, "card-maintenance": 33, "card-sale-maintenance": 33, appointments: 33,
     "appointment-link": 31
   })) {

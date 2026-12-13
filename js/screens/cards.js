@@ -1,5 +1,5 @@
 import { maintenance } from "../services/finance-maintenance.js";
-import { cards, cardMessage } from "../services/cards.js";
+import { cards, cardMessage, sameService } from "../services/cards.js";
 import { listCustomers } from "../services/customers.js";
 import { getActiveCatalog } from "../services/catalog.js";
 import { today, formatDate, formatMoney, normalizeText } from "../utils.js";
@@ -227,8 +227,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
     }
     const covered = edit?.items.find(row => row.cardUsageId);
     const feeItem = edit?.items.find(row => row.isUpgradeSurcharge);
-    resetUpgrade(covered && (feeItem || covered.serviceId !== card.serviceId ||
-      covered.variantId !== card.variantId) ? covered : null);
+    resetUpgrade(covered && (feeItem || !sameService(covered, card)) ? covered : null);
     difference.value = feeItem?.unitPrice ?? 0;
     const extra = section("Thêm dịch vụ ngoài thẻ");
     const lines = el("div");
@@ -253,8 +252,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
     buildServicePicker(extra, catalog, addExtra);
     if (appointment) {
       const planned = plannedChoices(form, catalog, appointment);
-      const coveredIndex = planned.findIndex(c => c && c.serviceId === card.serviceId &&
-        c.variantId === card.variantId);
+      const coveredIndex = planned.findIndex(c => c && sameService(c, card));
       if (coveredIndex >= 0) {
         planned.splice(coveredIndex, 1);
         for (const choice of planned) if (choice) addExtra(choice);

@@ -1,7 +1,7 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.21
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.22
 
 Ngày: 13/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.21 và ROADMAP.md V1.22
+Tham chiếu: MASTER_CONTEXT.md V1.22 và ROADMAP.md V1.23
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -17,9 +17,32 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã merge PR #28 tại `f6f02d5`, nghiệm thu iPhone 3/3 |
 | B3 – Tăng cường bảo mật | M6, M7, L1 | Đã merge PR #29 tại `dcbf1c7`, nghiệm thu iPhone 2/2 |
 | B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | B4 trên iPhone đạt Safari 3/3 và PWA 3/3. B4-R2 `75ab49c` đạt cập nhật và ngoại tuyến 2/2, chuyển dữ liệu TEST 4/4. H4 còn mở |
-| C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Đã bàn giao từ B4. Chưa có kết luận kiểm toán lại |
+| C – Kiểm toán lại | C1–C9 và các điểm còn mở sau B4 | Chủ sản phẩm đã duyệt lộ trình khắc phục |
+| D1 – V0.7.5.5 | C1, C3, C5 | Đã sửa và kiểm thử trên TEST, chờ review |
+| D2 – V0.7.5.6 | C2, C4, C6 | Kế tiếp |
+| D3 – V0.7.5.7 | C7, C8 | Đã lên kế hoạch |
+| D4 – V0.7.5.8 | C9, H4, L1 | Đã lên kế hoạch |
+| E | Xác minh cuối và đề nghị đóng V0.7 | Chưa thực hiện |
+
+Ưu tiên phát hành chung D1–D3 sau khi hoàn thành. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
+
+### D1 – V0.7.5.5 – Toàn vẹn dữ liệu
+
+`APP_VERSION=0.7.5.5-dev`, cache `hombeauty-app-v0.7.5.5-d1`. Giữ `DB_VERSION=3`, 16 store, `BACKUP_VERSION=1`, `FILE_DB_VERSION=2` và 14 nhóm dữ liệu trong file. Không migration hay sửa dữ liệu khi đọc.
+
+**C1.** Kiểm tra khoản hoàn trong dữ liệu và cả hai ảnh audit theo `refundBasis`, gồm giao dịch gốc, liên kết, ID và thứ tự dòng, phân bổ doanh thu, số tiền nguyên dương, tổng và giới hạn từng dòng. Khoản còn hiệu lực phải khớp bản gốc hiện tại và không vượt số dư cộng dồn. Tầng bảo trì cũng kiểm tra phân bổ đã lưu trước khi sửa, xóa hoặc khôi phục.
+
+- Nếu giao dịch gốc chỉ có một khoản hoàn, tính cả thùng rác, số dư khi chia luôn là toàn bộ doanh thu trên từng dòng của ảnh gốc. Đối chiếu bằng quy tắc phần dư lớn nhất, ưu tiên thứ tự dòng khi hòa. Chỉ so sánh, không ghi lại.
+- Khi có nhiều khoản, ngày nghiệp vụ và thứ tự khóa audit không cho biết số dư tại từng lần chia. So các ảnh cùng ID và `updatedAt` với nhau và với giao dịch cùng phiên bản. Khi chỉ đổi ngày hoặc ghi chú, xóa hay khôi phục, phân bổ phải giữ nguyên. Không suy ra phân bổ cũ từ số dư hôm nay. Thiếu lịch sử tạo vẫn cảnh báo. Checksum và audit không chứng minh tính xác thực nếu file bị sửa đồng bộ.
+- Lịch mới phải ở trạng thái chờ. Chỉ sửa hoặc hủy lịch chờ, hoàn thành khi liên kết với lần phục vụ và mở lại từ trạng thái hoàn thành. Xóa mềm và khôi phục phải đúng chiều. Giữ ngoại lệ ghi lý do chặn khôi phục lượt thẻ đã xóa và xóa KPI với `after=null`.
+
+**C3.** Khi so dịch vụ trên thẻ, dòng bán và lượt dùng, thiếu biến thể và `null` cùng biểu thị không có biến thể. Không tự thêm trường vào JSON. Thiếu hạn dùng hoặc hạn dùng `null` đều biểu thị không giới hạn. Ngày hoàn nằm từ ngày gốc trong ảnh đến hôm nay theo `Asia/Ho_Chi_Minh`, kể cả khoản đã xóa và audit. Kiểm tra độ dài chuỗi trước khi cắt khoảng trắng vì restore ghi nguyên văn. Biên nhận `lastBackupAt` phải có `value` và `updatedAt` hợp lệ. Nếu có `digest`, yêu cầu 64 ký tự hex thường. Giữ biên nhận trước B2 chưa có digest.
+
+**C5.** Trong transaction ghi, so `expectedUpdatedAt` với phiên bản hiện tại trước khi sửa, xóa hoặc khôi phục. Từ chối cả giá trị thiếu, rỗng và cũ. Tạo khoản hoàn vẫn dùng `version` của giao dịch gốc và toàn bộ lịch sử hoàn. Sửa khoản hoàn cần cả hai mốc. Đã rà soát màn hình Thu chi, thùng rác và các nơi gọi trực tiếp hoặc động trong kiểm thử.
+
+[Kiểm thử D1](ROADMAP.md#kết-quả-d1) dùng dữ liệu TEST và file đã tính lại checksum. Không phát hành trong đợt này.
 
 ### V0.7.5B4 – Tách origin và chuyển dữ liệu TEST
 
@@ -1520,4 +1543,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.21
+END OF TECHNICAL SPECIFICATION V1.22
