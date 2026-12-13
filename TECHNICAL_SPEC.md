@@ -1,7 +1,7 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.20
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.21
 
 Ngày: 13/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.20 và ROADMAP.md V1.21
+Tham chiếu: MASTER_CONTEXT.md V1.21 và ROADMAP.md V1.22
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -17,7 +17,7 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã merge PR #28 tại `f6f02d5`, nghiệm thu iPhone 3/3 |
 | B3 – Tăng cường bảo mật | M6, M7, L1 | Đã merge PR #29 tại `dcbf1c7`, nghiệm thu iPhone 2/2 |
 | B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | B4 trên iPhone đạt Safari 3/3 và PWA 3/3. B4-R2 `75ab49c` đạt cập nhật và ngoại tuyến 2/2, chuyển dữ liệu TEST 4/4. H4 còn mở |
-| C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Chưa thực hiện |
+| C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Đã bàn giao từ B4. Chưa có kết luận kiểm toán lại |
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
 
@@ -48,7 +48,20 @@ Chủ sản phẩm xác nhận chuyển dữ liệu TEST đạt 4/4 trên iPhone
 3. Sau khi tải lại và chọn lại file nguồn để xem trước, ứng dụng báo “Không có thay đổi”. Ứng dụng đã so từng bản ghi theo khóa trong cả 14 nhóm, kể cả lịch sử đã xóa. Hai store cục bộ không thuộc file JSON.
 4. Đối chiếu số liệu giữa hai ứng dụng, mở lại ngoại tuyến và kiểm tra bản sao lưu mới đều đạt.
 
-Kết quả ở bước 3 xác nhận PWA mới khớp với file tại thời điểm kiểm tra. Sau khi xuất bản sao lưu mới, `lastBackupAt` có thể thay đổi. Không nhập lại file cũ để lặp phép so sánh. Không ghi song song. Chờ chủ sản phẩm chốt mốc chuyển trước khi tiếp tục ghi TEST. H4 còn mở và chưa đưa dữ liệu thật vào ứng dụng.
+Kết quả ở bước 3 xác nhận PWA mới khớp với file tại thời điểm kiểm tra. Sau khi xuất bản sao lưu mới, `lastBackupAt` có thể thay đổi. Không nhập lại file cũ để lặp phép so sánh.
+
+#### Bàn giao từ B4 sang V0.7.5C
+
+**Mốc chuyển TEST.** Từ khi chủ sản phẩm xác nhận ngày 13/12/2026 sau PR #32, chỉ ghi dữ liệu TEST trên PWA B4-R2 đã khôi phục. Giữ nguyên B3 để đối chiếu và dự phòng. Không ghi song song, không khôi phục lại trên Safari, không nhập dữ liệu thật. Sau khi có thay đổi trên B4-R2, B3 không có các thay đổi đó. Nếu gặp lỗi, dừng ghi và làm theo [quy trình rollback](#chuyển-trên-iphone-và-rollback).
+
+| Đối tượng | Mốc đã xác minh khi bàn giao |
+| --- | --- |
+| Kho nguồn | [PR #32](https://github.com/Ttgiang90/hombeauty-app/pull/32) tại `46cdb0e` chỉ cập nhật ba tài liệu so với `75ab49c`. [CI sau merge](https://github.com/Ttgiang90/hombeauty-app/actions/runs/49085255894) đạt, bước upload và job deploy đều bị bỏ qua. |
+| Pages nguồn | GitHub ghi nhận B3 `dcbf1c7` tại `https://ttgiang90.github.io/hombeauty-app/`. Dữ liệu ở đây vẫn chịu rủi ro của origin cũ. |
+| Kho đích và Pages TEST | GitHub ghi nhận B4-R2 `75ab49c` tại `https://hombeauty-app.github.io/`. Dùng GitHub Actions, bắt buộc HTTPS, không có tên miền tùy chỉnh. |
+| Bảo vệ phát hành | Environment `github-pages` chỉ cho phép nhánh `main`, yêu cầu `Ttgiang90` duyệt. Khi kiểm toán, rà soát cả chính sách tự duyệt và quyền bỏ qua bảo vệ của quản trị viên. |
+
+**Giới hạn xác minh.** Trong phạm vi quyền đọc hiện có, GitHub chỉ liệt kê một kho công khai có Pages. Chưa xác minh được danh sách đầy đủ các kho riêng tư. Proxy Cloud trả 403 khi đọc trực tiếp `sw.js` của hai website. H4 còn mở. Kiểm tra cài mới sạch R2 và cập nhật sau khôi phục đã đạt trên Chromium với dữ liệu TEST tổng hợp, chưa được xác nhận riêng trên iPhone. Xem [danh sách kiểm tra V0.7.5C](ROADMAP.md#bàn-giao-v075c).
 
 #### Phát hành sau phê duyệt
 
@@ -66,7 +79,7 @@ Kết quả ở bước 3 xác nhận PWA mới khớp với file tại thời �
 4. Đối chiếu danh mục, biến thể, khách và lịch sử, thu chi, hoàn tiền, chi tiết, thẻ và lượt còn lại, lịch hẹn, KPI, báo cáo, thùng rác và cài đặt. Xuất lại và kiểm tra JSON B4. So phần `data` của bản xuất đầu tiên với file đã nhập ở nơi riêng tư nếu có công cụ cục bộ. Thời điểm, phiên bản, checksum ngoài `data` có thể khác. Ghi nhận xuất sẽ thay đổi `lastBackupAt` sau lúc chụp. Kiểm tra đóng mở offline và lần cập nhật B4 tiếp theo trên thiết bị TEST.
 5. Khi đối chiếu đạt và được đồng ý, ghi lại thời điểm chuyển. **Chỉ ghi trên PWA mới**. Để biểu tượng cũ riêng, chỉ dùng đối chiếu. Đây là quy tắc vận hành, hai origin không thể khóa ghi lẫn nhau. Tiếp tục sao lưu định kỳ từ B4.
 
-**Rollback.** Nếu lỗi trước khi phát sinh dữ liệu mới, ngừng dùng B4, kiểm tra B3 đúng mốc chốt rồi chỉ tiếp tục trên B3. Nếu đã ghi ở B4 hoặc nghi ngờ ghi cả hai, dừng cả hai, bảo toàn thiết bị và xuất riêng từng bản nếu có thể. Không nhập đè B3, không tiếp tục với dữ liệu cũ, không tự gộp. Kiểm chứng bản mới nhất trên thiết bị TEST trống, đối chiếu chênh lệch và xin duyệt một nguồn duy nhất trước khi tiếp tục. Nếu lỗi mã, ưu tiên bản sửa tương thích tại root với cache mới qua cùng quy trình review và CI. Không hạ DB, xóa cache thủ công hoặc dùng bản subpath làm bản rollback tại root.
+**Rollback.** Nếu lỗi trước khi phát sinh dữ liệu mới, ngừng dùng B4, kiểm tra B3 đúng mốc chốt và chỉ ghi lại trên B3 khi chủ sản phẩm xác nhận chuyển về. Nếu đã ghi ở B4 hoặc nghi ngờ ghi cả hai, dừng cả hai, bảo toàn thiết bị và xuất riêng từng bản nếu có thể. Không nhập đè B3, không tiếp tục với dữ liệu cũ, không tự gộp. Kiểm chứng bản mới nhất trên thiết bị TEST trống, đối chiếu chênh lệch và xin duyệt một nguồn duy nhất trước khi tiếp tục. Nếu lỗi mã, ưu tiên bản sửa tương thích tại root với cache mới qua cùng quy trình review và CI. Không hạ DB, xóa cache thủ công hoặc dùng bản subpath làm bản rollback tại root.
 
 **Kiểm thử tự động.** Chạy `npm test` theo hướng dẫn B3. `tests/release.cjs` phục vụ B3 tại `dcbf1c7` dưới subpath và B4 tại root trên hai cổng loopback trong cùng hồ sơ Chromium với cùng tên DB TEST. Kiểm tra cài PWA, khởi động standalone, xuất B3, nhập offline qua giao diện, đối chiếu 14 store có dữ liệu, kiểm tra hai store cục bộ, xuất lại, ghi offline, cập nhật mô phỏng và so 16 store ở mỗi bên. Ca cập nhật cùng origin từ B2 và B4 kiểm tra riêng việc đổi cache và so 16 store. Bộ kiểm thử cục bộ không dùng file riêng của chủ sản phẩm.
 
@@ -1507,4 +1520,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.20
+END OF TECHNICAL SPECIFICATION V1.21

@@ -1,16 +1,17 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.21
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.22
 
 Ngày cập nhật: 13/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
-Phiên bản đang phát triển: 0.7.5.4-dev (V0.7.5B4)
+Bản TEST đang chạy: 0.7.5.4-dev (B4-R2)
+Giai đoạn tiếp theo: V0.7.5C
 Database version: 3
 
 Đã hoàn thành V0.1–V0.6. Đã nghiệm thu V0.5.4. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3.
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.20
-- TECHNICAL_SPEC.md V1.20
+- MASTER_CONTEXT.md V1.21
+- TECHNICAL_SPEC.md V1.21
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -22,7 +23,7 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã merge PR #28 tại `f6f02d5`, nghiệm thu iPhone 3/3 |
 | B3 – Tăng cường bảo mật | M6, M7, L1 | Đã merge PR #29 tại `dcbf1c7`, nghiệm thu iPhone 2/2 |
 | B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | B4 trên iPhone đạt Safari 3/3 và PWA 3/3. B4-R2 `75ab49c` đạt cập nhật và ngoại tuyến 2/2, chuyển dữ liệu TEST 4/4. H4 còn mở |
-| C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Chưa thực hiện |
+| C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Đã bàn giao từ B4. Chưa có kết luận kiểm toán lại |
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
 
@@ -35,9 +36,17 @@ Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần t�
 - [x] Chủ sản phẩm xác nhận B4 trên iPhone đạt Safari 3/3 và PWA 3/3. Cả hai báo nhầm có bản mới khi cài lần đầu.
 - [x] PR #31 đã merge. [Phát hành TEST B4-R2](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49083623473) tại `75ab49c`. Chủ sản phẩm xác nhận cập nhật và mở lại ngoại tuyến đạt 2/2.
 - [x] [Chuyển dữ liệu TEST trên iPhone](TECHNICAL_SPEC.md#nghiệm-thu-b4-trên-iphone) đạt 4/4. File nguồn hợp lệ, khôi phục thành công, đối chiếu lại khớp 14 nhóm, kiểm tra số liệu, ngoại tuyến và bản sao lưu mới đều đạt.
-- [ ] Kiểm tra riêng [cài mới sạch R2](TECHNICAL_SPEC.md#nhận-diện-cập-nhật-khi-cài-lần-đầu) trên iPhone TEST khác khi có điều kiện. Giữ nguyên bản cài có dữ liệu.
-- [ ] Chủ sản phẩm chốt thời điểm chỉ ghi TEST trên PWA B4-R2. Giữ B3 để đối chiếu và áp dụng [phương án rollback](TECHNICAL_SPEC.md#chuyển-trên-iphone-và-rollback) nếu cần.
-- [ ] Xác minh H4 trên origin thực, kiểm toán lại ở giai đoạn C trước khi đóng V0.7.
+- [x] [PR #32](https://github.com/Ttgiang90/hombeauty-app/pull/32) đã merge tại `46cdb0e`. [CI sau merge](https://github.com/Ttgiang90/hombeauty-app/actions/runs/49085255894) đạt, bỏ qua upload và deploy. Chủ sản phẩm xác nhận đạt 12/12 bước đã thử trên iPhone.
+- [x] Từ khi chủ sản phẩm xác nhận ngày 13/12/2026 sau PR #32, chỉ ghi dữ liệu TEST trên PWA B4-R2. Giữ nguyên B3 để đối chiếu và dự phòng. Hai ứng dụng không đồng bộ. Xem [phương án rollback](TECHNICAL_SPEC.md#chuyển-trên-iphone-và-rollback).
+
+### Bàn giao V0.7.5C
+
+Dùng [bằng chứng bàn giao B4](TECHNICAL_SPEC.md#bàn-giao-từ-b4-sang-v075c) và báo cáo V0.7.5A để kiểm toán lại độc lập. Chỉ dùng dữ liệu TEST.
+
+- [ ] **H4 còn mở.** Đối chiếu toàn bộ site Pages của tổ chức và quyền tạo site. Xác nhận hostname mới chỉ phục vụ Hôm Beauty. Kiểm tra trực tiếp hai origin qua HTTPS, phạm vi Service Worker, cache và sự độc lập của dữ liệu theo [quy trình phát hành](TECHNICAL_SPEC.md#phát-hành-sau-phê-duyệt).
+- [ ] Kiểm tra riêng [cài mới sạch R2](TECHNICAL_SPEC.md#nhận-diện-cập-nhật-khi-cài-lần-đầu) trên iPhone TEST khác. Mở lần đầu trong Safari và PWA, kiểm tra không báo nhầm cập nhật và mở lại ngoại tuyến. Không gỡ bản đang giữ dữ liệu.
+- [ ] Ghi nhận kết quả kiểm tra bảo toàn dữ liệu khi có bản cập nhật sau chuyển đổi. Đợt cập nhật R2 trên iPhone diễn ra trước khi nhập JSON. Không phát hành lại để thử.
+- [ ] Đối chiếu đủ 14 phát hiện (5 H, 7 M, 2 L) với mã, kết quả kiểm thử và bằng chứng thực tế. Ghi rõ từng kết luận và điểm chưa xác minh trước khi đề nghị đóng V0.7.
 
 **Phương án backup A** giữ JSON hiện tại, lưu trên iCloud Drive riêng tư vào cuối mỗi ngày có giao dịch và giữ thêm một bản độc lập định kỳ. Chưa triển khai mã hóa bằng mật khẩu. Xem quy trình cứu hộ trong [đặc tả kỹ thuật](TECHNICAL_SPEC.md#quy-trình-cứu-hộ-trên-test).
 
@@ -889,4 +898,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.21
+END OF DEVELOPMENT ROADMAP V1.22
