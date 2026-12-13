@@ -96,10 +96,10 @@ async function run(browser) {
   await page.locator("#update-button").waitFor({ timeout: 45000 });
   await Promise.all([page.waitForEvent("load", { timeout: 45000 }), page.click("#update-button")]);
   assert.equal(await page.evaluate(() => performance.getEntriesByType("navigation")[0].type), "reload");
-  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.7.5.4-dev");
+  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.7.5.5-dev");
   await page.context().setOffline(true);
   await page.reload();
-  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.4-b4-r2"]);
+  assert.deepEqual(await page.evaluate(() => caches.keys()), ["hombeauty-app-v0.7.5.5-d1"]);
   assert.deepEqual(await snapshot(), original);
   if (legacyTie) {
     assert.equal(JSON.parse(legacyTie).appVersion,"0.7.4-dev");
@@ -221,7 +221,17 @@ async function run(browser) {
     const { transaction: pair } = await createIncome({ businessDate,
       items: [2, 2].map(unitPrice => ({ serviceId: "s", unitPrice })) });
     const initial = await save(pair.id, 1);
+    const swapped = initial.allocations.map(part => ({ ...part, amount: 1 - part.amount }));
+    await window.putFixture("transactions", { ...initial, allocations: swapped });
+    const logCount = (await getAll("auditLogs")).length;
+    await reject(remove(initial));
+    await reject(m.editRefund(initial.id, { ...await payload(pair.id, 2), expectedUpdatedAt: initial.updatedAt }));
+    check((await getAll("auditLogs")).length === logCount, "invalid split cannot be rewritten");
+    await window.putFixture("transactions", initial);
+    await reject(m.editRefund(initial.id, await payload(pair.id, 2)));
+    await reject(m.deleteRecord("income", initial.id));
     const archivedPair = await remove(initial);
+    await reject(m.restoreRecord("income", archivedPair.id));
     await save(pair.id, 1);
     // Corrupt only the TEST copy, keeping the version and source snapshot intact.
     const [one, two] = archivedPair.allocations;

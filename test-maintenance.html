@@ -256,6 +256,7 @@
 
         const edited =
           await maintenance.editIncome(id, {
+            expectedUpdatedAt: income.transaction.updatedAt,
             businessDate: "2026-12-11",
             receivedAmount: 150000,
             note: "Đã chỉnh sửa",
@@ -304,6 +305,7 @@
 
         const changed =
           await maintenance.editIncome(id, {
+            expectedUpdatedAt: edited.transaction.updatedAt,
             businessDate: "2026-12-11",
             receivedAmount: 400000,
 
@@ -344,6 +346,7 @@
 
         await rejects(
           () => maintenance.editIncome(id, {
+            expectedUpdatedAt: changed.transaction.updatedAt,
             businessDate: "2026-12-11",
             receivedAmount: -1,
             items: changed.items
@@ -378,6 +381,7 @@
             expense.id,
             {
               businessDate: "2026-12-11",
+              expectedUpdatedAt: expense.updatedAt,
               categoryId: "e2",
               amount: 60000,
               note: "Chi phí đã sửa"
@@ -391,10 +395,35 @@
           "Sửa khoản chi và danh mục"
         );
 
+        // A rejected write must leave revisions, linked items and audit untouched.
+        async function rejectVersions(actions) {
+          const snapshot = async () => JSON.stringify(await Promise.all(
+            ["transactions", "transactionItems", "expenses", "auditLogs"].map(readAll)
+          ));
+          const before = await snapshot();
+          for (const expectedUpdatedAt of [undefined, null, "", "old"]) {
+            for (const action of actions) {
+              try {
+                await action(expectedUpdatedAt);
+                throw new Error("Thiếu kiểm tra phiên bản");
+              } catch (error) {
+                if (!(error instanceof ValidationError) || !error.message.includes("tải lại")) throw error;
+              }
+            }
+          }
+          check(before === await snapshot(), "Từ chối thiếu hoặc sai phiên bản, giữ nguyên dữ liệu và audit");
+        }
+        await rejectVersions([
+          expectedUpdatedAt => maintenance.editIncome(id, { ...changed.transaction, items: changed.items, expectedUpdatedAt }),
+          expectedUpdatedAt => maintenance.editExpense(expense.id, { ...editedExpense, expectedUpdatedAt }),
+          version => maintenance.deleteRecord("income", id, version),
+          version => maintenance.deleteRecord("expense", expense.id, version)
+        ]);
+
         /* DELETE */
 
-        await maintenance.deleteRecord(
-          "income", id
+        const deletedIncome = await maintenance.deleteRecord(
+          "income", id, changed.transaction.updatedAt
         );
 
         check(
@@ -408,8 +437,8 @@
           "Xóa mềm khoản thu"
         );
 
-        await maintenance.deleteRecord(
-          "expense", expense.id
+        const deletedExpense = await maintenance.deleteRecord(
+          "expense", expense.id, editedExpense.updatedAt
         );
 
         check(
@@ -420,6 +449,7 @@
 
         await rejects(
           () => maintenance.editIncome(id, {
+            expectedUpdatedAt: deletedIncome.updatedAt,
             businessDate: "2026-12-11",
             receivedAmount: 400000,
             items: changed.items
@@ -429,8 +459,13 @@
 
         /* RESTORE */
 
+        await rejectVersions([
+          version => maintenance.restoreRecord("income", id, version),
+          version => maintenance.restoreRecord("expense", expense.id, version)
+        ]);
+
         await maintenance.restoreRecord(
-          "income", id
+          "income", id, deletedIncome.updatedAt
         );
 
         const restored =
@@ -447,7 +482,7 @@
         );
 
         await maintenance.restoreRecord(
-          "expense", expense.id
+          "expense", expense.id, deletedExpense.updatedAt
         );
 
         check(
@@ -465,7 +500,7 @@
 
         await rejects(
           () => maintenance.deleteRecord(
-            "income", id
+            "income", id, restored.transaction.updatedAt
           ),
           "Bảo vệ giao dịch liên kết lịch hẹn"
         );
@@ -515,7 +550,7 @@
         log(
           "HOÀN THÀNH: " +
           passed +
-          "/20 kiểm thử thành công"
+          "/22 kiểm thử thành công"
         );
       }
     }

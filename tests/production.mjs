@@ -18,7 +18,7 @@ test("dist contains only unmodified runtime files, with no links or test tools",
     assert.deepEqual(readFileSync("dist/" + file), readFileSync(file));
   }
   assert.equal(CONFIG.DB_NAME, "HomBeautyApp");
-  assert.equal(CONFIG.APP_VERSION, "0.7.5.4-dev");
+  assert.equal(CONFIG.APP_VERSION, "0.7.5.5-dev");
   assert.deepEqual([CONFIG.DB_VERSION, CONFIG.FILE_DB_VERSION, CONFIG.BACKUP_VERSION], [3, 2, 1]);
 });
 

@@ -475,8 +475,8 @@
 
       /* 14 - Delete */
 
-      await maintenance.deleteRecord(
-        "income", named.transaction.id
+      const deletedIncome = await maintenance.deleteRecord(
+        "income", named.transaction.id, afterInvalid.transaction.updatedAt
       );
 
       check(
@@ -487,7 +487,7 @@
       /* 15 - Restore */
 
       await maintenance.restoreRecord(
-        "income", named.transaction.id
+        "income", named.transaction.id, deletedIncome.updatedAt
       );
 
       check(

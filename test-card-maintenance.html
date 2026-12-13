@@ -114,7 +114,7 @@ try {
     (await ledger.listTrash()).length === 1, "Xóa lặp, thùng rác");
   check((await stats()).visitCount === 0 && (await stats()).totalSpent === 90000n &&
     cardMessage(await detail()).endsWith("Chưa sử dụng"), "Xóa khỏi hồ sơ và mẫu gửi khách");
-  await rejects(() => ledger.restoreRecord("income", id), "Chặn API thường", /liên kết/i);
+  await rejects(() => ledger.restoreRecord("income", id, deleted.transaction.updatedAt), "Chặn API thường", /liên kết/i);
   await rejects(() => api.deleteUsage(transaction.id, transaction.updatedAt), "Bảo vệ bán thẻ");
   for (const change of [{ status: "cancelled" }, { expiryDate: "2026-04-01" },
     { customerId: "deleted" }, { saleTransactionId: "missing" }]) {

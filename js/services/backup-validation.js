@@ -1,5 +1,5 @@
 // Read-only validation of v1 JSON backup envelopes. Never opens IndexedDB.
-import { sameJson, checksum } from "../utils.js";
+import { sameJson, checksum, today } from "../utils.js";
 import { CONFIG } from "../config.js";
 import { STORES } from "../migrations.js";
 import { validateChannels } from "./customers.js";
@@ -7,8 +7,8 @@ import { validateDate, validateTime, validateId, validateMoney, validateQuantity
   ValidationError, validateBoolean, validateMonth, validateEnum, validateRequiredText,
   validateOptionalText, validatePhone, validateIcon } from "../validation.js";
 import { validateRevenue, calculateLineTotal } from "./finance.js";
-import { calculateCardSummary, validateCardScope, validateBlockedUsage, validateUsageSet } from "./cards.js";
-import { refundBasis } from "./finance-maintenance.js";
+import { sameServiceSnapshot, calculateCardSummary, validateCardScope, validateBlockedUsage, validateUsageSet } from "./cards.js";
+import { refundBasis, validateRefundDate, validateRefundAllocations } from "./finance-maintenance.js";
 
 export const MAX_BACKUP_BYTES = 64 * 1024 * 1024;
 const names = STORES.filter(name => name !== "restoreSnapshots");
@@ -26,8 +26,20 @@ const time = value => {
 const equal = (a, b) => (a ?? null) === (b ?? null);
 const money = v => BigInt(validateMoney(v, "Số tiền", true));
 const sum = values => values.reduce((a, b) => a + money(b), 0n);
-const text = v => validateRequiredText(v);
-const optional = v => validateOptionalText(v);
+// Writers trim before storing. Restore stores the original strings verbatim.
+function bounded(value, limit, field = "Nội dung") {
+  if (typeof value === "string" && value.length > limit) throw new ValidationError(field + " quá dài", field);
+  return value;
+}
+const text = v => validateRequiredText(bounded(v, 200));
+const optional = v => validateOptionalText(bounded(v, 5000));
+function customerFields(row) {
+  text(row.name);
+  validatePhone(bounded(row.phone, 40, "Số điện thoại"));
+  validateBoolean(row.isKnownCustomer);
+  validateChannels(row.channels, row.name);
+  for (const channel of row.channels) bounded(channel.accountName, 200, "Tên tài khoản");
+}
 const clean = (obj, keys) => plain(obj) && Object.keys(obj).length === keys.length && keys.every(k => own(obj,k));
 
 // Bound traversal before recursive checksum, and reject ambiguous object keys.
@@ -109,16 +121,14 @@ export function validateRecords(data) {
     else assert(row.variantNameSnapshot == null);
   };
   each("customers", row => {
-    text(row.name); validatePhone(row.phone); optional(row.note);
-    validateBoolean(row.isKnownCustomer);
-    validateChannels(row.channels, row.name);
+    customerFields(row); optional(row.note);
   });
   for (const name of ["serviceGroups","services","serviceVariants","expenseCategories"]) {
     each(name, row => {
       text(row.name); validateBoolean(row.isActive); validateQuantity(row.sortOrder, "Thứ tự", true);
       if (name === "services") { link("serviceGroups", row.groupId); money(row.defaultPrice); }
       if (name === "serviceVariants") { link("services", row.serviceId); money(row.defaultPrice); }
-      if (name === "expenseCategories") validateIcon(row.icon);
+      if (name === "expenseCategories") validateIcon(bounded(row.icon, 64, "Biểu tượng"));
     });
   }
   each("expenses", row => {
@@ -133,82 +143,14 @@ export function validateRecords(data) {
   each("settings", row => {
     assert(own(row,"value"));
     if (row.key === "theme") validateEnum(row.value, ["olive","pink","lavender","blue","caramel","teal"]);
-    if (row.key === "lastBackupAt" || row.key === "firstLaunchAt") time(row.value);
+    if (row.key === "firstLaunchAt") time(row.value);
+    if (row.key === "lastBackupAt") {
+      time(row.value); time(row.updatedAt);
+      // Receipts before B2 have no digest.
+      if (own(row, "digest")) assert(typeof row.digest === "string" && /^[a-f0-9]{64}$/.test(row.digest));
+    }
     if (row.key === "catalogSeedV1") validateBoolean(row.value);
     if (row.key === "installationId") validateId(row.value);
-  });
-  const reopened = new Map();
-  each("auditLogs", row => {
-    const { entityType, entityId, action, before, after } = row;
-    validateId(entityId);
-    validateEnum(entityType, Object.keys(auditStores), "Loại bản ghi audit");
-    const actions = ["create", "update"];
-    if (entityType === "appointment") actions.push("cancel");
-    if (entityType === "monthlyGoal") actions.push("delete");
-    if (["transaction","expense","card","cardUsage"].includes(entityType)) actions.push("delete","restore");
-    validateEnum(action, actions);
-    const removedGoal = entityType === "monthlyGoal" && action === "delete";
-    assert((before === null) === (action === "create") && (after === null) === removedGoal, "Sai trạng thái trước hoặc sau thao tác");
-    for (const snapshot of [before, after]) {
-      if (snapshot === null) continue;
-      assert(plain(snapshot));
-      const record = entityType === "transaction" ? snapshot.transaction : snapshot;
-      assert(plain(record) && record.id === entityId);
-      time(record.createdAt); time(record.updatedAt);
-      if (record.deletedAt != null) time(record.deletedAt);
-      if (action === "delete" && !removedGoal) assert(active(record) === (snapshot === before));
-      if (action === "restore") assert(active(record) === (snapshot === after));
-      switch (entityType) {
-        case "transaction":
-          validateEnum(record.type, ["service","card_sale","refund"]);
-          validateDate(record.businessDate); money(record.receivedAmount);
-          assert(record.isVisit === (record.type === "service"));
-          assert(Array.isArray(snapshot.items));
-          if (record.type === "refund") {
-            assert(!snapshot.items.length && Array.isArray(record.allocations) && plain(record.refundBasis));
-          } else {
-            assert(snapshot.items.length);
-            for (const item of snapshot.items) {
-              validateId(item.id);
-              assert(item.transactionId === entityId && item.lineTotal === calculateLineTotal(item.quantity,item.unitPrice));
-            }
-            assert(sum(snapshot.items.map(i=>i.lineTotal)) === money(record.subtotal));
-            validateRevenue(snapshot.items, record.receivedAmount);
-          }
-          break;
-        case "monthlyGoal": validateMonth(record.month); validateMoney(record.targetAmount); break;
-        case "customer":
-          text(record.name); validatePhone(record.phone); validateBoolean(record.isKnownCustomer);
-          validateChannels(record.channels, record.name); break;
-        case "expense": validateDate(record.businessDate); validateMoney(record.amount); validateId(record.categoryId); break;
-        case "appointment":
-          validateDate(record.businessDate); validateTime(record.startTime);
-          validateEnum(record.status, ["pending","completed","cancelled"]);
-          assert(Array.isArray(record.plannedServices));
-          if (record.status === "completed") validateId(record.transactionId);
-          else assert(record.transactionId == null);
-          if (snapshot === after && before?.status === "completed" && record.status === "pending") {
-            // IndexedDB returns audit rows by ID, not by event time.
-            const previous = reopened.get(before.transactionId);
-            if (!previous || previous.updatedAt < record.updatedAt) reopened.set(before.transactionId, record);
-          }
-          if (action === "cancel") assert(record.status === (snapshot === before ? "pending" : "cancelled"));
-          break;
-        case "card":
-          validateCardScope(record); validateId(record.saleTransactionId); validateId(record.customerId);
-          validateId(record.serviceId);
-          validateDate(record.purchaseDate); calculateCardSummary(record, [], record.purchaseDate); break;
-        case "cardUsage":
-          validateBlockedUsage(record); validateId(record.cardId); validateId(record.transactionId);
-          validateQuantity(record.sessionsUsed); validateDate(record.businessDate); break;
-        default:
-          text(record.name); validateBoolean(record.isActive); validateQuantity(record.sortOrder,"Thứ tự",true);
-          if (entityType === "expenseCategory") validateIcon(record.icon);
-          if (entityType === "service") { validateId(record.groupId); money(record.defaultPrice); }
-          if (entityType === "serviceVariant") { validateId(record.serviceId); money(record.defaultPrice); }
-      }
-      optional(record.note);
-    }
   });
   const byTx = new Map();
   const line = row => {
@@ -230,6 +172,188 @@ export function validateRecords(data) {
     }
   });
   const lines = id => (byTx.get(id) || []).sort((a,b) => a.position - b.position || a.id.localeCompare(b.id));
+
+  const limit = today();
+  const refundCounts = new Map();
+  for (const row of data.transactions) {
+    if (row.type !== "refund") continue;
+    const id = row.relatedTransactionId;
+    refundCounts.set(id, (refundCounts.get(id) || 0) + 1);
+  }
+  // Audit snapshots and deleted refunds refer to the original at the time
+  // of payment. Only live rows must also match today's lines and balance.
+  function checkRefund(row) {
+    const original = link("transactions", row.relatedTransactionId);
+    const basis = row.refundBasis;
+    assert(row.cardId == null && row.cardUsageId == null && row.appointmentId == null);
+    assert(original.type === "service" && plain(basis) && basis.id === original.id &&
+      basis.customerId === row.customerId && equal(basis.cardId, original.cardId) &&
+      equal(basis.cardUsageId, original.cardUsageId) && equal(basis.appointmentId, original.appointmentId));
+    link("customers", row.customerId, true);
+    validateRefundDate(row.businessDate, basis.businessDate, limit);
+    validateMoney(basis.receivedAmount);
+    assert(Array.isArray(basis.items) && basis.items.length);
+    const ids = new Set();
+    for (const [i,item] of basis.items.entries()) {
+      assert(plain(item) && item.transactionId === original.id && item.position === i);
+      assert(link("transactionItems", item.id).transactionId === original.id && !ids.has(item.id));
+      ids.add(item.id);
+      line(item);
+    }
+    validateRevenue(basis.items, basis.receivedAmount);
+    validateRefundAllocations(row, basis.items, refundCounts.get(original.id) === 1);
+    return original;
+  }
+
+  const revisions = new Map();
+  function checkTransactionAudit(snapshot, current) {
+    const { transaction:record } = snapshot;
+    const entityId = current.id;
+    validateEnum(record.type, ["service","card_sale","refund"]);
+    validateDate(record.businessDate); money(record.receivedAmount);
+    assert(record.customerId === null || typeof record.customerId === "string");
+    link("customers", record.customerId, true);
+    for (const key of ["appointmentId", "cardId", "cardUsageId"])
+      assert(equal(record[key], current[key]));
+    assert(record.type === current.type && record.isVisit === (record.type === "service"));
+    assert(record.createdAt === current.createdAt && record.updatedAt <= current.updatedAt);
+    assert(Array.isArray(snapshot.items));
+    if (record.type === "refund") {
+      assert(!snapshot.items.length && record.relatedTransactionId === current.relatedTransactionId &&
+        sameJson(record.refundBasis, current.refundBasis));
+      checkRefund(record);
+    } else {
+      assert(snapshot.items.length && record.relatedTransactionId == null);
+      const ids = new Set(), positions = new Set();
+      for (const item of snapshot.items) {
+        assert(link("transactionItems", item.id).transactionId === entityId && item.transactionId === entityId);
+        assert(!ids.has(item.id));
+        ids.add(item.id);
+        line(item);
+        assert(active(item) && item.position < snapshot.items.length && !positions.has(item.position));
+        positions.add(item.position);
+      }
+      assert(sum(snapshot.items.map(i=>i.lineTotal)) === money(record.subtotal));
+      validateRevenue(snapshot.items, record.receivedAmount);
+    }
+    // getAll() orders by primary key, whereas create/edit use line position.
+    // Compare the same revision only, never infer event order from audit IDs.
+    const items = [...snapshot.items].sort((a,b) => a.position - b.position);
+    const revision = { transaction:record, items };
+    if (!revisions.has(entityId)) revisions.set(entityId, new Map());
+    const history = revisions.get(entityId);
+    if (record.updatedAt === current.updatedAt)
+      assert(sameJson(revision, {transaction:current, items:lines(entityId)}), "Audit khác giao dịch cùng phiên bản");
+    if (history.has(record.updatedAt)) assert(sameJson(history.get(record.updatedAt), revision));
+    history.set(record.updatedAt, revision);
+  }
+
+  function appointmentFields(record) {
+    validateDate(record.businessDate); validateTime(record.startTime);
+    validateEnum(record.status, ["pending","completed","cancelled"]);
+    link("customers",record.customerId,true);
+    if (record.customerId == null) text(record.guestName); else assert(record.guestName == null);
+    assert(Array.isArray(record.plannedServices));
+    for (const item of record.plannedServices) { assert(plain(item)); service(item); text(item.groupNameSnapshot); }
+  }
+
+  function appointmentTransition(action, before, after) {
+    if (action === "create") return after.status === "pending";
+    if (action === "cancel") return before.status === "pending" && after.status === "cancelled";
+    return (before.status === "pending" && ["pending","completed"].includes(after.status)) ||
+      (before.status === "completed" && after.status === "pending");
+  }
+
+  const created = new Set();
+  const reopened = new Map();
+  each("auditLogs", row => {
+    const { entityType, entityId, action, before, after } = row;
+    validateId(entityId);
+    validateEnum(entityType, Object.keys(auditStores), "Loại bản ghi audit");
+    const actions = ["create", "update"];
+    if (entityType === "appointment") actions.push("cancel");
+    if (entityType === "monthlyGoal") actions.push("delete");
+    if (["transaction","expense","card","cardUsage"].includes(entityType)) actions.push("delete","restore");
+    validateEnum(action, actions);
+    const removedGoal = entityType === "monthlyGoal" && action === "delete";
+    assert((before === null) === (action === "create") && (after === null) === removedGoal, "Sai trạng thái trước hoặc sau thao tác");
+    const current = maps[auditStores[entityType]].get(entityId);
+    // Only KPI deletion removes the entity itself.
+    assert(current || entityType === "monthlyGoal", "Không tìm thấy bản ghi của audit");
+    if (action === "create") {
+      const key = entityType + "/" + entityId;
+      assert(!created.has(key), "Trùng lịch sử tạo");
+      created.add(key);
+    }
+    if (entityType === "appointment")
+      assert(appointmentTransition(action, before, after), "Sai chuyển trạng thái lịch hẹn");
+    for (const snapshot of [before, after]) {
+      if (snapshot === null) continue;
+      assert(plain(snapshot));
+      const record = entityType === "transaction" ? snapshot.transaction : snapshot;
+      assert(plain(record) && record.id === entityId);
+      time(record.createdAt); time(record.updatedAt);
+      if (record.deletedAt != null) time(record.deletedAt);
+      if (action === "delete" && !removedGoal) assert(active(record) === (snapshot === before));
+      if (action === "restore") assert(active(record) === (snapshot === after));
+      if (action === "create" || action === "cancel" || removedGoal ||
+          (action === "update" && entityType !== "cardUsage")) assert(active(record));
+      switch (entityType) {
+        case "transaction":
+          checkTransactionAudit(snapshot, current);
+          break;
+        case "monthlyGoal": validateMonth(record.month); validateMoney(record.targetAmount); break;
+        case "customer":
+          customerFields(record); break;
+        case "expense": validateDate(record.businessDate); validateMoney(record.amount); validateId(record.categoryId); break;
+        case "appointment":
+          appointmentFields(record);
+          assert(record.createdAt === current.createdAt && record.updatedAt <= current.updatedAt);
+          if (record.updatedAt === current.updatedAt) assert(sameJson(record, current));
+          if (record.status === "completed") assert(link("transactions",record.transactionId).appointmentId === entityId);
+          else assert(record.transactionId == null);
+          if (snapshot === after && before?.status === "completed" && record.status === "pending") {
+            // IndexedDB returns audit rows by ID, not by event time.
+            const previous = reopened.get(before.transactionId);
+            if (!previous || previous.updatedAt < record.updatedAt) reopened.set(before.transactionId, record);
+          }
+          break;
+        case "card":
+          validateCardScope(record); validateId(record.saleTransactionId); validateId(record.customerId);
+          service(record);
+          validateDate(record.purchaseDate);
+          if (record.expiryDate != null) assert(validateDate(record.expiryDate) >= record.purchaseDate);
+          calculateCardSummary(record, [], record.purchaseDate); break;
+        case "cardUsage":
+          validateBlockedUsage(record); validateId(record.cardId); validateId(record.transactionId);
+          validateQuantity(record.sessionsUsed); validateDate(record.businessDate); break;
+        default:
+          text(record.name); validateBoolean(record.isActive); validateQuantity(record.sortOrder,"Thứ tự",true);
+          if (entityType === "expenseCategory") validateIcon(bounded(record.icon, 64, "Biểu tượng"));
+          if (entityType === "service") { validateId(record.groupId); money(record.defaultPrice); }
+          if (entityType === "serviceVariant") { validateId(record.serviceId); money(record.defaultPrice); }
+      }
+      optional(record.note);
+    }
+    if (!before || !after) return;
+    const from = entityType === "transaction" ? before.transaction : before;
+    const to = entityType === "transaction" ? after.transaction : after;
+    assert(from.createdAt === to.createdAt);
+    if (entityType === "transaction" || entityType === "appointment") assert(from.updatedAt < to.updatedAt);
+    if (entityType === "transaction" && from.type === "refund" && from.receivedAmount === to.receivedAmount)
+      assert(sameJson(from.allocations,to.allocations), "Không được đổi phân bổ khi tiền hoàn không đổi");
+    if (action === "delete" || action === "restore") {
+      // Toggling a visit may also reopen or relink its appointment.
+      const state = ({ updatedAt, deletedAt, appointmentReopenedAt, ...fields }) => fields;
+      assert(sameJson(state(from),state(to)), "Xóa hoặc khôi phục không được sửa nội dung");
+      if (entityType === "transaction") assert(sameJson(before.items,after.items));
+    }
+    if (entityType === "cardUsage" && action === "update" && (!active(from) || !active(to))) {
+      // Changing a card can block a trashed visit without revising its paired timestamps.
+      assert(!active(from) && !from.restoreBlockedReason && to.restoreBlockedReason &&
+        sameJson({...from, restoreBlockedReason:to.restoreBlockedReason},to));
+    }
+  });
   const sales = new Map(), visits = new Map(), balances = new Map();
   each("transactions", row => {
     validateEnum(row.type, ["service","card_sale","refund"]); validateDate(row.businessDate);
@@ -238,12 +362,7 @@ export function validateRecords(data) {
     link("customers", row.customerId, true, active(row));
     optional(row.note); money(row.receivedAmount);
     if (active(row) || row.appointmentId == null) assert(row.appointmentReopenedAt == null);
-    if (row.type === "refund") {
-      assert(row.cardId == null && row.cardUsageId == null && row.appointmentId == null);
-      validateMoney(row.receivedAmount);
-      link("transactions", row.relatedTransactionId);
-      return;
-    }
+    if (row.type === "refund") return;
     assert(row.relatedTransactionId == null);
     money(row.subtotal);
     const items = lines(row.id);
@@ -285,7 +404,7 @@ export function validateRecords(data) {
     service(row);
     link("customers",row.customerId,false,active(row));
     validateDate(row.purchaseDate);
-    if (row.expiryDate !== null) assert(validateDate(row.expiryDate) >= row.purchaseDate);
+    if (row.expiryDate != null) assert(validateDate(row.expiryDate) >= row.purchaseDate);
     validateCardScope(row); optional(row.note);
     calculateCardSummary(row, [], row.purchaseDate);
     const sale = sales.get(row.saleTransactionId);
@@ -293,8 +412,7 @@ export function validateRecords(data) {
     const item = lines(sale.id)[0];
     assert(equal(sale.deletedAt,row.deletedAt) && sale.customerId === row.customerId &&
       sale.businessDate === row.purchaseDate && sale.note === row.note && sale.updatedAt === row.updatedAt);
-    for (const key of ["groupId","serviceId","variantId","serviceNameSnapshot","variantNameSnapshot"])
-      assert(equal(row[key],item[key]));
+    assert(row.groupId === item.groupId && sameServiceSnapshot(row, item));
     balances.set(row.id, BigInt(row.purchasedSessions) + BigInt(row.bonusSessions) - BigInt(row.openingUsedSessions));
   });
   need(sold.size === sales.size, "cards", "Thiếu thẻ của giao dịch bán");
@@ -308,19 +426,15 @@ export function validateRecords(data) {
     assert(tx.customerId === card.customerId || (!active(row) && row.restoreBlockedReason));
     if (active(row)) {
       assert(card.status === "active" && row.businessDate >= card.purchaseDate &&
-        (card.expiryDate === null || row.businessDate <= card.expiryDate));
+        (card.expiryDate == null || row.businessDate <= card.expiryDate));
       const remaining = balances.get(card.id) - BigInt(row.sessionsUsed);
       assert(remaining >= 0n, "Lượt dùng vượt tổng lượt thẻ"); balances.set(card.id,remaining);
     }
   });
   need(used.size === visits.size, "cardUsages", "Thiếu lịch sử dùng thẻ");
   each("appointments", row => {
-    validateDate(row.businessDate); validateTime(row.startTime); optional(row.note);
-    validateEnum(row.status, ["pending","completed","cancelled"]);
-    link("customers",row.customerId,true,active(row));
-    if (row.customerId == null) text(row.guestName); else assert(row.guestName == null);
-    assert(Array.isArray(row.plannedServices));
-    for (const item of row.plannedServices) { assert(plain(item)); service(item); text(item.groupNameSnapshot); }
+    appointmentFields(row); optional(row.note);
+    if (active(row)) link("customers",row.customerId,true,true);
     if (row.status === "completed" && active(row)) {
       const tx = link("transactions",row.transactionId,false,true);
       assert(tx.type === "service" && tx.appointmentId === row.id);
@@ -329,26 +443,10 @@ export function validateRecords(data) {
   const refunded = new Map();
   each("transactions", row => {
     if (row.type !== "refund") return;
-    const original = link("transactions",row.relatedTransactionId,false,active(row));
+    const original = checkRefund(row);
     const basis = row.refundBasis;
-    assert(original.type === "service" && plain(basis) && basis.id === original.id &&
-      basis.customerId === row.customerId && basis.businessDate <= row.businessDate);
-    validateDate(basis.businessDate); validateMoney(basis.receivedAmount);
-    assert(Array.isArray(basis.items) && basis.items.length && Array.isArray(row.allocations) &&
-      row.allocations.length === basis.items.length);
-    const ids = new Set();
-    for (const [i,item] of basis.items.entries()) {
-      assert(plain(item) && item.transactionId === original.id && item.position === i);
-      validateId(item.id); assert(!ids.has(item.id)); ids.add(item.id);
-      line(item);
-      const part = row.allocations[i];
-      assert(plain(part) && part.itemId === item.id && money(part.amount) <= money(item.allocatedRevenue));
-    }
-    validateRevenue(basis.items, basis.receivedAmount);
-    assert(sum(basis.items.map(i=>i.allocatedRevenue)) === BigInt(basis.receivedAmount));
-    assert(sum(row.allocations.map(i=>i.amount)) === BigInt(row.receivedAmount));
     if (!active(row)) return; // Historical split can differ from edited original.
-    assert(original.customerId === row.customerId && original.businessDate <= row.businessDate);
+    assert(active(original) && original.customerId === row.customerId && original.businessDate <= row.businessDate);
     const items = lines(original.id);
     assert(sameJson(basis, refundBasis(original,items)));
     for (const [i,part] of row.allocations.entries()) {

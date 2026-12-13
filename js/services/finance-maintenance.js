@@ -52,6 +52,32 @@ export function refundBasis(source, items) {
     items: items.map(({ updatedAt, deletedAt, ...line }) => line) };
 }
 
+export function validateRefundDate(value, sourceDate, limit = today()) {
+  const date = validateDate(value);
+  if (date < validateDate(sourceDate) || date > limit) {
+    fail("Ngày hoàn phải từ ngày giao dịch đến hôm nay");
+  }
+  return date;
+}
+
+export function validateRefundAllocations(row, items, soleRefund) {
+  const amount = validateMoney(row.receivedAmount, "Tiền hoàn");
+  const parts = row.allocations;
+  if (!Array.isArray(parts) || parts.length !== items.length ||
+      validateMoneyTotal(parts.map(part => part?.amount)) !== amount) {
+    fail("Tổng phân bổ hoàn tiền không hợp lệ");
+  }
+  // Soft deletion retains every sibling. Only a sole refund is certain to
+  // have had the full balance on every amount change, regardless of dates.
+  const expected = soleRefund && allocateRevenue(items.map(item => item.allocatedRevenue), amount);
+  parts.forEach((part, i) => {
+    if (part.itemId !== items[i].id || part.amount > items[i].allocatedRevenue ||
+        (expected && part.amount !== expected[i])) {
+      fail("Phân bổ hoàn tiền không hợp lệ");
+    }
+  });
+}
+
 export function createMaintenanceService(
   databaseProvider = openDB
 ) {
@@ -163,10 +189,7 @@ export function createMaintenanceService(
   /* CONCURRENCY */
 
   function checkVersion(record, expected) {
-    if (
-      expected != null &&
-      record.updatedAt !== expected
-    ) {
+    if (!expected || record.updatedAt !== expected) {
       fail(
         "Giao dịch đã thay đổi. " +
         "Vui lòng tải lại."
@@ -229,7 +252,7 @@ export function createMaintenanceService(
   function writeRefund(tx, data, action, record, input) {
     const creating = action === "create";
     const old = creating ? null : record;
-    if (!creating && (old.type !== "refund" || !input.expectedUpdatedAt ||
+    if (!creating && (old.type !== "refund" ||
         Boolean(old.deletedAt) !== (action === "restore"))) {
       fail("Khoản hoàn đã thay đổi. Vui lòng tải lại.");
     }
@@ -256,35 +279,26 @@ export function createMaintenanceService(
     const remaining = items.map(item => validateMoney(item.allocatedRevenue, "Doanh thu", true));
     if (validateMoneyTotal(remaining) !== validateMoney(source.receivedAmount)) incompatible();
 
-    function validateAllocations(row) {
-      if (!Array.isArray(row.allocations) || row.allocations.length !== items.length ||
-          validateMoneyTotal(row.allocations.map(line => line?.amount)) !== row.receivedAmount) incompatible();
-      row.allocations.forEach(({ itemId, amount }, index) => {
-        if (itemId !== items[index].id) incompatible();
-        if (amount > remaining[index]) fail("Dòng dịch vụ không còn đủ số tiền để hoàn");
-      });
-    }
-
+    const limit = today();
     for (const row of history) {
       if (row.deletedAt && row !== old) continue;
-      if (!sameJson(row.refundBasis, basis)) incompatible();
+      if (!sameJson(row.refundBasis, basis) || row.customerId !== source.customerId) incompatible();
+      validateRefundDate(row.businessDate, source.businessDate, limit);
+      validateRefundAllocations(row, items, history.length === 1);
       if (row === old) continue;
-      validateAllocations(row);
       row.allocations.forEach(({ amount }, index) => { remaining[index] -= amount; });
+    }
+    if (remaining.some((balance, i) => balance < (old?.allocations[i].amount ?? 0))) {
+      fail("Dòng dịch vụ không còn đủ số tiền để hoàn");
     }
 
     const fields = creating || action === "update" ? input : old;
     const receivedAmount = validateMoney(fields.receivedAmount, "Tiền hoàn");
-    const businessDate = validateDate(fields.businessDate ?? today());
-    if (businessDate < validateDate(source.businessDate) || businessDate > today()) {
-      fail("Ngày hoàn phải từ ngày giao dịch đến hôm nay");
-    }
+    const businessDate = validateRefundDate(fields.businessDate ?? limit, source.businessDate, limit);
     if (receivedAmount > validateMoneyTotal(remaining)) fail("Vượt số tiền còn được hoàn");
     // Restore the historical split only if every original line still covers it.
     let allocations = old?.allocations;
-    if (action === "restore") {
-      validateAllocations(old);
-    } else if (creating || (action === "update" && old.receivedAmount !== receivedAmount)) {
+    if (creating || (action === "update" && old.receivedAmount !== receivedAmount)) {
       const amounts = allocateRevenue(remaining, receivedAmount);
       allocations = items.map((line, i) => ({ itemId: line.id, amount: amounts[i] }));
     }

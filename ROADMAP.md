@@ -1,17 +1,18 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.22
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.23
 
 Ngày cập nhật: 13/12/2026
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
 Bản TEST đang chạy: 0.7.5.4-dev (B4-R2)
-Giai đoạn tiếp theo: V0.7.5C
+Bản phát triển: 0.7.5.5-dev (D1)
+Giai đoạn tiếp theo: D2 – V0.7.5.6
 Database version: 3
 
 Đã hoàn thành V0.1–V0.6. Đã nghiệm thu V0.5.4. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3.
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.21
-- TECHNICAL_SPEC.md V1.21
+- MASTER_CONTEXT.md V1.22
+- TECHNICAL_SPEC.md V1.22
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -23,9 +24,26 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã merge PR #28 tại `f6f02d5`, nghiệm thu iPhone 3/3 |
 | B3 – Tăng cường bảo mật | M6, M7, L1 | Đã merge PR #29 tại `dcbf1c7`, nghiệm thu iPhone 2/2 |
 | B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | B4 trên iPhone đạt Safari 3/3 và PWA 3/3. B4-R2 `75ab49c` đạt cập nhật và ngoại tuyến 2/2, chuyển dữ liệu TEST 4/4. H4 còn mở |
-| C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Đã bàn giao từ B4. Chưa có kết luận kiểm toán lại |
+| C – Kiểm toán lại | C1–C9 và các điểm còn mở sau B4 | Chủ sản phẩm đã duyệt lộ trình khắc phục |
+| D1 – V0.7.5.5 | C1, C3, C5 | Đã sửa và kiểm thử trên TEST, chờ review |
+| D2 – V0.7.5.6 | C2, C4, C6 | Kế tiếp |
+| D3 – V0.7.5.7 | C7, C8 | Đã lên kế hoạch |
+| D4 – V0.7.5.8 | C9, H4, L1 | Đã lên kế hoạch |
+| E | Xác minh cuối và đề nghị đóng V0.7 | Chưa thực hiện |
+
+Ưu tiên phát hành chung D1–D3 sau khi hoàn thành. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
+
+### Kết quả D1
+
+Đã tái hiện độc lập trên `main` tại `18051e0` theo bằng chứng C của chủ sản phẩm. Bản phát triển `0.7.5.5-dev` giữ DB v3 và backup v1/DB v2.
+
+- [x] **C1.** Hai dòng giá 100/100, thu 101 chia 51/50, hoàn 41 chia 21/20. Chặn file đổi thành 0/41 dù đã tính lại checksum. File đúng cho thu ròng 30/30. Chặn audit hoàn thiếu phân bổ và audit tạo lịch đã hủy. Giữ lịch sử hoàn nhiều lần, xóa và khôi phục hợp lệ.
+- [x] **C3.** Khôi phục thẻ thiếu `variantId`, dùng một trong hai lượt, đọc báo cáo và xuất lại thành công. Chặn ngày hoàn tương lai, điện thoại dài do khoảng trắng và biên nhận thiếu `updatedAt`. Giữ biên nhận cũ chưa có digest.
+- [x] **C5.** Sửa chi từ 1 lên 2 với phiên bản đúng. Từ chối sửa thành 3 với phiên bản cũ và thành 4 khi thiếu phiên bản. Kiểm tra cả sửa, xóa, khôi phục và tính nguyên tử khi từ chối.
+- [x] `CHROMIUM=/usr/bin/chromium npm test` đạt trên Node 24.22.3 và Chromium hệ thống 156. Có 39/39 kiểm thử Node, 360/360 ca trên 14 trang và toàn bộ luồng Playwright, gồm cập nhật ngoại tuyến từ B4-R2 lên D1 trên máy TEST, giữ nguyên 16 store.
+- [ ] Nghiệm thu iPhone khi có bản phát hành được duyệt. Chưa triển khai D2–D4, chưa đóng V0.7.
 
 ### V0.7.5B4 – Tách origin và chuyển dữ liệu TEST
 
@@ -41,7 +59,7 @@ Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần t�
 
 ### Bàn giao V0.7.5C
 
-Dùng [bằng chứng bàn giao B4](TECHNICAL_SPEC.md#bàn-giao-từ-b4-sang-v075c) và báo cáo V0.7.5A để kiểm toán lại độc lập. Chỉ dùng dữ liệu TEST.
+Giữ [bằng chứng bàn giao B4](TECHNICAL_SPEC.md#bàn-giao-từ-b4-sang-v075c) và báo cáo V0.7.5A để đối chiếu khi xử lý D4 và xác minh cuối ở E. Các mục dưới đây cần bằng chứng thực tế trước khi đóng V0.7. Chỉ dùng dữ liệu TEST.
 
 - [ ] **H4 còn mở.** Đối chiếu toàn bộ site Pages của tổ chức và quyền tạo site. Xác nhận hostname mới chỉ phục vụ Hôm Beauty. Kiểm tra trực tiếp hai origin qua HTTPS, phạm vi Service Worker, cache và sự độc lập của dữ liệu theo [quy trình phát hành](TECHNICAL_SPEC.md#phát-hành-sau-phê-duyệt).
 - [ ] Kiểm tra riêng [cài mới sạch R2](TECHNICAL_SPEC.md#nhận-diện-cập-nhật-khi-cài-lần-đầu) trên iPhone TEST khác. Mở lần đầu trong Safari và PWA, kiểm tra không báo nhầm cập nhật và mở lại ngoại tuyến. Không gỡ bản đang giữ dữ liệu.
@@ -898,4 +916,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.22
+END OF DEVELOPMENT ROADMAP V1.23

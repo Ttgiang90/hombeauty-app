@@ -52,7 +52,7 @@ async function run(browser) {
   const cachesAfterUpgrade = await page.evaluate(() => caches.keys());
   assert.equal(cachesAfterUpgrade.length, 1);
   assert.notEqual(oldCaches[0], cachesAfterUpgrade[0]);
-  assert.equal(cachesAfterUpgrade[0].replace(/-b\d+(?:-r\d+)?$/, ""), "hombeauty-app-v" + version);
+  assert.equal(cachesAfterUpgrade[0].replace(/-[bd]\d+(?:-r\d+)?$/, ""), "hombeauty-app-v" + version);
   console.log("Upgrade, offline, empty profile OK");
   const today = await page.evaluate(async () => (await import("/js/utils.js")).today());
   await click("Ghi thu");
@@ -99,7 +99,8 @@ async function run(browser) {
   for (const action of ["deleteRecord", "restoreRecord"]) {
     await page.evaluate(async ([action, id]) => {
       const { maintenance } = await import("/js/services/finance-maintenance.js");
-      await maintenance[action]("income", id);
+      const { transaction } = await maintenance.getRecord("income", id);
+      await maintenance[action]("income", id, transaction.updatedAt);
     }, [action, id]);
     await profile("TEST An");
     assert.equal(await main.locator(".profile-entry").count(), action === "deleteRecord" ? 0 : 1);

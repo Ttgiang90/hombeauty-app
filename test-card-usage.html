@@ -82,8 +82,8 @@ try {
   check(first.transaction.customerId === "c" && first.usage.note === "Bạn Lan", "Dùng chung");
   check(first.transaction.isVisit && first.transaction.type === "service" &&
     first.transaction.receivedAmount === 0 && first.items[0].allocatedRevenue === 0, "Không thu");
-  await rejects(() => ledger.editIncome(first.transaction.id, {}), "Chặn sửa", /liên kết/);
-  await rejects(() => ledger.deleteRecord("income", first.transaction.id), "Chặn xóa", /liên kết/);
+  await rejects(() => ledger.editIncome(first.transaction.id, { expectedUpdatedAt: first.transaction.updatedAt }), "Chặn sửa", /liên kết/);
+  await rejects(() => ledger.deleteRecord("income", first.transaction.id, first.transaction.updatedAt), "Chặn xóa", /liên kết/);
   await put("services", { ...service, id: "new", name: "Mới", defaultPrice: 300 });
   const upgrade = { serviceId: "new" };
   const paid = await use({ sessionsUsed: 2, upgrade, surcharge: 100, extras: [

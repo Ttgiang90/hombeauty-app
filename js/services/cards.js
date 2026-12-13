@@ -20,7 +20,7 @@ function totalSessions(purchased, bonus) {
 export function calculateCardSummary(card, usages, date = today()) {
   validateDate(date);
   validateEnum(card.status, ["active", "cancelled"], "Trạng thái");
-  if (card.expiryDate !== null) validateDate(card.expiryDate);
+  if (card.expiryDate != null) validateDate(card.expiryDate);
 
   const total = totalSessions(card.purchasedSessions, card.bonusSessions);
   let used = validateQuantity(card.openingUsedSessions, "Lượt cũ", true);
@@ -43,8 +43,15 @@ export function calculateCardSummary(card, usages, date = today()) {
   };
 }
 
-function sameService(a, b) {
-  return a.serviceId === b.serviceId && (a.variantId ?? null) === b.variantId;
+// Older JSON can omit optional fields. Compare absent variants without
+// changing the stored snapshot (including its distinction from explicit null).
+export function sameService(a, b) {
+  return a.serviceId === b.serviceId && (a.variantId ?? null) === (b.variantId ?? null);
+}
+
+export function sameServiceSnapshot(a, b) {
+  return sameService(a, b) && a.serviceNameSnapshot === b.serviceNameSnapshot &&
+    (a.variantNameSnapshot ?? null) === (b.variantNameSnapshot ?? null);
 }
 
 function hasExternalLink(data, record) {
@@ -76,9 +83,7 @@ export function validateUsageSet(transaction, usage, items) {
   const [covered, ...paid] = items;
   // A previous edit may have archived whole sets of lines. Only the latest
   // set is live, including while the transaction is in the trash.
-  const matches = row => sameService(row, covered) &&
-    row.serviceNameSnapshot === covered.serviceNameSnapshot &&
-    row.variantNameSnapshot === covered.variantNameSnapshot;
+  const matches = row => sameServiceSnapshot(row, covered);
   if (transaction.type !== "service" || transaction.isVisit !== true ||
       !usage.id || usage.id !== transaction.cardUsageId || usage.transactionId !== transaction.id ||
       usage.cardId !== transaction.cardId || usage.businessDate !== transaction.businessDate ||
@@ -143,11 +148,9 @@ function readSale(data, card) {
       data.cardUsages.some(row => row.transactionId === saleTransactionId) ||
       sale.type !== "card_sale" || sale.customerId !== customerId ||
       sale.businessDate !== card.purchaseDate ||
-      original.serviceId !== card.serviceId || original.variantId !== card.variantId ||
+      !sameServiceSnapshot(original, card) ||
       original.groupId !== card.groupId || original.quantity !== 1 ||
       original.lineTotal !== sale.subtotal || original.allocatedRevenue !== sale.receivedAmount ||
-      original.serviceNameSnapshot !== card.serviceNameSnapshot ||
-      original.variantNameSnapshot !== card.variantNameSnapshot ||
       data.cards.some(row => row.id !== cardId && row.saleTransactionId === saleTransactionId)) {
     throw new ValidationError("Liên kết bán thẻ không hợp lệ");
   }
@@ -399,7 +402,7 @@ export function createCardService(databaseProvider = openDB) {
         }
         validateCustomerLink(validateId(card.customerId, "Khách hàng"), data.customers);
         card.purchaseDate = validateDate(input.businessDate === undefined ? old.purchaseDate : input.businessDate);
-        if ((card.expiryDate !== null && validateDate(card.expiryDate) < card.purchaseDate) ||
+        if ((card.expiryDate != null && validateDate(card.expiryDate) < card.purchaseDate) ||
             history.some(row => validateDate(row.businessDate) < card.purchaseDate ||
               (card.expiryDate && row.businessDate > card.expiryDate))) {
           throw new ValidationError("Ngày bán không phù hợp với lịch sử hoặc thời hạn thẻ");

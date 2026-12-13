@@ -1,8 +1,8 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.21
+# HÔM BEAUTY – MASTER CONTEXT V1.22
 
 Ngày chốt: 13/12/2026
 
-Tham chiếu: TECHNICAL_SPEC.md V1.21 và ROADMAP.md V1.22
+Tham chiếu: TECHNICAL_SPEC.md V1.22 và ROADMAP.md V1.23
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -18,9 +18,26 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã merge PR #28 tại `f6f02d5`, nghiệm thu iPhone 3/3 |
 | B3 – Tăng cường bảo mật | M6, M7, L1 | Đã merge PR #29 tại `dcbf1c7`, nghiệm thu iPhone 2/2 |
 | B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | B4 trên iPhone đạt Safari 3/3 và PWA 3/3. B4-R2 `75ab49c` đạt cập nhật và ngoại tuyến 2/2, chuyển dữ liệu TEST 4/4. H4 còn mở |
-| C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Đã bàn giao từ B4. Chưa có kết luận kiểm toán lại |
+| C – Kiểm toán lại | C1–C9 và các điểm còn mở sau B4 | Chủ sản phẩm đã duyệt lộ trình khắc phục |
+| D1 – V0.7.5.5 | C1, C3, C5 | Đã sửa và kiểm thử trên TEST, chờ review |
+| D2 – V0.7.5.6 | C2, C4, C6 | Kế tiếp |
+| D3 – V0.7.5.7 | C7, C8 | Đã lên kế hoạch |
+| D4 – V0.7.5.8 | C9, H4, L1 | Đã lên kế hoạch |
+| E | Xác minh cuối và đề nghị đóng V0.7 | Chưa thực hiện |
+
+Ưu tiên phát hành chung D1–D3 sau khi hoàn thành. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
+
+### D1 – Toàn vẹn dữ liệu
+
+Bản phát triển `0.7.5.5-dev` giữ DB v3 và JSON backup v1/DB v2. Bản TEST đang dùng trên iPhone vẫn là B4-R2.
+
+- **C1.** Từ chối phân bổ hoàn tiền mâu thuẫn với bằng chứng lưu trong file, audit sai và chuyển trạng thái trái nghiệp vụ. Giữ phân bổ lịch sử khi thiếu căn cứ để xác định lại. Cảnh báo thiếu audit tạo, không tự thêm bản ghi.
+- **C3.** Thẻ không có biến thể vẫn dùng được sau khôi phục. Kiểm tra ngày hoàn, độ dài dữ liệu thực lưu và biên nhận sao lưu, kể cả file cũ chưa có digest.
+- **C5.** Bắt buộc đối chiếu phiên bản khi sửa, xóa hoặc khôi phục thu, chi và hoàn tiền. Nếu thiếu hoặc sai phiên bản, giữ nguyên dữ liệu và audit.
+
+Đã tái hiện độc lập trên `18051e0` theo trích đoạn kiểm toán C do chủ sản phẩm cung cấp. [Kết quả D1](ROADMAP.md#kết-quả-d1) chỉ áp dụng cho TEST. Chưa phát hành hay nghiệm thu D1 trên iPhone.
 
 ### V0.7.5B4 – Origin riêng và chuyển đổi an toàn
 
@@ -735,9 +752,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.21
-- TECHNICAL_SPEC.md V1.21
-- ROADMAP.md V1.22
+- MASTER_CONTEXT.md V1.22
+- TECHNICAL_SPEC.md V1.22
+- ROADMAP.md V1.23
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -750,4 +767,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.21
+END OF MASTER CONTEXT V1.22
