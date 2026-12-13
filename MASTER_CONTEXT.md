@@ -1,10 +1,19 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.27
+# HÔM BEAUTY – MASTER CONTEXT V1.28
 
 Ngày chốt: 13/12/2026 (UTC)
 
-Tham chiếu: TECHNICAL_SPEC.md V1.27 và ROADMAP.md V1.28
+Tham chiếu: TECHNICAL_SPEC.md V1.28 và ROADMAP.md V1.29
 
-**Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
+**Giai đoạn hiện tại · [V0.8 – UI Refinement](ROADMAP.md#10-milestone-08--v08)**
+
+Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety** sau khi nghiệm thu **2/2** trên [bản TEST `0.7.5.7.1-dev`](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49153910484) từ [PR #39](https://github.com/Ttgiang90/hombeauty-app/pull/39) tại `a32f6b1`.
+
+1. **iPhone** kiểm tra được file JSON cũ và xuất được bản sao lưu mới.
+2. **MagicPad** khôi phục thành công, số liệu đối chiếu khớp.
+
+V0.8 tập trung tinh chỉnh giao diện. Tiếp tục dùng dữ liệu TEST trên bản đã nghiệm thu.
+
+**Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
 **V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4** đã nghiệm thu iPhone 2/2. B1 đã merge PR #27 tại `9e3a133`, nghiệm thu iPhone 2/2. B2 đã merge PR #28 tại `f6f02d5`, chủ sản phẩm nghiệm thu iPhone 3/3. B3 đã merge PR #29 tại `dcbf1c7`, nghiệm thu iPhone 2/2. B4 dùng `0.7.5.4-dev`, giữ HomBeautyApp v3 với 16 store và định dạng backup v1/DB v2 với 14 store.
 
@@ -20,30 +29,34 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | B4 trên iPhone đạt Safari 3/3 và PWA 3/3. B4-R2 `75ab49c` đạt cập nhật và ngoại tuyến 2/2, chuyển dữ liệu TEST 4/4. Xem kết quả H4 ở E |
 | C – Kiểm toán lại | C1–C9 và các điểm còn mở sau B4 | Chủ sản phẩm đã duyệt lộ trình khắc phục |
 | D1 – V0.7.5.5 | C1, C3, C5 | Đã review PASS, merge PR #34 tại `35778c4`, CI sau merge đạt |
-| D2 – V0.7.5.6 | C2, C4, C6 | C2, C4 và phòng ngừa C6 đạt. Đề xuất chấp nhận có điều kiện rủi ro không thể khôi phục sổ thống nhất khi vượt trần |
+| D2 – V0.7.5.6 | C2, C4, C6 | C2, C4 và phòng ngừa C6 đạt. Chấp nhận rủi ro còn lại của C6 với điều kiện đánh giá lại từ 80% |
 | D3 – V0.7.5.7 | C7, C8 | Đã merge PR #36 tại `8b6584a`, CI sau merge đạt. Đã phát hành TEST, iPhone cập nhật giữ nguyên dữ liệu |
 | D4 – V0.7.5.8 | C9, H4, L1 | Đã rà soát cấu hình. C9 và L1 đạt trong phạm vi một chủ. Chủ sản phẩm xác nhận H4 đạt 3/3 trên Chrome MagicPad 2 ở E1 |
-| E | Nghiệm thu tổng hợp | Tạm dừng nghiệm thu khôi phục. Đang kiểm thử hotfix V0.7.5.7.1, chưa đóng V0.7 |
+| E | Nghiệm thu tổng hợp | Hotfix V0.7.5.7.1 đạt 2/2 trên iPhone và MagicPad. Chủ sản phẩm đã chốt V0.7 |
 
 D1–D3 đã [phát hành chung trên TEST](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49149809242) tại `42c298a`. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
 
-Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
+### Giới hạn đã thống nhất khi chốt V0.7
+
+- **C6.** Giữ một sổ và một file JSON v1, không triển khai sao lưu nhiều phần. Khi đạt 80% một trong ba giới hạn (64 MiB UTF-8, 2.000.000 nút, độ sâu 64), chủ salon sao lưu, kiểm tra file và [đánh giá lại dung lượng](ROADMAP.md#kết-quả-d2). Ứng dụng hủy lần ghi vượt trần. Công cụ cứu hộ không bảo đảm khôi phục được một sổ thống nhất vượt trần.
+- **Salon một chủ.** Chủ sản phẩm có thể tự duyệt phát hành. Quản trị viên có quyền bỏ qua bảo vệ môi trường `github-pages`. Khi phát hành, chủ sản phẩm [đối chiếu SHA trước khi duyệt](TECHNICAL_SPEC.md#phát-hành-sau-phê-duyệt) và không dùng quyền bỏ qua. Không bắt buộc người duyệt thứ hai.
+- **Cài sạch iOS.** Chưa kiểm tra cài mới trên iPhone sạch vì không có iPhone TEST thứ hai. Giữ nguyên PWA đang chứa dữ liệu. Kết quả 2/2 không bao gồm ca này.
 
 ### E – Khôi phục dữ liệu lịch sử
 
-Chủ sản phẩm đã kiểm tra file trước cập nhật. Sau khi lên D3, MagicPad không khôi phục được và iPhone báo lỗi thứ tự tại auditLogs #23. Giữ nguyên PWA iPhone và file gốc. Chưa nghiệm thu hotfix trên thiết bị. Xem [phạm vi sửa](TECHNICAL_SPEC.md#hotfix-v07571).
+D3 giữ nguyên dữ liệu iPhone nhưng từ chối file cũ tại `auditLogs #23`. [Hotfix V0.7.5.7.1](TECHNICAL_SPEC.md#hotfix-v07571) đọc được lịch sử ghi thu trước V0.3.3 mà không sửa lịch sử. MagicPad dùng để đối chiếu khôi phục. Chỉ ghi TEST trên PWA iPhone, không ghi song song trên hai máy.
 
 ### D4 – Bảo mật cho salon một chủ
 
 - **C9.** GitHub xác nhận cả hai nhánh `main` được bảo vệ, không có ngoại lệ trong ruleset. Chủ sản phẩm xác nhận 2FA, đã rà soát quyền và GitHub Apps, không có deploy key. Các mục quản trị này chỉ kiểm chứng độc lập được một phần.
-- **H4.** B4-R2 dùng hostname riêng. Chủ sản phẩm xác nhận tổ chức chỉ có một kho. Giữ riêng hostname này cho Hôm Beauty. Cần kiểm tra trực tiếp hai site ở E vì dữ liệu B3 vẫn nằm trên origin dùng chung.
+- **H4.** B4-R2 dùng hostname riêng. Chủ sản phẩm xác nhận tổ chức chỉ có một kho. Giữ riêng hostname này cho Hôm Beauty. Chủ sản phẩm xác nhận dữ liệu hai origin độc lập trên Chrome MagicPad 2. Dữ liệu B3 vẫn nằm trên origin dùng chung.
 - **L1.** Nguồn bắt buộc PR và `checks`. Workflow hai kho giống nhau, ghim đủ SHA và chỉ kiểm thử khi có PR hoặc push. Đích cho phép fast-forward để giữ SHA. Chủ vẫn phải so SHA trước khi duyệt phát hành và có thể tự duyệt.
 
-D4 chỉ cập nhật tài liệu. Giữ bản phát triển `0.7.5.7-dev`, chỉ ghi TEST trên PWA B4-R2 và giữ B3 để đối chiếu. Xem [bằng chứng D4](TECHNICAL_SPEC.md#xác-minh-d4) và [bàn giao E](ROADMAP.md#chuẩn-bị-nghiệm-thu-tổng-hợp). Chưa phê duyệt phát hành hoặc dùng dữ liệu thật.
+Xem [bằng chứng D4](TECHNICAL_SPEC.md#xác-minh-d4) và [kết quả nghiệm thu E](ROADMAP.md#e--nghiệm-thu-tổng-hợp).
 
 ### D3 – Cập nhật an toàn
 
-Bản phát triển `0.7.5.7-dev` dựa trên D2 đã merge qua PR #35 tại `7975828`. Giữ IndexedDB v3 với 16 store và backup v1/DB v2. Bản TEST trên iPhone vẫn là B4-R2.
+Bản phát triển `0.7.5.7-dev` dựa trên D2 đã merge qua PR #35 tại `7975828`. Giữ IndexedDB v3 với 16 store và backup v1/DB v2.
 
 - **C7.** Ứng dụng chỉ đề nghị cập nhật khi đã tải và lưu đủ tài nguyên khớp với cùng một bản build. Nếu tải hoặc lưu thất bại, tiếp tục dùng bản đang chạy, kể cả ngoại tuyến.
 - **C8.** Khi đang sửa KPI hoặc danh mục dịch vụ, chi phí, có thể từ chối bỏ nội dung để tiếp tục nhập. Ứng dụng chặn chuyển màn hình và cập nhật trong lúc lưu. Cập nhật từ cửa sổ khác không tự tải lại cửa sổ đang nhập.
@@ -52,7 +65,7 @@ Khi nâng từ bản cũ lên D3 lần đầu, hãy lưu xong các biểu mẫu 
 
 ### D2 – Sao lưu và khôi phục
 
-Bản phát triển `0.7.5.6-dev` giữ DB v3 và backup JSON v1/DB v2. Bản TEST trên iPhone vẫn là B4-R2. [Kiểm thử D2](ROADMAP.md#kết-quả-d2) dùng dữ liệu giả.
+Bản phát triển `0.7.5.6-dev` giữ DB v3 và backup JSON v1/DB v2. [Kiểm thử D2](ROADMAP.md#kết-quả-d2) dùng dữ liệu giả.
 
 **Nguyên tắc thiết kế.** Hôm Beauty là salon nhỏ do một chủ vận hành. Ưu tiên quy trình chủ salon có thể tự thực hiện và kiểm tra hằng ngày với một sổ và một file sao lưu. Giữ kiến trúc hiện tại, giới hạn an toàn và công cụ cứu hộ trên TEST. D2 không triển khai sao lưu nhiều phần. Chỉ xem xét tăng độ phức tạp khi có số liệu sử dụng thực tế và chủ sản phẩm phê duyệt.
 
@@ -62,17 +75,17 @@ Bản phát triển `0.7.5.6-dev` giữ DB v3 và backup JSON v1/DB v2. Bản TE
 
 **Rủi ro còn lại.** Công cụ cứu hộ có thể giúp đối chiếu lịch sử theo từng phần nhưng không khôi phục được một sổ thống nhất vượt trần. Một nhóm liên kết quá lớn có thể khiến việc chia file thất bại. Khi hết chỗ, ứng dụng có thể phải từ chối ghi thu chi. Xuất file không làm giảm dung lượng của sổ.
 
-**Đề xuất chấp nhận có điều kiện.** Ngay khi dữ liệu thực tế chạm cảnh báo 80% ở bất kỳ giới hạn nào, chủ salon sao lưu, kiểm tra file và [đánh giá lại C6](ROADMAP.md#kết-quả-d2) trước khi chạm trần. Không tự xóa dữ liệu, audit hoặc snapshot để lấy chỗ.
+**Chấp nhận có điều kiện.** Ngay khi dữ liệu thực tế chạm cảnh báo 80% ở bất kỳ giới hạn nào, chủ salon sao lưu, kiểm tra file và [đánh giá lại C6](ROADMAP.md#kết-quả-d2) trước khi chạm trần. Không tự xóa dữ liệu, audit hoặc snapshot để lấy chỗ.
 
 ### D1 – Toàn vẹn dữ liệu
 
-Bản phát triển `0.7.5.5-dev` giữ DB v3 và JSON backup v1/DB v2. Bản TEST đang dùng trên iPhone vẫn là B4-R2.
+Bản phát triển `0.7.5.5-dev` giữ DB v3 và JSON backup v1/DB v2.
 
 - **C1.** Từ chối phân bổ hoàn tiền mâu thuẫn với bằng chứng lưu trong file, audit sai và chuyển trạng thái trái nghiệp vụ. Giữ phân bổ lịch sử khi thiếu căn cứ để xác định lại. Cảnh báo thiếu audit tạo, không tự thêm bản ghi.
 - **C3.** Thẻ không có biến thể vẫn dùng được sau khôi phục. Kiểm tra ngày hoàn, độ dài dữ liệu thực lưu và biên nhận sao lưu, kể cả file cũ chưa có digest.
 - **C5.** Bắt buộc đối chiếu phiên bản khi sửa, xóa hoặc khôi phục thu, chi và hoàn tiền. Nếu thiếu hoặc sai phiên bản, giữ nguyên dữ liệu và audit.
 
-Đã tái hiện độc lập trên `18051e0` theo trích đoạn kiểm toán C do chủ sản phẩm cung cấp. [Kết quả D1](ROADMAP.md#kết-quả-d1) chỉ áp dụng cho TEST. Chưa phát hành hay nghiệm thu D1 trên iPhone.
+Đã tái hiện độc lập trên `18051e0` theo trích đoạn kiểm toán C do chủ sản phẩm cung cấp. [Kết quả D1](ROADMAP.md#kết-quả-d1) chỉ áp dụng cho TEST.
 
 ### V0.7.5B4 – Origin riêng và chuyển đổi an toàn
 
@@ -80,9 +93,9 @@ Bản phát triển `0.7.5.5-dev` giữ DB v3 và JSON backup v1/DB v2. Bản TE
 - Đã phát hành TEST từ `hombeauty-app/hombeauty-app.github.io`, chỉ phục vụ Hôm Beauty tại https://hombeauty-app.github.io/. Không cho dự án khác cùng hostname vì đường dẫn không cách ly IndexedDB. Chỉ triển khai sau phê duyệt, từ artifact đã kiểm thử đúng SHA.
 - B4 (PR #30) báo nhầm có bản mới khi cài lần đầu. Đã phát hành [B4-R2](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49083623473) từ PR #31, giữ phiên bản `0.7.5.4-dev`. Chủ sản phẩm đã kiểm tra cập nhật và ngoại tuyến trên iPhone. Chưa thử riêng cài mới sạch R2 trên iPhone.
 - Chủ sản phẩm xác nhận [chuyển dữ liệu TEST qua JSON](TECHNICAL_SPEC.md#nghiệm-thu-b4-trên-iphone) đạt 4/4. PWA mới khớp với file nguồn ở cả 14 nhóm khi đối chiếu. Hai ứng dụng không đồng bộ dữ liệu.
-- **Từ khi chủ sản phẩm xác nhận ngày 13/12/2026 sau PR #32, chỉ ghi dữ liệu TEST trên PWA B4-R2.** Giữ nguyên B3 để đối chiếu và dự phòng. Không ghi thêm ở B3 hoặc Safari, không nhập dữ liệu thật. Nếu có sai lệch, dừng ghi và bảo toàn cả hai bên. Xem [quy trình phát hành](TECHNICAL_SPEC.md#phát-hành-sau-phê-duyệt) và [chuyển đổi, rollback](TECHNICAL_SPEC.md#chuyển-trên-iphone-và-rollback).
+- **Từ PR #32, chỉ ghi TEST trên PWA iPhone đã chuyển dữ liệu sang origin riêng và cập nhật từ B4-R2.** Giữ nguyên B3 để đối chiếu và dự phòng. Không ghi thêm ở B3 hoặc Safari, không nhập dữ liệu thật. Nếu có sai lệch, dừng ghi và bảo toàn cả hai bên. Xem [quy trình phát hành](TECHNICAL_SPEC.md#phát-hành-sau-phê-duyệt) và [chuyển đổi, rollback](TECHNICAL_SPEC.md#chuyển-trên-iphone-và-rollback).
 
-**Bàn giao V0.7.5C.** Chủ sản phẩm xác nhận 12/12 bước đã thử trên iPhone qua bốn đợt. H4 còn mở. Xem [phạm vi kiểm tra còn lại](ROADMAP.md#bàn-giao-v075c) và [bằng chứng triển khai](TECHNICAL_SPEC.md#bàn-giao-từ-b4-sang-v075c).
+**Bàn giao V0.7.5C.** Chủ sản phẩm xác nhận 12/12 bước đã thử trên iPhone qua bốn đợt. H4 được xác nhận ở E1. Xem [kết quả bàn giao](ROADMAP.md#bàn-giao-v075c) và [bằng chứng triển khai](TECHNICAL_SPEC.md#bàn-giao-từ-b4-sang-v075c).
 
 ### V0.7.5B3 – Bảo mật và phát hành (lịch sử)
 
@@ -102,7 +115,7 @@ B3 giữ địa chỉ https://ttgiang90.github.io/hombeauty-app/ và không đ�
 
 **Phương án backup A** giữ JSON hiện tại, lưu trên iCloud Drive riêng tư vào cuối mỗi ngày có giao dịch và giữ thêm một bản độc lập định kỳ. Chưa triển khai mã hóa bằng mật khẩu. Xem quy trình cứu hộ trong [đặc tả kỹ thuật](TECHNICAL_SPEC.md#quy-trình-cứu-hộ-trên-test).
 
-Lộ trình V0.7
+Phạm vi V0.7 đã hoàn thành
 
 - V0.7.1 – Backup Engine & Export.
 - V0.7.2 – Backup Validation.
@@ -112,7 +125,7 @@ Lộ trình V0.7
 
 V0.5.3-dev đã vào `main` qua PR #12 tại `356c514`, nghiệm thu rút gọn 6/6. Codex báo cáo 14 bộ kiểm thử tự động đạt 358/358. Ba bộ Playwright đều đạt, tính riêng.
 
-**Chưa đủ điều kiện vận hành bằng dữ liệu kinh doanh thật.** Cần đánh giá bảo mật origin, kiểm chứng khôi phục trên thiết bị khác và xử lý các trường hợp migration thất bại.
+**Phạm vi nghiệm thu V0.7 chỉ gồm dữ liệu TEST.** Việc sử dụng dữ liệu kinh doanh thật vẫn cần chủ sản phẩm phê duyệt riêng.
 
 **Lịch sử V0.1–V0.4**
 
@@ -569,7 +582,7 @@ Mở giao dịch từ Thu chi hoặc lịch sử thẻ. Giữ chủ thẻ, thẻ
 - Hiển thị đầy đủ số tiền và đơn vị đồng ở chi tiết giao dịch, tổng tiền và báo cáo. Hỗ trợ dấu phân cách hàng nghìn khi nhập tiền.
 - Database luôn lưu chính xác số nguyên VND. Quy tắc làm tròn khi rút gọn còn mở, tách biệt với làm tròn khi phân bổ doanh thu.
 
-Các mục dưới đây mô tả thiết kế tổng thể. Thẻ và lịch hẹn đã nghiệm thu theo phạm vi trên. Hoàn tiền đã nghiệm thu trong phạm vi V0.5.4. Báo cáo tài chính đang chờ nghiệm thu V0.6.2.
+Các mục dưới đây mô tả thiết kế tổng thể. Thẻ và lịch hẹn đã nghiệm thu theo phạm vi trên. Hoàn tiền đã nghiệm thu trong phạm vi V0.5.4. Báo cáo tài chính đã được nghiệm thu ở V0.6.2.
 
 ### 6.1. Điều hướng
 
@@ -787,9 +800,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.27
-- TECHNICAL_SPEC.md V1.27
-- ROADMAP.md V1.28
+- MASTER_CONTEXT.md V1.28
+- TECHNICAL_SPEC.md V1.28
+- ROADMAP.md V1.29
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -802,4 +815,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.27
+END OF MASTER CONTEXT V1.28
