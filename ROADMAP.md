@@ -1,4 +1,4 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.20
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.21
 
 Ngày cập nhật: 13/12/2026
 Repository: hombeauty-app
@@ -9,8 +9,8 @@ Database version: 3
 Đã hoàn thành V0.1–V0.6. Đã nghiệm thu V0.5.4. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3.
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.19
-- TECHNICAL_SPEC.md V1.19
+- MASTER_CONTEXT.md V1.20
+- TECHNICAL_SPEC.md V1.20
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -21,7 +21,7 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | B1 – Toàn vẹn dữ liệu | H1 phân bổ và khả năng nhập lại backup, H5 số lượt và trạng thái thẻ, M1 liên kết và audit, M2 quy tắc nhập và ghi, M3 kênh liên hệ CSV | Đã merge PR #27, nghiệm thu iPhone 2/2 |
 | B2 – Bảo vệ dữ liệu khi vận hành | H2, H3, M4, M5, L2 | Đã merge PR #28 tại `f6f02d5`, nghiệm thu iPhone 3/3 |
 | B3 – Tăng cường bảo mật | M6, M7, L1 | Đã merge PR #29 tại `dcbf1c7`, nghiệm thu iPhone 2/2 |
-| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | Đã phát hành TEST tại `5b4c4f7`. Safari 3/3, PWA 3/3 trên iPhone. Chưa chuyển JSON, H4 còn mở |
+| B4 – Tách origin | H4, dùng GitHub Organization riêng cho Hôm Beauty | B4 trên iPhone đạt Safari 3/3 và PWA 3/3. B4-R2 `75ab49c` đạt cập nhật và ngoại tuyến 2/2, chuyển dữ liệu TEST 4/4. H4 còn mở |
 | C – Kiểm tra sau sửa | Kiểm toán lại độc lập và nghiệm thu trên thiết bị thực tế | Chưa thực hiện |
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
@@ -32,9 +32,11 @@ Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần t�
 - [x] Chuẩn bị manifest root, cache mới và điều kiện phát hành riêng cho repo đích. Giữ CSP, allowlist và kiểm thử B3.
 - [x] Kiểm thử Chromium cục bộ với hai origin, cài PWA, offline, khôi phục JSON TEST tổng hợp, đối chiếu 14 nhóm, bảo toàn B3 và cập nhật mô phỏng sau khôi phục.
 - [x] PR #30 đã merge. CI xanh, Pages nguồn giữ B3. [Phát hành TEST B4](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49069335680) tại SHA `5b4c4f7` với 39 file đã đối chiếu, HTTPS và reviewer.
-- [x] Chủ sản phẩm xác nhận Safari 3/3 và PWA 3/3 trên iPhone. Chưa khôi phục JSON.
-- [ ] Review và phát hành riêng [bản sửa thông báo cập nhật nhầm](TECHNICAL_SPEC.md#nhận-diện-cập-nhật-khi-cài-lần-đầu). Kiểm tra lại cài mới và cập nhật từ B4 trên iPhone TEST.
-- [ ] [Nghiệm thu khôi phục và đối chiếu JSON TEST](TECHNICAL_SPEC.md#chuyển-trên-iphone-và-rollback) khi được duyệt. Kiểm tra phương án rollback. Chỉ ghi trên một PWA sau chuyển đổi.
+- [x] Chủ sản phẩm xác nhận B4 trên iPhone đạt Safari 3/3 và PWA 3/3. Cả hai báo nhầm có bản mới khi cài lần đầu.
+- [x] PR #31 đã merge. [Phát hành TEST B4-R2](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49083623473) tại `75ab49c`. Chủ sản phẩm xác nhận cập nhật và mở lại ngoại tuyến đạt 2/2.
+- [x] [Chuyển dữ liệu TEST trên iPhone](TECHNICAL_SPEC.md#nghiệm-thu-b4-trên-iphone) đạt 4/4. File nguồn hợp lệ, khôi phục thành công, đối chiếu lại khớp 14 nhóm, kiểm tra số liệu, ngoại tuyến và bản sao lưu mới đều đạt.
+- [ ] Kiểm tra riêng [cài mới sạch R2](TECHNICAL_SPEC.md#nhận-diện-cập-nhật-khi-cài-lần-đầu) trên iPhone TEST khác khi có điều kiện. Giữ nguyên bản cài có dữ liệu.
+- [ ] Chủ sản phẩm chốt thời điểm chỉ ghi TEST trên PWA B4-R2. Giữ B3 để đối chiếu và áp dụng [phương án rollback](TECHNICAL_SPEC.md#chuyển-trên-iphone-và-rollback) nếu cần.
 - [ ] Xác minh H4 trên origin thực, kiểm toán lại ở giai đoạn C trước khi đóng V0.7.
 
 **Phương án backup A** giữ JSON hiện tại, lưu trên iCloud Drive riêng tư vào cuối mỗi ngày có giao dịch và giữ thêm một bản độc lập định kỳ. Chưa triển khai mã hóa bằng mật khẩu. Xem quy trình cứu hộ trong [đặc tả kỹ thuật](TECHNICAL_SPEC.md#quy-trình-cứu-hộ-trên-test).
@@ -834,7 +836,7 @@ Ttgiang90/hombeauty-app.
 GitHub Pages cũ giữ B3 đã nghiệm thu (0.7.5.3-dev):
 https://ttgiang90.github.io/hombeauty-app/
 
-Đích đã phát hành TEST B4 (0.7.5.4-dev, `5b4c4f7`):
+Đích đang chạy TEST B4-R2 (0.7.5.4-dev, `75ab49c`)
 https://hombeauty-app.github.io/
 
 Database:
@@ -887,4 +889,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.20
+END OF DEVELOPMENT ROADMAP V1.21
