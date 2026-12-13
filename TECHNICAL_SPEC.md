@@ -1,7 +1,7 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.25
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.26
 
-Ngày: 13/12/2026
-Tham chiếu: MASTER_CONTEXT.md V1.25 và ROADMAP.md V1.26
+Ngày: 13/12/2026 (UTC)
+Tham chiếu: MASTER_CONTEXT.md V1.26 và ROADMAP.md V1.27
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -21,16 +21,35 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | D1 – V0.7.5.5 | C1, C3, C5 | Đã review PASS, merge PR #34 tại `35778c4`, CI sau merge đạt |
 | D2 – V0.7.5.6 | C2, C4, C6 | C2, C4 và phòng ngừa C6 đạt. Đề xuất chấp nhận có điều kiện rủi ro không thể khôi phục sổ thống nhất khi vượt trần |
 | D3 – V0.7.5.7 | C7, C8 | Đã merge PR #36 tại `8b6584a`, CI sau merge đạt. Chờ phát hành và nghiệm thu iPhone |
-| D4 – V0.7.5.8 | C9, H4, L1 | Đã kiểm tra GitHub. Còn mở phần bảo vệ nhánh, quyền, 2FA và xác minh site thực tế |
-| E | Xác minh cuối và đề nghị đóng V0.7 | Chưa thực hiện |
+| D4 – V0.7.5.8 | C9, H4, L1 | Đã rà soát cấu hình. C9 và L1 đạt trong phạm vi một chủ. H4 chờ kiểm tra trực tiếp hai site ở E |
+| E | Nghiệm thu tổng hợp | Sẵn sàng chuyển sang E. Chưa đóng V0.7 |
 
-Ưu tiên phát hành chung D1–D3 sau khi hoàn thành. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
+D1–D3 chờ chủ sản phẩm duyệt phát hành chung trên TEST. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
 
 ### Xác minh D4
 
-Ngày 13/12/2026, đối chiếu GitHub API, workflow và hai commit đã phát hành. [CI push sau PR #36](https://github.com/Ttgiang90/hombeauty-app/actions/runs/49124758669) tại `8b6584a848e41baf6d46a94728379adc55c57039` đạt job `checks`, gồm build và kiểm thử. Bước upload và job `deploy` đều bị bỏ qua.
+Đối chiếu ngày 13/12/2026 (UTC) sau khi chủ sản phẩm cấu hình. Kho nguồn ở `560c8b7` sau PR #37, kho đích ở B4-R2 `75ab49c`. D4 không thay đổi mã, workflow, cài đặt hay bản phát hành.
+
+**C9 — Bảo vệ nhánh và quyền.** GitHub API trả về `protected=true` và danh sách quy tắc có hiệu lực trên cả hai nhánh `main`. Hai ruleset `Protect main` đều `active`, áp dụng cho nhánh mặc định (`main`), không loại trừ ref và có `bypass_actors=[]`.
+
+| Kho | Quy tắc có hiệu lực |
+| --- | --- |
+| [Nguồn · 4](https://github.com/Ttgiang90/hombeauty-app/rules/29423436) | Chặn xóa và force push. Bắt buộc PR, 0 lượt duyệt bắt buộc, yêu cầu `checks` của GitHub Actions (ID `15368`). Không bắt buộc cập nhật nhánh PR theo `main` trước khi merge. |
+| [Đích · 2](https://github.com/hombeauty-app/hombeauty-app.github.io/rules/29423531) | Chặn xóa và force push. Cho phép người có quyền ghi đẩy trực tiếp bằng fast-forward, giữ nguyên SHA nguồn. Không bắt buộc PR hoặc status check trước push. |
+
+Mỗi kho chỉ liệt kê `Ttgiang90` với quyền `admin` trong danh sách cộng tác viên. GitHub hiển thị một kho công khai của tổ chức, đúng kho đích.
+
+**Chủ sản phẩm xác nhận cho D4.** Đã bật 2FA, rà soát thành viên, quyền và GitHub Apps, tổ chức chỉ có một kho, hai kho không có deploy key. Workflow mặc định chỉ đọc, không được tạo hoặc duyệt PR. Actions phải ghim SHA đầy đủ và workflow từ người đóng góp bên ngoài cần được phê duyệt.
+
+**Giới hạn kiểm chứng.** API trả 403 cho chính sách Actions, deploy key, lời mời và danh sách GitHub Apps của tổ chức. Kết nối không cho biết trạng thái 2FA, đầy đủ thành viên, quyền tạo site hay số kho riêng tư. Không suy ra các cài đặt này từ một lần CI đạt.
+
+**L1 — CI và phát hành.** Cả hai kho chỉ có một workflow [Hôm Beauty CI](.github/workflows/backup-validation-ci.yml), đang hoạt động, cùng Git blob `c71b828a901af796965d4de5d0737f1b7289f63b`.
+
+- Cả 4 tham chiếu `uses` đều ghim SHA 40 ký tự. Workflow đặt `permissions: {}`, job `checks` chỉ có `contents: read`, không lưu thông tin xác thực, không tạo hoặc duyệt PR. Không lọc đường dẫn trên PR vào `main`. [CI push sau PR #37](https://github.com/Ttgiang90/hombeauty-app/actions/runs/49127351748) trước khi bật ruleset đã đạt `checks` đúng ID ứng dụng, bỏ qua upload và deploy.
+- PR và push chỉ kiểm thử. Chỉ chạy thủ công tại đích trên `main` với `approved_sha == github.sha` sau kiểm thử mới upload `dist/`. Chỉ khi upload thành công, job `deploy` mới chạy với `pages: write` và `id-token: write`. [Push B4-R2](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49083416533) và lần phát hành thủ công trong bảng dưới là bằng chứng lịch sử. Run, artifact, deployment và `main` đích cùng SHA `75ab49c44ddc32b62b94ca6d5b75fe50c42f1891`. D4 không chạy thử deploy hay tạo PR từ fork.
+- **Giới hạn một chủ.** Environment `github-pages` ở đích chỉ nhận nhánh `main`, yêu cầu `Ttgiang90` duyệt nhưng cho phép tự duyệt và quản trị viên bỏ qua bảo vệ (`prevent_self_review=false`, `can_admins_bypass=true`). Quyền này độc lập với danh sách bypass trống của ruleset. Một người vẫn có thể sửa workflow và duyệt phát hành. Workflow không tự so SHA với nguồn hay phát hiện `main` đổi trong lúc chờ. [Đối chiếu lại SHA trước khi duyệt](#phát-hành-sau-phê-duyệt).
 
 **H4 — Đã xác minh qua GitHub.** Cả hai site công khai dùng GitHub Actions (`build_type=workflow`), bắt buộc HTTPS, không có custom domain. Hai hostname khác nhau tạo hai origin riêng. Bảng ghi lần triển khai thành công gần nhất và giá trị dự kiến theo mã tại SHA tương ứng.
 
@@ -39,14 +58,7 @@ Ngày 13/12/2026, đối chiếu GitHub API, workflow và hai commit đã phát 
 | Nguồn `Ttgiang90/hombeauty-app` · https://ttgiang90.github.io/hombeauty-app/ | [B3 `dcbf1c7`](https://github.com/Ttgiang90/hombeauty-app/actions/runs/49052726508) | `/hombeauty-app/` | `hombeauty-app-v0.7.5.3-b3` |
 | Đích `hombeauty-app/hombeauty-app.github.io` · https://hombeauty-app.github.io/ | [B4-R2 `75ab49c`](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49083623473) | `/` | `hombeauty-app-v0.7.5.4-b4-r2` |
 
-**C9 và L1 — Đã xác minh qua GitHub.**
-
-- Mỗi kho chỉ liệt kê `Ttgiang90` với quyền `admin`. Cả hai nhánh `main` trả `protected=false`, không có quy tắc hiệu lực hay status check bắt buộc. CI chạy tự động nhưng chưa ngăn được ghi thẳng vào nguồn.
-- Workflow [Hôm Beauty CI](.github/workflows/backup-validation-ci.yml) giống nhau ở D3 và B4-R2. Tại đích, [push B4-R2](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49083416533) chỉ kiểm thử. Lần chạy thủ công sau đó đã kiểm thử, tải gói `github-pages`, được `Ttgiang90` duyệt và triển khai thành công. SHA của run, artifact, deployment và `main` đích đều là `75ab49c44ddc32b62b94ca6d5b75fe50c42f1891`.
-- Environment `github-pages` ở đích chỉ nhận nhánh `main`, cho chủ tự duyệt (`prevent_self_review=false`). Quản trị viên có thể bỏ qua bảo vệ (`can_admins_bypass=true`). Một người có thể sửa workflow và duyệt phát hành. Bước duyệt giúp phát hiện nhầm bản, không bảo vệ được khi tài khoản chủ bị chiếm.
-- Điều kiện `approved_sha == github.sha` đối chiếu với commit của lần chạy. Workflow không tự đối chiếu SHA nguồn hay phát hiện `main` thay đổi trong lúc chờ duyệt. [Quy trình phát hành](#phát-hành-sau-phê-duyệt) giữ nguyên SHA bằng fast-forward. Yêu cầu PR hoặc CI ở đích trước lần push đó có thể đổi SHA hoặc chặn đồng bộ.
-
-**Chưa xác minh.** Kết nối chỉ được cấp các kho đã chọn. Trong tổ chức chỉ thấy một kho công khai có Pages. Chưa xác nhận đầy đủ kho riêng tư, người có quyền tạo site, thành viên, lời mời, ứng dụng có quyền ghi, deploy key hay 2FA của chủ. API thiếu quyền hoặc không trả thông tin. Proxy trả 403 khi kết nối tới trang chủ, manifest và `sw.js` ở cả hai site. Chưa xác minh nội dung thực tế, scope, cache và IndexedDB trên hai site trong D4. Xem [việc của chủ salon](ROADMAP.md#hướng-dẫn-d4-cho-chủ-salon).
+**H4 — Chờ xác minh thực tế ở E.** Proxy trả 403 khi kết nối tới cả hai site. Chưa đối chiếu nội dung phục vụ, scope, cache và IndexedDB thực tế. Kiểm thử hai origin cục bộ chưa đủ để kết luận trên Pages. Giữ riêng hostname đích cho Hôm Beauty. Dữ liệu B3 còn trên thiết bị vẫn chịu rủi ro từ các trang cùng origin cũ. Xem [các bước còn lại](ROADMAP.md#bàn-giao-v075c).
 
 ### D3 – V0.7.5.7 – Cập nhật an toàn
 
@@ -142,7 +154,7 @@ Kết quả ở bước 3 xác nhận PWA mới khớp với file tại thời �
 | Kho đích và Pages TEST | GitHub ghi nhận B4-R2 `75ab49c` tại `https://hombeauty-app.github.io/`. Dùng GitHub Actions, bắt buộc HTTPS, không có tên miền tùy chỉnh. |
 | Bảo vệ phát hành | Environment `github-pages` chỉ cho phép nhánh `main`, yêu cầu `Ttgiang90` duyệt. Khi kiểm toán, rà soát cả chính sách tự duyệt và quyền bỏ qua bảo vệ của quản trị viên. |
 
-**Giới hạn xác minh.** Trong phạm vi quyền đọc hiện có, GitHub chỉ liệt kê một kho công khai có Pages. Chưa xác minh được danh sách đầy đủ các kho riêng tư. Proxy Cloud trả 403 khi đọc trực tiếp `sw.js` của hai website. H4 còn mở. Kiểm tra cài mới sạch R2 và cập nhật sau khôi phục đã đạt trên Chromium với dữ liệu TEST tổng hợp, chưa được xác nhận riêng trên iPhone. Xem [danh sách kiểm tra V0.7.5C](ROADMAP.md#bàn-giao-v075c).
+**Giới hạn khi bàn giao B4.** Trong phạm vi quyền đọc lúc đó, GitHub chỉ liệt kê một kho công khai có Pages. Chưa xác minh được danh sách đầy đủ các kho riêng tư. Proxy Cloud trả 403 khi đọc trực tiếp `sw.js` của hai website. H4 còn mở. Kiểm tra cài mới sạch R2 và cập nhật sau khôi phục đã đạt trên Chromium với dữ liệu TEST tổng hợp, chưa được xác nhận riêng trên iPhone. Xem [danh sách kiểm tra V0.7.5C](ROADMAP.md#bàn-giao-v075c).
 
 #### Phát hành sau phê duyệt
 
@@ -172,7 +184,7 @@ Kết quả ở bước 3 xác nhận PWA mới khớp với file tại thời �
 
 Meta chỉ áp dụng từ vị trí khai báo trong tài liệu. Nó không đặt HTTP header cho phản hồi khác như script Service Worker và không hỗ trợ `frame-ancestors` hay chế độ Report-Only. GitHub Pages không cung cấp cấu hình header tùy chỉnh cho từng dự án. Muốn cấm nhúng trang bằng `frame-ancestors 'none'` cần CSP trong HTTP response header ở nơi phân phối có hỗ trợ. Đường dẫn repository và `'self'` không cách ly các dự án cùng origin. H4 thuộc B4.
 
-**L1.** `.github/workflows/backup-validation-ci.yml` chạy không lọc đường dẫn trên PR vào main, push main và chạy thủ công. Actions ghim SHA theo tag chính thức. Job checks chỉ đọc contents, không lưu thông tin xác thực, lấy đủ lịch sử cho bản cũ. Chỉ push main qua kiểm thử mới upload `dist/` thành artifact `github-pages`. Job deploy phụ thuộc checks, chỉ có quyền ghi Pages và ID token, không checkout hay chạy mã của PR. PR và chạy thủ công chỉ kiểm thử.
+**L1 tại B3** (xem [workflow hiện hành](#xác-minh-d4)). `.github/workflows/backup-validation-ci.yml` chạy không lọc đường dẫn trên PR vào main, push main và chạy thủ công. Actions ghim SHA theo tag chính thức. Job checks chỉ đọc contents, không lưu thông tin xác thực, lấy đủ lịch sử cho bản cũ. Chỉ push main qua kiểm thử mới upload `dist/` thành artifact `github-pages`. Job deploy phụ thuộc checks, chỉ có quyền ghi Pages và ID token, không checkout hay chạy mã của PR. PR và chạy thủ công chỉ kiểm thử.
 
 **Tái hiện trên TEST.** Dùng checkout đầy đủ lịch sử Git, Node 24 và Bash. Chạy `npm ci --ignore-scripts`, `npx --no-install playwright install --with-deps --no-shell chromium`, rồi `npm test`. Lockfile ghim Playwright và dependency. CI dùng Chromium theo Playwright. Khi chạy với Chromium hệ thống, đặt biến `CHROMIUM` trỏ tới file thực thi và ghi rõ khác biệt này trong báo cáo.
 
@@ -1608,4 +1620,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.25
+END OF TECHNICAL SPECIFICATION V1.26

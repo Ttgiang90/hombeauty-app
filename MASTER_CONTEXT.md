@@ -1,8 +1,8 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.25
+# HÔM BEAUTY – MASTER CONTEXT V1.26
 
-Ngày chốt: 13/12/2026
+Ngày chốt: 13/12/2026 (UTC)
 
-Tham chiếu: TECHNICAL_SPEC.md V1.25 và ROADMAP.md V1.26
+Tham chiếu: TECHNICAL_SPEC.md V1.26 và ROADMAP.md V1.27
 
 **Đã hoàn thành V0.1–V0.6 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -22,21 +22,20 @@ V0.7.4 đã vào main qua PR #26 tại `c3e9937`, nghiệm thu iPhone 2/2. Kiể
 | D1 – V0.7.5.5 | C1, C3, C5 | Đã review PASS, merge PR #34 tại `35778c4`, CI sau merge đạt |
 | D2 – V0.7.5.6 | C2, C4, C6 | C2, C4 và phòng ngừa C6 đạt. Đề xuất chấp nhận có điều kiện rủi ro không thể khôi phục sổ thống nhất khi vượt trần |
 | D3 – V0.7.5.7 | C7, C8 | Đã merge PR #36 tại `8b6584a`, CI sau merge đạt. Chờ phát hành và nghiệm thu iPhone |
-| D4 – V0.7.5.8 | C9, H4, L1 | Đã kiểm tra GitHub. Còn mở phần bảo vệ nhánh, quyền, 2FA và xác minh site thực tế |
-| E | Xác minh cuối và đề nghị đóng V0.7 | Chưa thực hiện |
+| D4 – V0.7.5.8 | C9, H4, L1 | Đã rà soát cấu hình. C9 và L1 đạt trong phạm vi một chủ. H4 chờ kiểm tra trực tiếp hai site ở E |
+| E | Nghiệm thu tổng hợp | Sẵn sàng chuyển sang E. Chưa đóng V0.7 |
 
-Ưu tiên phát hành chung D1–D3 sau khi hoàn thành. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
+D1–D3 chờ chủ sản phẩm duyệt phát hành chung trên TEST. D4 áp dụng kiểm soát bảo mật phù hợp mô hình một chủ, không bắt buộc thêm quản trị viên hoặc người phê duyệt thứ hai.
 
 Phải xử lý đủ 14 phát hiện trước khi đóng V0.7. Chỉ phần tối ưu chuyên sâu về tài nguyên có thể thực hiện sau khi đo đạc.
 
 ### D4 – Bảo mật cho salon một chủ
 
-[CI sau merge D3](https://github.com/Ttgiang90/hombeauty-app/actions/runs/49124758669) đạt, không phát hành. D4 chỉ cập nhật tài liệu. Bản phát triển vẫn là `0.7.5.7-dev`. Chỉ ghi TEST trên PWA B4-R2 và giữ B3 để đối chiếu.
+- **C9.** GitHub xác nhận cả hai nhánh `main` được bảo vệ, không có ngoại lệ trong ruleset. Chủ sản phẩm xác nhận 2FA, đã rà soát quyền và GitHub Apps, không có deploy key. Các mục quản trị này chỉ kiểm chứng độc lập được một phần.
+- **H4.** B4-R2 dùng hostname riêng. Chủ sản phẩm xác nhận tổ chức chỉ có một kho. Giữ riêng hostname này cho Hôm Beauty. Cần kiểm tra trực tiếp hai site ở E vì dữ liệu B3 vẫn nằm trên origin dùng chung.
+- **L1.** Nguồn bắt buộc PR và `checks`. Workflow hai kho giống nhau, ghim đủ SHA và chỉ kiểm thử khi có PR hoặc push. Đích cho phép fast-forward để giữ SHA. Chủ vẫn phải so SHA trước khi duyệt phát hành và có thể tự duyệt.
 
-- **H4.** GitHub xác nhận hai hostname khác nhau. Chưa đủ bằng chứng để kết luận chỉ Hôm Beauty có thể xuất bản trên hostname mới.
-- **C9 và L1.** Hai kho đều chỉ liệt kê chủ salon là quản trị viên và đều chưa bảo vệ `main`. Đã đối chiếu quy trình phát hành theo SHA. Chưa xác minh được 2FA và toàn bộ quyền ngoài danh sách cộng tác viên.
-
-Xem [hướng dẫn cho chủ salon](ROADMAP.md#hướng-dẫn-d4-cho-chủ-salon) và [bằng chứng D4](TECHNICAL_SPEC.md#xác-minh-d4). D4 còn mở. Chưa dùng dữ liệu thật.
+D4 chỉ cập nhật tài liệu. Giữ bản phát triển `0.7.5.7-dev`, chỉ ghi TEST trên PWA B4-R2 và giữ B3 để đối chiếu. Xem [bằng chứng D4](TECHNICAL_SPEC.md#xác-minh-d4) và [bàn giao E](ROADMAP.md#chuẩn-bị-nghiệm-thu-tổng-hợp). Chưa phê duyệt phát hành hoặc dùng dữ liệu thật.
 
 ### D3 – Cập nhật an toàn
 
@@ -784,9 +783,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.25
-- TECHNICAL_SPEC.md V1.25
-- ROADMAP.md V1.26
+- MASTER_CONTEXT.md V1.26
+- TECHNICAL_SPEC.md V1.26
+- ROADMAP.md V1.27
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -799,4 +798,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.25
+END OF MASTER CONTEXT V1.26
