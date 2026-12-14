@@ -33,10 +33,13 @@ function screen(main, title, back) {
   return root;
 }
 
-function loadInto(root, render) {
+function loadInto(root, render, scroll = 0) {
   const loading = el("p", "text-secondary", "Đang tải...");
   root.append(loading);
-  render().then(() => loading.remove()).catch(() => {
+  render().then(() => {
+    loading.remove();
+    if (scroll && root.isConnected) window.scrollTo(0, scroll);
+  }).catch(() => {
     loading.textContent = "Không thể đọc dữ liệu gói. Vui lòng kiểm tra và thử lại.";
   });
 }
@@ -120,8 +123,7 @@ export function renderCardList(root, navigate, customer = null, keyword = "", st
     }
     root.append(list);
     refresh();
-    if (scroll) window.scrollTo(0, scroll);
-  });
+  }, scroll);
   return guard;
 }
 

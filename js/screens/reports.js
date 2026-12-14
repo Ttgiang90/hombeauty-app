@@ -529,7 +529,7 @@ export function renderReports(main, goals = false, saved = null) {
           form.inert = false;
           form.querySelector("small").textContent = error.message || "Không lưu được mục tiêu.";
         }
-      }, !goals && selected.start === report.kpi.selected.start && selected.end === report.kpi.selected.end,
+      }, !goals && actual && selected.start === report.kpi.selected.start && selected.end === report.kpi.selected.end,
         goals ? null : report.current?.finance.days);
       if (!goals) showCopy(result, report, type, sort);
     } catch {
