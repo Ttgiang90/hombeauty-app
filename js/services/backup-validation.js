@@ -403,7 +403,7 @@ export function validateRecords(data) {
     assert(row.groupId === item.groupId && sameServiceSnapshot(row, item));
     balances.set(row.id, BigInt(row.purchasedSessions) + BigInt(row.bonusSessions) - BigInt(row.openingUsedSessions));
   });
-  need(sold.size === sales.size, "cards", "Thiếu thẻ của giao dịch bán");
+  need(sold.size === sales.size, "cards", "Thiếu gói của giao dịch bán");
   const used = new Set();
   each("cardUsages", row => {
     const card = link("cards",row.cardId,false,active(row));
@@ -416,10 +416,10 @@ export function validateRecords(data) {
       assert(card.status === "active" && row.businessDate >= card.purchaseDate &&
         (card.expiryDate == null || row.businessDate <= card.expiryDate));
       const remaining = balances.get(card.id) - BigInt(row.sessionsUsed);
-      assert(remaining >= 0n, "Lượt dùng vượt tổng lượt thẻ"); balances.set(card.id,remaining);
+      assert(remaining >= 0n, "Lượt dùng vượt tổng lượt gói"); balances.set(card.id,remaining);
     }
   });
-  need(used.size === visits.size, "cardUsages", "Thiếu lịch sử dùng thẻ");
+  need(used.size === visits.size, "cardUsages", "Thiếu lịch sử dùng gói");
   each("appointments", row => {
     appointmentFields(row); optional(row.note);
     if (active(row)) link("customers",row.customerId,true,true);

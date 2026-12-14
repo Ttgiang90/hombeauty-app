@@ -93,7 +93,7 @@ async function run(browser) {
   page.setDefaultTimeout(8000);
   const nav = route => page.click('nav [data-route="' + route + '"]');
   const settings = async () => {
-    await nav("more");
+    await page.click("header [data-route=more]");
     await page.click('main [data-route="settings"]');
   };
   const mode = id => page.click('[data-mode-choice="' + id + '"]');
@@ -189,10 +189,10 @@ async function run(browser) {
     await nav("reports");
     await page.locator(".rp-summary").waitFor();
     await layout(page, "reports " + scheme);
-    await nav("more");
+    await page.click("header [data-route=more]");
     await page.click("main [data-route=add]");
     await layout(page, "add " + scheme);
-    await nav("more");
+    await page.click("header [data-route=more]");
     await layout(page, "more " + scheme);
     await page.click('main [data-route="restore"]');
     const disabled = page.locator("[data-export]");
@@ -200,11 +200,10 @@ async function run(browser) {
     assert.ok(await disabled.isDisabled());
     assert.equal(await disabled.evaluate(n => getComputedStyle(n).cursor), "not-allowed");
     await layout(page, "restore " + scheme);
-    await nav("more");
-    await page.click('main [data-route="appointments"]');
+    await nav("appointments");
     await page.locator(".appointment-week").waitFor();
     await layout(page, "appointments " + scheme);
-    await nav("more");
+    await page.click("header [data-route=more]");
     await page.click('main [data-route="settings"]');
   }
   console.log("12 palettes, minimum contrast", minimum, "8 widths OK");

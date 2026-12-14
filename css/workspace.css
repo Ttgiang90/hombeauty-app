@@ -199,3 +199,30 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
 .profile-view .customer-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .profile-view .customer-stat:not(:first-child) { padding: 8px 4px; text-align: center; font-size: 14px; }
 .profile-view .customer-stat-label { margin: 0 0 4px; }
+
+/* Packages, reporting and settings */
+#header-date { margin-left: auto; }
+.app-header [data-route=more] { flex: 0 0 44px; height: 44px; color: var(--primary-dark); }
+.preferences h3 { font-size: 16px; color: var(--primary-dark); margin-bottom: 6px; }
+.preferences .app-version { margin-top: 0; }
+.package-filter summary { cursor: pointer; line-height: 44px; color: var(--primary-dark); font-weight: 600; }
+.package-filter select { width: 100%; min-height: 44px; }
+.service-card:not([data-status=active]) { background: var(--surface-secondary); color: var(--text-secondary); box-shadow: none; }
+.service-card[data-status=active] .text-primary { font-size: 18px; }
+.card-detail h2 { font-size: var(--type-metric); }
+.card-detail .profile-entry > strong { display: block; padding-top: 12px; border-top: 1px solid var(--border); }
+.month-grid { text-align: center; }
+.month-grid .appointment-day { padding: 4px 0; min-height: 44px; gap: 2px; }
+.month-grid > strong { font-size: 13px; padding-bottom: 6px; }
+.reports .rp-filter { gap: 5px; }
+.rp-filter small:empty { display: none; }
+.rp-filter button[data-tab] { font-size: clamp(15px, 4.55vw, 18px); font-weight: 600; }
+.rp-filter button[data-type] { font-size: clamp(14px, 4vw, 16px); }
+.rp-filter .rp-row:has(b) b:not(:empty) { display: block; }
+.rp-filter input[name=date] { width: auto; }
+.rp-summary:has([data-metric=revenue]) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 10px; }
+.rp-summary [data-metric=revenue] { grid-column: 1/-1; }
+.rp-summary [data-metric=perVisit] strong { font-size: 21px; color: var(--primary-dark); }
+.cumulative { margin: 16px 0; font-size: 14px; }
+.cumulative b { color: var(--primary); }
+.cumulative svg { width: 100%; display: block; }

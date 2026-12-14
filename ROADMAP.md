@@ -1,4 +1,4 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.33
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.34
 
 Ngày cập nhật: 14/12/2026 (UTC)
 Repository: hombeauty-app
@@ -13,15 +13,15 @@ Database version: 3
 
 [V0.8.2.1 – Core Workspace](docs/v0821/README.md) đã vào main qua [PR #43](https://github.com/Ttgiang90/hombeauty-app/pull/43) tại `a6cfa6b`. [TEST 49256243861](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49256243861) thành công. Chủ sản phẩm đã trải nghiệm và yêu cầu tinh chỉnh, chưa xác nhận nghiệm thu đầy đủ trên thiết bị.
 
-[V0.8.2.2 – Customer & Agenda](docs/v0822/README.md) · `0.8.2.2-dev` đang review trên `codex/v0822-customer-agenda`. Giữ điều hướng của PR #43. Chưa merge, đồng bộ release, triển khai TEST hay nghiệm thu thiết bị.
+[V0.8.2.2 – Customer & Agenda](docs/v0822/README.md) đã vào main qua [PR #44](https://github.com/Ttgiang90/hombeauty-app/pull/44) tại `84bd6689d8eb8f14532e5f12773341661c0028bf`. [TEST 49267138362](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49267138362) thành công. Chủ sản phẩm đã chấp nhận sau trải nghiệm trên iPhone.
 
-**Đã duyệt cho V0.8.2.3, chưa triển khai** · Điều hướng Gói – Khách hàng – Thu chi – Lịch hẹn – Báo cáo. Đặt bánh răng Cài đặt trên header. Thiết kế lại Báo cáo và tăng phân cấp chữ tab phụ. Đổi tên Thẻ dịch vụ thành Gói toàn ứng dụng, thiết kế lại danh sách Gói với nút Bán gói phía trên và không có Action Dock.
+[V0.8.2.3 – Reports, Packages & Settings](docs/v0823/README.md) · `0.8.2.3-dev` trên `codex/v0823-reports-packages-settings` đang chờ duyệt. Chưa merge, đồng bộ release, triển khai TEST hoặc nghiệm thu thiết bị thật. Chủ sản phẩm chốt thứ tự Gói – Khách hàng – Thu chi – Lịch hẹn – Báo cáo và mở Cài đặt từ bánh răng bên phải ngày. Thu chi vẫn mặc định.
 
 **Đã hoàn thành V0.1–V0.7.** Chủ sản phẩm chốt V0.7 sau [nghiệm thu E đạt 2/2](#e--nghiệm-thu-tổng-hợp). Xem [kế hoạch tinh chỉnh giao diện](#10-milestone-08--v08).
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.32
-- TECHNICAL_SPEC.md V1.32
+- MASTER_CONTEXT.md V1.33
+- TECHNICAL_SPEC.md V1.33
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -751,8 +751,12 @@ Tiêu chí nghiệm thu:
 
 **V0.8.2.2 – Customer & Agenda · `0.8.2.2-dev`**
 
-- Đang review Action Dock, tra cứu khách, hồ sơ và lịch ngày/tuần. [Ảnh và hướng dẫn nghiệm thu](docs/v0822/README.md).
-- Chờ chủ sản phẩm duyệt trước khi merge hoặc chuyển bản sang TEST.
+- Đã chấp nhận trên iPhone sau TEST 49267138362. Phạm vi gồm Action Dock, tra cứu khách, hồ sơ và lịch ngày/tuần. [Ảnh và hướng dẫn nghiệm thu](docs/v0822/README.md).
+
+**V0.8.2.3 – Reports, Packages & Settings**
+
+- Đang review điều hướng, Gói, KPI và ba tab báo cáo, Cài đặt, lịch tháng bung trong Ngày/Tuần.
+- Chờ chủ sản phẩm duyệt. Đánh giá riêng gói tặng độc lập, mẫu gói, Keratin, nhắc hết hạn và kết hợp nhiều nghiệp vụ gói.
 
 **Quy chuẩn tiền tệ V0.8.2.1**
 
@@ -946,7 +950,7 @@ https://ttgiang90.github.io/hombeauty-app/
 
 **Giai đoạn hiện tại · V0.8 – UI Refinement**
 
-Đích TEST riêng, chưa triển khai V0.8.2.2
+Đích TEST riêng đang ở V0.8.2.2
 https://hombeauty-app.github.io/
 
 Database:
@@ -1002,4 +1006,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.33
+END OF DEVELOPMENT ROADMAP V1.34

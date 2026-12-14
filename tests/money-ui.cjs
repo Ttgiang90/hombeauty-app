@@ -90,13 +90,16 @@ async function run(browser) {
   }
   await page.setViewportSize({width:390, height:844});
   await click("Sửa / Xóa ›");
+  await amount.waitFor();
+  await page.click("header [data-route=more]");
+  await page.click("[data-route=resume]");
   assert.equal(await amount.inputValue(), "1.250.001");
   await page.locator("main textarea").fill("Chỉ sửa ghi chú");
   await click("Lưu thay đổi");
   await daily.waitFor();
   assert.equal((await snapshot(page)).expenses[0].amount, 1250001);
 
-  await nav("more");
+  await page.click("header [data-route=more]");
   await page.click("[data-route=service-catalog]");
   await page.getByText("+ Thêm dịch vụ", {exact:true}).first().click();
   await page.locator("form [name=name]").fill("Gội TEST");

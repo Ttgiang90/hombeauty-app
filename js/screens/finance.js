@@ -754,7 +754,7 @@ export function renderFinanceEntry(
         const actions = el("div", "entry-cards");
         const list = el("div", "entry-card-list");
         if (!options.appointment) {
-          actions.append(btn("Bán thẻ", "btn-text", () => {
+          actions.append(btn("Bán gói", "btn-text", () => {
             if (date.reportValidity()) navigate("sell-card", { origin: origin() });
           }));
         }
@@ -765,11 +765,11 @@ export function renderFinanceEntry(
         }
         form.addEventListener("change", clearCards);
         date.addEventListener("change", clearCards);
-        actions.append(btn("Sử dụng thẻ", "btn-text", async () => {
+        actions.append(btn("Sử dụng gói", "btn-text", async () => {
           if (list.childElementCount) return clearCards();
           if (!date.reportValidity()) return;
           const customerId = getCustomerId();
-          if (!customerId) return toast("Chọn khách hàng để xem thẻ", true);
+          if (!customerId) return toast("Chọn khách hàng để xem gói", true);
           const token = ++request;
           try {
             const rows = await cards.listCustomerCards(customerId, date.value);
@@ -784,9 +784,9 @@ export function renderFinanceEntry(
                   onUsed: day => onSaved(day, customerId, options)
                 })));
             }
-            if (!list.childElementCount) list.append(el("p", "form-hint", "Không có thẻ còn hiệu lực trong ngày này."));
+            if (!list.childElementCount) list.append(el("p", "form-hint", "Không có gói còn hiệu lực trong ngày này."));
           } catch {
-            if (token === request && root.isConnected) toast("Không thể đọc thẻ", true);
+            if (token === request && root.isConnected) toast("Không thể đọc gói", true);
           }
         }));
         form.append(actions, list);

@@ -33,7 +33,7 @@ export function syncAppointment(tx, data, audit, action, record, input = {}) {
     }
     if (action === "create" && record.cardId && old.customerId !== record.customerId &&
         input.customerId !== record.customerId) {
-      throw new ValidationError("Vui lòng xác nhận chủ thẻ dùng chung");
+      throw new ValidationError("Vui lòng xác nhận chủ gói dùng chung");
     }
   }
   const updatedAt = new Date(Math.max(Date.now(), Date.parse(old.updatedAt) + 1)).toISOString();

@@ -88,9 +88,9 @@ module.exports = async function customerReports(page) {
   await shot("list");
   await page.getByLabel("Kênh liên hệ").selectOption("zalo");
   await page.getByText("Mai Lan", { exact: true }).waitFor({ state: "hidden" });
-  await page.getByLabel("Còn thẻ").check();
+  await page.getByLabel("Còn gói").check();
   await titles.first().waitFor({ state: "hidden" });
-  await page.getByLabel("Còn thẻ").uncheck();
+  await page.getByLabel("Còn gói").uncheck();
   await page.getByText("Mai Anh", { exact: true }).tap();
   await page.locator(".profile-history").waitFor();
   assert.equal(await page.locator("main .badge").first().innerText(), "Khách quen");

@@ -3,7 +3,7 @@ import { CONFIG } from "../config.js";
 import { RecoveryError, prepareRestore, recoveryStatus, createRecoveryBackup } from "../services/restore.js";
 
 const formatTime = value => new Date(value).toLocaleString(CONFIG.LOCALE,{timeZone:CONFIG.TIMEZONE});
-const labels = {customers:"Khách hàng",serviceGroups:"Nhóm dịch vụ",services:"Dịch vụ",serviceVariants:"Phân loại",transactions:"Giao dịch",transactionItems:"Chi tiết giao dịch",expenseCategories:"Danh mục chi phí",expenses:"Chi phí",cards:"Thẻ dịch vụ",cardUsages:"Lịch sử dùng thẻ",appointments:"Lịch hẹn",monthlyGoals:"Mục tiêu tháng",settings:"Cài đặt",auditLogs:"Nhật ký"};
+const labels = {customers:"Khách hàng",serviceGroups:"Nhóm dịch vụ",services:"Dịch vụ",serviceVariants:"Phân loại",transactions:"Giao dịch",transactionItems:"Chi tiết giao dịch",expenseCategories:"Danh mục chi phí",expenses:"Chi phí",cards:"Gói",cardUsages:"Lịch sử dùng gói",appointments:"Lịch hẹn",monthlyGoals:"Mục tiêu tháng",settings:"Cài đặt",auditLogs:"Nhật ký"};
 function download(file) {
   const link = document.createElement("a");
   link.download = file.name;

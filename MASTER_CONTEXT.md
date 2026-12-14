@@ -1,8 +1,8 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.32
+# HÔM BEAUTY – MASTER CONTEXT V1.33
 
 Ngày cập nhật: 14/12/2026 (UTC)
 
-Tham chiếu: TECHNICAL_SPEC.md V1.32 và ROADMAP.md V1.33
+Tham chiếu: TECHNICAL_SPEC.md V1.33 và ROADMAP.md V1.34
 
 **Giai đoạn hiện tại · [V0.8 – UI Refinement](ROADMAP.md#10-milestone-08--v08)**
 
@@ -17,9 +17,9 @@ Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety
 
 [V0.8.2.1 – Core Workspace](docs/v0821/README.md) đã vào main qua [PR #43](https://github.com/Ttgiang90/hombeauty-app/pull/43) tại `a6cfa6b`. [TEST 49256243861](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49256243861) thành công. Chủ sản phẩm đã trải nghiệm và yêu cầu tinh chỉnh, chưa xác nhận nghiệm thu đầy đủ trên thiết bị.
 
-[V0.8.2.2 – Customer & Agenda](docs/v0822/README.md) · `0.8.2.2-dev` đang review trên `codex/v0822-customer-agenda`. Giữ điều hướng của PR #43. Chưa merge, đồng bộ release, triển khai TEST hay nghiệm thu thiết bị.
+[V0.8.2.2 – Customer & Agenda](docs/v0822/README.md) đã vào main qua [PR #44](https://github.com/Ttgiang90/hombeauty-app/pull/44) tại `84bd6689d8eb8f14532e5f12773341661c0028bf`. [TEST 49267138362](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49267138362) thành công. Chủ sản phẩm đã chấp nhận sau trải nghiệm trên iPhone.
 
-**Đã duyệt cho V0.8.2.3, chưa triển khai** · Điều hướng Gói – Khách hàng – Thu chi – Lịch hẹn – Báo cáo. Đặt bánh răng Cài đặt trên header. Thiết kế lại Báo cáo và tăng phân cấp chữ tab phụ. Đổi tên Thẻ dịch vụ thành Gói toàn ứng dụng, thiết kế lại danh sách Gói với nút Bán gói phía trên và không có Action Dock.
+[V0.8.2.3 – Reports, Packages & Settings](docs/v0823/README.md) · `0.8.2.3-dev` trên `codex/v0823-reports-packages-settings` đang chờ duyệt. Chưa merge, đồng bộ release, triển khai TEST hoặc nghiệm thu thiết bị thật. Chủ sản phẩm chốt thứ tự Gói – Khách hàng – Thu chi – Lịch hẹn – Báo cáo và mở Cài đặt từ bánh răng bên phải ngày. Thu chi vẫn mặc định.
 
 **Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -554,7 +554,7 @@ Yêu cầu toàn bộ milestone
 
 ### Giao diện thẻ V0.4.2-dev đã nghiệm thu trên iPhone 12/12
 
-- Bán thẻ từ Thêm mới, danh sách trong Khác hoặc tab Thẻ dịch vụ trong hồ sơ. Khách bắt buộc, chỉ một dịch vụ hoặc biến thể. Nhập giá bán thủ công. Thực thu mặc định bằng giá bán và có thể chỉnh.
+- Bán gói từ Ghi thu, danh sách Gói hoặc tab Gói trong hồ sơ. Khách bắt buộc, chỉ một dịch vụ hoặc biến thể. Nhập giá bán thủ công. Thực thu mặc định bằng giá bán và có thể chỉnh.
 - Mở chi tiết sau khi lưu. Quay lại màn hình xuất phát. Khoản bán trong Thu chi mở chi tiết thẻ.
 - Thẻ còn hiệu lực đứng trước theo ngày mua từ cũ đến mới. Danh sách khách hiển thị lượt riêng từng thẻ còn hiệu lực.
 
@@ -596,13 +596,13 @@ Các mục dưới đây mô tả thiết kế tổng thể. Thẻ và lịch h�
 ### 6.1. Điều hướng
 
 Năm mục dưới cùng:
-1. Lịch hẹn.
+1. Gói.
 2. Khách hàng.
 3. Thu chi.
-4. Báo cáo.
-5. Khác.
+4. Lịch hẹn.
+5. Báo cáo.
 
-Mặc định mở màn hình Thu chi.
+Mặc định mở Thu chi. Chỉ Khách hàng, Thu chi và Lịch hẹn có Action Dock tại màn chính. Bánh răng luôn truy cập được khi tắt nhận diện. Logo và tên chỉ để hiển thị.
 
 ### 6.2. Phong cách
 
@@ -627,7 +627,7 @@ Sáu theme:
 - Be caramel.
 - Xanh ngọc.
 
-Trong **Khác → Giao diện**, chọn màu và chế độ độc lập. Sáng là mặc định để giữ cách hiển thị cũ. Tối dùng nền tối theo sắc của theme. Theo hệ thống đổi ngay cả khi đang nhập. Tiền thu luôn xanh, tiền chi luôn đỏ.
+Trong **Cài đặt → Giao diện**, chọn màu và chế độ độc lập. Sáng là mặc định để giữ cách hiển thị cũ. Tối dùng nền tối theo sắc của theme. Theo hệ thống đổi ngay cả khi đang nhập. Tiền thu luôn xanh, tiền chi luôn đỏ.
 
 Màu giao diện đi theo bản sao lưu như trước. Chế độ hiển thị chỉ lưu trên trình duyệt hoặc PWA của thiết bị. Khôi phục file giữ chế độ hiển thị của nơi nhận.
 
@@ -651,7 +651,7 @@ Nhóm **Nhận diện** cho xem trước và áp dụng ngay logo, tên hiển t
 
 ### 6.5. Thao tác nhanh và Ghi thu
 
-Khác → Thao tác nhanh giữ bốn lựa chọn cũ của Thêm mới. Lịch hẹn cũng có nút Đặt lịch trực tiếp.
+Cài đặt → Thao tác nhanh giữ bốn lựa chọn cũ của Thêm mới. Lịch hẹn cũng có nút Đặt lịch trực tiếp.
 - Ghi thu.
 - Ghi chi.
 - Bán thẻ.
@@ -709,9 +709,13 @@ Chọn dịch vụ:
 - Nút ghi thu.
 - Nút đặt lịch.
 - Tab Lịch sử.
-- Tab Thẻ dịch vụ.
+- Tab Gói.
 - Lịch sử mới nhất hiển thị trước.
-- Sử dụng thẻ trực tiếp từ hồ sơ.
+- Mở chi tiết gói từ hồ sơ để sử dụng.
+
+### Gói
+
+Tên hiển thị Gói thay cho Thẻ dịch vụ. Tìm theo tên, SĐT, dịch vụ và lọc trạng thái. Bán gói ở đầu danh sách. Chỉ chi tiết gói sử dụng được có thanh Sử dụng gói. Giữ khóa sửa, xóa, mẫu gửi khách năm dòng và giới hạn một gói mỗi giao dịch.
 
 ### 6.9. Báo cáo
 
@@ -725,7 +729,11 @@ Có biểu đồ thực thu từng ngày.
 Có tiến độ KPI khi đã đặt mục tiêu.
 Có chức năng sao chép báo cáo.
 
+Tài chính ưu tiên doanh thu sau hoàn và tiến độ tháng. Dịch vụ giữ cơ cấu phân bổ. Khách hàng hiển thị lượt phục vụ và thực thu mỗi lượt. Sao chép tổng hợp cả ba phần, không kèm thông tin cá nhân.
+
 ### 6.10. Lịch hẹn
+
+Chạm tiêu đề tháng để thay dải tuần bằng lưới tháng. Chọn ngày để thu gọn về tuần tương ứng. Giữ chế độ Ngày hoặc Tuần.
 
 - Lịch tuần kết hợp danh sách từng ngày.
 - Ngày có hẹn đánh dấu bằng chấm nhỏ.
@@ -734,14 +742,12 @@ Có chức năng sao chép báo cáo.
 - Tạo giao dịch trực tiếp.
 - Không chia khung giờ phức tạp.
 
-### 6.11. Mục Khác
+### 6.11. Cài đặt
 
 Quản lý:
 - Thao tác nhanh.
-- Lịch hẹn.
-- Danh mục dịch vụ.
+- Danh mục dịch vụ và biến thể dùng cho Gói.
 - Danh mục chi phí.
-- Thẻ dịch vụ.
 
 Cá nhân hóa:
 - Giao diện.
@@ -816,9 +822,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.32
-- TECHNICAL_SPEC.md V1.32
-- ROADMAP.md V1.33
+- MASTER_CONTEXT.md V1.33
+- TECHNICAL_SPEC.md V1.33
+- ROADMAP.md V1.34
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -831,4 +837,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.32
+END OF MASTER CONTEXT V1.33

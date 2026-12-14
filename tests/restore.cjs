@@ -143,7 +143,7 @@ server.listen(0,"127.0.0.1",async()=>{
     }
     console.log("Restore engine: actual older/full backup, stale preview, four injected rollback cases, snapshot and exact records OK");
     const before=await page.evaluate(()=>window.dump());
-    await page.locator('.bottom-nav [data-route="more"]').click();
+    await page.locator('header [data-route="more"]').click();
     await page.locator('[data-route="restore"]').click();
     const panel=page.locator("[data-restore]");
     const input=panel.locator('input[type="file"]');
@@ -174,7 +174,7 @@ server.listen(0,"127.0.0.1",async()=>{
     await panel.getByText(/Khôi phục thành công/).waitFor();
     assert.deepEqual(await page.evaluate(()=>window.currentData()),JSON.parse(old).data);
     await Promise.all([page.waitForEvent("load"),panel.locator("[data-reload]").click()]);
-    await page.locator('.bottom-nav [data-route="more"]').click();
+    await page.locator('header [data-route="more"]').click();
     await page.locator('[data-route="restore"]').click();
     await panel.getByText(/Tạo lúc:/).waitFor();
     await panel.locator("[data-export]").click();

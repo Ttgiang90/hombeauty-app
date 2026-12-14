@@ -147,8 +147,8 @@ function customerReport({ current, previous }) {
   }
   return `<section class="rp-summary">
     ${metric("visits", "Tổng lượt phục vụ")}
-    ${metric("perDay", "Bình quân / ngày lịch", daily)}
     ${metric("perVisit", "Thực thu bình quân / lượt phục vụ", value)}
+    ${metric("perDay", "Bình quân / ngày lịch", daily)}
     <small>Đã trừ tiền hoàn của các lượt trong kỳ, kể cả hoàn khác kỳ.</small>
   </section>
   <section class="rp-customers"><h3>Cơ cấu lượt khách</h3>
@@ -279,9 +279,9 @@ function trackingControls(section, kpi, update, expanded, canLeave) {
   });
 }
 
-function kpiRows(kpi) {
+function kpiRows(kpi, samePeriod = false) {
   if (!kpi.actual) return kpi.goal ? [["Mục tiêu dự kiến", value(kpi.goal)]] : [];
-  const rows = [["Doanh thu sau hoàn tiền", value(kpi.revenue)]];
+  const rows = samePeriod ? [] : [["Doanh thu sau hoàn tiền", value(kpi.revenue)]];
   if (kpi.goal !== null) {
     rows.unshift(["Mục tiêu", value(kpi.goal)]);
     rows.push(["Hoàn thành", percentage(kpi.completion)], ["Còn thiếu", value(kpi.shortfall)]);
@@ -297,14 +297,41 @@ function kpiRows(kpi) {
 
 const kpiTitle = kpi => "KPI tháng " + kpi.month.split("-").reverse().join("/");
 
-function showGoal(root, kpi, update, expanded, canLeave, save) {
+function cumulativeChart(kpi, days) {
+  if (!kpi.goal || !days?.length || days[0].date !== kpi.selected.start ||
+      days.at(-1).date !== kpi.actual?.end) return "";
+  let sum = 0n;
+  const totals = [0];
+  for (const day of days) {
+    sum += day.revenue;
+    totals.push(Number(sum));
+  }
+  const goal = Number(kpi.goal);
+  const low = Math.min(...totals);
+  const high = Math.max(goal, ...totals);
+  const y = value => 96 - 90 * (value - low) / (high - low);
+  const points = totals.map((value, i) => (300 * i / kpi.selected.days) + "," + y(value));
+  return `<figure class="cumulative">
+    <figcaption>Lũy kế · <b>Doanh thu sau hoàn</b> / Mục tiêu (nét đứt)</figcaption>
+    <svg viewBox="-3 0 306 102" role="img" aria-label="Doanh thu lũy kế đến ${formatDate(kpi.actual.end)} so với mục tiêu tháng">
+      <path d="M0 ${y(0)} H300" stroke="var(--border)"/>
+      <path d="M0 ${y(0)} L300 ${y(goal)}" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>
+      <polyline fill="none" stroke="var(--primary)" stroke-width="3" points="${points.join(" ")}"/>
+    </svg>
+    <small>01 — ${kpi.selected.days} · Thực tế đến ${formatDate(kpi.actual.end)}</small>
+  </figure>`;
+}
+
+function showGoal(root, kpi, update, expanded, canLeave, save, samePeriod, days) {
   const section = document.createElement("section");
   section.className = "rp-kpi";
   section.innerHTML = `<h3>${kpiTitle(kpi)}</h3>
-    <small>${kpi.actual ? "Thực tế " + span(kpi.actual) : "Chưa diễn ra"}</small>
+    ${samePeriod ? "" : `<small>${kpi.actual ? "Thực tế " + span(kpi.actual) : "Chưa diễn ra"}</small>`}
     ${progressBar(kpi.actual && kpi.completion, "Hoàn thành tháng")}
-    ${kpiRows(kpi).map(([label, amount, style = ""]) =>
+    ${kpi.actual && !kpi.remainingDays ? "<small>Kết quả cuối kỳ</small>" : ""}
+    ${kpiRows(kpi, samePeriod).map(([label, amount, style = ""]) =>
       `<div class="${style}">${label}<strong>${amount}</strong></div>`).join("")}
+    ${cumulativeChart(kpi, days)}
     <button>${kpi.goal === null ? "Đặt" : "Sửa"} mục tiêu</button>`;
   trackingControls(section, kpi, update, expanded, canLeave);
   root.querySelector(".rp-summary")?.after(section);
@@ -387,7 +414,7 @@ function showCopy(root, report, type, sort) {
   const panel = document.createElement("div");
   panel.className = "rp-copy";
   panel.innerHTML = "<button>Sao chép báo cáo</button><div></div>";
-  root.prepend(panel);
+  root.closest(".reports").querySelector(".screen-heading").append(panel);
   const button = panel.firstElementChild;
   const status = panel.lastElementChild;
   button.onclick = async () => {
@@ -409,13 +436,18 @@ function showCopy(root, report, type, sort) {
   };
 }
 
-export function renderReports(main) {
-  main.innerHTML = '<section class="screen reports"><h2 class="screen-title">Báo cáo</h2><div class="rp-filter"></div><div aria-live="polite"></div></section>';
+export function renderReports(main, goals = false, saved = null) {
+  main.innerHTML = '<section class="screen reports"><div class="screen-heading"><h2 class="screen-title">Báo cáo</h2></div><div class="rp-filter"></div><div aria-live="polite"></div></section>';
+  if (goals) main.querySelector(".screen-heading").innerHTML =
+    '<h2 class="screen-title">Mục tiêu tháng</h2><button class="btn btn-text" data-workspace-back data-route="more">‹ Quay lại</button>';
   const filter = main.querySelector(".rp-filter");
   const result = filter.nextElementSibling;
   let tab = 0, type = "month", compare = false, date = today(), start = date, end = date;
   let kpiMode = "month", kpiRange;
   let request = 0, sort = "revenue";
+
+  if (saved) ({ tab, type, compare, date, start, end, kpiMode, kpiRange, sort } = saved);
+  canLeave.context = () => ({ tab, type, compare, date, start, end, kpiMode, kpiRange, sort });
 
   function canLeave() {
     const input = result.querySelector(".rp-kpi form input");
@@ -430,18 +462,22 @@ export function renderReports(main) {
   }
 
   async function refresh(expanded = false) {
+    main.querySelector(".rp-copy")?.remove();
     const token = ++request;
     const options = { type, date, start, end, compare, sort, reference: today() };
     const custom = type === "custom";
     const field = (key, label, day) => `<label>${label}<input type="date" min="${MIN_DATE}" max="${MAX_DATE}" name="${key}" value="${day}"></label>`;
     filter.innerHTML = `<div class="rp-row">${buttons(tabs, tab, "tab")}</div>
       <div class="rp-row">${buttons(types, type, "type")}</div>
-      <div class="rp-row rp-dates">${custom ? field("start", "Từ", start) + field("end", "Đến", end)
-        : field("date", "Ngày trong kỳ", date)}
-      </div>
+      ${custom ? `<div class="rp-row rp-dates">${field("start", "Từ", start) + field("end", "Đến", end)}</div>` : ""}
       <div class="rp-row"><button aria-label="Kỳ trước" data-action="back">${icon("back")}</button>
-        <b></b><button aria-label="Kỳ sau" data-action="next">${icon("next")}</button></div>
+        <div><b></b>${custom ? "" : field("date", "", date)}</div>
+        <button aria-label="Kỳ sau" data-action="next">${icon("next")}</button></div>
       <small></small><div class="rp-row"><button data-action="now">Hiện tại</button><button aria-pressed="${compare}" data-action="compare">${compare ? "✓ " : ""}So sánh kỳ trước</button></div>`;
+    if (goals) {
+      filter.querySelectorAll("[data-tab],[data-type],[data-action=compare]").forEach(node => node.remove());
+      filter.querySelectorAll(".rp-row:empty").forEach(node => node.remove());
+    }
     let period;
     try {
       period = checkedPeriod(options);
@@ -451,15 +487,20 @@ export function renderReports(main) {
     }
     try {
       const { selected, actual, previous } = period;
-      filter.querySelector("b").textContent = span(selected);
+      filter.querySelector("b").textContent = type === "week" ? span(selected) :
+        custom ? selected.days + " ngày" : type === "year" ? "Năm " + date.slice(0, 4) : "";
+      filter.querySelector("[name=date]")?.setAttribute("aria-label", "Ngày trong kỳ");
       filter.querySelector("small").textContent = actual ? "Thực tế " + span(actual) +
         (compare ? "\nĐối chiếu " + span(previous) : "") : "Chưa đến kỳ này";
+      if (actual && actual.days === selected.days && !compare) filter.querySelector("small").textContent = "";
       result.textContent = "Đang tải báo cáo…";
       options.kpiDate = type === "month" ? date : options.reference;
       if (kpiRange && !kpiRange.start.startsWith(options.kpiDate.slice(0, 7))) kpiRange = undefined;
       const report = await readReport({ ...options, kpiMode, kpiRange });
       if (token !== request || !result.isConnected) return;
-      if (!actual) {
+      if (goals) {
+        result.replaceChildren();
+      } else if (!actual) {
         result.innerHTML = "<p>Chưa có dữ liệu thực tế.</p>";
       } else if (tab === 2) {
         result.innerHTML = customerReport(report);
@@ -488,8 +529,9 @@ export function renderReports(main) {
           form.inert = false;
           form.querySelector("small").textContent = error.message || "Không lưu được mục tiêu.";
         }
-      });
-      showCopy(result, report, type, sort);
+      }, !goals && selected.start === report.kpi.selected.start && selected.end === report.kpi.selected.end,
+        goals ? null : report.current?.finance.days);
+      if (!goals) showCopy(result, report, type, sort);
     } catch {
       if (token === request) result.textContent = "Không thể đọc báo cáo. Kiểm tra kỳ đã chọn và thử lại.";
     }

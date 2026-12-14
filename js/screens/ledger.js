@@ -123,12 +123,12 @@ function recordTitle(kind, record, items) {
   }
 
   if (record.type === "card_sale") {
-    return "Bán thẻ dịch vụ";
+    return "Bán gói";
   }
 
   return items.map(item => {
     if (item.isUpgradeSurcharge) return "Phụ thu nâng cấp";
-    if (item.cardUsageId) return "Sử dụng thẻ · " + itemName(item) + " · " + item.quantity + " lượt";
+    if (item.cardUsageId) return "Sử dụng gói · " + itemName(item) + " · " + item.quantity + " lượt";
     return itemName(item) + (item.quantity > 1 ? " ×" + item.quantity : "");
   }).join(", ") || "Khoản thu";
 }
@@ -604,7 +604,7 @@ export async function renderLedger(
           onCard({ ...link, transactionId: row.record.id, fromLedger: true })));
       }
       card.append(button(
-        link ? "Chi tiết thẻ ›" :
+        link ? "Chi tiết gói ›" :
           row.record.type === "service" && row.record.receivedAmount > 0
             ? "Chi tiết / Hoàn tiền ›" : "Sửa / Xóa ›",
         "btn-text btn-block",

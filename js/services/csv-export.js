@@ -4,7 +4,7 @@ import { CONFIG } from "../config.js";
 export const tables = Object.freeze({
   transactions: "Giao dịch", transactionItems: "Chi tiết dịch vụ",
   expenses: "Chi phí", customers: "Khách hàng",
-  cards: "Thẻ dịch vụ", cardUsages: "Lịch sử sử dụng thẻ"
+  cards: "Gói", cardUsages: "Lịch sử sử dụng gói"
 });
 
 const links = {

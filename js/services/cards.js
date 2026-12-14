@@ -72,7 +72,7 @@ function readUsage(data, id, expected) {
       data.cards.some(row => row.saleTransactionId === id) || usages.length !== 1 ||
       data.transactions.some(row => row.id !== id && row.cardUsageId === usage.id) ||
       data.transactionItems.some(row => row.transactionId !== id && row.cardUsageId === usage.id)) {
-    throw new ValidationError("Liên kết sử dụng thẻ không hợp lệ");
+    throw new ValidationError("Liên kết sử dụng gói không hợp lệ");
   }
   validateUsageSet(transaction, usage, items);
   return { transaction, items, usage };
@@ -98,12 +98,12 @@ export function validateUsageSet(transaction, usage, items) {
       paid.some((row, index) => row.cardUsageId || (row.isUpgradeSurcharge &&
         (index !== 0 || row.quantity !== 1 || !row.unitPrice || !matches(row) ||
           row.groupId !== covered.groupId || row.groupNameSnapshot !== covered.groupNameSnapshot)))) {
-    throw new ValidationError("Liên kết sử dụng thẻ không hợp lệ");
+    throw new ValidationError("Liên kết sử dụng gói không hợp lệ");
   }
   const totals = paid.map(row => row.lineTotal);
   validateRevenue(paid, transaction.receivedAmount);
   if (validateMoneyTotal(totals) !== transaction.subtotal) {
-    throw new ValidationError("Doanh thu giao dịch thẻ không nhất quán");
+    throw new ValidationError("Doanh thu giao dịch gói không nhất quán");
   }
 }
 
@@ -111,14 +111,14 @@ export function validateRefundUsage(data, source) {
   readUsage(data, source.id, source.updatedAt);
   const card = data.cards.find(row => row.id === source.cardId);
   if (!card || card.deletedAt || card.customerId !== source.customerId) {
-    throw new ValidationError("Liên kết chủ thẻ không hợp lệ");
+    throw new ValidationError("Liên kết chủ gói không hợp lệ");
   }
   readSale(data, card);
 }
 
 export function validateCardScope(card) {
   if (card.status !== "active" || card.isTransferred !== false || card.openingUsedSessions !== 0) {
-    throw new ValidationError("Chưa hỗ trợ thẻ chuyển tiếp, lượt cũ hoặc hủy thẻ");
+    throw new ValidationError("Chưa hỗ trợ gói chuyển tiếp, lượt cũ hoặc hủy gói");
   }
 }
 
@@ -127,7 +127,7 @@ const reasons = [["chủ thẻ"], ["dịch vụ hoặc biến thể"], ["chủ t
 
 export function validateBlockedUsage(usage) {
   if (usage.restoreBlockedReason != null && (!usage.deletedAt || !reasons.includes(usage.restoreBlockedReason))) {
-    throw new ValidationError("Lý do chặn khôi phục lượt thẻ không hợp lệ");
+    throw new ValidationError("Lý do chặn khôi phục lượt gói không hợp lệ");
   }
 }
 
@@ -135,7 +135,7 @@ function readSale(data, card) {
   validateCardScope(card);
   const cardId = card.id;
   const { customerId, saleTransactionId } = card;
-  validateId(customerId, "Chủ thẻ");
+  validateId(customerId, "Chủ gói");
   validateCustomerLink(customerId, data.customers);
   validateId(saleTransactionId, "Giao dịch bán");
   const sale = data.transactions.find(row => row.id === saleTransactionId);
@@ -152,7 +152,7 @@ function readSale(data, card) {
       original.groupId !== card.groupId || original.quantity !== 1 ||
       original.lineTotal !== sale.subtotal || original.allocatedRevenue !== sale.receivedAmount ||
       data.cards.some(row => row.id !== cardId && row.saleTransactionId === saleTransactionId)) {
-    throw new ValidationError("Liên kết bán thẻ không hợp lệ");
+    throw new ValidationError("Liên kết bán gói không hợp lệ");
   }
   validateMoney(sale.subtotal, "Giá bán", true);
   validateMoney(sale.receivedAmount, "Thực thu", true);
@@ -166,11 +166,11 @@ function readSale(data, card) {
     if (!visit || visit.cardUsageId !== usage.id || (visit.customerId !== customerId && !(usage.deletedAt && usage.restoreBlockedReason)) ||
         (!usage.deletedAt && usage.restoreBlockedReason) ||
         visit.deletedAt !== usage.deletedAt || visit.businessDate !== usage.businessDate) {
-      throw new ValidationError("Liên kết lịch sử thẻ không hợp lệ");
+      throw new ValidationError("Liên kết lịch sử gói không hợp lệ");
     }
     visits.delete(visit.id);
   }
-  if (visits.size) throw new ValidationError("Thiếu lịch sử sử dụng thẻ");
+  if (visits.size) throw new ValidationError("Thiếu lịch sử sử dụng gói");
   return { sale, original };
 }
 
@@ -186,31 +186,31 @@ export function createCardService(databaseProvider = openDB) {
       (tx, data) => {
         const previous = action === "create" ? null : readUsage(data, id, expectedUpdatedAt);
         const old = previous?.transaction;
-        const cardId = validateId(old?.cardId ?? input.cardId, "Thẻ");
+        const cardId = validateId(old?.cardId ?? input.cardId, "Gói");
         const toggling = action === "delete" || action === "restore";
         const businessDate = validateDate(toggling ? old.businessDate : input.businessDate ?? today());
         const sessionsUsed = validateQuantity(toggling ? previous.usage.sessionsUsed :
           input.sessionsUsed ?? 1, "Lượt sử dụng");
         const card = data.cards.find(row => row.id === cardId);
-        if (!card || card.deletedAt) throw new ValidationError("Không tìm thấy thẻ");
+        if (!card || card.deletedAt) throw new ValidationError("Không tìm thấy gói");
         if (action === "restore" && previous.usage.restoreBlockedReason) {
-          throw new ValidationError(previous.usage.restoreBlockedReason);
+          throw new ValidationError(previous.usage.restoreBlockedReason.replaceAll("thẻ", "gói"));
         }
         const { customerId } = card;
         if ((old && old.customerId !== customerId) || (input.cardId !== undefined && input.cardId !== cardId) ||
             (input.customerId !== undefined && (old || input.appointmentId) && input.customerId !== customerId)) {
-          throw new ValidationError("Không thể đổi thẻ hoặc chủ thẻ");
+          throw new ValidationError("Không thể đổi gói hoặc chủ gói");
         }
         const { original } = readSale(data, card);
         if (input.expectedCardUpdatedAt && input.expectedCardUpdatedAt !== card.updatedAt) {
-          throw new ValidationError("Thẻ đã thay đổi. Vui lòng tải lại.");
+          throw new ValidationError("Gói đã thay đổi. Vui lòng tải lại.");
         }
         if (businessDate < validateDate(card.purchaseDate)) {
           throw new ValidationError("Ngày sử dụng trước ngày mua");
         }
         const summary = calculateCardSummary(card, data.cardUsages, businessDate);
         if (card.status !== "active" || (card.expiryDate && businessDate > card.expiryDate)) {
-          throw new ValidationError("Thẻ đã hủy hoặc quá hạn vào ngày sử dụng");
+          throw new ValidationError("Gói đã hủy hoặc quá hạn vào ngày sử dụng");
         }
         if (old?.deletedAt && action === "edit") throw new ValidationError("Giao dịch đã xóa");
         if (toggling && Boolean(old.deletedAt) === (action === "delete")) return previous;
@@ -374,11 +374,11 @@ export function createCardService(databaseProvider = openDB) {
       (tx, data) => {
         const old = data.cards.find(row => row.saleTransactionId === saleId);
         if (!old || !expected || old.updatedAt !== expected) {
-          throw new ValidationError("Thẻ đã thay đổi. Vui lòng tải lại.");
+          throw new ValidationError("Gói đã thay đổi. Vui lòng tải lại.");
         }
         const { sale, original } = readSale(data, old);
         validateCardScope({ ...old, ...input });
-        validateId(old.id, "Thẻ");
+        validateId(old.id, "Gói");
         validateId(old.serviceId, "Dịch vụ");
         validateId(old.groupId, "Nhóm dịch vụ");
         validateId(old.variantId, "Biến thể", true);
@@ -386,26 +386,26 @@ export function createCardService(databaseProvider = openDB) {
         if (sale.updatedAt !== expected || old.note !== sale.note || original.position !== 0 ||
             !old.serviceNameSnapshot || !original.groupNameSnapshot ||
             Boolean(old.variantId) !== Boolean(old.variantNameSnapshot)) {
-          throw new ValidationError("Dữ liệu bán thẻ không nhất quán");
+          throw new ValidationError("Dữ liệu bán gói không nhất quán");
         }
         const usages = data.cardUsages.filter(row => row.cardId === old.id);
         const history = usages.filter(row => !row.deletedAt);
         const editing = action === "update";
-        if (editing && old.deletedAt) throw new ValidationError("Thẻ đã xóa");
+        if (editing && old.deletedAt) throw new ValidationError("Gói đã xóa");
         const fields = ["customerId", "serviceId", "variantId", "purchasedSessions", "bonusSessions", "expiryDate"];
         const card = { ...old };
         for (const key of fields) {
           if (input[key] !== undefined) card[key] = input[key];
         }
         if (history.length && (!editing || fields.some(key => card[key] !== old[key]))) {
-          throw new ValidationError("Thẻ còn lượt sử dụng chưa xóa");
+          throw new ValidationError("Gói còn lượt sử dụng chưa xóa");
         }
         validateCustomerLink(validateId(card.customerId, "Khách hàng"), data.customers);
         card.purchaseDate = validateDate(input.businessDate === undefined ? old.purchaseDate : input.businessDate);
         if ((card.expiryDate != null && validateDate(card.expiryDate) < card.purchaseDate) ||
             history.some(row => validateDate(row.businessDate) < card.purchaseDate ||
               (card.expiryDate && row.businessDate > card.expiryDate))) {
-          throw new ValidationError("Ngày bán không phù hợp với lịch sử hoặc thời hạn thẻ");
+          throw new ValidationError("Ngày bán không phù hợp với lịch sử hoặc thời hạn gói");
         }
         calculateCardSummary(card, history, card.purchaseDate);
         const price = validateMoney(input.salePrice === undefined ? sale.subtotal : input.salePrice, "Giá bán", true);
@@ -475,6 +475,7 @@ export function createCardService(databaseProvider = openDB) {
         : filter.customerId
         ? cards.index("customerId").getAll(filter.customerId)
         : cards.getAll(filter.id);
+      const payments = new Map();
       const byCard = new Map();
       request.onsuccess = () => {
         if (detail && request.result.length === 1) {
@@ -485,7 +486,14 @@ export function createCardService(databaseProvider = openDB) {
         if (detail || filter.customerId) {
           for (const card of request.result) {
             const rows = usages.index("cardId").getAll(card.id);
-            rows.onsuccess = () => byCard.set(card.id, rows.result);
+            rows.onsuccess = () => {
+              byCard.set(card.id, rows.result);
+              if (detail) for (const row of rows.result) {
+                if (!row.deletedAt && row.transactionId) {
+                  payments.set(row.id, tx.objectStore("transactions").get(row.transactionId));
+                }
+              }
+            };
           }
         } else {
           const rows = usages.getAll();
@@ -497,7 +505,7 @@ export function createCardService(databaseProvider = openDB) {
           };
         }
       };
-      tx.onabort = () => reject(tx.error || new Error("Không đọc được thẻ"));
+      tx.onabort = () => reject(tx.error || new Error("Không đọc được gói"));
       tx.oncomplete = () => {
         try {
           const result = request.result.filter(card => !card.deletedAt).map(card => ({
@@ -509,13 +517,19 @@ export function createCardService(databaseProvider = openDB) {
             if (result.length !== 1 || !owner?.result || owner.result.deletedAt ||
                 !transaction || transaction.deletedAt || transaction.type !== "card_sale" ||
                 transaction.customerId !== card.customerId || transaction.businessDate !== card.purchaseDate) {
-              throw new ValidationError("Liên kết thẻ không hợp lệ");
+              throw new ValidationError("Liên kết gói không hợp lệ");
             }
             card.ownerName = owner.result.name;
             card.salePrice = validateMoney(transaction.subtotal, "Giá bán", true);
             card.receivedAmount = validateMoney(transaction.receivedAmount, "Thực thu", true);
             card.hasActiveUsage = card.usedSessions > 0;
             card.usages = (byCard.get(card.id) || []).filter(row => !row.deletedAt);
+            for (const row of card.usages) {
+              const payment = payments.get(row.id)?.result;
+              if (payment && !payment.deletedAt && payment.cardUsageId === row.id && payment.cardId === card.id) {
+                row.additionalReceived = payment.receivedAmount;
+              }
+            }
           }
           resolve(result.sort((a, b) =>
             Number(a.effectiveStatus !== "active") - Number(b.effectiveStatus !== "active") ||
@@ -548,7 +562,7 @@ export function createCardService(databaseProvider = openDB) {
       return rows[0] ?? null;
     },
     async getCard(id, date) {
-      const rows = await readCards({ id: validateId(id, "Thẻ") }, date);
+      const rows = await readCards({ id: validateId(id, "Gói") }, date);
       return rows[0] ?? null;
     }
   });
@@ -574,7 +588,7 @@ export function cardMessage(card) {
   const { usedSessions, remainingSessions, totalSessions } = calculateCardSummary(card, card.usages);
   return [
     "❤️ HÔM BEAUTY",
-    "KH: " + clean(card.ownerName) + " – Thẻ " + clean(name) + " " + pack,
+    "KH: " + clean(card.ownerName) + " – Gói " + clean(name) + " " + pack,
     "Đã dùng: " + usedSessions + "/" + totalSessions + " lượt",
     "Còn lại: " + remainingSessions + " lượt",
     "Lịch sử: " + (history.join(", ") || (usedSessions ? "Chưa có ngày sử dụng" : "Chưa sử dụng"))

@@ -115,7 +115,7 @@ async function run(browser) {
     }
     for (const [id, transactionId, serviceNameSnapshot] of [
       ["a", "free", "Gội cũ"], ["b", "free", "Sấy"], ["c", "free", "Đã xóa"],
-      ["d", "use", "Dùng thẻ"]
+      ["d", "use", "Dùng gói"]
     ]) {
       await addRecord("transactionItems", { id, transactionId, serviceId: "s",
         serviceNameSnapshot, variantNameSnapshot: "Tóc dài", quantity: 1,
@@ -125,7 +125,7 @@ async function run(browser) {
   await profile("TEST An");
   assert.deepEqual(await stats(), ["540.000 ₫", "3"]);
   const history = await main.locator(".profile-history").innerText();
-  assert.match(history, /Sử dụng thẻ.*Hoàn tiền.*Bán thẻ.*Miễn phí.*Gội cũ · Tóc dài.*Sấy/s);
+  assert.match(history, /Sử dụng gói.*Hoàn tiền.*Bán gói.*Miễn phí.*Gội cũ · Tóc dài.*Sấy/s);
   assert.doesNotMatch(history, /Đã xóa/);
   const dates = await main.locator(".customer-stat").allInnerTexts();
   assert.ok(dates[2].endsWith("01/01/2020"));
@@ -171,7 +171,7 @@ async function run(browser) {
     assert.equal(await date.inputValue(), "2025-04-09");
     await click("‹ Quay lại");
   }
-  await nav("more");
+  await page.click("header [data-route=more]");
   await page.click("main [data-route=add]");
   await main.locator('[data-route="income"]').click();
   assert.equal(await date.inputValue(), today);

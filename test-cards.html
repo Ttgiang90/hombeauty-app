@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <meta charset="utf-8">
-<title>HÔM BEAUTY – TEST thẻ</title>
+<title>HÔM BEAUTY – TEST gói</title>
 <h1>Service Cards V0.4.1</h1>
 <pre id="results"></pre>
 <script type="module">
@@ -76,7 +76,7 @@ try {
     "Sổ thu, nhóm, thực thu và snapshot");
   const logs = await all("auditLogs");
   check(logs.length === 2 && logs.some(x => x.entityId === card.id) &&
-    logs.some(x => x.entityId === transaction.id), "Audit thẻ và giao dịch");
+    logs.some(x => x.entityId === transaction.id), "Audit gói và giao dịch");
   const second = await api.sellCard({ ...input, variantId: null, bonusSessions: 0,
     expiryDate: "2026-02-01", receivedAmount: undefined });
   const other = date => api.getCard(second.card.id, date);
@@ -86,7 +86,7 @@ try {
     (await other("2026-02-02")).effectiveStatus === "expired", "Hết hạn sau ngày cuối");
   check((await api.listCustomerCards("c")).length === 2 &&
     !(await api.listCustomerCards("other")).length && card.id !== second.card.id,
-    "Nhiều thẻ độc lập, lọc theo khách");
+    "Nhiều gói độc lập, lọc theo khách");
   const { stats } = await createCustomerHistoryService(provider).getCustomerHistory("c");
   check(stats.totalSpent === 190000n && stats.visitCount === 0 &&
     stats.transactionCount === 2, "Lịch sử không trùng doanh thu hoặc lượt đến");

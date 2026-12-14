@@ -177,8 +177,8 @@ function profileHistory(history) {
 
     let label;
     if (transaction.type === "refund") label = "Hoàn tiền";
-    else if (transaction.type === "card_sale") label = "Bán thẻ";
-    else if (items.some(item => item.cardUsageId)) label = "Sử dụng thẻ";
+    else if (transaction.type === "card_sale") label = "Bán gói";
+    else if (items.some(item => item.cardUsageId)) label = "Sử dụng gói";
     else if (netAmount === 0n) label = "Miễn phí";
 
     entry.append(el("strong", "text-primary", label || "Phục vụ"));
@@ -218,13 +218,13 @@ export function renderCustomerScreen(
   onIncome,
   initialCustomerId,
   navigate,
-  cardsTab
+  cardsTab, resumeList
 ) {
   const root = el("section", "screen");
 
   main.replaceChildren(root);
 
-  if (!initialCustomerId || !listState) listState = {
+  if ((!initialCustomerId && !resumeList) || !listState) listState = {
     scroll: 0, expanded: false,
     filters: { keyword: "", rank: "", withCards: false, channel: "", sortBy: "recent" }
   };
@@ -262,6 +262,10 @@ export function renderCustomerScreen(
   /* CUSTOMER LIST */
 
   function showList() {
+    canLeave.context = () => {
+      listState.scroll = window.scrollY;
+      return { resumeList: true };
+    };
     changeView();
 
     const title = heading("Khách hàng");
@@ -288,7 +292,7 @@ export function renderCustomerScreen(
     rank.append(option("", "Tất cả"));
     for (const [key, label] of Object.entries(ranks)) rank.append(option(key, label));
     rank.value = filters.rank;
-    const withCards = checkField("Còn thẻ", filters.withCards);
+    const withCards = checkField("Còn gói", filters.withCards);
     const channel = el("select");
 
     channel.append(
@@ -400,7 +404,7 @@ export function renderCustomerScreen(
 
         count.textContent =
           formatNumber(records.length) +
-          " khách hàng" + (active ? "" : " · Không đọc được số lượt thẻ");
+          " khách hàng" + (active ? "" : " · Không đọc được số lượt gói");
         withCards.control.disabled = !active;
 
         list.replaceChildren();
@@ -518,6 +522,7 @@ export function renderCustomerScreen(
 
   async function showProfile(id, showCards = listState.id === id && listState.cards) {
     changeView();
+    canLeave.context = () => ({ customerId: id, cardsTab: listState.cards });
     root.classList.add("profile-view");
 
     const current = revision;
@@ -658,7 +663,7 @@ export function renderCustomerScreen(
       const tabs = el("div", "profile-actions");
       const panel = el("div", "screen");
       const historyTab = button("Lịch sử", "", () => selectTab(false));
-      const cardTab = button("Thẻ dịch vụ", "", () => selectTab(true));
+      const cardTab = button("Gói", "", () => selectTab(true));
       tabs.append(historyTab, cardTab);
       const care = el("div", "card profile-care");
       if (customer.note) care.append(noteCard);

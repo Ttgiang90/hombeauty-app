@@ -18,7 +18,7 @@ export function renderCsv(main) {
         <button class="btn btn-primary">Tạo file CSV</button>
         <button class="btn btn-secondary" hidden>Hủy</button>
         <p>CSV dùng để phân tích. Để khôi phục, hãy dùng bản sao lưu JSON.</p>
-        <p>File gồm cả bản ghi đã xóa và dòng lưu trữ. Cộng cột Thu ròng theo ngày kinh doanh. Giao dịch đã xóa vẫn giữ số tiền gốc, nhưng thu ròng bằng 0. Khoản hoàn còn hiệu lực có thu ròng âm. Không cộng thêm phân bổ dịch vụ hoặc lượt dùng thẻ.</p>
+        <p>File gồm cả bản ghi đã xóa và dòng lưu trữ. Cộng cột Thu ròng theo ngày kinh doanh. Giao dịch đã xóa vẫn giữ số tiền gốc, nhưng thu ròng bằng 0. Khoản hoàn còn hiệu lực có thu ròng âm. Không cộng thêm phân bổ dịch vụ hoặc lượt dùng gói.</p>
         <p>Excel có thể tự bỏ số 0 đầu. Khi nhập CSV, chọn kiểu Văn bản cho cột số điện thoại.</p>
       </div>
     </section>`;

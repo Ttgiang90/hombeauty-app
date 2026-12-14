@@ -229,7 +229,7 @@ function bindValidation(panel) {
       for (const warning of info.warnings) append("Cảnh báo: " + warning);
       append("Thời điểm chụp: " + new Date(info.exportedAt).toLocaleString(CONFIG.LOCALE, {timeZone: CONFIG.TIMEZONE}));
       append("Phiên bản ứng dụng: " + info.appVersion + " · Backup: " + info.backupVersion + " · DB: " + info.dbVersion);
-      const labels = {customers:"Khách hàng",serviceGroups:"Nhóm dịch vụ",services:"Dịch vụ",serviceVariants:"Phân loại",transactions:"Giao dịch",transactionItems:"Chi tiết giao dịch",expenseCategories:"Danh mục chi phí",expenses:"Chi phí",cards:"Thẻ dịch vụ",cardUsages:"Lịch sử dùng thẻ",appointments:"Lịch hẹn",monthlyGoals:"Mục tiêu tháng",settings:"Cài đặt",auditLogs:"Nhật ký"};
+      const labels = {customers:"Khách hàng",serviceGroups:"Nhóm dịch vụ",services:"Dịch vụ",serviceVariants:"Phân loại",transactions:"Giao dịch",transactionItems:"Chi tiết giao dịch",expenseCategories:"Danh mục chi phí",expenses:"Chi phí",cards:"Gói",cardUsages:"Lịch sử dùng gói",appointments:"Lịch hẹn",monthlyGoals:"Mục tiêu tháng",settings:"Cài đặt",auditLogs:"Nhật ký"};
       for (const [key,count] of Object.entries(info.counts)) append(labels[key] + ": " + count);
     } catch (error) {
       if (!fresh()) return;

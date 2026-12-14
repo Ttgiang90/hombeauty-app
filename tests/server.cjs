@@ -15,7 +15,7 @@ function testConfig(source, name) {
 
 const sha256 = data => createHash("sha256").update(data).digest("hex");
 const buildId = fs.readFileSync("dist/sw.js", "utf8").match(/^const BUILD_ID = "([a-f0-9]{64})";/)[1];
-const currentCache = "hombeauty-app-v0.8.2.2-d3-" + buildId;
+const currentCache = "hombeauty-app-v0.8.2.3-d3-" + buildId;
 
 // Only the regression runner opts into serving HTML test pages alongside dist/.
 function testServer(name, { scope = "/", revision, offerUpdate, fault, regression = false } = {}) {
