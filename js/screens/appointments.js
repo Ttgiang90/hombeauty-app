@@ -160,6 +160,19 @@ export function renderAppointments(main, route, options, navigate, toast) {
     const book = btn("Đặt lịch", "btn-primary", () => editor(null, week));
     book.insertAdjacentHTML("afterbegin", icon("book"));
     root.append(controls, grid, actions, actionDock(book));
+    if (month && !days.includes(date)) {
+      const range = weekly
+        ? "tuần " + formatDate(monday) + " – " + formatDate(weekDays[6] || "9999-12-31")
+        : "ngày " + formatDate(date);
+      const notice = el("div", "card");
+      notice.id = "agenda-range";
+      notice.setAttribute("role", "status");
+      notice.append(el("strong", "", "Danh sách " + range),
+        el("p", "text-secondary", "Để đặt lịch, chọn ngày hoặc chạm tiêu đề tháng để trở về " + formatDate(date) + "."));
+      book.disabled = true;
+      book.setAttribute("aria-describedby", notice.id);
+      root.append(notice);
+    }
     if (month) load(Promise.all([appointments.listAppointments({ from: first, to: end })]), rows => {
       for (const row of rows) {
         if (row.status !== "cancelled") buttons[days.indexOf(row.businessDate)].classList.add("has-booking");
