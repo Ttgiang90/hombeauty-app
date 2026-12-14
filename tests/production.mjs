@@ -19,7 +19,7 @@ test("dist contains only allowlisted runtime files, with no links or test tools"
     if (file !== "sw.js") assert.deepEqual(readFileSync("dist/" + file), readFileSync(file));
   }
   assert.equal(CONFIG.DB_NAME, "HomBeautyApp");
-  assert.equal(CONFIG.APP_VERSION, "0.8.3-dev");
+  assert.equal(CONFIG.APP_VERSION, "0.8.3.1-dev");
   assert.deepEqual([CONFIG.DB_VERSION, CONFIG.FILE_DB_VERSION, CONFIG.BACKUP_VERSION], [3, 2, 1]);
 });
 
@@ -42,6 +42,7 @@ test("worker pins every shell asset and its own source to the build", () => {
 
 test("manifest, icons and HTML references resolve at the dedicated Pages root", () => {
   const manifest = json("dist/manifest.json");
+  assert.equal(manifest.version, CONFIG.APP_VERSION);
   assert.equal(manifest.id, "/");
   assert.equal(manifest.start_url, "./");
   assert.equal(manifest.scope, "./");

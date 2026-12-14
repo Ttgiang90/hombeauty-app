@@ -242,9 +242,10 @@ function navigate(route, options = null) {
       noteHeight: main.querySelector("[data-backup-status]").getBoundingClientRect().height };
   }
   if (route === "more") {
-    if (!administration.includes(state.route)) {
+    if (!settingsDepth()) {
       menu = null;
-      resume = { route: state.route, options: leaveGuard?.context?.() ?? currentOptions,
+      resume = { depth: back() ? 1 : 0, route: state.route,
+        options: leaveGuard?.context?.() ?? currentOptions,
         editTarget: state.editTarget, scroll: window.scrollY };
     }
     scroll = menu?.scroll;
@@ -509,6 +510,11 @@ function onEditFinance(kind, id) {
 function render(options) {
   stopRestoring?.();
   viewChanges.disconnect();
+
+  // Settings routes are known synchronously. Record the entry during the
+  // opening click, while the browser can still capture the parent view.
+  const inSettings = settingsDepth() > 0;
+  if (inSettings) syncHistory();
   updateHeader();
 
   let ready;
@@ -625,32 +631,78 @@ function render(options) {
   if (["appointments", "customers", "reports"].includes(state.route)) {
     viewChanges.observe(main.firstElementChild, { childList: true, subtree: state.route === "reports" });
   }
-  syncHistory();
+  if (!inSettings) syncHistory();
   return ready ?? leaveGuard?.ready;
 }
 
 /* EVENTS */
 
-// One same-document boundary. Only unwind it on a committed return to
-// a root view, never in response to an intermediate loading placeholder.
-let unwinding = false;
 const back = () => main.querySelector("[data-workspace-back]");
-function syncHistory() {
-  if (unwinding) return;
-  const hasBack = Boolean(back());
-  if (hasBack && !history.state?.workspace) {
-    // Browsers can rate-limit history operations. The in-app button still works.
+
+// A catalog opened from a finance form belongs to that flow, not Settings.
+function settingsDepth() {
+  if (!administration.includes(state.route) || currentOptions?.origin) return 0;
+  return (resume?.depth ?? 0) + (state.route === "more" ? 1 : 2);
+}
+
+// Other workspaces keep their existing single boundary. Only store the
+// distance from the root, never route options, scroll offsets or draft data.
+function historyDepth(entry) {
+  return entry?.workspace ? entry.depth ?? 1 : 0;
+}
+let position = historyDepth(history.state);
+let traversing = false;
+
+function syncHistory(previous = position) {
+  if (traversing) return;
+  const depth = settingsDepth() || (back() ? 1 : 0);
+  // A veto or a jump over a level can reuse the original forward entry.
+  // Do not manufacture a new gesture-less entry inside popstate.
+  const delta = Math.min(previous, depth) - position;
+  if (delta) {
+    traversing = true;
     try {
-      history.pushState({ workspace: true }, "");
+      history.go(delta);
     } catch {
+      // A rejected traversal won't send a completion event.
+      traversing = false;
+    }
+    return;
+  }
+
+  while (position < depth) {
+    try {
+      history.pushState({ workspace: true, depth: position + 1 }, "");
+      position++;
+    } catch {
+      // History may be rate-limited. The in-app button remains available.
       return;
     }
-  } else if (!hasBack && history.state?.workspace) {
-    unwinding = true;
-    history.back();
   }
 }
-const viewChanges = new MutationObserver(syncHistory);
+const viewChanges = new MutationObserver(() => syncHistory());
+
+function onHistoryChange(event) {
+  const previous = position;
+  position = historyDepth(event.state);
+  if (traversing) {
+    // The button already changed the view. Reconcile any intervening clicks.
+    traversing = false;
+    syncHistory();
+    return;
+  }
+
+  // One browser traversal delegates at most once, through the actual guards.
+  // Suppress intermediate syncs until the button has committed or declined.
+  traversing = true;
+  try {
+    if (position < previous && !document.getElementById("app").inert &&
+        !main.querySelector("dialog[open]")) back()?.click();
+  } finally {
+    traversing = false;
+    syncHistory(previous);
+  }
+}
 
 function bindEvents() {
   document.addEventListener(
@@ -751,15 +803,8 @@ function bindEvents() {
   document.addEventListener("visibilitychange", checkDay);
   setInterval(checkDay, 60000);
 
-  // iOS drives the native gesture. One same-document boundary delegates to
-  // the real back button (including its leave guard). Never serialize a draft.
   history.scrollRestoration = "manual";
-  window.addEventListener("popstate", () => {
-    if (!unwinding && !history.state?.workspace && !document.getElementById("app").inert &&
-        !main.querySelector("dialog[open]")) back()?.click();
-    unwinding = false;
-    syncHistory();
-  });
+  window.addEventListener("popstate", onHistoryChange);
 
   // Fixed elements are anchored to the layout viewport on iOS. Move the save
   // bar up by the portion below the visible viewport when the keyboard opens.
