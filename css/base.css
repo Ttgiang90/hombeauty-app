@@ -51,7 +51,7 @@ html {
   padding: 0;
   min-height: 100%;
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--header-height) + var(--safe-top) + 8px);
+  scroll-padding-top: calc(var(--header-height) + var(--safe-top) + var(--status-height, 0px) + 8px);
   scroll-padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + 8px);
 }
 

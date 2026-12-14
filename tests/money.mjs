@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compactMoney, parseMoney } from "../dist/js/money.js";
+import { calendarMoney, compactMoney, parseMoney } from "../dist/js/money.js";
 import { formatNumber, formatMoney } from "../dist/js/utils.js";
 import { allocateRevenue } from "../dist/js/services/finance.js";
 
@@ -29,4 +29,15 @@ test("compact display never rounds signed daily BigInts or switches M to K to hi
 test("grouped VND reaches the existing distribution algorithm down to the last đồng", () => {
   assert.deepEqual(allocateRevenue(["50.000","150.000"].map(parseMoney), parseMoney("125.001")),
     [31250, 93751]);
+});
+
+test("calendar rounds signed VND by magnitude only, including the K/M carry", () => {
+  for (const [value, expected] of [
+    [0, "0"], [999, "999"], [1000, "1K"], [1050, "1,1K"], [12345, "12,3K"],
+    [125500, "125,5K"], [999949, "999,9K"], [999950, "1M"], [999999, "1M"],
+    [1000000, "1M"], [1256789, "1,26M"], [1495000, "1,5M"], [9007199254740993n, "9007199254,74M"]
+  ]) {
+    assert.equal(calendarMoney(value), expected);
+    if (value) assert.equal(calendarMoney(-value), "-" + expected);
+  }
 });

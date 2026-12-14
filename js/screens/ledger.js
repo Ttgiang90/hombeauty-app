@@ -1,4 +1,6 @@
-import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, compactMoney } from "../money.js";
+import { monthlyKpi } from "../services/reports.js";
+import { percentage } from "./reports.js";
+import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, calendarMoney } from "../money.js";
 import { icon } from "../icons.js";
 import { cards } from "../services/cards.js";
 /**
@@ -7,7 +9,7 @@ import { cards } from "../services/cards.js";
  */
 
 import { openDB, getAll } from "../db.js";
-import { today, formatMoney, formatNumber } from "../utils.js";
+import { today, formatMoney } from "../utils.js";
 import { getActiveCatalog } from "../services/catalog.js";
 import { maintenance } from "../services/finance-maintenance.js";
 import { calculateLineTotal } from "../services/finance.js";
@@ -48,6 +50,7 @@ function heading(title, backRoute) {
     routeButton("‹ Quay lại", backRoute)
   );
 
+  n.lastElementChild.dataset.workspaceBack = "";
   return n;
 }
 
@@ -163,7 +166,7 @@ function lockControls(root) {
 
 /* READ MONTH */
 
-async function readMonth(month) {
+async function readMonth(month, currentDay) {
   const db = await openDB();
 
   return new Promise((resolve, reject) => {
@@ -171,6 +174,7 @@ async function readMonth(month) {
       "transactions",
       "transactionItems",
       "expenses",
+      "monthlyGoals",
       "customers"
     ], "readonly");
 
@@ -183,6 +187,10 @@ async function readMonth(month) {
       .objectStore("transactions")
       .index("businessDate")
       .getAll(range);
+
+    const current = currentDay.startsWith(month) ? null :
+      tx.objectStore("transactions").index("businessDate").getAll(currentDay);
+    const goal = tx.objectStore("monthlyGoals").index("month").get(month);
 
     const expenses = tx
       .objectStore("expenses")
@@ -198,6 +206,8 @@ async function readMonth(month) {
       .getAll();
 
     tx.oncomplete = () => resolve({
+      todayIncome: current?.result.filter(row => !row.deletedAt),
+      target: goal.result?.targetAmount,
       transactions: income.result.filter(
         row => !row.deletedAt
       ),
@@ -289,6 +299,8 @@ export async function renderLedger(
 
   main.replaceChildren(root);
 
+  root.classList.add("ledger");
+  const currentDay = today();
   const monthKey = state.month;
   const selected = state.selectedDate;
 
@@ -318,6 +330,9 @@ export async function renderLedger(
     next
   );
 
+  nav.querySelector(".month-title").classList.add("full-month");
+  next.before(el("div", "month-title short-month", month + "/" + year));
+
   const loading = el(
     "p", "text-secondary",
     "Đang tải sổ thu chi..."
@@ -326,7 +341,7 @@ export async function renderLedger(
   root.append(nav, loading);
 
   try {
-    const data = await readMonth(monthKey);
+    const data = await readMonth(monthKey, currentDay);
 
     if (!root.isConnected) return;
 
@@ -415,39 +430,33 @@ export async function renderLedger(
       return n;
     }
 
+    const revenue = data.todayIncome
+      ? data.todayIncome.reduce((sum, row) => sum + signedAmount("income", row), 0n)
+      : daily.get(currentDay)?.income ?? 0n;
+    const hero = el("div", "ledger-revenue");
+    hero.append(summaryItem("Doanh thu ròng hôm nay", revenue, "today-net"));
+    hero.querySelector(".summary-label").classList.add("full-today");
+    hero.firstChild.prepend(el("span", "summary-label short-today", "Ròng hôm nay"));
+    if (data.target != null) {
+      // Reuse the report period (including its cutoff for future entries).
+      const events = data.transactions.map(row => ({ row, revenue: signedAmount("income", row) }));
+      const kpi = monthlyKpi(events, monthKey + "-01", currentDay, data.target, {});
+      if (kpi.actual && kpi.completion) {
+        const progress = el("div", "ledger-kpi");
+        progress.append(el("span", "summary-label", "KPI T" + month),
+          el("strong", "", percentage(kpi.completion)));
+        hero.append(progress);
+      }
+    }
+
     const summary = el("div", "month-summary");
     const summaryGrid = el("div", "summary-grid");
-
     summaryGrid.append(
-      summaryItem(
-        "Tổng thu",
-        totalIncome,
-        "summary-income"
-      ),
-
-      summaryItem(
-        "Tổng chi",
-        totalExpense,
-        "summary-expense"
-      )
+      summaryItem("Tổng thu", totalIncome, "summary-income"),
+      summaryItem("Tổng chi", totalExpense, "summary-expense"),
+      summaryItem("Chênh lệch", totalIncome - totalExpense, "summary-balance")
     );
-
-    const balance = el("div", "summary-balance");
-
-    balance.append(
-      el(
-        "span", "summary-label",
-        "Chênh lệch thu chi"
-      ),
-
-      el(
-        "span", "summary-value",
-        formatMoney(totalIncome - totalExpense)
-      )
-    );
-
-    summary.append(summaryGrid, balance);
-
+    summary.append(hero, nav, summaryGrid);
     root.append(summary);
 
     /* CALENDAR */
@@ -503,7 +512,7 @@ export async function renderLedger(
         String(date === selected)
       );
 
-      if (date === today()) {
+      if (date === currentDay) {
         cell.classList.add("today");
       }
 
@@ -519,11 +528,12 @@ export async function renderLedger(
 
       const d = daily.get(date);
 
-      if (d?.records.some(row => row.kind === "income")) {
+      const hasIncome = d?.records.some(row => row.kind === "income");
+      if (hasIncome) {
         cell.append(el(
           "span",
           "calendar-day-income",
-          compactMoney(d.income, formatNumber)
+          calendarMoney(d.income)
         ));
       }
 
@@ -531,33 +541,20 @@ export async function renderLedger(
         cell.append(el(
           "span",
           "calendar-day-expense",
-          compactMoney(d.expense, formatNumber)
+          calendarMoney(d.expense)
         ));
       }
 
+      if (d) {
+        const amounts = [];
+        if (hasIncome) amounts.push("Thu " + formatMoney(d.income));
+        if (d.expense) amounts.push("Chi " + formatMoney(d.expense));
+        cell.setAttribute("aria-label", [date, ...amounts].join(", "));
+      }
       cells.append(cell);
     }
 
-    const legend = el(
-      "div", "calendar-legend"
-    );
-
-    legend.append(
-      el(
-        "span", "calendar-day-income", "● Thu"
-      ),
-
-      el(
-        "span", "calendar-day-expense", "● Chi"
-      )
-    );
-
-    calendar.append(
-      weekdays,
-      cells,
-      legend
-    );
-
+    calendar.append(weekdays, cells);
     root.append(calendar);
 
     /* DAILY DETAILS */

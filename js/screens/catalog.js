@@ -52,7 +52,8 @@ const LABELS = {
 export function renderCatalogScreen(
   main,
   kind,
-  toast
+  toast,
+  onBack
 ) {
   const expenseMode = kind === "expense";
 
@@ -493,7 +494,9 @@ export function renderCatalogScreen(
       "btn-text"
     );
 
-    back.dataset.route = "more";
+    back.dataset.workspaceBack = "";
+    if (onBack) back.addEventListener("click", onBack);
+    else back.dataset.route = "more";
 
     heading.append(
       node(
@@ -567,7 +570,9 @@ export function renderCatalogScreen(
       "btn-outline btn-block"
     );
 
-    back.dataset.route = "more";
+    back.dataset.workspaceBack = "";
+    if (onBack) back.addEventListener("click", onBack);
+    else back.dataset.route = "more";
 
     root.replaceChildren(
       node(

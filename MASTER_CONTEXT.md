@@ -1,8 +1,8 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.30
+# HÔM BEAUTY – MASTER CONTEXT V1.31
 
 Ngày cập nhật: 14/12/2026 (UTC)
 
-Tham chiếu: TECHNICAL_SPEC.md V1.30 và ROADMAP.md V1.31
+Tham chiếu: TECHNICAL_SPEC.md V1.31 và ROADMAP.md V1.32
 
 **Giai đoạn hiện tại · [V0.8 – UI Refinement](ROADMAP.md#10-milestone-08--v08)**
 
@@ -13,7 +13,9 @@ Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety
 
 [V0.8.1.1 – Design System Foundation](docs/v0811/README.md) đã vào `main` qua [PR #41](https://github.com/Ttgiang90/hombeauty-app/pull/41) tại `3480df0`. Chủ sản phẩm xác nhận **nghiệm thu iPhone 3/3**.
 
-[V0.8.1.2 – Brand, Money & Soft Color](docs/v0812/README.md) dùng `0.8.1.2-dev` trên nhánh review. Bản này chưa nghiệm thu thiết bị, chưa đồng bộ release hoặc triển khai TEST.
+[V0.8.1.2 – Brand, Money & Soft Color](docs/v0812/README.md) đã vào `main` qua [PR #42](https://github.com/Ttgiang90/hombeauty-app/pull/42) tại `50e716486084a249e10a0487a5f1b07a805226c9`. Chủ sản phẩm xác nhận **nghiệm thu iPhone 3/3 và chính thức hoàn thành V0.8.1**.
+
+[V0.8.2.1 – Core Workspace](docs/v0821/README.md) dùng `0.8.2.1-dev` trên nhánh review. Chưa nghiệm thu thiết bị, chưa đồng bộ release hoặc triển khai TEST.
 
 **Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -578,20 +580,21 @@ Mở giao dịch từ Thu chi hoặc lịch sử thẻ. Giữ chủ thẻ, thẻ
 - Sau khi lưu từ hồ sơ, mở hồ sơ khách thực tế gắn với giao dịch, kể cả khi người dùng đổi khách. Nếu lưu cho khách lẻ, trở về sổ thu chi.
 - Khi quay lại trước khi lưu, cảnh báo nếu có thay đổi. Nếu người dùng đồng ý bỏ thay đổi, trở về hồ sơ ban đầu.
 
-**Quy chuẩn tiền tệ V0.8.1.2**
+**Quy chuẩn tiền tệ V0.8.2.1**
 
 - Dùng K/M trên lịch tháng, trong danh mục và bộ chọn dịch vụ. Ví dụ gồm 50K, 150K, 800K, 1M, 1,25M và 1,5M.
 - Hiển thị đầy đủ số tiền và đơn vị đồng ở chi tiết giao dịch, tổng tiền và báo cáo. Hỗ trợ dấu phân cách hàng nghìn khi nhập tiền.
-- Chỉ dùng K/M khi biểu diễn chính xác với tối đa hai chữ số thập phân. Số khác giữ nguyên định dạng đầy đủ. Chưa chốt làm tròn cho lịch. Giữ số nguyên VND trong DB và thuật toán phân bổ doanh thu.
+- Riêng lịch tháng, chủ sản phẩm duyệt làm tròn đến giá trị gần nhất. Dưới 1.000 đồng giữ đủ số. Từ 1.000 đồng dùng K với tối đa một chữ số thập phân. Từ một triệu dùng M với tối đa hai chữ số thập phân. Ví dụ 12.345 → 12,3K, 125.500 → 125,5K, 999.950 → 1M, 1.256.789 → 1,26M. Làm tròn trị tuyệt đối rồi đặt lại dấu. Ngày không phát sinh để trống.
+- Danh mục và bộ chọn dịch vụ chỉ dùng K/M nếu biểu diễn chính xác với tối đa hai chữ số thập phân. Giữ nguyên VND trong DB và thuật toán phân bổ doanh thu.
 
 Các mục dưới đây mô tả thiết kế tổng thể. Thẻ và lịch hẹn đã nghiệm thu theo phạm vi trên. Hoàn tiền đã nghiệm thu trong phạm vi V0.5.4. Báo cáo tài chính đã được nghiệm thu ở V0.6.2.
 
 ### 6.1. Điều hướng
 
 Năm mục dưới cùng:
-1. Thu chi.
+1. Lịch hẹn.
 2. Khách hàng.
-3. Thêm mới (+).
+3. Thu chi.
 4. Báo cáo.
 5. Khác.
 
@@ -620,11 +623,15 @@ Sáu theme:
 - Be caramel.
 - Xanh ngọc.
 
-Trong **Khác → Màu giao diện**, chọn màu và chế độ độc lập. Sáng là mặc định để giữ cách hiển thị cũ. Tối dùng nền tối theo sắc của theme. Theo hệ thống đổi ngay cả khi đang nhập. Tiền thu luôn xanh, tiền chi luôn đỏ.
+Trong **Khác → Giao diện**, chọn màu và chế độ độc lập. Sáng là mặc định để giữ cách hiển thị cũ. Tối dùng nền tối theo sắc của theme. Theo hệ thống đổi ngay cả khi đang nhập. Tiền thu luôn xanh, tiền chi luôn đỏ.
 
 Màu giao diện đi theo bản sao lưu như trước. Chế độ hiển thị chỉ lưu trên trình duyệt hoặc PWA của thiết bị. Khôi phục file giữ chế độ hiển thị của nơi nhận.
 
+Nhóm **Nhận diện** cho xem trước và áp dụng ngay logo, tên hiển thị và kiểu chữ trên đầu trang. Mặc định hiện logo chính thức và Hôm Beauty, kiểu Hiện đại. Có thể chọn Thanh lịch serif hoặc Đậm, ẩn từng phần và khôi phục mặc định. Tên chỉ dùng trên đầu trang và bản xem trước. Lưu theo thiết bị. Giữ ngày hiện tại, chiều cao 48px cộng safe area.
+
 ### 6.4. Màn hình Thu chi
+
+- Doanh thu ròng hôm nay theo giờ Việt Nam, độc lập với ngày hoặc tháng đang xem. Khi đủ chỗ, kèm tiến độ KPI tháng đang xem nếu đã đặt mục tiêu và kỳ đã bắt đầu.
 
 - Tổng thu tháng.
 - Tổng chi tháng.
@@ -636,18 +643,20 @@ Màu giao diện đi theo bản sao lưu như trước. Chế độ hiển thị
 - Ngày đang chọn có vòng tròn màu theme.
 - Chạm ngày để xem giao dịch.
 - Chuyển tháng trước và sau.
-- Không đưa KPI và biểu đồ lên màn hình chính.
+- Ghi thu và Ghi chi cố định ngay trên thanh tab, dùng ngày đang chọn. Ưu tiên trọn lịch sáu hàng tuần. Trên tablet, đặt giao dịch ngày bên cạnh lịch.
 
-### 6.5. Thêm mới và Ghi thu
+### 6.5. Thao tác nhanh và Ghi thu
 
-Nút cộng mở bốn lựa chọn:
+Khác → Thao tác nhanh giữ bốn lựa chọn cũ của Thêm mới. Lịch hẹn cũng có nút Đặt lịch trực tiếp.
 - Ghi thu.
 - Ghi chi.
 - Bán thẻ.
 - Đặt lịch.
 
 Ghi thu:
-- Từ Thêm mới, mặc định hôm nay và khách lẻ.
+- Từ Thao tác nhanh, mặc định hôm nay và khách lẻ. Chỉnh ngày trực tiếp bên cạnh tiêu đề.
+- Tìm khách theo tên có dấu, không dấu, một phần tên hoặc SĐT. Có thể tạo khách nhanh hoặc để khách lẻ.
+- Mở bán thẻ hoặc chọn thẻ đang hiệu lực của khách để sử dụng theo quy tắc cũ. Giữ ngày và khách khi quay lại.
 - Chọn khách hàng nếu cần.
 - Chọn nhiều dịch vụ.
 - Chỉnh giá và số lượng.
@@ -667,10 +676,10 @@ Chọn dịch vụ:
 ### 6.6. Ghi chi
 
 - Nhập số tiền.
-- Chọn danh mục bằng biểu tượng.
-- Từ Thêm mới, mặc định hôm nay.
+- Chọn danh mục chi phí.
 - Ghi chú tùy chọn.
-- Lưu khoản chi.
+- Chỉnh ngày giao dịch. Từ Thao tác nhanh, mặc định hôm nay.
+- Lưu khoản chi. Cả hai màn hình ghi có nút lưu cố định.
 
 ### 6.7. Danh sách khách hàng
 
@@ -724,13 +733,14 @@ Có chức năng sao chép báo cáo.
 ### 6.11. Mục Khác
 
 Quản lý:
+- Thao tác nhanh.
 - Lịch hẹn.
 - Danh mục dịch vụ.
 - Danh mục chi phí.
 - Thẻ dịch vụ.
 
 Cá nhân hóa:
-- Màu giao diện.
+- Giao diện.
 - Mục tiêu doanh thu.
 
 Dữ liệu và an toàn:
@@ -802,9 +812,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.30
-- TECHNICAL_SPEC.md V1.30
-- ROADMAP.md V1.31
+- MASTER_CONTEXT.md V1.31
+- TECHNICAL_SPEC.md V1.31
+- ROADMAP.md V1.32
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -817,4 +827,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.30
+END OF MASTER CONTEXT V1.31

@@ -1,4 +1,4 @@
-// Run before first paint. Only the display mode is local to this browser.
+// Run before first paint. Display mode and header identity are device-local.
 // The theme remains in IndexedDB and follows the existing backup/restore path.
 (() => {
   const key = "hombeauty.displayMode";

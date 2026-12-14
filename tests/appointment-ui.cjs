@@ -169,7 +169,8 @@ async function appointmentUI(browser, url) {
   await main.locator('[aria-current=date][aria-pressed=true]').waitFor();
   console.log("Offline week, validation, guards, snapshots, edit, cancel and mobile layout OK");
 
-  await nav("add");
+  await nav("more");
+  await page.click("main [data-route=add]");
   await book();
   assert.equal(await day.inputValue(), today);
   await guest.fill("<b>Mai</b>");
@@ -195,7 +196,8 @@ async function appointmentUI(browser, url) {
   await main.locator(".profile-history").waitFor();
   assert.equal(await main.locator("h2.card-title").innerText(), "TEST Đào");
   await page.reload();
-  await nav("add");
+  await nav("more");
+  await page.click("main [data-route=add]");
   await book();
   await guest.fill("Linh");
   await day.fill("2031-02-01");

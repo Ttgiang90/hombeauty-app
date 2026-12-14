@@ -44,7 +44,7 @@ function value(n, count = false) {
   return (n.numerator < 0n ? "-" : "") + formatMoney(rounded(n));
 }
 
-function percentage(n) {
+export function percentage(n) {
   if (!n) return "";
   const scaled = rounded(n, 10n);
   return `${n.numerator < 0n ? "-" : ""}${scaled / 10n},${scaled % 10n}%`;

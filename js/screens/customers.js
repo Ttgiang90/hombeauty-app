@@ -120,6 +120,7 @@ function heading(title, action, label) {
     );
   }
 
+  if (action) n.lastElementChild.dataset.workspaceBack = "";
   return n;
 }
 

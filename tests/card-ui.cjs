@@ -156,7 +156,8 @@ async function cardUI(browser, url) {
   await page.context().setOffline(true);
   await list();
   assert.match(await main.innerText(), /Chưa có thẻ/);
-  await nav("add");
+  await nav("more");
+  await page.click("main [data-route=add]");
   await main.locator('[data-route="sell-card"]').click();
   await label("Lượt mua").waitFor();
   assert.doesNotMatch(await main.textContent(), /Khách lẻ/);

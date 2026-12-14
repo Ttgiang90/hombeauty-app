@@ -1,3 +1,4 @@
+import { mountIdentity } from "./identity.js";
 import { icon } from "./icons.js";
 import { renderCsv } from "./screens/csv-export.js";
 import { renderBackup, showBackupStatus } from "./screens/backup.js";
@@ -11,7 +12,7 @@ import { renderReports } from "./screens/reports.js";
 import { renderCardScreen } from "./screens/cards.js";
 import { renderAppointments } from "./screens/appointments.js";
 import { CONFIG } from "./config.js";
-import { today } from "./utils.js";
+import { today, formatDate } from "./utils.js";
 
 import {
   openDB,
@@ -170,7 +171,10 @@ function updateConnection() {
 /* QUICK FINANCE ACTIONS */
 
 function updateHeader() {
-  const actions = document.getElementById("header-quick-actions");
+  const date = document.getElementById("header-date");
+  date.dateTime = today();
+  date.textContent = formatDate(date.dateTime);
+  const actions = document.getElementById("ledger-actions");
   if (!actions.hasChildNodes()) {
     actions.innerHTML = `
       <button type="button" data-quick-finance="income">${icon("income")}Ghi thu</button>
@@ -232,44 +236,30 @@ function navigate(route, options = null) {
     state.editTarget = null;
   }
 
-  state.cardOrigin = options?.origin?.route;
-  state.bookingOrigin = options?.customerId ? "customers" : "add";
+  state.tab = activeTab(route, options);
   render(options);
 
   window.scrollTo(0, 0);
 }
 
+function activeTab(route, options) {
+  if (route === "book") return options?.customerId ? "customers" : "more";
+  if (route === "appointments" || options?.appointment) return "appointments";
+  if (route === "income" || route === "expense") {
+    return activeTab(options?.returnRoute || "calendar");
+  }
+  if (options?.origin && ["service-catalog", "expense-catalog"].includes(route)) {
+    return activeTab(options.origin.route, options.origin);
+  }
+  if (["sell-card", "card-detail", "use-card"].includes(route)) {
+    return activeTab(options?.origin?.route || "cards", options?.origin);
+  }
+  if (route === "edit-finance") return "calendar";
+  return ["calendar", "customers", "reports"].includes(route) ? route : "more";
+}
+
 function updateNavigation() {
-  let route = state.route;
-  if (route === "appointments") route = "more";
-  if (route === "book") route = state.bookingOrigin;
-  if (route === "use-card" || route === "sell-card" || route === "card-detail") {
-    route = state.cardOrigin || "add";
-  }
-
-  if ([
-    "cards",
-    "settings",
-    "backup",
-    "csv",
-    "restore",
-    "service-catalog",
-    "expense-catalog",
-    "trash"
-  ].includes(route)) {
-    route = "more";
-  }
-
-  if (
-    ["income", "expense"].includes(route)
-  ) {
-    route = state.financeOptions?.returnRoute || "add";
-  }
-
-  if (route === "edit-finance") {
-    route = "calendar";
-  }
-
+  const route = state.tab || state.route;
   document.querySelectorAll(
     ".bottom-nav .nav-item"
   ).forEach(button => {
@@ -317,9 +307,10 @@ function renderAdd() {
   return `
     <section class="screen">
 
-      <h2 class="screen-title">
-        Thêm mới
-      </h2>
+      <div class="screen-heading">
+        <h2 class="screen-title">Thao tác nhanh</h2>
+        <button class="btn btn-text" data-workspace-back data-route="more">‹ Quay lại</button>
+      </div>
 
       <div class="transaction-type-selector">
 
@@ -356,6 +347,7 @@ function renderAdd() {
 
 function renderMore() {
   const items = [
+    ["Thao tác nhanh", "book", "add"],
     ["Lịch hẹn", "appointments", "appointments"],
 
     [
@@ -409,7 +401,7 @@ function renderMore() {
 
           <span class="list-item-content">
             <span class="list-item-title">
-              Màu giao diện
+              Giao diện
             </span>
           </span>
 
@@ -462,11 +454,11 @@ function renderSettings() {
       <div class="screen-heading">
 
         <h2 class="screen-title">
-          Màu giao diện
+          Giao diện
         </h2>
 
         <button
-          class="icon-button"
+          class="icon-button" data-workspace-back
           data-route="more"
           aria-label="Quay lại">
           ${icon("back")}
@@ -486,6 +478,29 @@ function renderSettings() {
         <p id="mode-status" class="form-error" role="status"></p>
       </div>
 
+      <section class="settings-section identity" aria-labelledby="identity-label">
+        <h3 id="identity-label" class="settings-section-title">Nhận diện</h3>
+        <div class="brand" aria-label="Xem trước"><span class="brand-name"></span></div>
+        <div class="identity-options">
+          <label><input type="checkbox" id="show-logo"> Logo</label>
+          <label><input type="checkbox" id="show-name"> Tên hiển thị</label>
+        </div>
+        <label>Nội dung tên hiển thị
+          <input type="text" id="display-name" maxlength="80" placeholder="Hôm Beauty" autocomplete="off">
+        </label>
+        <label>Kiểu chữ
+          <select id="display-font">
+            <option value="modern">Hiện đại</option>
+            <option value="serif">Thanh lịch serif</option>
+            <option value="bold">Đậm</option>
+          </select>
+        </label>
+        <p class="form-hint">Áp dụng ngay trên đầu trang, chỉ trên thiết bị này.</p>
+        <p class="form-error" role="status"></p>
+        <button type="button" class="btn btn-secondary">Khôi phục mặc định</button>
+      </section>
+
+      <h3 class="settings-section-title">Màu giao diện</h3>
       <div class="theme-grid">
         ${THEMES.map(theme => `
           <button type="button" class="theme-option" data-theme-choice="${theme.id}"
@@ -510,14 +525,15 @@ function openProfile(customerId) {
   navigate("customers", { customerId });
 }
 
-function onFinanceSaved(date, customerId) {
-  if (state.financeOptions?.appointment) return state.financeOptions.onBack();
-  if (state.financeOptions?.initialCustomerId && customerId) {
+function onFinanceSaved(date, customerId, options = state.financeOptions) {
+  if (options?.appointment) return options.onBack();
+  if (options?.returnRoute === "customers" && customerId) {
     openProfile(customerId);
     return;
   }
 
-  leaveGuard = null;
+  // The card guard also removes its beforeunload listener on successful exit.
+  if (state.route !== "use-card") leaveGuard = null;
 
   state.selectedDate = date;
   state.month = date.slice(0, 7);
@@ -586,7 +602,8 @@ function render(options) {
         state.route,
         toast,
         onFinanceSaved,
-        state.financeOptions || {}
+        state.financeOptions || {},
+        navigate
       );
       break;
 
@@ -629,21 +646,16 @@ function render(options) {
 
     case "settings":
       main.innerHTML = renderSettings();
+      mountIdentity(main.querySelector(".identity"));
       break;
 
     case "service-catalog":
-      leaveGuard = renderCatalogScreen(
-        main,
-        "service",
-        toast
-      );
-      break;
-
     case "expense-catalog":
       leaveGuard = renderCatalogScreen(
         main,
-        "expense",
-        toast
+        state.route === "service-catalog" ? "service" : "expense",
+        toast,
+        options?.origin ? () => navigate(options.origin.route, options.origin) : null
       );
       break;
   }
@@ -688,7 +700,10 @@ function bindEvents() {
       /* Standard navigation */
 
       if (button.dataset.route) {
-        navigate(button.dataset.route);
+        const route = button.dataset.route;
+        const fromMenu = state.route === "add" && main.contains(button);
+        navigate(route, fromMenu ? { returnRoute: "add", origin: { route: "add" } }
+          : route === "appointments" && main.contains(button) ? { returnRoute: "more" } : null);
 
         return;
       }
@@ -735,6 +750,59 @@ function bindEvents() {
       }
     }
   );
+
+  // Reserve the actual height of stacked warnings when scrolling to a field.
+  new ResizeObserver(([entry]) => {
+    document.documentElement.style.setProperty("--status-height", entry.contentRect.height + "px");
+  }).observe(document.getElementById("app-status"));
+
+  // The business day can change while a standalone PWA is in the background.
+  function checkDay() {
+    if (document.hidden || document.getElementById("header-date").dateTime === today()) return;
+    if (state.route === "calendar") render();
+    else updateHeader();
+  }
+  document.addEventListener("visibilitychange", checkDay);
+  setInterval(checkDay, 60000);
+
+  // iOS drives the native gesture. One same-document boundary delegates to
+  // the real back button (including its leave guard). Never serialize a draft.
+  history.scrollRestoration = "manual";
+  let unwinding = false;
+  const back = () => main.querySelector("[data-workspace-back]");
+  function syncHistory() {
+    if (unwinding) return;
+    if (back() && !history.state?.workspace) {
+      // Browsers can rate-limit history operations. The in-app button still works.
+      try {
+        history.pushState({ workspace: true }, "");
+      } catch {
+        return;
+      }
+    } else if (!back() && history.state?.workspace) {
+      unwinding = true;
+      history.back();
+    }
+  }
+  new MutationObserver(syncHistory).observe(main, { childList: true, subtree: true });
+  window.addEventListener("popstate", () => {
+    if (!unwinding && !history.state?.workspace && !document.getElementById("app").inert &&
+        !main.querySelector("dialog[open]")) back()?.click();
+    unwinding = false;
+    syncHistory();
+  });
+
+  // Fixed elements are anchored to the layout viewport on iOS. Move the save
+  // bar up by the portion below the visible viewport when the keyboard opens.
+  const viewport = window.visualViewport;
+  function syncKeyboard() {
+    const inset = viewport && viewport.scale === 1
+      ? Math.max(0, innerHeight - viewport.height - viewport.offsetTop) : 0;
+    document.documentElement.style.setProperty("--keyboard", inset + "px");
+  }
+  viewport?.addEventListener("resize", syncKeyboard);
+  viewport?.addEventListener("scroll", syncKeyboard);
+  syncKeyboard();
 
   window.addEventListener(
     "online",
