@@ -36,7 +36,7 @@ module.exports = async function serviceReports(page) {
   if (await page.locator('[data-action="compare"]').getAttribute("aria-pressed") === "true")
     await tap('[data-action="compare"]');
   const revenue = await page.locator('[data-metric="revenue"] strong').innerText();
-  await tap('[data-tab="1"]');
+  await tap('[data-tab="2"]');
   const summary = page.locator(".rp-summary");
   const list = page.locator(".rp-services");
   const headings = list.locator(":scope > details > summary");
@@ -64,7 +64,7 @@ module.exports = async function serviceReports(page) {
   await list.locator("select").selectOption("revenue");
   await tap('[data-action="compare"]');
   await tap('[data-tab="0"]');
-  await tap('[data-tab="1"]');
+  await tap('[data-tab="2"]');
   await expand();
   assert.equal(await page.inputValue(".reports input"), "2021-03-05");
   const variants = list.locator("details details div.rp-service");

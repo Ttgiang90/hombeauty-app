@@ -57,7 +57,7 @@ module.exports = async function financialReports(page) {
   await page.fill('[name=end]', "2022-03-03");
   await days(3);
   await action("compare");
-  for (const tab of [1, 2, 0]) await tap("[data-tab='" + tab + "']");
+  for (const tab of [1, 2, 3, 0]) await tap("[data-tab='" + tab + "']");
   await days(3);
   assert.match(await page.locator(".rp-filter small").innerText(), /26.02.2022.*28.02.2022/);
   for (const [key, pattern] of Object.entries({

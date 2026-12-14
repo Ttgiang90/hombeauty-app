@@ -155,9 +155,7 @@ async function cardUI(browser, url) {
   await page.context().setOffline(true);
   await list();
   assert.match(await main.innerText(), /Chưa có gói/);
-  await page.click("header [data-route=more]");
-  await page.click("main [data-route=add]");
-  await main.locator('[data-route="sell-card"]').click();
+  await click("+ Bán gói");
   await label("Lượt mua").waitFor();
   assert.doesNotMatch(await main.textContent(), /Khách lẻ/);
   assert.ok(await label("Ngày hết hạn").isHidden());
@@ -211,7 +209,7 @@ async function cardUI(browser, url) {
   assert.doesNotMatch(await detail.innerText(), /Lịch sử sử dụng/);
   await widths();
   await back();
-  await main.locator('[data-route="sell-card"]').waitFor();
+  await main.getByText("+ Bán gói", {exact:true}).waitFor();
   await nav("calendar");
   assert.equal(await main.locator(".month-summary .summary-income").innerText(), "85.000 ₫");
   await click("Chi tiết gói ›");

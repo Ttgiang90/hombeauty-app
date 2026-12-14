@@ -28,7 +28,7 @@ function checkedPeriod(options) {
   return period;
 }
 
-const tabs = ["Tài chính", "Dịch vụ", "Khách hàng"];
+const tabs = ["Tài chính", "KPI", "Dịch vụ", "Khách hàng"];
 const span = ({ start, end }) => start === end ? formatDate(start) : formatDate(start) + " – " + formatDate(end);
 
 // Round only the final display value, keeping the sign even below half a đồng.
@@ -279,9 +279,9 @@ function trackingControls(section, kpi, update, expanded, canLeave) {
   });
 }
 
-function kpiRows(kpi, samePeriod = false) {
+function kpiRows(kpi) {
   if (!kpi.actual) return kpi.goal ? [["Mục tiêu dự kiến", value(kpi.goal)]] : [];
-  const rows = samePeriod ? [] : [["Doanh thu sau hoàn tiền", value(kpi.revenue)]];
+  const rows = [["Doanh thu sau hoàn tiền", value(kpi.revenue)]];
   if (kpi.goal !== null) {
     rows.unshift(["Mục tiêu", value(kpi.goal)]);
     rows.push(["Hoàn thành", percentage(kpi.completion)], ["Còn thiếu", value(kpi.shortfall)]);
@@ -290,7 +290,7 @@ function kpiRows(kpi, samePeriod = false) {
         [kpi.status, value(kpi.delta), kpi.delta.numerator < 0n ? "behind" : "pace"]);
     }
     if (kpi.remainingDays) rows.push(["Còn lại", value(kpi.remainingDays, true)],
-      ["Cần đạt / ngày", value(kpi.requiredPerDay), "pace"]);
+      ["Cần đạt / ngày", value(kpi.requiredPerDay), "pace required"]);
   }
   return rows;
 }
@@ -318,24 +318,23 @@ function cumulativeChart(kpi, days) {
       <path d="M0 ${y(0)} L300 ${y(goal)}" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>
       <polyline fill="none" stroke="var(--primary)" stroke-width="3" points="${points.join(" ")}"/>
     </svg>
-    <small>01 — ${kpi.selected.days} · Thực tế đến ${formatDate(kpi.actual.end)}</small>
+    <small>Ngày 01 — ${kpi.selected.days}</small>
   </figure>`;
 }
 
-function showGoal(root, kpi, update, expanded, canLeave, save, samePeriod, days) {
+function showGoal(root, kpi, update, expanded, canLeave, save, days) {
   const section = document.createElement("section");
   section.className = "rp-kpi";
   section.innerHTML = `<h3>${kpiTitle(kpi)}</h3>
-    ${samePeriod ? "" : `<small>${kpi.actual ? "Thực tế " + span(kpi.actual) : "Chưa diễn ra"}</small>`}
+    <small>${kpi.actual ? "Thực tế " + span(kpi.actual) : "Chưa diễn ra"}</small>
     ${progressBar(kpi.actual && kpi.completion, "Hoàn thành tháng")}
     ${kpi.actual && !kpi.remainingDays ? "<small>Kết quả cuối kỳ</small>" : ""}
-    ${kpiRows(kpi, samePeriod).map(([label, amount, style = ""]) =>
+    ${kpiRows(kpi).map(([label, amount, style = ""]) =>
       `<div class="${style}">${label}<strong>${amount}</strong></div>`).join("")}
-    ${cumulativeChart(kpi, days)}
     <button>${kpi.goal === null ? "Đặt" : "Sửa"} mục tiêu</button>`;
   trackingControls(section, kpi, update, expanded, canLeave);
-  root.querySelector(".rp-summary")?.after(section);
-  if (!section.parentNode) root.append(section);
+  section.insertAdjacentHTML("beforeend", cumulativeChart(kpi, days));
+  root.append(section);
   const edit = section.querySelector("button");
   edit.onclick = () => {
     edit.hidden = true;
@@ -343,11 +342,12 @@ function showGoal(root, kpi, update, expanded, canLeave, save, samePeriod, days)
     form.innerHTML = `<label>Mục tiêu (VND)</label>
       <small role="alert"></small><div><button>Lưu</button><button type="button">Hủy</button>
       ${kpi.goal ? '<button type="button">Bỏ mục tiêu</button>' : ""}</div>`;
-    section.append(form);
+    edit.after(form);
     const input = moneyInput(kpi.goal);
     form.querySelector("label").append(input);
     input.focus();
     const [, cancel, remove] = form.querySelectorAll("button");
+    cancel.dataset.workspaceBack = "";
     cancel.onclick = () => {
       if (!canLeave()) return;
       form.remove();
@@ -436,18 +436,19 @@ function showCopy(root, report, type, sort) {
   };
 }
 
-export function renderReports(main, goals = false, saved = null) {
+export function renderReports(main, saved) {
   main.innerHTML = '<section class="screen reports"><div class="screen-heading"><h2 class="screen-title">Báo cáo</h2></div><div class="rp-filter"></div><div aria-live="polite"></div></section>';
-  if (goals) main.querySelector(".screen-heading").innerHTML =
-    '<h2 class="screen-title">Mục tiêu tháng</h2><button class="btn btn-text" data-workspace-back data-route="more">‹ Quay lại</button>';
+  const ledgerScroll = saved?.ledgerScroll;
+  if (ledgerScroll != null) main.querySelector(".screen-heading").insertAdjacentHTML("afterbegin",
+    `<button class="icon-button" data-workspace-back data-route="calendar" aria-label="Quay lại Thu chi">${icon("back")}</button>`);
   const filter = main.querySelector(".rp-filter");
   const result = filter.nextElementSibling;
-  let tab = 0, type = "month", compare = false, date = today(), start = date, end = date;
-  let kpiMode = "month", kpiRange;
-  let request = 0, sort = "revenue";
-
-  if (saved) ({ tab, type, compare, date, start, end, kpiMode, kpiRange, sort } = saved);
-  canLeave.context = () => ({ tab, type, compare, date, start, end, kpiMode, kpiRange, sort });
+  let { tab = ledgerScroll == null ? 0 : 1, type = "month", compare = false, date = today(),
+    start = date, end = date, sort = "revenue", kpiMonth = today().slice(0, 7),
+    kpiMode = "month", kpiRange, expanded = false } = saved ?? {};
+  let request = 0;
+  canLeave.context = () => ({ tab, type, compare, date, start, end, sort, ledgerScroll,
+    kpiMonth, kpiMode, kpiRange, expanded: result.querySelector(".rp-kpi details")?.open ?? expanded });
 
   function canLeave() {
     const input = result.querySelector(".rp-kpi form input");
@@ -461,23 +462,34 @@ export function renderReports(main, goals = false, saved = null) {
       `<button data-${attr}="${key}" aria-pressed="${key === String(selected)}">${label}</button>`).join("");
   }
 
-  async function refresh(expanded = false) {
+  function monthPicker() {
+    return `<div class="rp-row kpi-month">
+      <button aria-label="Tháng trước" data-action="back">${icon("back")}</button>
+      <label>${kpiMonth.slice(5)}/${kpiMonth.slice(0, 4)}
+        <input type="month" name="kpiMonth" value="${kpiMonth}" min="1000-01" max="9998-12" aria-label="Tháng KPI">
+      </label>
+      <button aria-label="Tháng sau" data-action="next">${icon("next")}</button>
+      <button data-action="now">Hiện tại</button>
+    </div>`;
+  }
+
+  async function refresh() {
     main.querySelector(".rp-copy")?.remove();
     const token = ++request;
-    const options = { type, date, start, end, compare, sort, reference: today() };
+    const tracking = tab === 1;
+    const reference = today();
+    const options = tracking
+      ? { type: "month", date: kpiMonth + "-01", reference }
+      : { type, date, start, end, compare, sort, reference };
     const custom = type === "custom";
     const field = (key, label, day) => `<label>${label}<input type="date" min="${MIN_DATE}" max="${MAX_DATE}" name="${key}" value="${day}"></label>`;
-    filter.innerHTML = `<div class="rp-row">${buttons(tabs, tab, "tab")}</div>
+    filter.innerHTML = `<div class="rp-row">${buttons(tabs, tab, "tab")}</div>` + (tracking ? monthPicker() : `
       <div class="rp-row">${buttons(types, type, "type")}</div>
       ${custom ? `<div class="rp-row rp-dates">${field("start", "Từ", start) + field("end", "Đến", end)}</div>` : ""}
       <div class="rp-row"><button aria-label="Kỳ trước" data-action="back">${icon("back")}</button>
         <div><b></b>${custom ? "" : field("date", "", date)}</div>
         <button aria-label="Kỳ sau" data-action="next">${icon("next")}</button></div>
-      <small></small><div class="rp-row"><button data-action="now">Hiện tại</button><button aria-pressed="${compare}" data-action="compare">${compare ? "✓ " : ""}So sánh kỳ trước</button></div>`;
-    if (goals) {
-      filter.querySelectorAll("[data-tab],[data-type],[data-action=compare]").forEach(node => node.remove());
-      filter.querySelectorAll(".rp-row:empty").forEach(node => node.remove());
-    }
+      <small></small><div class="rp-row"><button data-action="now">Hiện tại</button><button aria-pressed="${compare}" data-action="compare">${compare ? "✓ " : ""}So sánh kỳ trước</button></div>`);
     let period;
     try {
       period = checkedPeriod(options);
@@ -487,24 +499,48 @@ export function renderReports(main, goals = false, saved = null) {
     }
     try {
       const { selected, actual, previous } = period;
-      filter.querySelector("b").textContent = type === "week" ? span(selected) :
-        custom ? selected.days + " ngày" : type === "year" ? "Năm " + date.slice(0, 4) : "";
-      filter.querySelector("[name=date]")?.setAttribute("aria-label", "Ngày trong kỳ");
-      filter.querySelector("small").textContent = actual ? "Thực tế " + span(actual) +
-        (compare ? "\nĐối chiếu " + span(previous) : "") : "Chưa đến kỳ này";
-      if (actual && actual.days === selected.days && !compare) filter.querySelector("small").textContent = "";
+      if (!tracking) {
+        filter.querySelector("b").textContent = type === "week" ? span(selected) :
+          custom ? selected.days + " ngày" : type === "year" ? "Năm " + date.slice(0, 4) : "";
+        filter.querySelector("[name=date]")?.setAttribute("aria-label", "Ngày trong kỳ");
+        filter.querySelector("small").textContent = actual ? "Thực tế " + span(actual) +
+          (compare ? "\nĐối chiếu " + span(previous) : "") : "Chưa đến kỳ này";
+        if (actual && actual.days === selected.days && !compare) filter.querySelector("small").textContent = "";
+      }
       result.textContent = "Đang tải báo cáo…";
-      options.kpiDate = type === "month" ? date : options.reference;
-      if (kpiRange && !kpiRange.start.startsWith(options.kpiDate.slice(0, 7))) kpiRange = undefined;
-      const report = await readReport({ ...options, kpiMode, kpiRange });
+      // Export still uses the report month (today's month for non-month periods).
+      // A custom range belongs only to its own month, even across tab changes.
+      const kpiDate = options.type === "month" ? options.date : reference;
+      const range = kpiRange?.start.startsWith(kpiDate.slice(0, 7)) ? kpiRange : undefined;
+      const report = await readReport({ ...options, kpiDate, kpiMode, kpiRange: range });
       if (token !== request || !result.isConnected) return;
-      if (goals) {
+      if (tracking) {
         result.replaceChildren();
-      } else if (!actual) {
+        showGoal(result, report.kpi, (mode, range) => {
+          kpiMode = mode;
+          kpiRange = range;
+          expanded = true;
+          refresh();
+        }, expanded, canLeave, async amount => {
+          if (token !== request) return;
+          const form = result.querySelector(".rp-kpi form");
+          if (!form || form.inert) return;
+          form.inert = true;
+          try {
+            await saveMonthlyGoal(report.kpi.month, amount, report.goalRevision);
+            if (token === request && result.isConnected) refresh();
+          } catch (error) {
+            form.inert = false;
+            form.querySelector("small").textContent = error.message || "Không lưu được mục tiêu.";
+          }
+        }, report.current?.finance.days);
+        return;
+      }
+      if (!actual) {
         result.innerHTML = "<p>Chưa có dữ liệu thực tế.</p>";
-      } else if (tab === 2) {
+      } else if (tab === 3) {
         result.innerHTML = customerReport(report);
-      } else if (tab === 1) {
+      } else if (tab === 2) {
         serviceReport(result, report, sort, key => {
           sort = key;
           refresh();
@@ -513,25 +549,7 @@ export function renderReports(main, goals = false, saved = null) {
         result.innerHTML = finance(report);
         chart(result, report.current.finance.days);
       }
-      if (tab === 0) showGoal(result, report.kpi, (mode, range) => {
-        kpiMode = mode;
-        kpiRange = range;
-        refresh(true);
-      }, expanded, canLeave, async amount => {
-        if (token !== request) return;
-        const form = result.querySelector(".rp-kpi form");
-        if (!form || form.inert) return;
-        form.inert = true;
-        try {
-          await saveMonthlyGoal(report.kpi.month, amount, report.goalRevision);
-          if (token === request && result.isConnected) refresh();
-        } catch (error) {
-          form.inert = false;
-          form.querySelector("small").textContent = error.message || "Không lưu được mục tiêu.";
-        }
-      }, !goals && actual && selected.start === report.kpi.selected.start && selected.end === report.kpi.selected.end,
-        goals ? null : report.current?.finance.days);
-      if (!goals) showCopy(result, report, type, sort);
+      showCopy(result, report, type, sort);
     } catch {
       if (token === request) result.textContent = "Không thể đọc báo cáo. Kiểm tra kỳ đã chọn và thử lại.";
     }
@@ -542,6 +560,13 @@ export function renderReports(main, goals = false, saved = null) {
       target.value = target.defaultValue;
       return;
     }
+    if (target.name === "kpiMonth") {
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(target.value) || target.value < "1000-01" || target.value > "9998-12") {
+        target.value = kpiMonth;
+        return;
+      }
+      kpiMonth = target.value;
+    }
     if (target.name === "date") date = target.value;
     if (target.name === "start") start = target.value;
     if (target.name === "end") end = target.value;
@@ -551,13 +576,17 @@ export function renderReports(main, goals = false, saved = null) {
     const button = e.target.closest("button");
     if (!button || !canLeave()) return;
     const data = button.dataset;
-    if (data.tab != null) tab = Number(data.tab);
+    if (data.tab != null) {
+      expanded = result.querySelector(".rp-kpi details")?.open ?? expanded;
+      tab = Number(data.tab);
+    }
     if (data.type) type = data.type;
     if (data.action === "compare") compare = !compare;
     if (data.action === "now" || data.action === "back" || data.action === "next") {
-      const candidate = { type, date, start, end };
+      const tracking = tab === 1;
+      const candidate = tracking ? { type: "month", date: kpiMonth + "-01" } : { type, date, start, end };
       try {
-        if (data.action === "now" && type !== "custom") {
+        if (data.action === "now" && candidate.type !== "custom") {
           candidate.date = today();
         } else {
           const { selected } = checkedPeriod(candidate);
@@ -566,7 +595,7 @@ export function renderReports(main, goals = false, saved = null) {
             candidate.end = today();
             candidate.date = candidate.end;
             candidate.start = shiftDay(candidate.end, 1 - selected.days);
-          } else if (type === "custom") {
+          } else if (candidate.type === "custom") {
             const offset = forward ? selected.days : -selected.days;
             candidate.start = shiftDay(start, offset);
             candidate.end = shiftDay(end, offset);
@@ -576,7 +605,8 @@ export function renderReports(main, goals = false, saved = null) {
         }
         // Commit both endpoints together only after checking the destination.
         checkedPeriod(candidate);
-        ({ date, start, end } = candidate);
+        if (tracking) kpiMonth = candidate.date.slice(0, 7);
+        else ({ date, start, end } = candidate);
       } catch (error) {
         ++request;
         result.textContent = error.message;
@@ -585,6 +615,6 @@ export function renderReports(main, goals = false, saved = null) {
     }
     refresh();
   };
-  refresh();
+  canLeave.ready = refresh();
   return canLeave;
 }

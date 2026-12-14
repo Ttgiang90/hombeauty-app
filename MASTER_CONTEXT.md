@@ -1,8 +1,8 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.33
+# HÔM BEAUTY – MASTER CONTEXT V1.34
 
 Ngày cập nhật: 14/12/2026 (UTC)
 
-Tham chiếu: TECHNICAL_SPEC.md V1.33 và ROADMAP.md V1.34
+Tham chiếu: TECHNICAL_SPEC.md V1.34 và ROADMAP.md V1.35
 
 **Giai đoạn hiện tại · [V0.8 – UI Refinement](ROADMAP.md#10-milestone-08--v08)**
 
@@ -19,7 +19,9 @@ Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety
 
 [V0.8.2.2 – Customer & Agenda](docs/v0822/README.md) đã vào main qua [PR #44](https://github.com/Ttgiang90/hombeauty-app/pull/44) tại `84bd6689d8eb8f14532e5f12773341661c0028bf`. [TEST 49267138362](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49267138362) thành công. Chủ sản phẩm đã chấp nhận sau trải nghiệm trên iPhone.
 
-[V0.8.2.3 – Reports, Packages & Settings](docs/v0823/README.md) · `0.8.2.3-dev` trên `codex/v0823-reports-packages-settings` đang chờ duyệt. Chưa merge, đồng bộ release, triển khai TEST hoặc nghiệm thu thiết bị thật. Chủ sản phẩm chốt thứ tự Gói – Khách hàng – Thu chi – Lịch hẹn – Báo cáo và mở Cài đặt từ bánh răng bên phải ngày. Thu chi vẫn mặc định.
+[V0.8.2.3 – Reports, Packages & Settings](docs/v0823/README.md) đã vào main qua [PR #45](https://github.com/Ttgiang90/hombeauty-app/pull/45) tại `f73ee32b9c459d0b05f18b5780bebe3874a1fed0`. [TEST 49278696756](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49278696756) triển khai thành công. Chủ sản phẩm đã trải nghiệm trên iPhone và thống nhất bố cục tổng thể, chưa xác nhận nghiệm thu đầy đủ 4/4.
+
+[V0.8.3 – Final Polish](docs/v083/README.md) · `0.8.3-dev` trên `codex/v083-final-polish` đang chờ chủ sản phẩm duyệt. Ưu tiên quay lại và cuộn, tách KPI khỏi Tài chính, mở đúng tháng từ Thu chi và thu gọn Cài đặt. Chưa merge, đồng bộ release, triển khai hay nghiệm thu thiết bị thật. V0.8 vẫn mở.
 
 **Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -494,7 +496,7 @@ V0.6.1-dev chỉ bổ sung hàm tính tài chính, dịch vụ, khách hàng và
 
 #### V0.6.2 – Financial Reports
 
-Mở Báo cáo để đọc lại dữ liệu tháng hiện tại. Ba tab dùng chung kỳ và tùy chọn so sánh. Chạm cột để xem ngày và số tiền đầy đủ, vuốt ngang để xem kỳ dài.
+Mở Báo cáo để đọc lại dữ liệu tháng hiện tại. Tài chính, Dịch vụ và Khách hàng dùng chung kỳ và tùy chọn so sánh. Chạm cột để xem ngày và số tiền đầy đủ, vuốt ngang để xem kỳ dài.
 
 - Hiển thị doanh thu sau hoàn tiền, biểu đồ doanh thu ròng từng ngày, chi phí và chênh lệch thu chi (doanh thu trừ chi phí). Giữ nguyên số âm.
 - Bình quân ngày lịch bằng tổng doanh thu ròng chia số ngày lịch trong kỳ, gồm ngày nghỉ và hôm nay nếu thuộc kỳ, loại ngày tương lai khỏi cả tử và mẫu.
@@ -519,9 +521,9 @@ Tab Khách hàng giữ kỳ và trạng thái so sánh. Cả bảy chỉ số hi
 
 #### V0.6.5 – KPI & Report Export
 
-Theo QT06, trong Tài chính, bộ lọc tháng dùng tháng đang xem. Các kỳ khác luôn ghi rõ KPI tháng hiện tại. Có thể bỏ mục tiêu. Mỗi tháng chỉ có một mục tiêu nguyên dương VND, không tự tạo hay sao chép. Doanh thu thực tế không gồm giao dịch tương lai.
+Theo QT06, bản sao báo cáo tháng dùng KPI của tháng báo cáo. Các kỳ khác luôn ghi rõ KPI tháng hiện tại. Có thể bỏ mục tiêu. Mỗi tháng chỉ có một mục tiêu nguyên dương VND, không tự tạo hay sao chép. Doanh thu thực tế không gồm giao dịch tương lai.
 
-Một nút sao chép văn bản tiếng Việt tổng hợp cả ba tab cho kỳ đã chọn. Bao gồm phạm vi thời gian, tài chính, doanh thu dịch vụ, lượt thực hiện, tổng lượt và bốn nhóm lượt khách, thực thu bình quân/lượt, KPI nếu có và so sánh kỳ trước nếu bật. Loại mọi thông tin nhận diện khách hàng và ghi chú riêng tư. Không tích hợp AI trực tiếp.
+Một nút sao chép văn bản tiếng Việt tổng hợp ba phần nghiệp vụ và KPI cho kỳ đã chọn. Bao gồm phạm vi thời gian, tài chính, doanh thu dịch vụ, lượt thực hiện, tổng lượt và bốn nhóm lượt khách, thực thu bình quân/lượt, KPI nếu có và so sánh kỳ trước nếu bật. Loại mọi thông tin nhận diện khách hàng và ghi chú riêng tư. Không tích hợp AI trực tiếp.
 
 ### QT12. Sao lưu và bảo vệ dữ liệu
 
@@ -635,7 +637,7 @@ Nhóm **Nhận diện** cho xem trước và áp dụng ngay logo, tên hiển t
 
 ### 6.4. Màn hình Thu chi
 
-- Doanh thu ròng hôm nay theo giờ Việt Nam, độc lập với ngày hoặc tháng đang xem. Khi đủ chỗ, kèm tiến độ KPI tháng đang xem nếu đã đặt mục tiêu và kỳ đã bắt đầu.
+- Doanh thu ròng hôm nay theo giờ Việt Nam, độc lập với ngày hoặc tháng đang xem. Khi đủ chỗ, kèm tiến độ KPI tháng đang xem nếu đã đặt mục tiêu và kỳ đã bắt đầu. Chạm KPI để mở Báo cáo đúng tháng và năm. Khi quay lại, giữ ngày đang chọn.
 
 - Tổng thu tháng.
 - Tổng chi tháng.
@@ -649,16 +651,11 @@ Nhóm **Nhận diện** cho xem trước và áp dụng ngay logo, tên hiển t
 - Chuyển tháng trước và sau.
 - Ghi thu và Ghi chi cố định ngay trên thanh tab, dùng ngày đang chọn. Ưu tiên trọn lịch sáu hàng tuần. Trên tablet, đặt giao dịch ngày bên cạnh lịch.
 
-### 6.5. Thao tác nhanh và Ghi thu
+### 6.5. Ghi thu
 
-Cài đặt → Thao tác nhanh giữ bốn lựa chọn cũ của Thêm mới. Lịch hẹn cũng có nút Đặt lịch trực tiếp.
-- Ghi thu.
-- Ghi chi.
-- Bán thẻ.
-- Đặt lịch.
+Ghi thu và Ghi chi từ Thu chi, Bán gói từ Gói, Đặt lịch từ Lịch hẹn. Giữ các lối vào từ hồ sơ và lịch hẹn.
 
-Ghi thu:
-- Từ Thao tác nhanh, mặc định hôm nay và khách lẻ. Chỉnh ngày trực tiếp bên cạnh tiêu đề.
+- Ghi thu từ Thu chi dùng ngày đang chọn và mặc định khách lẻ. Có thể chỉnh ngày giao dịch.
 - Tìm khách theo tên có dấu, không dấu, một phần tên hoặc SĐT. Có thể tạo khách nhanh hoặc để khách lẻ.
 - Mở bán thẻ hoặc chọn thẻ đang hiệu lực của khách để sử dụng theo quy tắc cũ. Giữ ngày và khách khi quay lại.
 - Chọn khách hàng nếu cần.
@@ -682,7 +679,7 @@ Chọn dịch vụ:
 - Nhập số tiền.
 - Chọn danh mục chi phí.
 - Ghi chú tùy chọn.
-- Chỉnh ngày giao dịch. Từ Thao tác nhanh, mặc định hôm nay.
+- Chỉnh ngày giao dịch. Từ Thu chi, mặc định ngày đang chọn.
 - Lưu khoản chi. Cả hai màn hình ghi có nút lưu cố định.
 
 ### 6.7. Danh sách khách hàng
@@ -719,17 +716,12 @@ Tên hiển thị Gói thay cho Thẻ dịch vụ. Tìm theo tên, SĐT, dịch 
 
 ### 6.9. Báo cáo
 
-Ba tab:
-- Tài chính.
-- Dịch vụ.
-- Khách hàng.
+Bốn tab một hàng chia đều theo thứ tự Tài chính – KPI – Dịch vụ – Khách hàng.
 
-Mặc định tài chính tháng hiện tại.
-Có biểu đồ thực thu từng ngày.
-Có tiến độ KPI khi đã đặt mục tiêu.
-Có chức năng sao chép báo cáo.
-
-Tài chính ưu tiên doanh thu sau hoàn và tiến độ tháng. Dịch vụ giữ cơ cấu phân bổ. Khách hàng hiển thị lượt phục vụ và thực thu mỗi lượt. Sao chép tổng hợp cả ba phần, không kèm thông tin cá nhân.
+- Mặc định Tài chính tháng hiện tại. Giữ số liệu, biểu đồ doanh thu ròng từng ngày, chỉ số chi tiết, lọc và so sánh kỳ.
+- KPI có tháng riêng, chuyển trước/sau hoặc về hiện tại. Quản lý mục tiêu và xem tiến độ theo QT06, có chi tiết giai đoạn. Đường lũy kế thực tế chỉ đến ngày đã diễn ra. Đường mục tiêu kéo đến cuối tháng.
+- Dịch vụ giữ cơ cấu phân bổ. Khách hàng hiển thị lượt phục vụ và thực thu mỗi lượt.
+- Nút sao chép ở ba tab dùng chung kỳ vẫn xuất đủ thông tin KPI theo kỳ báo cáo và loại thông tin cá nhân.
 
 ### 6.10. Lịch hẹn
 
@@ -744,23 +736,13 @@ Chạm tiêu đề tháng để thay dải tuần bằng lưới tháng. Chọn 
 
 ### 6.11. Cài đặt
 
-Quản lý:
-- Thao tác nhanh.
-- Danh mục dịch vụ và biến thể dùng cho Gói.
-- Danh mục chi phí.
+- Danh mục dịch vụ, biến thể và danh mục chi phí.
+- Giao diện và nhận diện.
+- Dữ liệu gồm Sao lưu và CSV. Giữ trạng thái sao lưu và cảnh báo an toàn.
+- Khôi phục và xóa gồm Khôi phục dữ liệu và Thùng rác. Giữ nguyên xác nhận.
+- Thông tin ứng dụng căn giữa với logo chính thức theo theme, “Trợ lý quản lý salon cá nhân”, “S1.01 · Vinhomes Ocean Park”, “Phát triển bởi Giang Truong”, phiên bản từ CONFIG và trạng thái cập nhật.
 
-Cá nhân hóa:
-- Giao diện.
-- Mục tiêu doanh thu.
-
-Dữ liệu và an toàn:
-- Sao lưu.
-- Khôi phục.
-- Xuất CSV.
-- Thùng rác.
-
-Ứng dụng:
-- Thông tin phiên bản.
+Bỏ Thao tác nhanh và Mục tiêu tháng trong Cài đặt. Giữ vị trí cuộn khi trở về từ màn con và ngữ cảnh trước khi mở bánh răng.
 
 ## 7. CHUYỂN ĐỔI DỮ LIỆU
 
@@ -822,9 +804,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.33
-- TECHNICAL_SPEC.md V1.33
-- ROADMAP.md V1.34
+- MASTER_CONTEXT.md V1.34
+- TECHNICAL_SPEC.md V1.34
+- ROADMAP.md V1.35
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -837,4 +819,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.33
+END OF MASTER CONTEXT V1.34

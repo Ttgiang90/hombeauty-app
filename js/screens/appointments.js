@@ -44,7 +44,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
 
   function exit() {
     if (profile) navigate("customers", { customerId: profile });
-    else navigate(options?.returnRoute || (options?.fromAdd ? "add" : "appointments"));
+    else navigate(options?.returnRoute || "appointments");
   }
 
   function heading(title, back) {
@@ -84,7 +84,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
       date = saved.businessDate;
       if (route === "book") {
         saving = dirty = false;
-        navigate("appointments", { date, customerId: profile, fromAdd: !profile });
+        navigate("appointments", { date, customerId: profile });
       } else week();
       toast(saved.status === "cancelled" ? "Đã hủy lịch" : "Đã lưu lịch hẹn");
     } catch (error) {
@@ -97,7 +97,11 @@ export function renderAppointments(main, route, options, navigate, toast) {
 
   function week() {
     detailId = null;
-    heading("Lịch hẹn", profile || options?.fromAdd || options?.returnRoute ? exit : null);
+    const back = profile || options?.returnRoute ? exit : null;
+    heading("Lịch hẹn", resumeId ? () => {
+      resumeId = null;
+      week();
+    } : back);
     const monday = shift(date, -((new Date(date).getUTCDay() + 6) % 7));
     const weekDays = weekdays.map((_, i) => shift(monday, i));
     const first = month || date.slice(0, 7) + "-01";
@@ -196,9 +200,12 @@ export function renderAppointments(main, route, options, navigate, toast) {
       root.append(stats);
       if (!selected.length) root.append(el("p", "card text-secondary",
         weekly ? "Chưa có lịch hẹn trong tuần." : "Chưa có lịch hẹn trong ngày."));
-      const resume = selected.find(row => row.id === resumeId);
-      resumeId = null;
-      if (resume) return detail(resume, resume.guestName || names.get(resume.customerId) || "Hồ sơ không khả dụng");
+      if (resumeId) {
+        const resume = selected.find(row => row.id === resumeId);
+        resumeId = null;
+        if (!resume) return week();
+        return detail(resume, resume.guestName || names.get(resume.customerId) || "Hồ sơ không khả dụng");
+      }
       const entries = new Map();
       function highlight() {
         const time = new Intl.DateTimeFormat("en-GB", {

@@ -57,14 +57,14 @@ module.exports = async function customerReports(page) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => window.scrollTo(0, 0));
   }
-  await tap('[data-tab="2"]');
+  await tap('[data-tab="3"]');
   const metric = key => page.locator('[data-metric="' + key + '"]');
   assert.equal(await metric("perVisit").locator("strong").innerText(), "—");
   await tap('[data-type="month"]');
   await page.fill(".reports input", "2019-03-04");
   await tap('[data-action="compare"]');
   await tap('[data-tab="0"]');
-  await tap('[data-tab="2"]');
+  await tap('[data-tab="3"]');
   assert.match(await metric("visits").innerText(), /5 lượt[\s\S]*2 lượt[\s\S]*3 lượt.*150,0%/);
   assert.match(await metric("perDay").innerText(), /0,16 lượt/);
   assert.match(await metric("perVisit").innerText(), /50.000/);

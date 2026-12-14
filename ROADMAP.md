@@ -1,4 +1,4 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.34
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.35
 
 Ngày cập nhật: 14/12/2026 (UTC)
 Repository: hombeauty-app
@@ -15,13 +15,15 @@ Database version: 3
 
 [V0.8.2.2 – Customer & Agenda](docs/v0822/README.md) đã vào main qua [PR #44](https://github.com/Ttgiang90/hombeauty-app/pull/44) tại `84bd6689d8eb8f14532e5f12773341661c0028bf`. [TEST 49267138362](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49267138362) thành công. Chủ sản phẩm đã chấp nhận sau trải nghiệm trên iPhone.
 
-[V0.8.2.3 – Reports, Packages & Settings](docs/v0823/README.md) · `0.8.2.3-dev` trên `codex/v0823-reports-packages-settings` đang chờ duyệt. Chưa merge, đồng bộ release, triển khai TEST hoặc nghiệm thu thiết bị thật. Chủ sản phẩm chốt thứ tự Gói – Khách hàng – Thu chi – Lịch hẹn – Báo cáo và mở Cài đặt từ bánh răng bên phải ngày. Thu chi vẫn mặc định.
+[V0.8.2.3 – Reports, Packages & Settings](docs/v0823/README.md) đã vào main qua [PR #45](https://github.com/Ttgiang90/hombeauty-app/pull/45) tại `f73ee32b9c459d0b05f18b5780bebe3874a1fed0`. [TEST 49278696756](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49278696756) triển khai thành công. Chủ sản phẩm đã trải nghiệm trên iPhone và thống nhất bố cục tổng thể, chưa xác nhận nghiệm thu đầy đủ 4/4.
+
+[V0.8.3 – Final Polish](docs/v083/README.md) · `0.8.3-dev` trên `codex/v083-final-polish` đang chờ chủ sản phẩm duyệt. Ưu tiên quay lại và cuộn, tách KPI khỏi Tài chính, mở đúng tháng từ Thu chi và thu gọn Cài đặt. Chưa merge, đồng bộ release, triển khai hay nghiệm thu thiết bị thật. V0.8 vẫn mở.
 
 **Đã hoàn thành V0.1–V0.7.** Chủ sản phẩm chốt V0.7 sau [nghiệm thu E đạt 2/2](#e--nghiệm-thu-tổng-hợp). Xem [kế hoạch tinh chỉnh giao diện](#10-milestone-08--v08).
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.33
-- TECHNICAL_SPEC.md V1.33
+- MASTER_CONTEXT.md V1.34
+- TECHNICAL_SPEC.md V1.34
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -755,8 +757,14 @@ Tiêu chí nghiệm thu:
 
 **V0.8.2.3 – Reports, Packages & Settings**
 
-- Đang review điều hướng, Gói, KPI và ba tab báo cáo, Cài đặt, lịch tháng bung trong Ngày/Tuần.
-- Chờ chủ sản phẩm duyệt. Đánh giá riêng gói tặng độc lập, mẫu gói, Keratin, nhắc hết hạn và kết hợp nhiều nghiệp vụ gói.
+- Đã triển khai TEST qua run 49278696756 sau PR #45. Chủ sản phẩm thống nhất bố cục trên iPhone, chưa xác nhận đầy đủ 4/4.
+- Đánh giá riêng gói tặng độc lập, mẫu gói, Keratin, nhắc hết hạn và kết hợp nhiều nghiệp vụ gói.
+
+**V0.8.3 – Final Polish · `0.8.3-dev`**
+
+- [Ảnh trước/sau, điều tra và kiểm thử](docs/v083/README.md). Giữ nguyên năm tab chính, bánh răng và Action Dock. Bốn tab báo cáo, tháng KPI độc lập, truy cập từ Thu chi. Thu gọn Cài đặt và dùng logo chính thức ở Thông tin ứng dụng.
+- [ ] Kiểm tra nút Quay lại và vuốt thật trong Safari, PWA trên iPhone. Đối chiếu cuộn, ngữ cảnh và chặn rời khi đang nhập hoặc lưu.
+- [ ] Chủ sản phẩm kiểm tra KPI, bản sao báo cáo, Cài đặt và giao diện trên thiết bị, quyết định bước tiếp theo. Chưa chốt V0.8.
 
 **Quy chuẩn tiền tệ V0.8.2.1**
 
@@ -950,7 +958,7 @@ https://ttgiang90.github.io/hombeauty-app/
 
 **Giai đoạn hiện tại · V0.8 – UI Refinement**
 
-Đích TEST riêng đang ở V0.8.2.2
+Đích TEST riêng đang ở V0.8.2.3 (run 49278696756)
 https://hombeauty-app.github.io/
 
 Database:
@@ -1006,4 +1014,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.34
+END OF DEVELOPMENT ROADMAP V1.35

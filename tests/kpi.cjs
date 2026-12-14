@@ -4,6 +4,8 @@ const fs = require("node:fs");
 module.exports = async function kpi(page) {
   const tap = selector => page.locator(selector).tap();
   const panel = page.locator(".rp-kpi");
+  const finance = () => tap('[data-tab="0"]');
+  const track = () => tap('[data-tab="1"]');
   const copy = async () => {
     await tap(".rp-copy button");
     await page.getByText("Đã sao chép báo cáo.").waitFor();
@@ -11,6 +13,7 @@ module.exports = async function kpi(page) {
   };
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await tap('.bottom-nav [data-route="reports"]');
+  await track();
   const edit = async amount => {
     await tap(".rp-kpi > button");
     await panel.locator("input").fill(String(amount));
@@ -21,9 +24,10 @@ module.exports = async function kpi(page) {
   assert.doesNotMatch(await panel.innerText(), /%/);
   await edit(1000000);
   const title = await panel.locator("h3").innerText();
+  await finance();
   await tap('[data-type="day"]');
   await page.fill(".rp-filter input", "2018-01-01");
-  assert.equal(await panel.locator("h3").innerText(), title);
+  assert.equal(await panel.count(), 0);
   const empty = await copy();
   assert.doesNotMatch(empty, /chưa diễn ra/i);
   assert.match(empty, /Thực tế 01.01.2018/);
@@ -33,11 +37,16 @@ module.exports = async function kpi(page) {
   assert.match(empty, /bình quân \/ lượt phục vụ · —/i);
   await tap('[data-type="month"]');
   await tap('[data-action="now"]');
+  await track();
+  assert.equal(await panel.locator("h3").innerText(), title);
   assert.match(await panel.innerText(), /Cần đạt/);
   const mode = key => panel.locator("[name=mode]").selectOption(key);
   await mode("ten");
   await panel.locator("article").nth(2).waitFor();
+  await finance();
   const summary = await copy();
+  await track();
+  await panel.locator("article").nth(2).waitFor();
   assert(summary.includes("Theo dõi KPI · Theo 10 ngày"));
   for (const line of (await panel.locator("article").allInnerTexts()).join("\n").split("\n"))
     assert(summary.replaceAll("\u00a0", " ").includes(line.replaceAll("\u00a0", " ")), line);
@@ -46,7 +55,9 @@ module.exports = async function kpi(page) {
   await mode("custom");
   await panel.locator("[name=start]").selectOption({ index: 2 });
   await panel.locator("[name=end]").selectOption({ index: 5 });
+  await finance();
   assert.match(await copy(), /Theo dõi KPI · Tùy chọn\n03.\d+.\d+ – 06/);
+  await track();
   for (const theme of ["pink", "lavender", "blue", "caramel", "teal", "olive"]) {
     await page.setViewportSize({ width: 320, height: 812 });
     assert(await page.evaluate(t => {
@@ -68,20 +79,22 @@ module.exports = async function kpi(page) {
   }
   await mode("month");
   const date = day => page.fill(".rp-filter input", day);
-  await date("2022-03-01");
+  await date("2022-03");
   assert.doesNotMatch(await panel.innerText(), /%/);
   await edit(90000);
   assert.match(await panel.innerText(), /100,0%/);
   await edit(60000);
   assert.match(await panel.innerText(), /150,0%/);
   assert.doesNotMatch(await panel.innerText(), /Cần đạt|Còn lại/);
+  await finance();
+  await date("2022-03-01");
   assert.doesNotMatch(await copy(), /Kỳ trước|Đối chiếu/);
   await tap('[data-action="compare"]');
   const text = await copy();
   for (const term of ["150,0%", "90.000", "Gội TEST", "Khách lẻ", "Kỳ trước", "Đối chiếu", "Thay đổi"])
     assert(text.includes(term), term);
   if (process.env.KPI_SHOTS) fs.writeFileSync("tests/report-TEST.txt", text + "\n");
-  for (const tab of [1, 2]) {
+  for (const tab of [2, 3]) {
     await tap('[data-tab="' + tab + '"]');
     assert.equal(await copy(), text);
   }
@@ -92,11 +105,14 @@ module.exports = async function kpi(page) {
   const future = await copy();
   assert.match(future, /01.01.2099 – 31.01.2099\nKỳ chưa diễn ra, chưa có dữ liệu thực tế\.$/);
   assert.doesNotMatch(future, /KPI|TÀI CHÍNH|DỊCH VỤ|KHÁCH HÀNG|Đối chiếu|Kỳ trước|₫|lượt/);
+  await track();
+  await date("2099-01");
   await edit(100);
-  const planned = await copy();
-  assert.equal(planned.replace(/\u00a0/g, " "), future + "\n\nKPI tháng 01/2099\nMục tiêu dự kiến · 100 ₫");
   assert.match(await panel.innerText(), /Chưa diễn ra/);
   assert.doesNotMatch(await panel.innerText(), /%/);
+  await finance();
+  const planned = await copy();
+  assert.equal(planned.replace(/\u00a0/g, " "), future + "\n\nKPI tháng 01/2099\nMục tiêu dự kiến · 100 ₫");
   await tap('[data-type="day"]');
   const futureDay = await copy();
   assert(futureDay.includes(title));
@@ -104,6 +120,8 @@ module.exports = async function kpi(page) {
   assert.doesNotMatch(futureDay, /dự kiến|Hoàn thành|TÀI CHÍNH|DỊCH VỤ|KHÁCH HÀNG/);
   await tap('[data-type="month"]');
   await date("2022-03-01");
+  await track();
+  await date("2022-03");
   await tap(".rp-kpi > button");
   await panel.getByText("Bỏ mục tiêu").tap();
   await panel.getByText("Đặt mục tiêu").waitFor();
@@ -125,6 +143,7 @@ module.exports = async function kpi(page) {
     if (rows.length !== 2 || rows.find(r => r.month === "2099-01").targetAmount !== 100) throw Error("rollback");
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw Error("denied"); } } });
   });
+  await finance();
   await tap(".rp-copy button");
   assert.match(await page.locator(".rp-copy textarea").inputValue(), /90.000/);
   assert.doesNotMatch(await page.locator(".rp-copy").innerText(), /Đã sao chép/);

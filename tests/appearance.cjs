@@ -65,6 +65,10 @@ async function layout(page, screen) {
     const errors = await page.evaluate(() => {
       const issues = [];
       const root = document.documentElement;
+      const tabs = [...document.querySelectorAll(".rp-filter [data-tab]")];
+      if (tabs.some(tab => tab.offsetTop !== tabs[0].offsetTop ||
+          Math.abs(tab.getBoundingClientRect().width - tabs[0].getBoundingClientRect().width) > 0.5 ||
+          getComputedStyle(tab).whiteSpace !== "nowrap")) issues.push("uneven report tabs");
       if (root.scrollWidth > innerWidth || innerWidth !== root.clientWidth) issues.push("viewport");
       if (document.querySelector("header").offsetHeight !== 48 ||
           document.querySelector("nav").offsetHeight !== 58) issues.push("shell");
@@ -189,9 +193,9 @@ async function run(browser) {
     await nav("reports");
     await page.locator(".rp-summary").waitFor();
     await layout(page, "reports " + scheme);
-    await page.click("header [data-route=more]");
-    await page.click("main [data-route=add]");
-    await layout(page, "add " + scheme);
+    await page.click("[data-tab='1']");
+    await page.locator(".rp-kpi").waitFor();
+    await layout(page, "KPI " + scheme);
     await page.click("header [data-route=more]");
     await layout(page, "more " + scheme);
     await page.click('main [data-route="restore"]');

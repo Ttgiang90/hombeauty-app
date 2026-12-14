@@ -195,8 +195,9 @@ function canLeave() {
 
 let currentOptions;
 let resume;
-const administration = ["more", "settings", "goals", "backup", "restore", "csv", "trash",
-  "service-catalog", "expense-catalog", "add"];
+let menu;
+const administration = ["more", "settings", "backup", "restore", "csv", "trash",
+  "service-catalog", "expense-catalog"];
 
 function navigate(route, options = null) {
   const returning = route === "resume";
@@ -209,8 +210,7 @@ function navigate(route, options = null) {
     "cards", "use-card", "card-detail", "sell-card",
     "calendar",
     "customers",
-    "add",
-    "reports", "goals",
+    "reports",
     "more",
     "settings",
     "backup",
@@ -233,10 +233,21 @@ function navigate(route, options = null) {
 
   if (!canLeave()) return;
 
-  const scroll = returning ? resume?.scroll : 0;
-  if (route === "more" && !administration.includes(state.route)) {
-    resume = { route: state.route, options: leaveGuard?.context?.() ?? currentOptions,
-      editTarget: state.editTarget, scroll: window.scrollY };
+  let scroll = returning ? resume?.scroll : 0;
+  if (route === "calendar" && state.route === "reports") {
+    scroll = currentOptions?.ledgerScroll ?? 0;
+  }
+  if (state.route === "more") {
+    menu = { scroll: window.scrollY,
+      noteHeight: main.querySelector("[data-backup-status]").getBoundingClientRect().height };
+  }
+  if (route === "more") {
+    if (!administration.includes(state.route)) {
+      menu = null;
+      resume = { route: state.route, options: leaveGuard?.context?.() ?? currentOptions,
+        editTarget: state.editTarget, scroll: window.scrollY };
+    }
+    scroll = menu?.scroll;
   }
   if (returning) state.editTarget = resume?.editTarget;
   if (!administration.includes(route) && !options?.origin && !options?.returnRoute) resume = null;
@@ -255,9 +266,8 @@ function navigate(route, options = null) {
   }
 
   state.tab = activeTab(route, options);
-  render(options);
-
-  window.scrollTo(0, scroll || 0);
+  const ready = render(options);
+  restoreScroll(scroll, ready);
 }
 
 function activeTab(route, options) {
@@ -319,60 +329,51 @@ function changeMonth(offset) {
   render();
 }
 
-/* ADD MENU */
-
-function renderAdd() {
-  return `
-    <section class="screen">
-
-      <div class="screen-heading">
-        <h2 class="screen-title">Thao tác nhanh</h2>
-        <button class="btn btn-text" data-workspace-back data-route="more">‹ Quay lại</button>
-      </div>
-
-      <div class="transaction-type-selector">
-
-        <button
-          class="transaction-type income"
-          data-route="income">
-          ${icon("income")} Ghi thu
-        </button>
-
-        <button
-          class="transaction-type expense"
-          data-route="expense">
-          ${icon("expense")} Ghi chi
-        </button>
-
-        <button
-          class="transaction-type"
-          data-route="sell-card">
-          ${icon("card")} Bán gói
-        </button>
-
-        <button
-          class="transaction-type"
-          data-route="book">
-          ${icon("book")} Đặt lịch
-        </button>
-
-      </div>
-    </section>
-  `;
+// A screen can still be waiting for IndexedDB. Restore once the document can
+// reach the saved offset, before paint. Never fight a new gesture or navigation.
+let stopRestoring;
+function restoreScroll(offset = 0, ready) {
+  if (offset <= 0) {
+    window.scrollTo(0, 0);
+    return;
+  }
+  const controller = new AbortController();
+  const observer = ready ? null : new ResizeObserver(restore);
+  function stop() {
+    if (controller.signal.aborted) return;
+    controller.abort();
+    observer?.disconnect();
+    stopRestoring = null;
+  }
+  function restore() {
+    if (controller.signal.aborted) return;
+    window.scrollTo(0, offset);
+    if (ready || Math.abs(window.scrollY - offset) < 1) stop();
+  }
+  stopRestoring = stop;
+  for (const event of ["pointerdown", "touchstart", "wheel", "keydown"]) {
+    window.addEventListener(event, stop, { passive: true, capture: true, signal: controller.signal });
+  }
+  if (ready) ready.then(restore, stop);
+  else {
+    observer.observe(main);
+    restore();
+  }
 }
 
 /* MORE MENU */
 
 let updateAvailable = false;
+function updateStatus() {
+  return updateAvailable ? "Đã có phiên bản mới." : "Chưa ghi nhận bản cập nhật mới.";
+}
 
 function renderMore() {
   const groups = [
     ["Danh mục", [["Danh mục dịch vụ", "services", "service-catalog"], ["Danh mục chi phí", "categories", "expense-catalog"]]],
     ["Giao diện", [["Màu sắc và nhận diện", "appearance", "settings"]]],
-    ["Mục tiêu doanh thu", [["Mục tiêu tháng", "target", "goals"]]],
     ["Dữ liệu", [["Sao lưu dữ liệu", "backup", "backup"], ["Xuất dữ liệu CSV", "download", "csv"]]],
-    ["Khôi phục và xóa", [["Khôi phục dữ liệu", "restore", "restore"], ["Thùng rác", "trash", "trash"]]],
-    ["Tiện ích", [["Thao tác nhanh", "book", "add"]]]
+    ["Khôi phục và xóa", [["Khôi phục dữ liệu", "restore", "restore"], ["Thùng rác", "trash", "trash"]]]
   ];
   return `
     <section class="screen preferences">
@@ -391,12 +392,14 @@ function renderMore() {
               <span class="list-item-arrow">${icon("next")}</span>
             </button>`).join("")}
         </div></section>`).join("")}
-      <h3>Thông tin ứng dụng</h3>
-      <div class="app-version">
-        <img src="assets/hom-beauty.png" width="48" alt=""><br>
-        Hôm Beauty · V${CONFIG.APP_VERSION}<br>Phiên bản phát triển
-        <p data-update-state>${updateAvailable ? "Đã có phiên bản mới." : ""}</p>
-      </div>
+      <section class="app-version" aria-label="Thông tin ứng dụng">
+        <span class="brand" role="img" aria-label="Hôm Beauty"></span>
+        <strong>Trợ lý quản lý salon cá nhân</strong>
+        <span>S1.01 · Vinhomes Ocean Park</span>
+        <span>Phát triển bởi Giang Truong</span>
+        <small>Phiên bản V${CONFIG.APP_VERSION}</small>
+        <p data-update-state role="status">${updateStatus()}</p>
+      </section>
     </section>
   `;
 }
@@ -504,12 +507,15 @@ function onEditFinance(kind, id) {
 /* MAIN RENDER */
 
 function render(options) {
+  stopRestoring?.();
+  viewChanges.disconnect();
   updateHeader();
 
+  let ready;
   switch (state.route) {
 
     case "calendar":
-      renderLedger(
+      ready = renderLedger(
         main,
         state,
         toast,
@@ -545,10 +551,6 @@ function render(options) {
       leaveGuard = renderCardScreen(main, state.route, options, navigate, toast);
       break;
 
-    case "add":
-      main.innerHTML = renderAdd();
-      break;
-
     case "income":
     case "expense":
       leaveGuard = renderFinanceEntry(
@@ -577,9 +579,8 @@ function render(options) {
       );
       break;
 
-    case "goals":
     case "reports":
-      leaveGuard = renderReports(main, state.route === "goals", options);
+      leaveGuard = renderReports(main, options);
       break;
 
     case "csv":
@@ -594,10 +595,14 @@ function render(options) {
       leaveGuard = renderRestore(main);
       break;
 
-    case "more":
+    case "more": {
       main.innerHTML = renderMore();
-      showBackupStatus(main.querySelector("[data-backup-status]"));
+      const note = main.querySelector("[data-backup-status]");
+      // Reserve the previous warning's space, never reuse stale safety data.
+      if (menu) note.style.minHeight = menu.noteHeight + "px";
+      showBackupStatus(note).finally(() => note.style.removeProperty("min-height"));
       break;
+    }
 
     case "settings":
       main.innerHTML = renderSettings();
@@ -616,9 +621,36 @@ function render(options) {
   }
 
   updateNavigation();
+  // These screens switch views internally without calling navigate().
+  if (["appointments", "customers", "reports"].includes(state.route)) {
+    viewChanges.observe(main.firstElementChild, { childList: true, subtree: state.route === "reports" });
+  }
+  syncHistory();
+  return ready ?? leaveGuard?.ready;
 }
 
 /* EVENTS */
+
+// One same-document boundary. Only unwind it on a committed return to
+// a root view, never in response to an intermediate loading placeholder.
+let unwinding = false;
+const back = () => main.querySelector("[data-workspace-back]");
+function syncHistory() {
+  if (unwinding) return;
+  const hasBack = Boolean(back());
+  if (hasBack && !history.state?.workspace) {
+    // Browsers can rate-limit history operations. The in-app button still works.
+    try {
+      history.pushState({ workspace: true }, "");
+    } catch {
+      return;
+    }
+  } else if (!hasBack && history.state?.workspace) {
+    unwinding = true;
+    history.back();
+  }
+}
+const viewChanges = new MutationObserver(syncHistory);
 
 function bindEvents() {
   document.addEventListener(
@@ -655,9 +687,9 @@ function bindEvents() {
       /* Standard navigation */
 
       if (button.dataset.route) {
-        const route = button.dataset.route;
-        const fromMenu = state.route === "add" && main.contains(button);
-        navigate(route, fromMenu ? { returnRoute: "add", origin: { route: "add" } } : null);
+        navigate(button.dataset.route, button.dataset.kpiMonth
+          ? { kpiMonth: button.dataset.kpiMonth, ledgerScroll: window.scrollY }
+          : null);
 
         return;
       }
@@ -722,23 +754,6 @@ function bindEvents() {
   // iOS drives the native gesture. One same-document boundary delegates to
   // the real back button (including its leave guard). Never serialize a draft.
   history.scrollRestoration = "manual";
-  let unwinding = false;
-  const back = () => main.querySelector("[data-workspace-back], [data-route=more][aria-label]");
-  function syncHistory() {
-    if (unwinding) return;
-    if (back() && !history.state?.workspace) {
-      // Browsers can rate-limit history operations. The in-app button still works.
-      try {
-        history.pushState({ workspace: true }, "");
-      } catch {
-        return;
-      }
-    } else if (!back() && history.state?.workspace) {
-      unwinding = true;
-      history.back();
-    }
-  }
-  new MutationObserver(syncHistory).observe(main, { childList: true, subtree: true });
   window.addEventListener("popstate", () => {
     if (!unwinding && !history.state?.workspace && !document.getElementById("app").inert &&
         !main.querySelector("dialog[open]")) back()?.click();
@@ -858,7 +873,7 @@ async function registerServiceWorker() {
       const worker = waitingUpdate();
       updateAvailable = Boolean(worker);
       const status = main.querySelector("[data-update-state]");
-      if (status) status.textContent = worker ? "Đã có phiên bản mới." : "";
+      if (status) status.textContent = updateStatus();
       banner.hidden = !worker || worker === deferredWorker;
     }
 

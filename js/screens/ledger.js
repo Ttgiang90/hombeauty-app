@@ -442,9 +442,13 @@ export async function renderLedger(
       const events = data.transactions.map(row => ({ row, revenue: signedAmount("income", row) }));
       const kpi = monthlyKpi(events, monthKey + "-01", currentDay, data.target, {});
       if (kpi.actual && kpi.completion) {
-        const progress = el("div", "ledger-kpi");
+        const progress = el("button", "ledger-kpi");
+        progress.type = "button";
+        progress.dataset.route = "reports";
+        progress.dataset.kpiMonth = monthKey;
         progress.append(el("span", "summary-label", "KPI T" + month),
           el("strong", "", percentage(kpi.completion)));
+        progress.insertAdjacentHTML("beforeend", icon("next"));
         hero.append(progress);
       }
     }

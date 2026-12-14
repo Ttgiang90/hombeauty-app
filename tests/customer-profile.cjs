@@ -171,9 +171,8 @@ async function run(browser) {
     assert.equal(await date.inputValue(), "2025-04-09");
     await click("‹ Quay lại");
   }
-  await page.click("header [data-route=more]");
-  await page.click("main [data-route=add]");
-  await main.locator('[data-route="income"]').click();
+  await page.reload();
+  await page.click("[data-quick-finance=income]");
   assert.equal(await date.inputValue(), today);
   assert.match(await main.innerText(), /Đang chọn: Khách lẻ/);
   assert.deepEqual(errors, []);

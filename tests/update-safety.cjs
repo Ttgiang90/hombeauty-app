@@ -71,7 +71,7 @@ async function rejectBrokenUpdates(page) {
   await page.reload();
   await page.locator(".month-summary").waitFor();
   assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.8.2.3-dev");
+    "0.8.3-dev");
   assert.deepEqual(await snapshot(page), before);
   console.log("C7: rejected broken, mixed and uncacheable shells, old app offline and 16 stores unchanged");
 }
@@ -109,15 +109,16 @@ async function protectDrafts(page, url) {
     assert.equal(asked, false);
   }
   await nav("reports");
+  await page.click("[data-tab='1']");
   await page.click(".rp-kpi > button");
   const goal = page.locator(".rp-kpi input");
   await goal.fill("67890");
   await checkDraft(goal, "67.890");
-  await stay(() => page.click("[data-tab='1']"));
+  await stay(() => page.click("[data-tab='2']"));
   await stay(() => page.click("[data-action=next]"));
   const date = page.locator(".rp-filter input");
   const initialDate = await date.inputValue();
-  await stay(() => date.fill("2020-03-01"));
+  await stay(() => date.fill("2020-03"));
   assert.equal(await date.inputValue(), initialDate);
   await stay(() => page.selectOption(".rp-mode select", "week"));
   assert.equal(await page.inputValue(".rp-mode select"), "month");
@@ -138,6 +139,7 @@ async function protectDrafts(page, url) {
 
   for (const route of ["service-catalog", "expense-catalog"]) {
     await page.click("header [data-route=more]");
+    assert.equal(await page.innerText(".app-version [data-update-state]"), "Đã có phiên bản mới.");
     await page.click('main [data-route="' + route + '"]');
     const edit = page.getByText("Sửa", { exact: true });
     await edit.first().click();
@@ -150,12 +152,14 @@ async function protectDrafts(page, url) {
     await page.getByText("TEST " + route, { exact: true }).waitFor();
   }
 
-  await page.click("header [data-route=more]");
-  await page.click("main [data-route=add]");
-  await page.click("main [data-route=income]");
+  await nav("calendar");
+  await page.click("[data-quick-finance=income]");
   await page.getByText("Tạo khách hàng mới", { exact: true }).click();
   const note = page.locator("dialog textarea");
   await note.fill("TEST draft");
+  await page.goBack();
+  await page.waitForFunction(() => history.state?.workspace);
+  assert.equal(await note.inputValue(), "TEST draft");
   await page.evaluate(() => document.querySelector("#update-button").click());
   assert.equal(await note.inputValue(), "TEST draft");
   assert.equal(await page.locator("#app").evaluate(el => el.inert), false);
@@ -163,6 +167,7 @@ async function protectDrafts(page, url) {
 
   for (const route of ["backup", "csv"]) {
     await page.click("header [data-route=more]");
+    assert.equal(await page.innerText(".app-version [data-update-state]"), "Đã có phiên bản mới.");
     await page.click('main [data-route="' + route + '"]');
     const action = page.locator(".backup-panel .btn-primary");
     await action.evaluate(button => {
@@ -174,6 +179,7 @@ async function protectDrafts(page, url) {
   }
 
   await nav("reports");
+  await page.click("[data-tab='1']");
   await page.click(".rp-kpi > button");
   assert.equal(await goal.inputValue(), "67.890");
   await goal.fill("12345");
@@ -187,7 +193,7 @@ async function protectDrafts(page, url) {
   assert.equal(await goal.inputValue(), "12.345");
   assert.deepEqual(await snapshot(other), saved);
   assert.equal(await other.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.8.2.3-dev+test");
+    "0.8.3-dev+test");
   console.log("C8: KPI, filters, both catalogs, saves and update from another tab preserved drafts and stored data");
 }
 
