@@ -1,3 +1,4 @@
+import { icon } from "../icons.js";
 import { inclusiveDays, reportPeriod, shiftDay } from "../services/report-period.js";
 import { readReport, compareMetric, saveMonthlyGoal } from "../services/reports.js";
 import { formatMoney, formatDate, today } from "../utils.js";
@@ -436,8 +437,8 @@ export function renderReports(main) {
       <div class="rp-row rp-dates">${custom ? field("start", "Từ", start) + field("end", "Đến", end)
         : field("date", "Ngày trong kỳ", date)}
       </div>
-      <div class="rp-row"><button aria-label="Kỳ trước" data-action="back">‹</button>
-        <b></b><button aria-label="Kỳ sau" data-action="next">›</button></div>
+      <div class="rp-row"><button aria-label="Kỳ trước" data-action="back">${icon("back")}</button>
+        <b></b><button aria-label="Kỳ sau" data-action="next">${icon("next")}</button></div>
       <small></small><div class="rp-row"><button data-action="now">Hiện tại</button><button aria-pressed="${compare}" data-action="compare">${compare ? "✓ " : ""}So sánh kỳ trước</button></div>`;
     let period;
     try {

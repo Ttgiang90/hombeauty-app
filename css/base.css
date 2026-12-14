@@ -1,34 +1,21 @@
 /* HÔM BEAUTY – FOUNDATION */
-/* V0.3.3.3 */
 
 :root {
-  color-scheme: light;
-
   --font-family: -apple-system, BlinkMacSystemFont,
     "Segoe UI", Roboto, Arial, sans-serif;
 
-  --background: #f7f8f4;
-  --surface: #ffffff;
-  --surface-secondary: #eef1e9;
-
-  --primary: #819575;
-  --primary-dark: #53694a;
-  --primary-soft: #e5ebdf;
-  --on-primary: #ffffff;
-
-  --text: #29332b;
-  --text-secondary: #737c73;
-  --border: #e3e7df;
-
-  --income: #32845b;
-  --expense: #c56b70;
-  --danger: #b94a50;
-  --warning: #a67835;
+  --type-title: 20px;
+  --type-body: 15px;
+  --type-caption: 13px;
+  --type-input: 16px;
+  --type-metric: clamp(24px, 6.4vw, 28px);
+  --touch: 44px;
+  --gutter: clamp(12px, 4vw, 16px);
 
   --radius-sm: 8px;
   --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-xl: 28px;
+  --radius-lg: 16px;
+  --radius-xl: 16px;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -38,11 +25,11 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  --shadow-sm: 0 2px 8px rgba(0,0,0,0.04);
-  --shadow-md: 0 6px 24px rgba(0,0,0,0.08);
+  --shadow-sm: 0 1px 3px rgb(23 32 25 / 4%);
+  --shadow-md: 0 4px 16px rgb(15 20 18 / 12%);
 
-  --header-height: 64px;
-  --nav-height: 72px;
+  --header-height: 48px;
+  --nav-height: 58px;
   --app-max-width: 768px;
 
   --safe-top: env(safe-area-inset-top, 0px);
@@ -64,7 +51,8 @@ html {
   padding: 0;
   min-height: 100%;
   -webkit-text-size-adjust: 100%;
-  scroll-behavior: auto;
+  scroll-padding-top: calc(var(--header-height) + var(--safe-top) + 8px);
+  scroll-padding-bottom: calc(var(--nav-height) + var(--safe-bottom) + 8px);
 }
 
 body {
@@ -74,7 +62,8 @@ body {
   min-height: 100dvh;
 
   font-family: var(--font-family);
-  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--type-body);
   line-height: 1.5;
 
   color: var(--text);
@@ -95,14 +84,14 @@ h1, h2, h3, h4, p {
 }
 
 h1 {
-  font-size: 26px;
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 600;
   line-height: 1.3;
 }
 
 h2 {
-  font-size: 21px;
-  font-weight: 650;
+  font-size: var(--type-title);
+  font-weight: 600;
   line-height: 1.35;
 }
 
@@ -112,7 +101,7 @@ h3 {
 }
 
 h4 {
-  font-size: 15px;
+  font-size: var(--type-body);
   font-weight: 600;
 }
 
@@ -125,8 +114,8 @@ a {
   text-decoration: none;
 }
 
-strong {
-  font-weight: 650;
+strong, b {
+  font-weight: 600;
 }
 
 /* MEDIA */
@@ -149,11 +138,14 @@ input,
 select,
 textarea {
   font-family: inherit;
-  font-size: 16px;
+  font-variant-numeric: inherit;
+  font-size: var(--type-input);
   color: inherit;
 }
 
 button {
+  min-height: var(--touch);
+  min-width: var(--touch);
   margin: 0;
   padding: 0;
   border: 0;
@@ -164,9 +156,21 @@ button {
   appearance: none;
 }
 
-button:disabled {
+button:enabled:active {
+  filter: brightness(0.9);
+}
+
+:root[data-mode="dark"] button:enabled:active {
+  filter: brightness(1.2);
+}
+
+:root :is(button, input, select, textarea):disabled {
+  color: var(--disabled);
+  -webkit-text-fill-color: currentColor;
+  background: var(--disabled-surface);
+  border-color: var(--border);
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 1;
 }
 
 input,
@@ -175,15 +179,30 @@ textarea {
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  min-height: 44px;
+  min-height: var(--touch);
 
-  padding: 12px 14px;
+  padding: 9px 12px;
 
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-md);
 
   background: var(--surface);
   color: var(--text);
+}
+
+input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+}
+
+label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
 }
 
 /* iOS DATE AND TIME FIX */
@@ -200,7 +219,7 @@ input[type="datetime-local"] {
 
   -webkit-min-logical-width: 0;
 
-  min-height: 44px;
+  min-height: var(--touch);
   margin: 0;
 
   box-sizing: border-box;
@@ -208,7 +227,7 @@ input[type="datetime-local"] {
   -webkit-appearance: none;
   appearance: none;
 
-  font-size: 16px;
+  font-size: var(--type-input);
   line-height: 1.5;
   text-align: left;
 }
@@ -232,6 +251,7 @@ input::-webkit-datetime-edit {
 input::placeholder,
 textarea::placeholder {
   color: var(--text-secondary);
+  opacity: 1;
 }
 
 textarea {
@@ -241,15 +261,14 @@ textarea {
 
 input:focus,
 select:focus,
-textarea:focus {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
+textarea:focus,
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--primary-dark);
-  outline-offset: 3px;
+:is(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--danger);
 }
 
 /* APPLICATION SHELL */
@@ -282,11 +301,10 @@ a:focus-visible {
     var(--header-height) + var(--safe-top)
   );
 
-  padding-top: calc(10px + var(--safe-top));
-  padding-bottom: 10px;
+  padding-top: var(--safe-top);
 
-  padding-left: max(16px, var(--safe-left));
-  padding-right: max(16px, var(--safe-right));
+  padding-left: max(var(--gutter), var(--safe-left));
+  padding-right: max(var(--gutter), var(--safe-right));
 
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -296,9 +314,9 @@ a:focus-visible {
   flex: 1;
   min-width: 0;
 
-  padding-top: var(--space-4);
-  padding-left: max(16px, var(--safe-left));
-  padding-right: max(16px, var(--safe-right));
+  padding-top: var(--space-3);
+  padding-left: max(var(--gutter), var(--safe-left));
+  padding-right: max(var(--gutter), var(--safe-right));
 
   padding-bottom: calc(
     var(--nav-height) +
@@ -333,8 +351,7 @@ a:focus-visible {
 
   align-items: center;
 
-  padding-top: 8px;
-  padding-bottom: calc(8px + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
 
   padding-left: var(--safe-left);
   padding-right: var(--safe-right);
@@ -456,8 +473,8 @@ a:focus-visible {
   }
 
   .main-content {
-    padding-left: 24px;
-    padding-right: 24px;
+    padding-left: max(24px, var(--safe-left));
+    padding-right: max(24px, var(--safe-right));
   }
 }
 

@@ -1,3 +1,4 @@
+import { icon } from "../icons.js";
 import { createCsv, tables } from "../services/csv-export.js";
 import { download } from "./backup.js";
 
@@ -6,7 +7,7 @@ export function renderCsv(main) {
     <section class="screen">
       <div class="screen-heading">
         <h2 class="screen-title">Xuất dữ liệu CSV</h2>
-        <button class="icon-button" data-route="more" aria-label="Quay lại">‹</button>
+        <button class="icon-button" data-route="more" aria-label="Quay lại">${icon("back")}</button>
       </div>
       <div class="card backup-panel">
         <label for="csv-table">Bảng dữ liệu</label>

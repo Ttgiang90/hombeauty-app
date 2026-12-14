@@ -1,3 +1,4 @@
+import { icon } from "./icons.js";
 import { renderCsv } from "./screens/csv-export.js";
 import { renderBackup, showBackupStatus } from "./screens/backup.js";
 import { renderRestore } from "./screens/restore.js";
@@ -72,14 +73,23 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme =
     theme;
 
+  syncBrowserColor();
+}
+
+function syncBrowserColor() {
   const color = getComputedStyle(
     document.documentElement
-  ).getPropertyValue("--primary").trim();
+  ).getPropertyValue("--surface").trim();
 
   document.querySelector(
     'meta[name="theme-color"]'
   )?.setAttribute("content", color);
 }
+
+// Scheme changes update native chrome without rebuilding the active screen.
+new MutationObserver(syncBrowserColor).observe(document.documentElement, {
+  attributeFilter: ["data-mode"]
+});
 
 async function loadTheme() {
   const setting = await getById(
@@ -108,7 +118,9 @@ async function saveTheme(theme) {
     applyTheme(theme);
 
     if (state.route === "settings") {
-      render();
+      for (const button of main.querySelectorAll("[data-theme-choice]")) {
+        button.setAttribute("aria-pressed", String(button.dataset.themeChoice === theme));
+      }
     }
 
     toast("Đã đổi màu giao diện");
@@ -158,115 +170,11 @@ function updateConnection() {
 /* QUICK FINANCE ACTIONS */
 
 function updateHeader() {
-  let actions = document.getElementById(
-    "header-quick-actions"
-  );
-
-  if (!actions) {
-    const oldButton =
-      document.getElementById("header-action");
-
-    actions = document.createElement("div");
-
-    actions.id = "header-quick-actions";
-
-    actions.style.display = "flex";
-    actions.style.alignItems = "center";
-    actions.style.gap = "6px";
-    actions.style.flexShrink = "0";
-
-    actions.setAttribute(
-      "aria-label",
-      "Ghi thu chi nhanh"
-    );
-
-    function quickButton(
-      kind, label, color, background
-    ) {
-      const btn =
-        document.createElement("button");
-
-      btn.type = "button";
-      btn.className = "btn";
-
-      btn.dataset.quickFinance = kind;
-
-      btn.style.minWidth = "62px";
-      btn.style.minHeight = "46px";
-      btn.style.padding = "5px 8px";
-
-      btn.style.display = "flex";
-      btn.style.flexDirection = "column";
-      btn.style.gap = "2px";
-
-      btn.style.fontSize = "11px";
-      btn.style.fontWeight = "650";
-      btn.style.whiteSpace = "nowrap";
-      btn.style.lineHeight = "1.2";
-
-      btn.style.color = color;
-      btn.style.background = background;
-
-      const svg = document.createElementNS(
-        "http://www.w3.org/2000/svg",
-        "svg"
-      );
-
-      svg.setAttribute("viewBox", "0 0 24 24");
-      svg.setAttribute("fill", "none");
-      svg.setAttribute("stroke", "currentColor");
-      svg.setAttribute("stroke-width", "2");
-      svg.setAttribute("stroke-linecap", "round");
-      svg.setAttribute("stroke-linejoin", "round");
-      svg.setAttribute("aria-hidden", "true");
-
-      const path = document.createElementNS(
-        "http://www.w3.org/2000/svg",
-        "path"
-      );
-
-      path.setAttribute(
-        "d",
-        kind === "income"
-          ? "M19 5L5 19M5 9v10h10"
-          : "M5 19L19 5M9 5h10v10"
-      );
-
-      svg.append(path);
-
-      const text =
-        document.createElement("span");
-
-      text.textContent = label;
-
-      btn.append(svg, text);
-
-      return btn;
-    }
-
-    actions.append(
-      quickButton(
-        "income",
-        "Ghi thu",
-        "var(--income)",
-        "#e5f1e9"
-      ),
-
-      quickButton(
-        "expense",
-        "Ghi chi",
-        "var(--expense)",
-        "#f8e6e8"
-      )
-    );
-
-    if (oldButton) {
-      oldButton.replaceWith(actions);
-    } else {
-      document.getElementById(
-        "app-header"
-      ).append(actions);
-    }
+  const actions = document.getElementById("header-quick-actions");
+  if (!actions.hasChildNodes()) {
+    actions.innerHTML = `
+      <button type="button" data-quick-finance="income">${icon("income")}Ghi thu</button>
+      <button type="button" data-quick-finance="expense">${icon("expense")}Ghi chi</button>`;
   }
 
   actions.hidden =
@@ -418,25 +326,25 @@ function renderAdd() {
         <button
           class="transaction-type income"
           data-route="income">
-          ↙ Ghi thu
+          ${icon("income")} Ghi thu
         </button>
 
         <button
           class="transaction-type expense"
           data-route="expense">
-          ↗ Ghi chi
+          ${icon("expense")} Ghi chi
         </button>
 
         <button
           class="transaction-type"
           data-route="sell-card">
-          ♡ Bán thẻ
+          ${icon("card")} Bán thẻ
         </button>
 
         <button
           class="transaction-type"
           data-route="book">
-          ＋ Đặt lịch
+          ${icon("book")} Đặt lịch
         </button>
 
       </div>
@@ -448,26 +356,26 @@ function renderAdd() {
 
 function renderMore() {
   const items = [
-    ["Lịch hẹn", "◷", "appointments"],
+    ["Lịch hẹn", "appointments", "appointments"],
 
     [
       "Danh mục dịch vụ",
-      "✂",
+      "services",
       "service-catalog"
     ],
 
     [
       "Danh mục chi phí",
-      "▦",
+      "categories",
       "expense-catalog"
     ],
 
-    ["Thẻ dịch vụ", "♡", "cards"],
-    ["Mục tiêu doanh thu", "◎"],
-    ["Sao lưu dữ liệu", "↑", "backup"],
-    ["Khôi phục dữ liệu", "↓", "restore"],
-    ["Xuất dữ liệu CSV", "⇩", "csv"],
-    ["Thùng rác", "□", "trash"]
+    ["Thẻ dịch vụ", "card", "cards"],
+    ["Mục tiêu doanh thu", "target"],
+    ["Sao lưu dữ liệu", "backup", "backup"],
+    ["Khôi phục dữ liệu", "restore", "restore"],
+    ["Xuất dữ liệu CSV", "download", "csv"],
+    ["Thùng rác", "trash", "trash"]
   ];
 
   return `
@@ -496,7 +404,7 @@ function renderMore() {
           data-route="settings">
 
           <span class="list-item-icon">
-            ◉
+            ${icon("appearance")}
           </span>
 
           <span class="list-item-content">
@@ -506,19 +414,19 @@ function renderMore() {
           </span>
 
           <span class="list-item-arrow">
-            ›
+            ${icon("next")}
           </span>
 
         </button>
 
-        ${items.map(([name, icon, route]) => `
+        ${items.map(([name, symbol, route]) => `
           <button class="list-item"
             ${route
               ? `data-route="${route}"`
               : "data-unavailable"}>
 
             <span class="list-item-icon">
-              ${icon}
+              ${icon(symbol)}
             </span>
 
             <span class="list-item-content">
@@ -527,7 +435,7 @@ function renderMore() {
             </span>
 
             <span class="list-item-arrow">
-              ›
+              ${icon("next")}
             </span>
 
           </button>
@@ -561,56 +469,35 @@ function renderSettings() {
           class="icon-button"
           data-route="more"
           aria-label="Quay lại">
-          ‹
+          ${icon("back")}
         </button>
 
       </div>
 
-      <p class="text-secondary">
-        Chọn màu bạn yêu thích.
-      </p>
+      <div class="settings-section">
+        <h3 id="mode-label" class="settings-section-title">Chế độ hiển thị</h3>
+        <div class="mode-picker" role="group" aria-labelledby="mode-label">
+          ${[["light", "Sáng"], ["dark", "Tối"], ["system", "Theo hệ thống"]].map(([id, label]) => `
+            <button type="button" data-mode-choice="${id}"
+              aria-pressed="${document.documentElement.dataset.preference === id}">${label}</button>
+          `).join("")}
+        </div>
+        <p class="form-hint">Chế độ chỉ lưu trên thiết bị này.</p>
+        <p id="mode-status" class="form-error" role="status"></p>
+      </div>
 
       <div class="theme-grid">
-
         ${THEMES.map(theme => `
-          <button
-            class="theme-option ${
-              state.theme === theme.id
-                ? "selected" : ""
-            }"
-            data-theme-choice="${theme.id}"
-            data-theme-preview="${theme.id}"
-            aria-pressed="${
-              state.theme === theme.id
-            }">
-
-            <span class="theme-preview">
-
-              <span
-                class="theme-preview-header">
-              </span>
-
-              <span
-                class="theme-preview-card">
-              </span>
-
-              <span
-                class="theme-preview-footer">
-              </span>
-
+          <button type="button" class="theme-option" data-theme-choice="${theme.id}"
+            aria-pressed="${state.theme === theme.id}">
+            <span class="theme-preview" data-theme-preview="${theme.id}" aria-hidden="true">
+              <span class="theme-preview-header"></span>
+              <span class="theme-preview-card"></span>
+              <span class="theme-preview-footer"></span>
             </span>
-
-            <span class="theme-option-name">
-              ${theme.name}
-              ${
-                state.theme === theme.id
-                  ? " ✓" : ""
-              }
-            </span>
-
+            <span class="theme-option-name">${theme.name} ${icon("check")}</span>
           </button>
         `).join("")}
-
       </div>
 
     </section>
