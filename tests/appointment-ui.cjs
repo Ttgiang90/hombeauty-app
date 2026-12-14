@@ -82,7 +82,7 @@ async function appointmentUI(browser, url) {
   await open();
   await main.getByText(/Chưa có lịch/).waitFor();
   assert.equal(await dots.count(), 0);
-  await click("＋ Đặt lịch");
+  await click("Đặt lịch");
   assert.equal(await day.inputValue(), today);
   assert.equal(await time.inputValue(), "");
   await save();
@@ -150,7 +150,7 @@ async function appointmentUI(browser, url) {
   await rows.first().waitFor();
   assert.match(await rows.innerText(), /07:00.*Gội TEST/s);
   assert.deepEqual((await records("appointments"))[0].plannedServices, first.plannedServices);
-  await click("＋ Đặt lịch");
+  await click("Đặt lịch");
   assert.equal(await day.inputValue(), "2031-02-01");
   await day.fill("2031-03-01");
   page.once("dialog", d => d.accept());

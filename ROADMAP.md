@@ -1,4 +1,4 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.32
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.33
 
 Ngày cập nhật: 14/12/2026 (UTC)
 Repository: hombeauty-app
@@ -11,13 +11,17 @@ Database version: 3
 
 [V0.8.1.2 – Brand, Money & Soft Color](docs/v0812/README.md) đã vào `main` qua [PR #42](https://github.com/Ttgiang90/hombeauty-app/pull/42) tại `50e716486084a249e10a0487a5f1b07a805226c9`. Chủ sản phẩm xác nhận **nghiệm thu iPhone 3/3 và chính thức hoàn thành V0.8.1**.
 
-[V0.8.2.1 – Core Workspace](docs/v0821/README.md) dùng `0.8.2.1-dev` trên nhánh review. Chưa nghiệm thu thiết bị, chưa đồng bộ release hoặc triển khai TEST.
+[V0.8.2.1 – Core Workspace](docs/v0821/README.md) đã vào main qua [PR #43](https://github.com/Ttgiang90/hombeauty-app/pull/43) tại `a6cfa6b`. [TEST 49256243861](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49256243861) thành công. Chủ sản phẩm đã trải nghiệm và yêu cầu tinh chỉnh, chưa xác nhận nghiệm thu đầy đủ trên thiết bị.
+
+[V0.8.2.2 – Customer & Agenda](docs/v0822/README.md) · `0.8.2.2-dev` đang review trên `codex/v0822-customer-agenda`. Giữ điều hướng của PR #43. Chưa merge, đồng bộ release, triển khai TEST hay nghiệm thu thiết bị.
+
+**Đã duyệt cho V0.8.2.3, chưa triển khai** · Điều hướng Gói – Khách hàng – Thu chi – Lịch hẹn – Báo cáo. Đặt bánh răng Cài đặt trên header. Thiết kế lại Báo cáo và tăng phân cấp chữ tab phụ. Đổi tên Thẻ dịch vụ thành Gói toàn ứng dụng, thiết kế lại danh sách Gói với nút Bán gói phía trên và không có Action Dock.
 
 **Đã hoàn thành V0.1–V0.7.** Chủ sản phẩm chốt V0.7 sau [nghiệm thu E đạt 2/2](#e--nghiệm-thu-tổng-hợp). Xem [kế hoạch tinh chỉnh giao diện](#10-milestone-08--v08).
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.31
-- TECHNICAL_SPEC.md V1.31
+- MASTER_CONTEXT.md V1.32
+- TECHNICAL_SPEC.md V1.32
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -742,8 +746,13 @@ Tiêu chí nghiệm thu:
 
 **V0.8.2.1 – Core Workspace · `0.8.2.1-dev`**
 
-- Đang review điều hướng, nhận diện đầu trang, Thu chi, Ghi thu và Ghi chi. Xem [ảnh trước/sau và các bước nghiệm thu](docs/v0821/README.md).
-- Chưa nghiệm thu iPhone hoặc MagicPad. Chưa thay đổi nghiệp vụ gói, thẻ, hoàn tiền, phân bổ hay an toàn dữ liệu.
+- Đã triển khai TEST cho điều hướng, nhận diện đầu trang, Thu chi, Ghi thu và Ghi chi. Xem [ảnh trước/sau và các bước nghiệm thu](docs/v0821/README.md).
+- Chưa xác nhận nghiệm thu đầy đủ trên iPhone và MagicPad. Chưa thay đổi nghiệp vụ gói, thẻ, hoàn tiền, phân bổ hay an toàn dữ liệu.
+
+**V0.8.2.2 – Customer & Agenda · `0.8.2.2-dev`**
+
+- Đang review Action Dock, tra cứu khách, hồ sơ và lịch ngày/tuần. [Ảnh và hướng dẫn nghiệm thu](docs/v0822/README.md).
+- Chờ chủ sản phẩm duyệt trước khi merge hoặc chuyển bản sang TEST.
 
 **Quy chuẩn tiền tệ V0.8.2.1**
 
@@ -937,7 +946,7 @@ https://ttgiang90.github.io/hombeauty-app/
 
 **Giai đoạn hiện tại · V0.8 – UI Refinement**
 
-Đích TEST riêng, không triển khai V0.8.2.1 trong đợt review này
+Đích TEST riêng, chưa triển khai V0.8.2.2
 https://hombeauty-app.github.io/
 
 Database:
@@ -993,4 +1002,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.32
+END OF DEVELOPMENT ROADMAP V1.33

@@ -1,5 +1,6 @@
 // Fixed internal paths only. The surrounding button supplies the accessible name.
 const paths = {
+  plus: "M12 5v14M5 12h14",
   back: "M15 5l-7 7 7 7",
   next: "M9 5l7 7-7 7",
   check: "M5 12l4 4L19 6",
@@ -22,4 +23,14 @@ export function icon(name) {
   return `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
     <path d="${paths[name]}"/></svg>`;
+}
+
+export function actionDock(...buttons) {
+  const dock = document.createElement("div");
+  dock.className = "action-dock";
+  for (const button of buttons) {
+    if (button.type === "submit") button.insertAdjacentHTML("afterbegin", icon("check"));
+    dock.append(button);
+  }
+  return dock;
 }

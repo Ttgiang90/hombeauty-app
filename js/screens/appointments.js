@@ -1,4 +1,5 @@
-import { icon } from "../icons.js";
+import { CONFIG } from "../config.js";
+import { actionDock, icon } from "../icons.js";
 import { cards } from "../services/cards.js";
 import { maintenance } from "../services/finance-maintenance.js";
 import { today, formatDate, formatMoney } from "../utils.js";
@@ -28,6 +29,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
   main.replaceChildren(root);
   const profile = options?.customerId;
   let date = options?.date || today();
+  let weekly = options?.weekly ?? false;
   let dirty = false;
   let saving = false;
   let generation = 0;
@@ -121,9 +123,19 @@ export function renderAppointments(main, route, options, navigate, toast) {
     });
     grid.append(...buttons);
     const actions = el("div", "screen-heading");
-    actions.append(btn("Hôm nay", "btn-text", () => select(today())),
-      btn("＋ Đặt lịch", "btn-primary", () => editor(null, week)));
-    root.append(controls, grid, actions, el("strong", "", formatDate(date)));
+    const modes = el("div", "profile-actions");
+    for (const [label, value] of [["Ngày", false], ["Tuần", true]]) {
+      const mode = btn(label, weekly === value ? "btn-primary" : "btn-secondary", () => {
+        weekly = value;
+        week();
+      });
+      mode.setAttribute("aria-pressed", weekly === value);
+      modes.append(mode);
+    }
+    actions.append(btn("Hôm nay", "btn-text", () => select(today())), modes);
+    const book = btn("Đặt lịch", "btn-primary", () => editor(null, week));
+    book.insertAdjacentHTML("afterbegin", icon("book"));
+    root.append(controls, grid, actions, actionDock(book));
     load(Promise.all([
       appointments.listAppointments({ from: monday, to: days[6] || "9999-12-31" }), listCustomers()
     ]), (rows, customers) => {
@@ -131,15 +143,40 @@ export function renderAppointments(main, route, options, navigate, toast) {
       for (const row of rows) {
         if (row.status !== "cancelled") buttons[days.indexOf(row.businessDate)].classList.add("has-booking");
       }
-      const selected = rows.filter(row => row.businessDate === date)
+      const selected = rows.filter(row => weekly || row.businessDate === date)
         .sort((a, b) => Number(a.status === "cancelled") - Number(b.status === "cancelled"));
-      if (!selected.length) root.append(el("p", "card text-secondary", "Chưa có lịch hẹn trong ngày."));
+      const pending = selected.filter(row => row.status === "pending");
+      const completed = selected.filter(row => row.status === "completed");
+      const stats = el("div", "agenda-stats");
+      stats.append(el("strong", "", selected.length + " lịch"),
+        el("span", "", pending.length + " chờ phục vụ"),
+        el("span", "", completed.length + " đã hoàn thành"));
+      root.append(stats);
+      if (!selected.length) root.append(el("p", "card text-secondary",
+        weekly ? "Chưa có lịch hẹn trong tuần." : "Chưa có lịch hẹn trong ngày."));
+      const entries = new Map();
+      function highlight() {
+        const time = new Intl.DateTimeFormat("en-GB", {
+          timeZone: CONFIG.TIMEZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+        }).format();
+        const now = today() + time;
+        const next = pending.find(row => row.businessDate + row.startTime >= now);
+        for (const [row, badge] of entries) badge.hidden = row !== next;
+      }
       for (const row of selected) {
         const name = row.guestName || names.get(row.customerId) || "Hồ sơ không khả dụng";
         const item = btn("", "card appointment-row " + row.status, () => detail(row, name));
-        item.append(...summary(row, name));
+        if (weekly) item.append(el("strong", "text-secondary", formatDate(row.businessDate)));
+        const badge = el("span", "badge", "Sắp tới");
+        entries.set(row, badge);
+        item.append(badge, ...summary(row, name));
         root.append(item);
       }
+      highlight();
+      const timer = setInterval(() => {
+        if (!grid.isConnected) clearInterval(timer);
+        else highlight();
+      }, 30000);
     });
   }
 
@@ -175,7 +212,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
       }));
     }
     if (row.status !== "pending" || row.transactionId) return;
-    const onBack = () => navigate("appointments", { ...options, date: row.businessDate });
+    const onBack = () => navigate("appointments", { ...options, date, weekly });
     root.append(btn("Ghi thu", "btn-primary", () => navigate("income", {
       appointment: row, returnRoute: "appointments", initialDate: row.businessDate, initialCustomerId: row.customerId, onBack
     })));
@@ -231,8 +268,26 @@ export function renderAppointments(main, route, options, navigate, toast) {
       day.required = time.required = true;
       day.min = "0001-01-01";
       day.max = "9999-12-31";
+      const warning = el("p", "text-primary");
+      warning.setAttribute("role", "status");
+      let check = 0;
+      async function checkTime() {
+        const request = ++check;
+        warning.textContent = "";
+        if (!day.value || !time.value) return;
+        try {
+          const pending = await appointments.listAppointments({ businessDate: day.value, status: "pending" });
+          if (request === check && pending.some(other => other.id !== row?.id && other.startTime === time.value)) {
+            warning.textContent = "Trùng giờ với lịch chờ phục vụ. Bạn vẫn có thể lưu.";
+          }
+        } catch {
+          if (request === check) warning.textContent = "Không kiểm tra được lịch trùng giờ.";
+        }
+      }
+      day.oninput = time.oninput = checkTime;
+      checkTime();
       const chosen = el("div", "appointment-services");
-      form.append(guestField, field("Ngày hẹn", day), field("Giờ hẹn", time), chosen);
+      form.append(guestField, field("Ngày hẹn", day), field("Giờ hẹn", time), warning, chosen);
       const services = [...(row?.plannedServices || [])];
       function refresh() {
         chosen.replaceChildren();
@@ -257,7 +312,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
       note.value = row?.note || "";
       const save = btn("Lưu lịch hẹn", "btn-primary btn-block");
       save.type = "submit";
-      form.append(field("Ghi chú (tùy chọn)", note), save);
+      form.append(field("Ghi chú (tùy chọn)", note), actionDock(save));
       form.oninput = form.onchange = () => { dirty = true; };
       form.onsubmit = event => {
         event.preventDefault();

@@ -1,3 +1,4 @@
+import { actionDock, icon } from "../icons.js";
 /**
  * HÔM BEAUTY APP
  * Customer Screens - V0.3.4
@@ -7,6 +8,7 @@ import { profileRank } from "../services/reports.js";
 import {
   CUSTOMER_CHANNELS,
   listCustomers,
+  filterCustomers,
   getCustomer,
   saveCustomer
 } from "../services/customers.js";
@@ -124,29 +126,6 @@ function heading(title, action, label) {
   return n;
 }
 
-function initials(name) {
-  return name.trim()
-    .split(/\s+/)
-    .slice(-2)
-    .map(word =>
-      Array.from(word)[0] || ""
-    )
-    .join("")
-    .toUpperCase();
-}
-
-function avatar(name) {
-  const n = el(
-    "span",
-    "list-item-icon",
-    initials(name)
-  );
-
-  n.style.borderRadius = "50%";
-
-  return n;
-}
-
 function channelLabel(type) {
   return CUSTOMER_CHANNELS.find(
     row => row.type === type
@@ -157,16 +136,6 @@ function dateLabel(date) {
   return date
     ? date.split("-").reverse().join("/")
     : "Chưa ghi nhận";
-}
-
-function shortNote(value) {
-  const text = String(value || "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  return text.length > 85
-    ? text.slice(0, 85) + "…"
-    : text;
 }
 
 function profileStats(stats) {
@@ -212,7 +181,7 @@ function profileHistory(history) {
     else if (items.some(item => item.cardUsageId)) label = "Sử dụng thẻ";
     else if (netAmount === 0n) label = "Miễn phí";
 
-    if (label) entry.append(el("strong", "text-primary", label));
+    entry.append(el("strong", "text-primary", label || "Phục vụ"));
 
     for (const item of items) {
       const name = [item.serviceNameSnapshot, item.variantNameSnapshot]
@@ -241,25 +210,25 @@ function profileHistory(history) {
 
 /* CUSTOMER WORKSPACE */
 
+let listState;
+
 export function renderCustomerScreen(
   main,
   toast,
   onIncome,
   initialCustomerId,
   navigate,
-  cardsTab = false
+  cardsTab
 ) {
   const root = el("section", "screen");
 
   main.replaceChildren(root);
 
-  const filters = {
-    keyword: "",
-    rank: "",
-    withCards: false,
-    channel: "",
-    sortBy: "recent"
+  if (!initialCustomerId || !listState) listState = {
+    scroll: 0, expanded: false,
+    filters: { keyword: "", rank: "", withCards: false, channel: "", sortBy: "recent" }
   };
+  const { filters } = listState;
 
   let dirty = false;
   let busy = false;
@@ -295,17 +264,13 @@ export function renderCustomerScreen(
   function showList() {
     changeView();
 
-    root.append(
-      heading("Khách hàng")
-    );
-
-    root.append(
-      button(
-        "+ Thêm khách hàng",
-        "btn-primary btn-block",
-        () => showEditor(null)
-      )
-    );
+    const title = heading("Khách hàng");
+    const add = button("Thêm khách hàng", "btn-primary", () => {
+      listState.scroll = window.scrollY;
+      showEditor(null);
+    });
+    add.insertAdjacentHTML("afterbegin", icon("plus"));
+    root.append(title, actionDock(add));
 
     const search = input(
       "search",
@@ -350,7 +315,7 @@ export function renderCustomerScreen(
     sort.value = filters.sortBy;
 
     filterCard.append(
-      field("Tìm khách hàng", search),
+
       field("Phân hạng", rank),
       withCards.wrap,
       field("Kênh liên hệ", channel),
@@ -365,12 +330,32 @@ export function renderCustomerScreen(
 
     const list = el("div", "list");
 
-    root.append(
-      filterCard,
-      count,
-      list
-    );
+    title.append(count);
+    const tools = el("div", "customer-search");
+    search.setAttribute("aria-label", "Tìm khách hàng");
+    const toggle = button("Bộ lọc", "btn-secondary", () => {
+      listState.expanded = !listState.expanded;
+      syncFilters();
+    });
+    const clear = button("Xóa lọc", "btn-text", () => {
+      channel.value = rank.value = "";
+      sort.value = "recent";
+      withCards.control.checked = false;
+      refresh();
+    });
+    function syncFilters() {
+      const applied = [filters.rank, filters.channel, filters.withCards, filters.sortBy !== "recent"].filter(Boolean).length;
+      toggle.textContent = applied ? "Lọc · " + applied : "Bộ lọc";
+      toggle.setAttribute("aria-expanded", listState.expanded);
+      filterCard.hidden = !listState.expanded;
+      clear.hidden = !applied;
+    }
+    filterCard.append(clear);
+    tools.append(search, toggle);
+    root.append(tools, filterCard, list);
+    let restoreScroll = listState.scroll;
 
+    let directory;
     let requestNumber = 0;
 
     const viewRevision = revision;
@@ -395,7 +380,14 @@ export function renderCustomerScreen(
 
       try {
         filters.withCards = withCards.control.checked;
-        const [customers, active] = await Promise.all([listCustomers({ ...filters }), balances]);
+        syncFilters();
+        directory ??= listCustomers({ latestVisit: true }).catch(error => {
+          directory = null;
+          throw error;
+        });
+        const [rows, active] = await Promise.all([directory, balances]);
+        if (request !== requestNumber) return;
+        const customers = filterCustomers(rows, filters);
         const records = active && filters.withCards
           ? customers.filter(customer => active.has(customer.id))
           : customers;
@@ -446,71 +438,17 @@ export function renderCustomerScreen(
             )
           );
 
-          const tags = [];
-
+          if (customer.phone) info.append(el("div", "list-item-description", customer.phone));
+          const visit = customer.latestVisit;
+          if (visit) info.append(el("div", "list-item-description",
+            [...visit.services, dateLabel(customer.lastVisitDate), formatMoney(visit.receivedAmount)].join(" · ")));
           info.append(rankBadge(customer.rank, customer.isKnownCustomer));
-
-          tags.push(
-            ...(customer.channels || [])
-              .map(c =>
-                channelLabel(c.type)
-              )
-          );
-
-          if (tags.length) {
-            info.append(
-              el(
-                "div",
-                "list-item-description",
-                tags.join(" · ")
-              )
-            );
-          }
-
-          if (customer.phone) {
-            info.append(
-              el(
-                "div",
-                "list-item-description",
-                customer.phone
-              )
-            );
-          }
-
-          if (customer.note) {
-            info.append(
-              el(
-                "div",
-                "list-item-description",
-                shortNote(customer.note)
-              )
-            );
-          }
-
-          const visitText =
-            formatNumber(
-              customer.visitCount
-            ) + " lượt đến";
-
-          info.append(
-            el(
-              "div",
-              "list-item-description",
-              customer.lastVisitDate
-                ? visitText + " · " +
-                  dateLabel(
-                    customer.lastVisitDate
-                  )
-                : visitText
-            )
-          );
 
           for (const balance of active?.get(customer.id) || []) {
             info.append(el("div", "list-item-description", balance));
           }
 
           row.append(
-            avatar(customer.name),
             info,
             el(
               "span",
@@ -521,12 +459,17 @@ export function renderCustomerScreen(
 
           row.addEventListener(
             "click",
-            () => showProfile(
-              customer.id
-            )
+            () => {
+              listState.scroll = window.scrollY;
+              showProfile(customer.id, false);
+            }
           );
 
           list.append(row);
+        }
+        if (restoreScroll) {
+          window.scrollTo(0, restoreScroll);
+          restoreScroll = 0;
         }
 
       } catch (error) {
@@ -573,7 +516,7 @@ export function renderCustomerScreen(
 
   /* CUSTOMER PROFILE */
 
-  async function showProfile(id, showCards = false) {
+  async function showProfile(id, showCards = listState.id === id && listState.cards) {
     changeView();
     root.classList.add("profile-view");
 
@@ -630,32 +573,25 @@ export function renderCustomerScreen(
         rankBadge(profileRank(stats.visitCount, customer.isKnownCustomer), customer.isKnownCustomer)
       );
 
-      identity.append(
-        avatar(customer.name),
-        nameBox
-      );
-
+      identity.append(nameBox, button("Sửa hồ sơ", "btn-text", () => showEditor(id)));
       profile.append(identity);
-
       if (customer.phone) {
-        profile.append(
-          el("p", "", customer.phone)
-        );
+        const phone = el("div", "screen-heading");
+        phone.append(el("strong", "", customer.phone), button("Sao chép SĐT", "btn-text", async () => {
+          try {
+            await navigator.clipboard.writeText(customer.phone);
+            toast("Đã sao chép SĐT");
+          } catch {
+            toast("Không thể sao chép. Hãy chọn số điện thoại để sao chép.", true);
+          }
+        }));
+        profile.append(phone);
       }
-
-      const actions = el("div", "profile-actions");
-      actions.append(
-        button("Ghi thu", "btn-primary", () => onIncome(id)),
-        button(
-          "Sửa hồ sơ",
-          "btn-secondary",
-          () => showEditor(id)
-        )
-      );
-
-      profile.append(actions);
-      profile.append(button("Đặt lịch", "btn-secondary btn-block profile-book", () => navigate("book", { customerId: id })));
-      root.append(profile, profileStats(stats));
+      const income = button("Ghi thu", "btn-primary", () => onIncome(id));
+      const book = button("Đặt lịch", "btn-secondary", () => navigate("book", { customerId: id }));
+      income.insertAdjacentHTML("afterbegin", icon("income"));
+      book.insertAdjacentHTML("afterbegin", icon("book"));
+      root.append(profile, profileStats(stats), actionDock(income, book));
 
       /* CONTACT CHANNELS */
 
@@ -724,8 +660,14 @@ export function renderCustomerScreen(
       const historyTab = button("Lịch sử", "", () => selectTab(false));
       const cardTab = button("Thẻ dịch vụ", "", () => selectTab(true));
       tabs.append(historyTab, cardTab);
+      const care = el("div", "card profile-care");
+      if (customer.note) care.append(noteCard);
+      if (customer.channels?.length) care.append(contact);
+      if (care.childElementCount) root.append(care);
       root.append(tabs, panel);
       function selectTab(selected) {
+        listState.id = id;
+        listState.cards = selected;
         for (const tab of [historyTab, cardTab]) {
           const active = (tab === cardTab) === selected;
           tab.className = "btn " + (active ? "btn-primary" : "btn-secondary");
@@ -737,7 +679,7 @@ export function renderCustomerScreen(
           panel.append(list);
           renderCardList(list, navigate, customer);
         } else {
-          panel.append(contact, noteCard, profileHistory(history));
+          panel.append(profileHistory(history));
         }
       }
       selectTab(showCards);
@@ -941,7 +883,7 @@ export function renderCustomerScreen(
 
       save.type = "submit";
 
-      form.append(save);
+      form.append(actionDock(save));
 
       form.addEventListener(
         "input",
