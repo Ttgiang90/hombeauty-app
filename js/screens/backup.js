@@ -1,3 +1,4 @@
+import { icon } from "../icons.js";
 import { CONFIG } from "../config.js";
 import { updateRecord } from "../db.js";
 import { backupStatus, businessDigest, readBackupData, createBackup, createRescue } from "../services/backup.js";
@@ -82,7 +83,7 @@ export function renderBackup(main) {
     <section class="screen">
       <div class="screen-heading">
         <h2 class="screen-title">Sao lưu dữ liệu</h2>
-        <button class="icon-button" data-route="more" aria-label="Quay lại">‹</button>
+        <button class="icon-button" data-route="more" aria-label="Quay lại">${icon("back")}</button>
       </div>
       <div class="card backup-panel">
         <strong class="text-primary" data-status></strong>

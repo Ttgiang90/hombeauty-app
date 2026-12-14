@@ -1,3 +1,4 @@
+import { icon } from "../icons.js";
 import { cards } from "../services/cards.js";
 import { maintenance } from "../services/finance-maintenance.js";
 import { today, formatDate, formatMoney } from "../utils.js";
@@ -94,7 +95,8 @@ export function renderAppointments(main, route, options, navigate, toast) {
     const controls = el("div", "screen-heading");
     function arrow(offset, label) {
       const target = shift(date, offset);
-      const button = btn(offset < 0 ? "‹" : "›", "btn-secondary", () => select(target));
+      const button = btn("", "btn-secondary", () => select(target));
+      button.innerHTML = icon(offset < 0 ? "back" : "next");
       button.disabled = !target;
       button.setAttribute("aria-label", label);
       return button;

@@ -1,8 +1,8 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.28
+# HÔM BEAUTY – MASTER CONTEXT V1.29
 
-Ngày chốt: 13/12/2026 (UTC)
+Ngày cập nhật: 14/12/2026 (UTC)
 
-Tham chiếu: TECHNICAL_SPEC.md V1.28 và ROADMAP.md V1.29
+Tham chiếu: TECHNICAL_SPEC.md V1.29 và ROADMAP.md V1.30
 
 **Giai đoạn hiện tại · [V0.8 – UI Refinement](ROADMAP.md#10-milestone-08--v08)**
 
@@ -11,7 +11,7 @@ Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety
 1. **iPhone** kiểm tra được file JSON cũ và xuất được bản sao lưu mới.
 2. **MagicPad** khôi phục thành công, số liệu đối chiếu khớp.
 
-V0.8 tập trung tinh chỉnh giao diện. Tiếp tục dùng dữ liệu TEST trên bản đã nghiệm thu.
+V0.8 tập trung tinh chỉnh giao diện. [V0.8.1.1 – Design System Foundation](docs/v0811/README.md) dùng `0.8.1.1-dev` trên nhánh review, chưa triển khai TEST và chưa nghiệm thu iPhone. Tiếp tục dùng dữ liệu TEST trên bản V0.7 đã nghiệm thu.
 
 **Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -618,9 +618,9 @@ Sáu theme:
 - Be caramel.
 - Xanh ngọc.
 
-Cho phép đổi màu trong Cài đặt.
-Tiền thu luôn màu xanh.
-Tiền chi luôn màu đỏ.
+Trong **Khác → Màu giao diện**, chọn màu và chế độ độc lập. Sáng là mặc định để giữ cách hiển thị cũ. Tối dùng nền tối theo sắc của theme. Theo hệ thống đổi ngay cả khi đang nhập. Tiền thu luôn xanh, tiền chi luôn đỏ.
+
+Màu giao diện đi theo bản sao lưu như trước. Chế độ hiển thị chỉ lưu trên trình duyệt hoặc PWA của thiết bị. Khôi phục file giữ chế độ hiển thị của nơi nhận.
 
 ### 6.4. Màn hình Thu chi
 
@@ -800,9 +800,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.28
-- TECHNICAL_SPEC.md V1.28
-- ROADMAP.md V1.29
+- MASTER_CONTEXT.md V1.29
+- TECHNICAL_SPEC.md V1.29
+- ROADMAP.md V1.30
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -815,4 +815,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.28
+END OF MASTER CONTEXT V1.29

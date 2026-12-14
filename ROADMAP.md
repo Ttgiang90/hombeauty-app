@@ -1,19 +1,19 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.29
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.30
 
-Ngày cập nhật: 13/12/2026 (UTC)
+Ngày cập nhật: 14/12/2026 (UTC)
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
 Database version: 3
 
 **Giai đoạn hiện tại · V0.8 – UI Refinement**
 
-Bản TEST đang chạy là `0.7.5.7.1-dev` (PR #39, `a32f6b1`).
+**V0.8.1.1 – Design System Foundation** đang chờ review và nghiệm thu thiết bị. Bản TEST đang chạy là `0.7.5.7.1-dev` (PR #39, `a32f6b1`).
 
 **Đã hoàn thành V0.1–V0.7.** Chủ sản phẩm chốt V0.7 sau [nghiệm thu E đạt 2/2](#e--nghiệm-thu-tổng-hợp). Xem [kế hoạch tinh chỉnh giao diện](#10-milestone-08--v08).
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.28
-- TECHNICAL_SPEC.md V1.28
+- MASTER_CONTEXT.md V1.29
+- TECHNICAL_SPEC.md V1.29
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -726,7 +726,11 @@ Tiêu chí nghiệm thu:
 
 ### UI REFINEMENT
 
-**Giai đoạn hiện tại.** Các hạng mục bên dưới là kế hoạch V0.8. Tiếp tục dùng bản TEST đã nghiệm thu ở V0.7.
+**V0.8.1.1 – Design System Foundation · `0.8.1.1-dev`**
+
+- Đã triển khai lớp giao diện chung, ba chế độ hiển thị, 12 bảng màu, SVG nội bộ và kiểm thử tự động trên nhánh review. Xem [bảng màu, ảnh và kết quả](docs/v0811/README.md).
+- Chờ chủ sản phẩm kiểm tra iPhone và tablet. Chưa triển khai TEST. Giữ các mục nghiệm thu V0.8 bên dưới ở trạng thái mở.
+- Logo, ô nhập tiền, Gói, KPI mới và bố cục nghiệp vụ nằm ngoài đợt này. Giữ nguyên V0.7 đã nghiệm thu.
 
 **Quy chuẩn tiền tệ V0.8 đã chốt, chưa triển khai**
 
@@ -909,7 +913,7 @@ mã nguồn nếu đã đọc được trên GitHub.
 
 ## 16. TRẠNG THÁI HIỆN TẠI
 
-Ngày: 13/12/2026.
+Ngày: 14/12/2026.
 
 Repository:
 Ttgiang90/hombeauty-app.
@@ -973,4 +977,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.29
+END OF DEVELOPMENT ROADMAP V1.30

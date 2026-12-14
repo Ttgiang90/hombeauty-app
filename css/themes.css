@@ -1,164 +1,180 @@
-/* HÔM BEAUTY – FOUNDATION V0.1 */
-/* Application themes */
+/* Semantic roles shared by every hue. Primary-dark is the legacy emphasis token. */
+:root {
+  color-scheme: light;
+  --primary-dark: var(--primary);
+  --on-primary: #ffffff;
+  --income: #16643f;
+  --income-soft: #e4f4ea;
+  --expense: #a12f40;
+  --expense-soft: #fbe9ec;
+  --danger: #a12737;
+  --warning: #81500d;
+  --warning-soft: #fff1dc;
+  --on-status: #ffffff;
+  --focus: var(--primary);
+  --control-border: #767d79;
+  --disabled: var(--text-secondary);
+  --disabled-surface: var(--surface-secondary);
+  --scrim: rgb(21 25 23 / 42%);
+}
 
-/* 01 – OLIVE */
+:root[data-mode="dark"] {
+  color-scheme: dark;
+  --on-primary: #16201f;
+  --income: #82dfab;
+  --income-soft: #1b3b2e;
+  --expense: #ffa4af;
+  --expense-soft: #49272f;
+  --danger: #ff99a5;
+  --warning: #ffca80;
+  --warning-soft: #41301e;
+  --on-status: #20191b;
+  --control-border: #929c99;
+  --scrim: rgb(9 11 13 / 65%);
+}
 
-:root[data-theme="olive"] {
+/* The picker renders the same palette as the app, including in dark mode. */
+
+:root[data-theme="olive"],
+:root [data-theme-preview="olive"] {
   --background: #f7f8f4;
   --surface: #ffffff;
   --surface-secondary: #eef1e9;
-
-  --primary: #819575;
-  --primary-dark: #53694a;
+  --primary: #4e6543;
   --primary-soft: #e5ebdf;
-  --on-primary: #182516;
-
   --text: #29332b;
-  --text-secondary: #626d62;
-  --border: #e3e7df;
+  --text-secondary: #535f52;
+  --border: #dce3d8;
 }
 
-/* 02 – PINK */
+:root[data-mode="dark"][data-theme="olive"],
+:root[data-mode="dark"] [data-theme-preview="olive"] {
+  --background: #141914;
+  --surface: #1e251e;
+  --surface-secondary: #283128;
+  --primary: #b4d4a5;
+  --primary-soft: #31402f;
+  --text: #e9f1e5;
+  --text-secondary: #b9c6b5;
+  --border: #394638;
+}
 
-:root[data-theme="pink"] {
+:root[data-theme="pink"],
+:root [data-theme-preview="pink"] {
   --background: #fdf7f9;
   --surface: #ffffff;
   --surface-secondary: #f8edf1;
-
-  --primary: #c68b9f;
-  --primary-dark: #92536b;
+  --primary: #89445f;
   --primary-soft: #f4e2e9;
-  --on-primary: #38202a;
-
   --text: #392c32;
-  --text-secondary: #79636c;
-  --border: #eedfe5;
+  --text-secondary: #69535e;
+  --border: #ecdae2;
 }
 
-/* 03 – LAVENDER */
+:root[data-mode="dark"][data-theme="pink"],
+:root[data-mode="dark"] [data-theme-preview="pink"] {
+  --background: #1d151a;
+  --surface: #2a1f25;
+  --surface-secondary: #35272f;
+  --primary: #f3afca;
+  --primary-soft: #482c3a;
+  --text: #f8eaf0;
+  --text-secondary: #d6bac7;
+  --border: #503946;
+}
 
-:root[data-theme="lavender"] {
+:root[data-theme="lavender"],
+:root [data-theme-preview="lavender"] {
   --background: #f9f7fc;
   --surface: #ffffff;
   --surface-secondary: #f0ebf7;
-
-  --primary: #9c8abb;
-  --primary-dark: #69558e;
+  --primary: #655087;
   --primary-soft: #ebe4f5;
-  --on-primary: #251b38;
-
   --text: #352e40;
-  --text-secondary: #70677f;
-  --border: #e7e0ef;
+  --text-secondary: #61566f;
+  --border: #e4ddef;
 }
 
-/* 04 – BLUE */
+:root[data-mode="dark"][data-theme="lavender"],
+:root[data-mode="dark"] [data-theme-preview="lavender"] {
+  --background: #191622;
+  --surface: #24202f;
+  --surface-secondary: #302a3d;
+  --primary: #cdb8fa;
+  --primary-soft: #3c3052;
+  --text: #f2ecfc;
+  --text-secondary: #c6bad9;
+  --border: #433b54;
+}
 
-:root[data-theme="blue"] {
+:root[data-theme="blue"],
+:root [data-theme-preview="blue"] {
   --background: #f5f9fd;
   --surface: #ffffff;
   --surface-secondary: #eaf2f9;
-
-  --primary: #83a9ca;
-  --primary-dark: #416b91;
+  --primary: #365f85;
   --primary-soft: #e2edf7;
-  --on-primary: #172e42;
-
   --text: #293947;
-  --text-secondary: #607486;
-  --border: #dfe8f0;
+  --text-secondary: #4d6173;
+  --border: #dae5ef;
 }
 
-/* 05 – CARAMEL */
+:root[data-mode="dark"][data-theme="blue"],
+:root[data-mode="dark"] [data-theme-preview="blue"] {
+  --background: #121921;
+  --surface: #1b2531;
+  --surface-secondary: #253242;
+  --primary: #a7cefa;
+  --primary-soft: #283e55;
+  --text: #e6f1ff;
+  --text-secondary: #b4c6db;
+  --border: #364860;
+}
 
-:root[data-theme="caramel"] {
+:root[data-theme="caramel"],
+:root [data-theme-preview="caramel"] {
   --background: #fcf8f3;
   --surface: #ffffff;
   --surface-secondary: #f5ede4;
-
-  --primary: #bb936f;
-  --primary-dark: #89603e;
+  --primary: #805334;
   --primary-soft: #f1e5d8;
-  --on-primary: #342419;
-
   --text: #40342a;
-  --text-secondary: #796b5e;
-  --border: #ece2d6;
+  --text-secondary: #67594e;
+  --border: #eaddcf;
 }
 
-/* 06 – TEAL */
+:root[data-mode="dark"][data-theme="caramel"],
+:root[data-mode="dark"] [data-theme-preview="caramel"] {
+  --background: #1c1713;
+  --surface: #28211c;
+  --surface-secondary: #352c24;
+  --primary: #efbf91;
+  --primary-soft: #453425;
+  --text: #faf0e6;
+  --text-secondary: #d6c1ad;
+  --border: #514033;
+}
 
-:root[data-theme="teal"] {
+:root[data-theme="teal"],
+:root [data-theme-preview="teal"] {
   --background: #f4faf8;
   --surface: #ffffff;
   --surface-secondary: #e8f3f0;
-
-  --primary: #78aaa2;
-  --primary-dark: #356e68;
+  --primary: #286661;
   --primary-soft: #dcefeb;
-  --on-primary: #183530;
-
   --text: #293c38;
-  --text-secondary: #5d746f;
-  --border: #dceae6;
+  --text-secondary: #495f5a;
+  --border: #d7e7e2;
 }
 
-/* FINANCIAL COLORS */
-/* Consistent across all themes */
-
-:root {
-  --income: #32845b;
-  --expense: #c56b70;
-
-  --income-soft: #e8f4ec;
-  --expense-soft: #fbecee;
-
-  --danger: #b94a50;
-  --warning: #a67835;
+:root[data-mode="dark"][data-theme="teal"],
+:root[data-mode="dark"] [data-theme-preview="teal"] {
+  --background: #111b1a;
+  --surface: #1a2725;
+  --surface-secondary: #233532;
+  --primary: #8dd9cd;
+  --primary-soft: #24443f;
+  --text: #e4f6f2;
+  --text-secondary: #b0cdc6;
+  --border: #354d48;
 }
-
-/* THEME PREVIEW COLORS */
-
-[data-theme-preview="olive"] {
-  --preview-primary: #819575;
-  --preview-dark: #53694a;
-  --preview-soft: #e5ebdf;
-  --preview-background: #f7f8f4;
-}
-
-[data-theme-preview="pink"] {
-  --preview-primary: #c68b9f;
-  --preview-dark: #92536b;
-  --preview-soft: #f4e2e9;
-  --preview-background: #fdf7f9;
-}
-
-[data-theme-preview="lavender"] {
-  --preview-primary: #9c8abb;
-  --preview-dark: #69558e;
-  --preview-soft: #ebe4f5;
-  --preview-background: #f9f7fc;
-}
-
-[data-theme-preview="blue"] {
-  --preview-primary: #83a9ca;
-  --preview-dark: #416b91;
-  --preview-soft: #e2edf7;
-  --preview-background: #f5f9fd;
-}
-
-[data-theme-preview="caramel"] {
-  --preview-primary: #bb936f;
-  --preview-dark: #89603e;
-  --preview-soft: #f1e5d8;
-  --preview-background: #fcf8f3;
-}
-
-[data-theme-preview="teal"] {
-  --preview-primary: #78aaa2;
-  --preview-dark: #356e68;
-  --preview-soft: #dcefeb;
-  --preview-background: #f4faf8;
-}
-
-/* END THEMES */

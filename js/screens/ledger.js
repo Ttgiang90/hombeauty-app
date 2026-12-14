@@ -1,3 +1,4 @@
+import { icon } from "../icons.js";
 import { cards } from "../services/cards.js";
 /**
  * HÔM BEAUTY APP
@@ -295,11 +296,13 @@ export async function renderLedger(
 
   const nav = el("div", "month-navigation");
 
-  const prev = el("button", "", "‹");
+  const prev = el("button");
+  prev.innerHTML = icon("back");
   prev.dataset.month = "-1";
   prev.setAttribute("aria-label", "Tháng trước");
 
-  const next = el("button", "", "›");
+  const next = el("button");
+  next.innerHTML = icon("next");
   next.dataset.month = "1";
   next.setAttribute("aria-label", "Tháng sau");
 

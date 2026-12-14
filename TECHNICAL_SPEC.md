@@ -1,7 +1,7 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.28
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.29
 
-Ngày: 13/12/2026 (UTC)
-Tham chiếu: MASTER_CONTEXT.md V1.28 và ROADMAP.md V1.29
+Ngày: 14/12/2026 (UTC)
+Tham chiếu: MASTER_CONTEXT.md V1.29 và ROADMAP.md V1.30
 
 **Giai đoạn hiện tại · [V0.8 – UI Refinement](ROADMAP.md#10-milestone-08--v08)**
 
@@ -10,7 +10,7 @@ Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety
 1. **iPhone** kiểm tra được file JSON cũ và xuất được bản sao lưu mới.
 2. **MagicPad** khôi phục thành công, số liệu đối chiếu khớp.
 
-V0.8 tập trung tinh chỉnh giao diện. Tiếp tục dùng dữ liệu TEST trên bản đã nghiệm thu.
+V0.8 tập trung tinh chỉnh giao diện. [V0.8.1.1 – Design System Foundation](docs/v0811/README.md) dùng `0.8.1.1-dev` trên nhánh review, chưa triển khai TEST và chưa nghiệm thu iPhone. Tiếp tục dùng dữ liệu TEST trên bản V0.7 đã nghiệm thu.
 
 **Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -330,6 +330,8 @@ hombeauty-app/
 
   js/
     app.js
+    appearance.js
+    icons.js
     config.js
     router.js
     db.js
@@ -1234,26 +1236,12 @@ Trong `js/app.js`, initialDate nhận selectedDate từ lịch. initialCustomerI
 - Hỗ trợ tháng có 4, 5 hoặc 6 tuần.
 - Xử lý đúng năm nhuận.
 
-### 14.4. Theme
+### 14.4. Theme và chế độ hiển thị V0.8.1.1
 
-Dùng CSS custom properties.
-
-Sáu theme:
-- olive
-- pink
-- lavender
-- blue
-- caramel
-- teal
-
-Olive mặc định.
-
-Màu thu và chi giữ ý nghĩa nhất quán.
-
-Kiểm tra độ tương phản chữ
-trên tất cả theme.
-
-Lưu theme trong settings.
+- `js/app.js` tiếp tục đọc và ghi bản ghi `settings` có khóa `theme`. Sáu giá trị hợp lệ là `olive` (mặc định), `pink`, `lavender`, `blue`, `caramel`, `teal`. Giữ kiểm tra giá trị và quy tắc khôi phục V0.7.
+- `js/appearance.js` chạy trong head trước khi hiển thị. Khóa `localStorage` riêng `hombeauty.displayMode` nhận `light`, `dark` hoặc `system`. Thiếu, sai hoặc không đọc được thì dùng Sáng. Khi không ghi được, vẫn áp dụng tạm và báo cho người dùng. Chế độ không vào IndexedDB, audit, biên nhận hay JSON.
+- `data-preference` giữ lựa chọn, `data-mode` giữ chế độ thực tế. Chỉ `system` phản ứng với thay đổi `prefers-color-scheme`. Cập nhật thuộc tính HTML, `color-scheme`, `theme-color` và `aria-pressed` tại chỗ để giữ focus và bản nháp.
+- [Design tokens và cách kiểm tra](docs/v0811/README.md) dùng CSS custom properties. `js/icons.js` chứa SVG nội bộ. Build 42 file, giữ quy trình kiểm tra hash của D3 và cache `hombeauty-app-v0.8.1.1-d3-<BUILD_ID>`. Giữ DB v3/16 store và JSON v1/DB v2/14 nhóm, không migration.
 
 ### 14.5. Nhập liệu
 
@@ -1598,7 +1586,8 @@ Nếu migration thất bại:
 
 ### 21.8. Giao diện
 
-- Sáu theme.
+- Sáu theme ở cả Sáng và Tối, độ tương phản chữ, focus và viền điều khiển.
+- Theo hệ thống, thay đổi chế độ trong dialog, tải lại offline và khôi phục theme qua JSON.
 - Safe-area iPhone.
 - Bàn phím nhập tiền.
 - Màn hình nhỏ.
@@ -1641,4 +1630,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.28
+END OF TECHNICAL SPECIFICATION V1.29
