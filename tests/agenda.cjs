@@ -96,10 +96,31 @@ server.listen(0, "127.0.0.1", async () => {
     await click("Mai Lan");
     await main.locator(".profile-entry").waitFor();
     await shot("profile");
-    await nav("more");
-    await main.locator("[data-route=appointments]").click();
+    await nav("appointments");
     await main.locator(".appointment-row").first().waitFor();
     await shot("agenda");
+    const toggle = main.locator("[data-month-toggle]");
+    await toggle.click();
+    await main.locator(".month-grid .has-booking[aria-current=date]").waitFor();
+    assert.equal(await main.locator(".appointment-week").count(), 1);
+    await main.getByLabel("Tháng sau").click();
+    assert.match(await toggle.innerText(), /01.2027/);
+    const book = main.locator(".action-dock button");
+    const range = main.locator("#agenda-range");
+    assert.match(await range.innerText(), /Danh sách ngày 14.12.2026.*chọn ngày hoặc chạm tiêu đề tháng/s);
+    assert.ok(await book.isDisabled());
+    await main.locator(".appointment-row").nth(2).waitFor();
+    await click("Tuần");
+    assert.match(await range.innerText(), /tuần 14.12.2026 – 20.12.2026/);
+    assert.ok(await book.isDisabled());
+    await click("Ngày");
+    await toggle.click();
+    assert.equal(await range.count(), 0);
+    await book.click();
+    assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), "2026-12-14");
+    await click("‹ Quay lại");
+    assert.equal(await main.locator(".appointment-day").count(), 7);
+    assert.equal(await main.locator(".appointment-day[aria-pressed=true]").innerText().then(t => t.endsWith("14")), true);
     assert.equal(await main.locator(".appointment-row .badge:visible").innerText(), "Sắp tới");
     assert.match(await main.locator(".appointment-row:has(.badge:visible)").innerText(), /10:32/);
     await click("Tuần");
@@ -142,11 +163,11 @@ server.listen(0, "127.0.0.1", async () => {
     await click("Bộ lọc");
     await main.getByLabel("Kênh liên hệ").selectOption("zalo");
     await click("Mai Lan");
-    await click("Thẻ dịch vụ");
+    await click("Gói");
     await click("Đặt lịch");
     await main.getByText("Mai Lan", { exact: true }).waitFor();
     await click("‹ Quay lại");
-    assert.equal(await main.getByText("Thẻ dịch vụ", { exact: true }).getAttribute("aria-pressed"), "true");
+    assert.equal(await main.getByText("Gói", { exact: true }).getAttribute("aria-pressed"), "true");
     await click("‹ Quay lại");
     await titles.first().waitFor();
     assert.equal(await search.inputValue(), "Lan");
@@ -176,6 +197,35 @@ server.listen(0, "127.0.0.1", async () => {
     await click("‹ Quay lại");
     await titles.nth(4).waitFor();
     assert.equal(await page.evaluate(() => window.scrollY), position);
+    await nav("appointments");
+    await click("Tuần");
+    await toggle.click();
+    await main.getByLabel("Tháng sau").click();
+    assert.ok(await book.isDisabled());
+    await main.locator(".month-grid .appointment-day").first().click();
+    assert.equal(await range.count(), 0);
+    await book.click();
+    assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), "2027-01-01");
+    await click("‹ Quay lại");
+    for (const [day, count] of [["2027-02-10", 28], ["2028-02-10", 29], ["2026-11-10", 30], ["2026-08-10", 31]]) {
+      await page.clock.setFixedTime(new Date(day + "T04:00Z"));
+      await nav("appointments");
+      await click("Tuần");
+      await toggle.click();
+      const dates = main.locator(".month-grid .appointment-day");
+      assert.equal(await dates.count(), count);
+      if (day === "2026-11-10") {
+        assert.equal(await main.locator(".month-grid").evaluate(n =>
+          new Set([...n.querySelectorAll("button")].map(b => b.offsetTop)).size), 6);
+      }
+      await dates.last().click();
+      assert.equal(await main.locator(".appointment-day").count(), 7);
+      assert.match(await main.locator(".appointment-day[aria-pressed=true]").innerText(), new RegExp(count + "$"));
+      assert.equal(await main.getByText("Tuần", { exact: true }).getAttribute("aria-pressed"), "true");
+      await main.locator(".action-dock button").click();
+      assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), day.slice(0, 8) + count);
+      await click("‹ Quay lại");
+    }
     console.log("Customer search, filters, profile tab, weekly context and overlapping appointments OK");
   } finally {
     await browser.close();

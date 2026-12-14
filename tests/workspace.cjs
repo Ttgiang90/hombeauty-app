@@ -68,7 +68,7 @@ async function run(browser) {
   await page.reload();
   await page.waitForSelector(".today-net");
   assert.deepEqual(await page.locator("nav button").allTextContents().then(rows => rows.map(s => s.trim())),
-    ["Lịch hẹn", "Khách hàng", "Thu chi", "Báo cáo", "Khác"]);
+    ["Gói", "Khách hàng", "Thu chi", "Lịch hẹn", "Báo cáo"]);
   await active("calendar");
   assert.equal(await page.innerText("#header-date"), "18/11/2026");
   assert.equal(await page.innerText(".selected .calendar-day-income"), "-12,3K");
@@ -150,13 +150,13 @@ async function run(browser) {
   await click("Nguyễn Đào TEST");
   await date.fill("2026-10-13");
   page.once("dialog", d => d.accept());
-  await click("Bán thẻ");
+  await click("Bán gói");
   await active("calendar");
   assert.equal(await main.getByLabel("Ngày bán").inputValue(), "2026-10-13");
   await main.getByText("Nguyễn Đào TEST", {exact:true}).waitFor();
   await back();
   assert.equal(await date.inputValue(), "2026-10-13");
-  await click("Sử dụng thẻ");
+  await click("Sử dụng gói");
   await main.getByText(/Còn 3 lượt/).click();
   await main.locator(".card-use").waitFor();
   await active("calendar");
@@ -174,7 +174,7 @@ async function run(browser) {
   await quick("income");
   await search.fill("dao");
   await click("Nguyễn Đào TEST");
-  await click("Sử dụng thẻ");
+  await click("Sử dụng gói");
   page.once("dialog", d => d.accept());
   await main.getByText(/Còn 3 lượt/).click();
   await click("Xác nhận sử dụng");
@@ -186,7 +186,40 @@ async function run(browser) {
   await back();
   await main.locator(".appointment-week").waitFor();
 
-  const settings = async () => { await nav("more"); await page.click("main [data-route=settings]"); };
+  await nav("cards");
+  await active("cards");
+  await main.getByLabel("Tìm gói").fill("091234");
+  await main.locator(".service-card").click();
+  await active("cards");
+  await main.locator(".action-dock").waitFor();
+  await page.goBack();
+  assert.equal(await main.getByLabel("Tìm gói").inputValue(), "091234");
+  await nav("reports");
+  await active("reports");
+  const points = await main.locator(".cumulative polyline").getAttribute("points");
+  assert.equal(points.split(" ").length, 19);
+  assert.equal(Number(points.split(" ").at(-1).split(",")[0]), 180);
+  assert.doesNotMatch(await main.locator(".rp-kpi").innerText(), /Doanh thu sau hoàn tiền/);
+  await main.locator("[data-tab='1']").click();
+  await main.locator(".rp-services").waitFor();
+  await page.click("header [data-route=more]");
+  for (const route of ["service-catalog", "expense-catalog", "backup", "restore", "csv", "trash", "add", "settings", "goals"]) {
+    await main.locator("[data-route=" + route + "]").click();
+    if (route === "goals") {
+      await main.locator(".rp-kpi > button").click();
+      await main.locator(".rp-kpi form input").fill("777");
+      page.once("dialog", dialog => dialog.dismiss());
+      await page.goBack();
+      await main.locator(".rp-kpi form").waitFor();
+      page.once("dialog", dialog => dialog.accept());
+    }
+    await main.locator("[data-workspace-back], [data-route=more][aria-label]").first().click();
+    await main.locator(".preferences").waitFor();
+  }
+  await page.goBack();
+  await main.locator(".rp-services").waitFor();
+  await active("reports");
+  const settings = async () => { await page.click("header [data-route=more]"); await page.click("main [data-route=settings]"); };
   await settings();
   const baseline = await snapshot(page);
   const name = "TEST <img src=x>" + "Đ".repeat(64);
@@ -206,6 +239,8 @@ async function run(browser) {
   await settings();
   await page.uncheck("#show-name");
   assert.equal(await page.locator("header .brand-name").isVisible(), false);
+  const gear = await page.locator("header [data-route=more]").boundingBox();
+  assert.ok(gear.width >= 44 && gear.height >= 44 && gear.x + gear.width <= 320);
   await click("Khôi phục mặc định");
   assert.equal(await page.innerText("header .brand-name"), "Hôm Beauty");
   await page.evaluate(() => { Storage.prototype.setItem = () => { throw Error("TEST"); }; });

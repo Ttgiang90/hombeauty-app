@@ -275,7 +275,7 @@
       const use = transaction(
         "t4", a.id, "2026-12-05", 0,
         {
-          note: "Sử dụng thẻ TEST"
+          note: "Sử dụng gói TEST"
         }
       );
 
@@ -366,7 +366,7 @@
 
       check(
         result.stats.totalSpent === 1150000n,
-        "Tổng chi tiêu gồm tiền bán thẻ và trừ hoàn tiền"
+        "Tổng chi tiêu gồm tiền bán gói và trừ hoàn tiền"
       );
 
       /* 05 - Visits */
@@ -455,7 +455,7 @@
         !saleRow.isVisit &&
         useRow.netAmount === 0n &&
         useRow.isVisit,
-        "Bán thẻ và sử dụng thẻ không tính trùng"
+        "Bán gói và sử dụng gói không tính trùng"
       );
 
       /* 14 - Customer separation */

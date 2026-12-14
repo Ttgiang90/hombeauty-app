@@ -193,14 +193,24 @@ function canLeave() {
   return !leaveGuard || leaveGuard();
 }
 
+let currentOptions;
+let resume;
+const administration = ["more", "settings", "goals", "backup", "restore", "csv", "trash",
+  "service-catalog", "expense-catalog", "add"];
+
 function navigate(route, options = null) {
+  const returning = route === "resume";
+  if (returning) {
+    route = resume?.route || "calendar";
+    options = resume?.options;
+  }
   const routes = [
     "appointments", "book",
     "cards", "use-card", "card-detail", "sell-card",
     "calendar",
     "customers",
     "add",
-    "reports",
+    "reports", "goals",
     "more",
     "settings",
     "backup",
@@ -218,11 +228,19 @@ function navigate(route, options = null) {
 
   if (
     route === "edit-finance" &&
-    !state.editTarget
+    !(returning ? resume?.editTarget : state.editTarget)
   ) return;
 
   if (!canLeave()) return;
 
+  const scroll = returning ? resume?.scroll : 0;
+  if (route === "more" && !administration.includes(state.route)) {
+    resume = { route: state.route, options: leaveGuard?.context?.() ?? currentOptions,
+      editTarget: state.editTarget, scroll: window.scrollY };
+  }
+  if (returning) state.editTarget = resume?.editTarget;
+  if (!administration.includes(route) && !options?.origin && !options?.returnRoute) resume = null;
+  currentOptions = options;
   leaveGuard = null;
 
   state.route = route;
@@ -239,7 +257,7 @@ function navigate(route, options = null) {
   state.tab = activeTab(route, options);
   render(options);
 
-  window.scrollTo(0, 0);
+  window.scrollTo(0, scroll || 0);
 }
 
 function activeTab(route, options) {
@@ -255,7 +273,7 @@ function activeTab(route, options) {
     return activeTab(options?.origin?.route || "cards", options?.origin);
   }
   if (route === "edit-finance") return "calendar";
-  return ["calendar", "customers", "reports"].includes(route) ? route : "more";
+  return ["cards", "calendar", "customers", "reports"].includes(route) ? route : "more";
 }
 
 function updateNavigation() {
@@ -329,7 +347,7 @@ function renderAdd() {
         <button
           class="transaction-type"
           data-route="sell-card">
-          ${icon("card")} Bán thẻ
+          ${icon("card")} Bán gói
         </button>
 
         <button
@@ -345,107 +363,43 @@ function renderAdd() {
 
 /* MORE MENU */
 
+let updateAvailable = false;
+
 function renderMore() {
-  const items = [
-    ["Thao tác nhanh", "book", "add"],
-    ["Lịch hẹn", "appointments", "appointments"],
-
-    [
-      "Danh mục dịch vụ",
-      "services",
-      "service-catalog"
-    ],
-
-    [
-      "Danh mục chi phí",
-      "categories",
-      "expense-catalog"
-    ],
-
-    ["Thẻ dịch vụ", "card", "cards"],
-    ["Mục tiêu doanh thu", "target"],
-    ["Sao lưu dữ liệu", "backup", "backup"],
-    ["Khôi phục dữ liệu", "restore", "restore"],
-    ["Xuất dữ liệu CSV", "download", "csv"],
-    ["Thùng rác", "trash", "trash"]
+  const groups = [
+    ["Danh mục", [["Danh mục dịch vụ", "services", "service-catalog"], ["Danh mục chi phí", "categories", "expense-catalog"]]],
+    ["Giao diện", [["Màu sắc và nhận diện", "appearance", "settings"]]],
+    ["Mục tiêu doanh thu", [["Mục tiêu tháng", "target", "goals"]]],
+    ["Dữ liệu", [["Sao lưu dữ liệu", "backup", "backup"], ["Xuất dữ liệu CSV", "download", "csv"]]],
+    ["Khôi phục và xóa", [["Khôi phục dữ liệu", "restore", "restore"], ["Thùng rác", "trash", "trash"]]],
+    ["Tiện ích", [["Thao tác nhanh", "book", "add"]]]
   ];
-
   return `
-    <section class="screen">
-
-      <h2 class="screen-title">
-        Khác
-      </h2>
-
-      <div class="card text-center">
-
-        <h1 class="text-primary">
-          Hôm Beauty
-        </h1>
-
-        <p class="text-secondary">
-          Cuốn sổ kinh doanh của Hôm
-        </p>
-
+    <section class="screen preferences">
+      <div class="screen-heading">
+        <h2 class="screen-title">Cài đặt</h2>
+        <button class="btn btn-text" data-workspace-back data-route="resume">‹ Quay lại</button>
       </div>
-
-      <div class="list">
-
-        <button
-          class="list-item"
-          data-route="settings">
-
-          <span class="list-item-icon">
-            ${icon("appearance")}
-          </span>
-
-          <span class="list-item-content">
-            <span class="list-item-title">
-              Giao diện
-            </span>
-          </span>
-
-          <span class="list-item-arrow">
-            ${icon("next")}
-          </span>
-
-        </button>
-
-        ${items.map(([name, symbol, route]) => `
-          <button class="list-item"
-            ${route
-              ? `data-route="${route}"`
-              : "data-unavailable"}>
-
-            <span class="list-item-icon">
-              ${icon(symbol)}
-            </span>
-
-            <span class="list-item-content">
-              ${name}
-              ${route === "backup" ? '<small class="backup-note" data-backup-status></small>' : ""}
-            </span>
-
-            <span class="list-item-arrow">
-              ${icon("next")}
-            </span>
-
-          </button>
-        `).join("")}
-
-      </div>
-
+      ${groups.map(([title, items]) => `
+        <section><h3>${title}</h3><div class="list">
+          ${items.map(([name, symbol, route]) => `
+            <button class="list-item" data-route="${route}">
+              <span class="list-item-icon">${icon(symbol)}</span>
+              <span class="list-item-content">${name}
+                ${route === "backup" ? '<small class="backup-note" data-backup-status></small>' : ""}
+              </span>
+              <span class="list-item-arrow">${icon("next")}</span>
+            </button>`).join("")}
+        </div></section>`).join("")}
+      <h3>Thông tin ứng dụng</h3>
       <div class="app-version">
-        Hôm Beauty · V${CONFIG.APP_VERSION}
-        <br>
-        Phiên bản phát triển
+        <img src="assets/hom-beauty.png" width="48" alt=""><br>
+        Hôm Beauty · V${CONFIG.APP_VERSION}<br>Phiên bản phát triển
+        <p data-update-state>${updateAvailable ? "Đã có phiên bản mới." : ""}</p>
       </div>
-
     </section>
   `;
 }
-
-/* THEME SCREEN */
 
 function renderSettings() {
   return `
@@ -580,7 +534,7 @@ function render(options) {
         }),
         options?.customerId,
         navigate,
-        options?.cardsTab
+        options?.cardsTab, options?.resumeList
       );
       break;
 
@@ -623,8 +577,9 @@ function render(options) {
       );
       break;
 
+    case "goals":
     case "reports":
-      leaveGuard = renderReports(main);
+      leaveGuard = renderReports(main, state.route === "goals", options);
       break;
 
     case "csv":
@@ -702,8 +657,7 @@ function bindEvents() {
       if (button.dataset.route) {
         const route = button.dataset.route;
         const fromMenu = state.route === "add" && main.contains(button);
-        navigate(route, fromMenu ? { returnRoute: "add", origin: { route: "add" } }
-          : route === "appointments" && main.contains(button) ? { returnRoute: "more" } : null);
+        navigate(route, fromMenu ? { returnRoute: "add", origin: { route: "add" } } : null);
 
         return;
       }
@@ -769,7 +723,7 @@ function bindEvents() {
   // the real back button (including its leave guard). Never serialize a draft.
   history.scrollRestoration = "manual";
   let unwinding = false;
-  const back = () => main.querySelector("[data-workspace-back]");
+  const back = () => main.querySelector("[data-workspace-back], [data-route=more][aria-label]");
   function syncHistory() {
     if (unwinding) return;
     if (back() && !history.state?.workspace) {
@@ -902,6 +856,9 @@ async function registerServiceWorker() {
     function syncUpdateBanner() {
       if (updateRequested) return;
       const worker = waitingUpdate();
+      updateAvailable = Boolean(worker);
+      const status = main.querySelector("[data-update-state]");
+      if (status) status.textContent = worker ? "Đã có phiên bản mới." : "";
       banner.hidden = !worker || worker === deferredWorker;
     }
 

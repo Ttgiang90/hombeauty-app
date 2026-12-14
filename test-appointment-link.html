@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <meta charset="utf-8">
-<title>HÔM BEAUTY – TEST thẻ</title>
+<title>HÔM BEAUTY – TEST gói</title>
 <h1>Appointment Integration V0.5.3</h1>
 <pre id="results"></pre>
 <script type="module">
@@ -89,7 +89,7 @@ try {
   const completed = await read(a);
   check(completed.status === "completed" && completed.transactionId === t.id &&
     (await stats()).totalSpent === 90080n && (await stats()).visitCount === 1, "Ghi thu và liên kết");
-  await rejects(() => use(link(completed)), "Chặn dùng thẻ cho lịch đã hoàn thành", /hoàn thành/);
+  await rejects(() => use(link(completed)), "Chặn dùng gói cho lịch đã hoàn thành", /hoàn thành/);
   const edited = await ledger.editIncome(t.id, { ...payload(a), expectedUpdatedAt: t.updatedAt,
     businessDate: "2026-03-02", receivedAmount: 70 });
   check(edited.transaction.appointmentId === a.id && (await stats()).visitCount === 1 &&
@@ -110,18 +110,18 @@ try {
   const b = await book();
   const zero = await use(link(b));
   check((await read(b)).transactionId === zero.transaction.id && zero.transaction.receivedAmount === 0 &&
-    (await stats()).visitCount === 1 && (await detail()).remainingSessions === 10, "Thẻ thu 0");
+    (await stats()).visitCount === 1 && (await detail()).remainingSessions === 10, "Gói thu 0");
   const used = await api.editUsage(zero.transaction.id, { expectedUpdatedAt: zero.transaction.updatedAt,
     businessDate, sessionsUsed: 2, upgrade: { serviceId: "s" }, surcharge: 50 });
   check(used.transaction.appointmentId === b.id && (await stats()).visitCount === 1 &&
-    (await stats()).totalSpent === 90050n, "Sửa thẻ giữ liên kết và phụ thu");
+    (await stats()).totalSpent === 90050n, "Sửa gói giữ liên kết và phụ thu");
   const drop = row => api.deleteUsage(row.transaction.id, row.transaction.updatedAt);
   const undo = row => api.restoreUsage(row.transaction.id, row.transaction.updatedAt);
   const gone = await drop(used);
   check((await read(b)).status === "pending" && (await detail()).remainingSessions === 11 &&
-    (await stats()).visitCount === 0, "Hoàn lượt thẻ");
+    (await stats()).visitCount === 0, "Hoàn lượt gói");
   const back = await undo(gone);
-  check((await read(b)).status === "completed" && (await detail()).remainingSessions === 9, "Khôi phục thẻ");
+  check((await read(b)).status === "completed" && (await detail()).remainingSessions === 9, "Khôi phục gói");
   const silent = await drop(back);
   const replacement = await income(await read(b));
   await rejects(() => undo(silent), "Chặn khi có giao dịch thay thế", /hoàn thành/);
@@ -147,11 +147,11 @@ try {
   check(!cash.transaction.customerId && (await all("customers")).length === 2, "Khách lẻ không tạo hồ sơ");
   const extra = await use({ ...link(await book()), upgrade: { serviceId: "s" }, surcharge: 80 });
   check(extra.transaction.receivedAmount === 80 && (await stats()).totalSpent === 90080n &&
-    (await read({ id: extra.transaction.appointmentId })).transactionId === extra.transaction.id, "Thẻ có phụ thu");
+    (await read({ id: extra.transaction.appointmentId })).transactionId === extra.transaction.id, "Gói có phụ thu");
   const shared = await book({ guestName: "Lan" });
-  await rejects(() => use(link(shared)), "Yêu cầu chọn chủ thẻ dùng chung", /chủ thẻ/);
+  await rejects(() => use(link(shared)), "Yêu cầu chọn chủ gói dùng chung", /chủ gói/);
   const visit = await use({ ...link(shared), customerId: "c" });
-  check(visit.transaction.customerId === "c" && (await read(shared)).guestName === "Lan", "Giữ chủ thẻ và tên khách");
+  check(visit.transaction.customerId === "c" && (await read(shared)).guestName === "Lan", "Giữ chủ gói và tên khách");
   const failAudit = async (operation, label) => {
     const before = await snapshot();
     const add = IDBObjectStore.prototype.add;
@@ -171,7 +171,7 @@ try {
   await put("appointments", { ...invalid, deletedAt: invalid.updatedAt });
   await rejects(() => income(invalid), "Chặn lịch đã xóa", /đã xóa/);
   await put("appointments", { ...await read(shared), transactionId: null });
-  await rejects(() => drop(visit), "Chặn liên kết thẻ một chiều", /Liên kết lịch hẹn/);
+  await rejects(() => drop(visit), "Chặn liên kết gói một chiều", /Liên kết lịch hẹn/);
   output.textContent += "PASS " + passed;
 } catch (error) {
   output.textContent += "FAIL " + error.stack;

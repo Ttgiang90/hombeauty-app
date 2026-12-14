@@ -96,7 +96,7 @@ async function run(browser) {
   await page.locator("#update-button").waitFor({ timeout: 45000 });
   await Promise.all([page.waitForEvent("load", { timeout: 45000 }), page.click("#update-button")]);
   assert.equal(await page.evaluate(() => performance.getEntriesByType("navigation")[0].type), "reload");
-  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.8.2.2-dev");
+  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.8.2.3-dev");
   await page.context().setOffline(true);
   await page.reload();
   assert.deepEqual(await page.evaluate(() => caches.keys()), [currentCache]);
@@ -156,7 +156,7 @@ async function run(browser) {
   await main.locator(".daily-section .card").filter({ has: page.getByText("Hoàn tiền", { exact: true }) }).getByRole("button").click();
   await click("Chuyển vào thùng rác");
   await main.locator(".month-summary").waitFor();
-  await nav("more");
+  await page.click("header [data-route=more]");
   await main.locator("[data-route=trash]").click();
   await click("Khôi phục");
   await main.getByText("Khôi phục", { exact: true }).waitFor({ state: "detached" });
@@ -385,7 +385,7 @@ async function run(browser) {
     return JSON.stringify(await Promise.all(getStoreNames().map(getAll)));
   });
   const beforeValidation = await dump();
-  await nav("more");
+  await page.click("header [data-route=more]");
   await main.locator("[data-route=backup]").click();
   const picker = main.locator("[data-validate] input");
   await picker.setInputFiles({name:sample.name,mimeType:"application/json",buffer:Buffer.from(sample.text)});

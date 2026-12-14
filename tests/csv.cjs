@@ -143,7 +143,7 @@ module.exports = async function csv(page) {
   assert.match(csv.cards, /"card","sale".*Nhóm cũ.*Gội cũ/);
   assert.match(csv.cardUsages, /"u","use".*"c".*"card".*Nhóm cũ.*,2,/);
   assert.doesNotMatch(csv.cards + csv.cardUsages, /100001/);
-  await page.click('.bottom-nav [data-route=more]');
+  await page.click('header [data-route=more]');
   await page.click('main [data-route=csv]');
   const button = label => page.getByRole("button", {name:label, exact:true}).click();
   await page.selectOption("#csv-table", "customers");

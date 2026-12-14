@@ -76,8 +76,7 @@ async function appointmentUI(browser, url) {
   const dots = main.locator(".has-booking");
   const save = () => click("Lưu lịch hẹn");
   const open = async () => {
-    await nav("more");
-    await main.locator("[data-route=appointments]").click();
+    await nav("appointments");
   };
   await open();
   await main.getByText(/Chưa có lịch/).waitFor();
@@ -111,7 +110,7 @@ async function appointmentUI(browser, url) {
   await main.locator("form").evaluate(form => {
     form.requestSubmit();
     form.requestSubmit();
-    document.querySelector(".bottom-nav [data-route=more]").click();
+    document.querySelector("header [data-route=more]").click();
   });
   await rows.first().waitFor();
   assert.equal(await rows.count(), 1);
@@ -169,7 +168,7 @@ async function appointmentUI(browser, url) {
   await main.locator('[aria-current=date][aria-pressed=true]').waitFor();
   console.log("Offline week, validation, guards, snapshots, edit, cancel and mobile layout OK");
 
-  await nav("more");
+  await page.click("header [data-route=more]");
   await page.click("main [data-route=add]");
   await book();
   assert.equal(await day.inputValue(), today);
@@ -196,7 +195,7 @@ async function appointmentUI(browser, url) {
   await main.locator(".profile-history").waitFor();
   assert.equal(await main.locator("h2.card-title").innerText(), "TEST Đào");
   await page.reload();
-  await nav("more");
+  await page.click("header [data-route=more]");
   await page.click("main [data-route=add]");
   await book();
   await guest.fill("Linh");
@@ -264,7 +263,7 @@ async function appointmentUI(browser, url) {
   await back();
   await back();
   await at("11:00").click();
-  await click("Sử dụng thẻ");
+  await click("Sử dụng gói");
   await main.getByText(/TEST Đào.*Còn 2 lượt/).click();
   assert.equal(await actual.inputValue(), "0");
   await click("Xác nhận sử dụng");
@@ -296,15 +295,15 @@ async function appointmentUI(browser, url) {
     const booking = (await records("appointments")).find(a => a.startTime === time);
     const before = await records("cardUsages");
     await at(time).click();
-    await click("Sử dụng thẻ");
+    await click("Sử dụng gói");
     await main.getByText(new RegExp("TEST Đào.*Còn " + remaining + " lượt")).click();
-    await main.getByText(/Dịch vụ dự kiến không trùng thẻ/).waitFor();
+    await main.getByText(/Dịch vụ dự kiến không trùng gói/).waitFor();
     assert.ok(await confirmUse.isDisabled());
     assert.equal(await main.getByText(/^Nâng cấp ·/).count(), 0);
     await main.locator("form").evaluate(form => form.requestSubmit());
     assert.deepEqual(await records("cardUsages"), before);
     assert.deepEqual((await records("appointments")).find(a => a.id === booking.id), booking);
-    const select = amount ? "Tính ngoài thẻ" : "Chọn nâng cấp";
+    const select = amount ? "Tính ngoài gói" : "Chọn nâng cấp";
     await click(select);
     assert.ok(await confirmUse.isEnabled());
     await click(amount ? "Bỏ dịch vụ" : "Bỏ nâng cấp");

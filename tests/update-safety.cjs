@@ -71,7 +71,7 @@ async function rejectBrokenUpdates(page) {
   await page.reload();
   await page.locator(".month-summary").waitFor();
   assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.8.2.2-dev");
+    "0.8.2.3-dev");
   assert.deepEqual(await snapshot(page), before);
   console.log("C7: rejected broken, mixed and uncacheable shells, old app offline and 16 stores unchanged");
 }
@@ -137,7 +137,7 @@ async function protectDrafts(page, url) {
   await page.getByText("Sửa mục tiêu").waitFor();
 
   for (const route of ["service-catalog", "expense-catalog"]) {
-    await nav("more");
+    await page.click("header [data-route=more]");
     await page.click('main [data-route="' + route + '"]');
     const edit = page.getByText("Sửa", { exact: true });
     await edit.first().click();
@@ -150,7 +150,7 @@ async function protectDrafts(page, url) {
     await page.getByText("TEST " + route, { exact: true }).waitFor();
   }
 
-  await nav("more");
+  await page.click("header [data-route=more]");
   await page.click("main [data-route=add]");
   await page.click("main [data-route=income]");
   await page.getByText("Tạo khách hàng mới", { exact: true }).click();
@@ -162,7 +162,7 @@ async function protectDrafts(page, url) {
   await page.getByRole("dialog").getByText("Hủy").click();
 
   for (const route of ["backup", "csv"]) {
-    await nav("more");
+    await page.click("header [data-route=more]");
     await page.click('main [data-route="' + route + '"]');
     const action = page.locator(".backup-panel .btn-primary");
     await action.evaluate(button => {
@@ -187,7 +187,7 @@ async function protectDrafts(page, url) {
   assert.equal(await goal.inputValue(), "12.345");
   assert.deepEqual(await snapshot(other), saved);
   assert.equal(await other.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.8.2.2-dev+test");
+    "0.8.2.3-dev+test");
   console.log("C8: KPI, filters, both catalogs, saves and update from another tab preserved drafts and stored data");
 }
 

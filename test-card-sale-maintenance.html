@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <meta charset="utf-8">
-<title>HÔM BEAUTY – TEST thẻ</title>
+<title>HÔM BEAUTY – TEST gói</title>
 <h1>Card Sale Maintenance V0.4.5.1</h1>
 <pre id="results"></pre>
 <script type="module">
@@ -106,11 +106,11 @@ try {
   const [trash] = await ledger.listTrash();
   check(!await detail() && !(await api.listCards()).length && !(await api.listCustomerCards("c")).length &&
     trash.items[0].allocatedRevenue === 60 && (await stats()).totalSpent === 0n, "Xóa mềm, giữ dòng, loại doanh thu");
-  await rejects(use, "Chặn dùng thẻ đã xóa");
+  await rejects(use, "Chặn dùng gói đã xóa");
   await rejects(() => ledger.restoreRecord("income", id, trash.record.updatedAt), "Chặn API thường");
   const restore = () => api.restoreSale(id, trash.record.updatedAt);
   await put("customers", { id: "c", deletedAt: "2026-01-01" });
-  await rejects(restore, "Chủ thẻ đã xóa");
+  await rejects(restore, "Chủ gói đã xóa");
   await put("customers", { id: "c", name: "TEST" });
   await put("transactionItems", { ...trash.items[0], allocatedRevenue: 0 });
   await rejects(restore, "Dữ liệu không khớp");
@@ -136,7 +136,7 @@ try {
   const recover = () => api.restoreUsage(row.id, row.updatedAt);
   check(removed.card.deletedAt && removed.card.deletedAt === removed.transaction.deletedAt &&
     (await ledger.listTrash()).length === 2 && (await stats()).totalSpent === 0n, "Giữ cả hai giao dịch trong thùng rác");
-  await rejects(recover, "Không khôi phục lượt khi thẻ bị xóa", /Không tìm thấy thẻ/);
+  await rejects(recover, "Không khôi phục lượt khi gói bị xóa", /Không tìm thấy gói/);
   const active = (await api.restoreSale(id, removed.card.updatedAt)).card;
   const later = await edit(active, { businessDate: "2026-03-02" });
   await rejects(recover, "Kiểm tra ngày gốc khi khôi phục", /trước ngày mua/);
@@ -163,7 +163,7 @@ try {
   }
   check(prior === await snapshot(), "Rollback cả lý do chặn và giao dịch bán");
   const conflict = await Promise.allSettled([transfer(), api.restoreUsage(row.id, archived.transaction.updatedAt)]);
-  check(conflict[0].status === "fulfilled" && /chủ thẻ/.test(conflict[1].reason?.message),
+  check(conflict[0].status === "fulfilled" && /chủ gói/.test(conflict[1].reason?.message),
     "Đổi chủ trước khôi phục đồng thời");
   const changed = await detail();
   check(changed.customerId === "b" && changed.serviceId === "new" && changed.remainingSessions === 6 &&

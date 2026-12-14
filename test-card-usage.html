@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <meta charset="utf-8">
-<title>HÔM BEAUTY – TEST thẻ</title>
+<title>HÔM BEAUTY – TEST gói</title>
 <h1>Service Cards V0.4.3</h1>
 <pre id="results"></pre>
 <script type="module">
@@ -126,7 +126,7 @@ try {
   const sample = { ...card, ownerName: "Mai\nLan", serviceNameSnapshot: "gội\r\nthư giãn",
     variantNameSnapshot: null, usages: ["12-12", "11-28", "12-05", "11-10"].map(md =>
       ({ cardId: card.id, sessionsUsed: 1, businessDate: "2026-" + md })) };
-  check(cardMessage(sample) === "❤️ HÔM BEAUTY\nKH: Mai Lan – Thẻ gội thư giãn 10+1\nĐã dùng: 4/11 lượt\nCòn lại: 7 lượt\nLịch sử: 10/11, 28/11, 5/12, 12/12", "Đúng mẫu năm dòng");
+  check(cardMessage(sample) === "❤️ HÔM BEAUTY\nKH: Mai Lan – Gói gội thư giãn 10+1\nĐã dùng: 4/11 lượt\nCòn lại: 7 lượt\nLịch sử: 10/11, 28/11, 5/12, 12/12", "Đúng mẫu năm dòng");
   sample.openingUsedSessions = 1;
   sample.usages.push({ ...sample.usages[0] }, { ...sample.usages[0], businessDate: "2027-12-12" });
   check(cardMessage(sample).includes("7/11 lượt\nCòn lại: 4 lượt\nLịch sử: 10/11, 28/11, 5/12, 12/12 (×2), 12/12"), "Qua năm và lượt cũ");
