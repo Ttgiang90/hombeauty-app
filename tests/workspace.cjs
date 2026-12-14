@@ -35,7 +35,66 @@ async function seed() {
     await createExpense({businessDate, amount: 125500, categoryId: expenseCategories[0].id});
   }
   await saveMonthlyGoal("2026-11", 10000000);
+  await saveMonthlyGoal("2025-12", 1000000);
   return groupId;
+}
+
+async function checkMenu(page) {
+  const main = page.locator("main");
+  const menu = main.locator(".preferences");
+  assert.doesNotMatch(await menu.innerText(), /Thao tác nhanh|Tiện ích|Mục tiêu/);
+  assert.equal(await menu.locator("[data-route=add], [data-route=goals]").count(), 0);
+  const about = menu.locator(".app-version");
+  assert.deepEqual(await about.locator("strong, span:not(.brand), small").allTextContents(),
+    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.8.3-dev"]);
+  assert.doesNotMatch(await about.innerText(), /Hôm Beauty/);
+  assert.match(await about.locator(".brand").evaluate(n => getComputedStyle(n, "::before").maskImage), /hom-beauty.png/);
+
+  const length = await page.evaluate(() => {
+    window.trace = [];
+    for (const name of ["back", "pushState"]) {
+      const method = history[name];
+      history[name] = function (...args) { trace.push(name); return method.apply(this, args); };
+    }
+    addEventListener("popstate", () => trace.push("pop"), true);
+    return history.length;
+  });
+  const initial = await snapshot(page);
+  for (const native of [false, true]) {
+    for (const route of ["service-catalog", "expense-catalog", "settings", "backup", "csv", "restore", "trash"]) {
+      await menu.locator("[data-backup-status]:not(:empty)").waitFor();
+      // Same starting offset for every route, without Playwright scrolling to the button.
+      await menu.locator("[data-route=" + route + "]").evaluate(button => {
+        trace.length = 0;
+        scrollTo(0, 165);
+        button.click();
+      });
+      const back = main.locator("[data-workspace-back]");
+      await back.waitFor();
+      if (route.endsWith("catalog")) await main.getByText("Sửa", {exact:true}).first().waitFor();
+      if (native) await page.goBack();
+      else await back.click();
+      await menu.waitFor();
+      const result = await page.evaluate(() => {
+        const y = scrollY;
+        scrollBy(0, 35);
+        return [y, scrollY, document.getElementById("app").inert, history.state?.workspace, history.length, trace.slice().sort()];
+      });
+      assert.deepEqual(result, [165, 200, false, true, length, native ? ["pop", "pushState"] : []], route);
+    }
+  }
+  // Leave before the first catalog read resolves. Late results must not replace the menu.
+  await page.evaluate(() => {
+    trace.length = 0;
+    for (let i = 0; i < 8; i++) {
+      document.querySelector("main [data-route=service-catalog]").click();
+      document.querySelector("main [data-workspace-back]").click();
+    }
+  });
+  await menu.locator("[data-backup-status]:not(:empty)").waitFor();
+  assert.deepEqual(await page.evaluate(() => [history.length, trace, scrollY]), [length, [], 200]);
+  assert.deepEqual(await snapshot(page), initial);
+  console.log("Settings: all seven routes, Back button and popstate, scroll, rapid returns and unchanged data OK");
 }
 
 async function run(browser) {
@@ -102,7 +161,34 @@ async function run(browser) {
     }
   }
   await setSize(sizes[3]);
-  await page.click('[data-month="-1"]');
+  await page.click(".ledger-kpi");
+  await active("reports");
+  assert.equal(await page.inputValue("[name=kpiMonth]"), "2026-11");
+  await main.locator(".rp-kpi").waitFor();
+  await page.goBack();
+  await page.waitForSelector('.selected[data-date="2026-11-18"]');
+  for (let i = 0; i < 11; i++) await page.click('[data-month="-1"]');
+  await page.click('[data-date="2025-12-23"]');
+  await page.click(".ledger-kpi");
+  assert.equal(await main.locator(".rp-kpi h3").innerText(), "KPI tháng 12/2025");
+  assert.equal(await main.locator("[data-type]").count(), 0);
+  await page.click("[data-action=next]");
+  assert.equal(await page.inputValue("[name=kpiMonth]"), "2026-01");
+  await page.click("[data-action=back]");
+  await page.click("[data-tab='0']");
+  await page.click("[data-type=week]");
+  await page.click("[data-action=compare]");
+  await page.click("[data-tab='1']");
+  assert.equal(await page.inputValue("[name=kpiMonth]"), "2025-12");
+  await page.click("[data-action=now]");
+  assert.equal(await page.inputValue("[name=kpiMonth]"), "2026-11");
+  await page.click("[data-tab='0']");
+  await main.locator("[data-type=week][aria-pressed=true]").waitFor();
+  await main.locator("[data-action=compare][aria-pressed=true]").waitFor();
+  await page.click("main [data-workspace-back]");
+  await page.waitForSelector('.selected[data-date="2025-12-23"]');
+  await page.waitForFunction(() => !history.state?.workspace);
+  for (let i = 0; i < 10; i++) await page.click('[data-month="1"]');
   await page.click('[data-date="2026-10-12"]');
   assert.match(await page.innerText(".today-net"), /-12\.345/);
   assert.equal(await page.locator(".ledger-kpi").count(), 0);
@@ -196,29 +282,44 @@ async function run(browser) {
   assert.equal(await main.getByLabel("Tìm gói").inputValue(), "091234");
   await nav("reports");
   await active("reports");
+  await main.locator(".rp-summary").waitFor();
+  assert.equal(await main.locator(".rp-kpi").count(), 0);
+  assert.deepEqual(await main.locator("[data-tab]").allTextContents(), ["Tài chính", "KPI", "Dịch vụ", "Khách hàng"]);
+  await main.locator("[data-tab='1']").click();
   const points = await main.locator(".cumulative polyline").getAttribute("points");
   assert.equal(points.split(" ").length, 19);
   assert.equal(Number(points.split(" ").at(-1).split(",")[0]), 180);
-  assert.doesNotMatch(await main.locator(".rp-kpi").innerText(), /Doanh thu sau hoàn tiền/);
-  await main.locator("[data-tab='1']").click();
+  assert.match(await main.locator(".rp-kpi").innerText(), /Doanh thu sau hoàn tiền/);
+  await main.locator(".rp-kpi > button").click();
+  await main.locator(".rp-kpi form input").fill("777");
+  page.once("dialog", dialog => dialog.dismiss());
+  await page.goBack();
+  await main.locator(".rp-kpi form").waitFor();
+  page.once("dialog", dialog => dialog.accept());
+  await page.goBack();
+  await main.locator(".rp-kpi > button").waitFor();
+  await main.locator("[data-tab='2']").click();
   await main.locator(".rp-services").waitFor();
   await page.click("header [data-route=more]");
-  for (const route of ["service-catalog", "expense-catalog", "backup", "restore", "csv", "trash", "add", "settings", "goals"]) {
-    await main.locator("[data-route=" + route + "]").click();
-    if (route === "goals") {
-      await main.locator(".rp-kpi > button").click();
-      await main.locator(".rp-kpi form input").fill("777");
-      page.once("dialog", dialog => dialog.dismiss());
-      await page.goBack();
-      await main.locator(".rp-kpi form").waitFor();
-      page.once("dialog", dialog => dialog.accept());
-    }
-    await main.locator("[data-workspace-back], [data-route=more][aria-label]").first().click();
-    await main.locator(".preferences").waitFor();
-  }
+  await setSize(sizes[0]);
+  await checkMenu(page);
   await page.goBack();
   await main.locator(".rp-services").waitFor();
   await active("reports");
+  await page.click("[data-tab='0']");
+  await main.locator(".rp-chart button").first().waitFor();
+  await page.evaluate(() => scrollTo(0, 440));
+  assert.equal(await page.evaluate(() => scrollY), 440);
+  // A locator click scrolls the sticky header into view, changing the test offset.
+  const gearBox = await page.locator("header [data-route=more]").boundingBox();
+  await page.touchscreen.tap(gearBox.x + 22, gearBox.y + 22);
+  await page.click("main [data-route=resume]");
+  await main.locator(".rp-chart button").first().waitFor();
+  await page.waitForFunction(() => scrollY === 440 && !history.state?.workspace);
+  await page.mouse.move(130, 260);
+  await page.mouse.wheel(0, -90);
+  await page.waitForFunction(() => scrollY < 440);
+  await setSize(sizes[3]);
   const settings = async () => { await page.click("header [data-route=more]"); await page.click("main [data-route=settings]"); };
   await settings();
   const baseline = await snapshot(page);

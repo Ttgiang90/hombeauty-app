@@ -1,7 +1,7 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.33
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.34
 
 Ngày: 14/12/2026 (UTC)
-Tham chiếu: MASTER_CONTEXT.md V1.33 và ROADMAP.md V1.34
+Tham chiếu: MASTER_CONTEXT.md V1.34 và ROADMAP.md V1.35
 
 **Giai đoạn hiện tại · [V0.8 – UI Refinement](ROADMAP.md#10-milestone-08--v08)**
 
@@ -18,7 +18,9 @@ Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety
 
 [V0.8.2.2 – Customer & Agenda](docs/v0822/README.md) đã vào main qua [PR #44](https://github.com/Ttgiang90/hombeauty-app/pull/44) tại `84bd6689d8eb8f14532e5f12773341661c0028bf`. [TEST 49267138362](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49267138362) thành công. Chủ sản phẩm đã chấp nhận sau trải nghiệm trên iPhone.
 
-[V0.8.2.3 – Reports, Packages & Settings](docs/v0823/README.md) · `0.8.2.3-dev` trên `codex/v0823-reports-packages-settings` đang chờ duyệt. Chưa merge, đồng bộ release, triển khai TEST hoặc nghiệm thu thiết bị thật. Chủ sản phẩm chốt thứ tự Gói – Khách hàng – Thu chi – Lịch hẹn – Báo cáo và mở Cài đặt từ bánh răng bên phải ngày. Thu chi vẫn mặc định.
+[V0.8.2.3 – Reports, Packages & Settings](docs/v0823/README.md) đã vào main qua [PR #45](https://github.com/Ttgiang90/hombeauty-app/pull/45) tại `f73ee32b9c459d0b05f18b5780bebe3874a1fed0`. [TEST 49278696756](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49278696756) triển khai thành công. Chủ sản phẩm đã trải nghiệm trên iPhone và thống nhất bố cục tổng thể, chưa xác nhận nghiệm thu đầy đủ 4/4.
+
+[V0.8.3 – Final Polish](docs/v083/README.md) · `0.8.3-dev` trên `codex/v083-final-polish` đang chờ chủ sản phẩm duyệt. Ưu tiên quay lại và cuộn, tách KPI khỏi Tài chính, mở đúng tháng từ Thu chi và thu gọn Cài đặt. Chưa merge, đồng bộ release, triển khai hay nghiệm thu thiết bị thật. V0.8 vẫn mở.
 
 **Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -1177,13 +1179,13 @@ Kỳ vọng dùng số ngày đã qua gồm hôm nay. Dấu của doanh thu th�
 
 ### 13.6. Sao chép báo cáo V0.6.5
 
-Trong Tài chính, bộ lọc tháng dùng tháng đang xem. Các kỳ khác luôn ghi rõ KPI tháng hiện tại. Có thể bỏ mục tiêu. Mỗi tháng chỉ có một mục tiêu nguyên dương VND, không tự tạo hay sao chép. Doanh thu thực tế không gồm giao dịch tương lai.
+Bản sao báo cáo tháng dùng KPI của tháng báo cáo. Các kỳ khác luôn ghi rõ KPI tháng hiện tại. Có thể bỏ mục tiêu. Mỗi tháng chỉ có một mục tiêu nguyên dương VND, không tự tạo hay sao chép. Doanh thu thực tế không gồm giao dịch tương lai.
 
 `saveMonthlyGoal` tra chỉ mục duy nhất `month` (YYYY-MM), ghi hoặc xóa khi nhận null và thêm audit trước/sau trong cùng giao dịch readwrite. Lỗi ghi hủy toàn bộ giao dịch. Không đổi schema.
 
-Nút sao chép chỉ xuất hiện khi đã đọc thành công kỳ mới nhất. Dùng cùng snapshot và định dạng của ba tab, chỉ lấy các dòng tổng hợp, tên nhóm, dịch vụ và phân loại. Gọi `navigator.clipboard.writeText` trực tiếp khi bấm, chỉ báo thành công sau khi Promise hoàn tất. Nếu không hỗ trợ hoặc bị từ chối, hiển thị văn bản chỉ đọc để chọn và sao chép offline.
+Nút sao chép chỉ xuất hiện khi đã đọc thành công kỳ mới nhất. Dùng cùng snapshot và định dạng đã duyệt, chỉ lấy các dòng tổng hợp, tên nhóm, dịch vụ và phân loại. Gọi `navigator.clipboard.writeText` trực tiếp khi bấm, chỉ báo thành công sau khi Promise hoàn tất. Nếu không hỗ trợ hoặc bị từ chối, hiển thị văn bản chỉ đọc để chọn và sao chép offline.
 
-Một nút sao chép văn bản tiếng Việt tổng hợp cả ba tab cho kỳ đã chọn. Bao gồm phạm vi thời gian, tài chính, doanh thu dịch vụ, lượt thực hiện, tổng lượt và bốn nhóm lượt khách, thực thu bình quân/lượt, KPI nếu có và so sánh kỳ trước nếu bật. Loại mọi thông tin nhận diện khách hàng và ghi chú riêng tư. Không tích hợp AI trực tiếp. Không đưa tên khách, số điện thoại hay tài khoản mạng xã hội vào văn bản.
+Một nút sao chép văn bản tiếng Việt tổng hợp ba phần nghiệp vụ và KPI cho kỳ đã chọn. Bao gồm phạm vi thời gian, tài chính, doanh thu dịch vụ, lượt thực hiện, tổng lượt và bốn nhóm lượt khách, thực thu bình quân/lượt, KPI nếu có và so sánh kỳ trước nếu bật. Loại mọi thông tin nhận diện khách hàng và ghi chú riêng tư. Không tích hợp AI trực tiếp. Không đưa tên khách, số điện thoại hay tài khoản mạng xã hội vào văn bản.
 
 Khi `period.actual === null`, bản sao ghi kỳ đã chọn và “Kỳ chưa diễn ra, chưa có dữ liệu thực tế.” Bỏ cả ba phần số liệu kinh doanh, đối chiếu và tiến độ KPI. Nếu đã đặt mục tiêu, chỉ bổ sung tháng KPI và số tiền. Bộ lọc tháng ghi “Mục tiêu dự kiến”, các bộ lọc khác ghi “Mục tiêu tháng hiện tại” để tránh gán mục tiêu cho kỳ tương lai.
 
@@ -1211,9 +1213,13 @@ Khi đã có phạm vi thực tế nhưng không có giao dịch, vẫn xuất p
 - Lịch hẹn.
 - Báo cáo.
 
-V0.8.2.3 giữ route `add` tại Cài đặt → Thao tác nhanh. Nút trên Thu chi lấy `selectedDate`. Luồng từ hồ sơ, lịch hẹn, thẻ và menu giữ `origin`, `returnRoute` hoặc callback về đúng ngữ cảnh. Trạng thái tab theo luồng đang mở. Khi lưu từ lịch hẹn, quay lại tuần của lịch. Từ hồ sơ, mở hồ sơ khách thực tế hoặc về Thu chi nếu là khách lẻ.
+V0.8.3 bỏ route `add` và `goals`. Bán gói và Đặt lịch vẫn mở được từ Gói, Lịch hẹn và hồ sơ tương ứng. Nút trên Thu chi lấy `selectedDate`. Luồng từ hồ sơ, lịch hẹn và thẻ giữ `origin`, `returnRoute` hoặc callback về đúng ngữ cảnh. Trạng thái tab theo luồng đang mở. Khi lưu từ lịch hẹn, quay lại tuần của lịch. Từ hồ sơ, mở hồ sơ khách thực tế hoặc về Thu chi nếu là khách lẻ.
 
 Các màn hình con đánh dấu nút về bằng `data-workspace-back`. History API giữ một mốc trong cùng tài liệu. Khi nhận `popstate`, chuyển cho nút đó xử lý, đặt lại mốc nếu còn ở màn hình con. Không ghi dữ liệu khách vào history, không bắt cử chỉ. Giữ kiểm tra bản nháp và khóa khi đang ghi hoặc cập nhật. Cần kiểm tra vuốt thật trong Safari và PWA.
+
+V0.8.3 đồng bộ history sau khi dựng khung màn hình. Danh mục dựng nút về trước khi đọc IndexedDB. Chỉ theo dõi thay đổi nội bộ ở Khách hàng, Lịch hẹn và Báo cáo. Khi về màn gốc bằng nút, `unwinding` phân biệt lần dọn mốc với back của người dùng. Cả hai cách đều giữ guard bản nháp, hộp thoại và khóa lưu.
+
+Lưu riêng vị trí Cài đặt và vị trí của màn gọi. Dành chỗ theo chiều cao cảnh báo cũ trong lúc đọc mới trạng thái sao lưu. Thu chi và Báo cáo trả Promise dựng nội dung. Với các màn tải từng phần, ResizeObserver theo dõi chiều cao đến khi cuộn được tới vị trí cũ. Dừng khôi phục khi có thao tác mới hoặc đổi màn. Không khóa cuộn hay hẹn giờ điều hướng.
 
 ### Luồng đã nghiệm thu ở V0.3
 
@@ -1261,6 +1267,12 @@ Dùng chung cho thu, chi, bán và sử dụng thẻ, chênh lệch, dịch vụ
 - [Design tokens và cách kiểm tra](docs/v0811/README.md) dùng CSS custom properties. `js/icons.js` chứa SVG nội bộ. Build 42 file, giữ quy trình kiểm tra hash của D3 và cache `hombeauty-app-v0.8.1.1-d3-<BUILD_ID>`. Giữ DB v3/16 store và JSON v1/DB v2/14 nhóm, không migration.
 
 **V0.8.1.2** dùng PNG trong suốt `assets/hom-beauty.png` làm mặt nạ CSS theo `--primary` trong header 48px cộng safe area. Màu nền nhấn `--accent` và chữ `--on-accent` tách khỏi màu chữ chức năng. Giữ bảng màu tối. [Bảng màu và ảnh](docs/v0812/README.md). Build 44 file theo `scripts/production.json`, gồm cả PNG và module tiền. Cache `hombeauty-app-v0.8.1.2-d3-<BUILD_ID>`. Không đổi DB, backup hay cơ chế kiểm tra hash.
+
+**V0.8.3** dùng `hombeauty-app-v0.8.3-d3-<BUILD_ID>`. Build tái tạo HASHES và BUILD_ID từ cùng 46 tệp production. Giữ DB v3/16 store, JSON v1/DB v2/14 nhóm, audit, SW update và manifest PWA.
+
+- `renderReports` dùng bốn tab. `kpiMonth` (YYYY-MM) và chế độ theo dõi ở bộ nhớ, độc lập với kỳ, so sánh và sắp xếp của ba tab còn lại. Nút trên Thu chi truyền tháng đầy đủ và vị trí cuộn. Khi về, giữ `selectedDate`.
+- Tab KPI dùng `readReport` cho toàn tháng đó, `monthlyKpi`, `saveMonthlyGoal` và chuỗi ngày thực tế cùng snapshot. Giữ QT06 và bản sao ở mục 13.6. Chỉ áp dụng khoảng tùy chọn nếu thuộc tháng đang tính.
+- Cài đặt dùng lại mặt nạ logo chính thức, `CONFIG.APP_VERSION` và trạng thái worker đang chờ. Tùy chỉnh nhận diện trên header độc lập với logo trong Thông tin ứng dụng.
 
 **V0.8.2.3** giữ danh sách 46 file trong `scripts/production.json`. Build tạo lại HASHES và BUILD_ID cho cache `hombeauty-app-v0.8.2.3-d3-<BUILD_ID>`. Không đổi DB v3/16 store, backup JSON v1/DB v2/14 nhóm hoặc thuật toán tài chính.
 
@@ -1666,4 +1678,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.33
+END OF TECHNICAL SPECIFICATION V1.34

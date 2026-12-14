@@ -481,35 +481,33 @@ export function renderCatalogScreen(
     }
   }
 
+  // Keep Back available throughout the asynchronous read and on error.
+  const heading = node(
+    "div",
+    "screen-heading"
+  );
+
+  const back = button(
+    "‹ Quay lại",
+    "btn-text"
+  );
+
+  back.dataset.workspaceBack = "";
+  if (onBack) back.addEventListener("click", onBack);
+  else back.dataset.route = "more";
+
+  heading.append(
+    node(
+      "h2",
+      "screen-title",
+      expenseMode
+        ? "Danh mục chi phí"
+        : "Danh mục dịch vụ"
+    ),
+    back
+  );
   function draw() {
-    root.replaceChildren();
-
-    const heading = node(
-      "div",
-      "screen-heading"
-    );
-
-    const back = button(
-      "‹ Quay lại",
-      "btn-text"
-    );
-
-    back.dataset.workspaceBack = "";
-    if (onBack) back.addEventListener("click", onBack);
-    else back.dataset.route = "more";
-
-    heading.append(
-      node(
-        "h2",
-        "screen-title",
-        expenseMode
-          ? "Danh mục chi phí"
-          : "Danh mục dịch vụ"
-      ),
-      back
-    );
-
-    root.append(heading);
+    root.replaceChildren(heading);
 
     if (editor) {
       root.append(renderEditor());
@@ -554,7 +552,7 @@ export function renderCatalogScreen(
     );
   }
 
-  root.append(
+  root.append(heading,
     node(
       "p",
       "text-secondary",
@@ -565,23 +563,7 @@ export function renderCatalogScreen(
   reload().catch(() => {
     if (!alive()) return;
 
-    const back = button(
-      "Quay lại",
-      "btn-outline btn-block"
-    );
-
-    back.dataset.workspaceBack = "";
-    if (onBack) back.addEventListener("click", onBack);
-    else back.dataset.route = "more";
-
-    root.replaceChildren(
-      node(
-        "p",
-        "text-secondary",
-        "Không thể tải danh mục."
-      ),
-      back
-    );
+    root.replaceChildren(heading, node("p", "text-secondary", "Không thể tải danh mục."));
 
     toast("Lỗi tải danh mục", true);
   });

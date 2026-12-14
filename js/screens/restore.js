@@ -18,7 +18,7 @@ export function renderRestore(main) {
     <section class="screen" data-restore>
       <div class="screen-heading">
         <h2 class="screen-title">Khôi phục dữ liệu</h2>
-        <button class="icon-button" data-route="more" aria-label="Quay lại">${icon("back")}</button>
+        <button class="icon-button" data-workspace-back data-route="more" aria-label="Quay lại">${icon("back")}</button>
       </div>
       <div class="card backup-panel">
         <strong class="backup-warning">Khôi phục sẽ thay thế toàn bộ dữ liệu hiện tại, không gộp dữ liệu.</strong>

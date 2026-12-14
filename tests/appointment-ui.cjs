@@ -71,7 +71,6 @@ async function appointmentUI(browser, url) {
   const time = label("Giờ hẹn");
   const guest = main.getByLabel(/Hoặc nhập/);
   const back = () => click("‹ Quay lại");
-  const book = () => main.locator('[data-route=book]').click();
   const rows = main.locator("button.appointment-row");
   const dots = main.locator(".has-booking");
   const save = () => click("Lưu lịch hẹn");
@@ -168,9 +167,8 @@ async function appointmentUI(browser, url) {
   await main.locator('[aria-current=date][aria-pressed=true]').waitFor();
   console.log("Offline week, validation, guards, snapshots, edit, cancel and mobile layout OK");
 
-  await page.click("header [data-route=more]");
-  await page.click("main [data-route=add]");
-  await book();
+  await open();
+  await click("Đặt lịch");
   assert.equal(await day.inputValue(), today);
   await guest.fill("<b>Mai</b>");
   await time.fill("09:00");
@@ -195,9 +193,8 @@ async function appointmentUI(browser, url) {
   await main.locator(".profile-history").waitFor();
   assert.equal(await main.locator("h2.card-title").innerText(), "TEST Đào");
   await page.reload();
-  await page.click("header [data-route=more]");
-  await page.click("main [data-route=add]");
-  await book();
+  await open();
+  await click("Đặt lịch");
   await guest.fill("Linh");
   await day.fill("2031-02-01");
   await time.fill("08:00");

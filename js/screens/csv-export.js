@@ -7,7 +7,7 @@ export function renderCsv(main) {
     <section class="screen">
       <div class="screen-heading">
         <h2 class="screen-title">Xuất dữ liệu CSV</h2>
-        <button class="icon-button" data-route="more" aria-label="Quay lại">${icon("back")}</button>
+        <button class="icon-button" data-workspace-back data-route="more" aria-label="Quay lại">${icon("back")}</button>
       </div>
       <div class="card backup-panel">
         <label for="csv-table">Bảng dữ liệu</label>

@@ -45,7 +45,19 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
 }
 .ledger-revenue .summary-label { color: var(--primary-dark); font-weight: 600; font-size: 13px; }
 .ledger-revenue .today-net { line-height: 1.25; }
-.ledger-kpi { text-align: right; overflow-wrap: anywhere; }
+.ledger-kpi {
+  position: relative;
+  text-align: right;
+  padding-inline: 4px 15px;
+  overflow-wrap: anywhere;
+}
+.ledger-kpi .icon {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  right: -2px;
+  top: calc(50% - 7px);
+}
 .ledger-kpi strong { display: block; font-size: 17px; }
 .month-navigation { padding-inline: 4px; }
 .month-navigation button { background: transparent; }
@@ -204,7 +216,24 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
 #header-date { margin-left: auto; }
 .app-header [data-route=more] { flex: 0 0 44px; height: 44px; color: var(--primary-dark); }
 .preferences h3 { font-size: 16px; color: var(--primary-dark); margin-bottom: 6px; }
-.preferences .app-version { margin-top: 0; }
+.preferences .app-version {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 8px 0 0;
+  font-size: 14px;
+}
+.app-version .brand::before {
+  width: 108px;
+  height: 84px;
+  -webkit-mask-size: 108px auto;
+  mask-size: 108px auto;
+  -webkit-mask-position: center -7px;
+  mask-position: center -7px;
+}
+.app-version strong { margin-top: 6px; font-size: 17px; color: var(--primary-dark); }
+.app-version small { margin-top: 5px; }
+.app-version p { font-size: 13px; }
 .package-filter summary { cursor: pointer; line-height: 44px; color: var(--primary-dark); font-weight: 600; }
 .package-filter select { width: 100%; min-height: 44px; }
 .service-card:not([data-status=active]) { background: var(--surface-secondary); color: var(--text-secondary); box-shadow: none; }
@@ -214,9 +243,31 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
 .month-grid { text-align: center; }
 .month-grid .appointment-day { padding: 4px 0; min-height: 44px; gap: 2px; }
 .month-grid > strong { font-size: 13px; padding-bottom: 6px; }
+.reports > .screen-heading { min-height: var(--touch); }
 .reports .rp-filter { gap: 5px; }
 .rp-filter small:empty { display: none; }
-.rp-filter button[data-tab] { font-size: clamp(15px, 4.55vw, 18px); font-weight: 600; }
+.rp-filter button[data-tab] {
+  flex: 1 1 0;
+  padding: 0;
+  white-space: nowrap;
+  font-size: clamp(12px, 3.8vw, 18px);
+  letter-spacing: -.2px;
+}
+.kpi-month label {
+  position: relative;
+  line-height: 44px;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--primary-dark);
+}
+.kpi-month label:focus-within { outline: 2px solid var(--focus); }
+.kpi-month input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.kpi-month input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kpi-month [data-action=now] { flex: 0 0 auto; padding-inline: 10px; }
+.rp-kpi .required strong { font-size: 17px; }
+.rp-kpi .required { align-items: center; }
 .rp-filter button[data-type] { font-size: clamp(14px, 4vw, 16px); }
 .rp-filter .rp-row:has(b) b:not(:empty) { display: block; }
 .rp-filter input[name=date] { width: auto; }
