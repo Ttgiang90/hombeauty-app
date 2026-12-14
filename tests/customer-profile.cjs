@@ -70,7 +70,7 @@ async function run(browser) {
   await click("TEST Bình");
   await click("Gội TEST");
   await main.getByLabel("Số lượng").fill("2");
-  assert.equal(await main.locator(".amount-input").inputValue(), "100000");
+  assert.equal(await main.locator(".amount-input").inputValue(), "100.000");
   await main.locator(".amount-input").fill("80000");
   await main.locator("textarea").fill("Tóc khô\nCông thức 7.1 <img> " + "x".repeat(500));
   await main.locator("form").evaluate(f => { f.requestSubmit(); f.requestSubmit(); });

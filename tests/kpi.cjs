@@ -14,6 +14,7 @@ module.exports = async function kpi(page) {
   const edit = async amount => {
     await tap(".rp-kpi > button");
     await panel.locator("input").fill(String(amount));
+    assert.equal(await panel.locator("input").inputValue(), amount.toLocaleString("vi-VN"));
     await panel.getByText("Lưu", { exact: true }).tap();
     await panel.getByText("Sửa mục tiêu").waitFor();
   };

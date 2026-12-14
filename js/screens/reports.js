@@ -1,3 +1,4 @@
+import { moneyInput, parseMoney, moneyChanged } from "../money.js";
 import { icon } from "../icons.js";
 import { inclusiveDays, reportPeriod, shiftDay } from "../services/report-period.js";
 import { readReport, compareMetric, saveMonthlyGoal } from "../services/reports.js";
@@ -312,11 +313,12 @@ function showGoal(root, kpi, update, expanded, canLeave, save) {
   edit.onclick = () => {
     edit.hidden = true;
     const form = document.createElement("form");
-    form.innerHTML = `<label>Mục tiêu (VND)<input inputmode="numeric" required pattern="[0-9]+" value="${kpi.goal ?? ""}"></label>
+    form.innerHTML = `<label>Mục tiêu (VND)</label>
       <small role="alert"></small><div><button>Lưu</button><button type="button">Hủy</button>
       ${kpi.goal ? '<button type="button">Bỏ mục tiêu</button>' : ""}</div>`;
     section.append(form);
-    const input = form.querySelector("input");
+    const input = moneyInput(kpi.goal);
+    form.querySelector("label").append(input);
     input.focus();
     const [, cancel, remove] = form.querySelectorAll("button");
     cancel.onclick = () => {
@@ -326,7 +328,7 @@ function showGoal(root, kpi, update, expanded, canLeave, save) {
     };
     form.onsubmit = e => {
       e.preventDefault();
-      const amount = Number(input.value);
+      const amount = parseMoney(input.value);
       if (Number.isSafeInteger(amount) && amount > 0) save(amount);
       else form.querySelector("small").textContent = "Nhập số nguyên dương hợp lệ.";
     };
@@ -419,7 +421,7 @@ export function renderReports(main) {
     const input = result.querySelector(".rp-kpi form input");
     if (!input) return true;
     if (input.form.inert) return false;
-    return input.value === input.defaultValue || window.confirm("Bỏ thay đổi KPI chưa lưu?");
+    return !moneyChanged(input) || window.confirm("Bỏ thay đổi KPI chưa lưu?");
   }
 
   function buttons(items, selected, attr) {

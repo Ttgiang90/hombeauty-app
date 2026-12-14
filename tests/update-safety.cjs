@@ -30,6 +30,7 @@ async function rejectBrokenUpdates(page) {
     { path: "/js/db.js", body: "<html>error</html>" },
     { path: "/js/config.js", body: "export const CONFIG = { APP_VERSION: 'old' };" },
     { path: "/manifest.json", body: "{" },
+    { path: "/assets/hom-beauty.png", status: 404 },
     { path: "/assets/icons/icon-192.png", body: "invalid" },
     { path: "/", body: "<!doctype html><title>Other release</title>" },
     { path: "/index.html", status: 302, headers: { Location: "/" } },
@@ -70,7 +71,7 @@ async function rejectBrokenUpdates(page) {
   await page.reload();
   await page.locator(".month-summary").waitFor();
   assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.8.1.1-dev");
+    "0.8.1.2-dev");
   assert.deepEqual(await snapshot(page), before);
   console.log("C7: rejected broken, mixed and uncacheable shells, old app offline and 16 stores unchanged");
 }
@@ -111,7 +112,7 @@ async function protectDrafts(page, url) {
   await page.click(".rp-kpi > button");
   const goal = page.locator(".rp-kpi input");
   await goal.fill("67890");
-  await checkDraft(goal, "67890");
+  await checkDraft(goal, "67.890");
   await stay(() => page.click("[data-tab='1']"));
   await stay(() => page.click("[data-action=next]"));
   const date = page.locator(".rp-filter input");
@@ -120,7 +121,7 @@ async function protectDrafts(page, url) {
   assert.equal(await date.inputValue(), initialDate);
   await stay(() => page.selectOption(".rp-mode select", "week"));
   assert.equal(await page.inputValue(".rp-mode select"), "month");
-  assert.equal(await goal.inputValue(), "67890");
+  assert.equal(await goal.inputValue(), "67.890");
   await page.evaluate(() => {
     const add = IDBObjectStore.prototype.add;
     IDBObjectStore.prototype.add = function (...args) {
@@ -131,7 +132,7 @@ async function protectDrafts(page, url) {
   });
   await saveWhileUpdating();
   await page.locator(".rp-kpi [role=alert]:not(:empty)").waitFor();
-  await checkDraft(goal, "67890");
+  await checkDraft(goal, "67.890");
   await saveWhileUpdating();
   await page.getByText("Sửa mục tiêu").waitFor();
 
@@ -173,7 +174,7 @@ async function protectDrafts(page, url) {
 
   await nav("reports");
   await page.click(".rp-kpi > button");
-  assert.equal(await goal.inputValue(), "67890");
+  assert.equal(await goal.inputValue(), "67.890");
   await goal.fill("12345");
   const saved = await snapshot(page);
   const other = await page.context().newPage();
@@ -182,10 +183,10 @@ async function protectDrafts(page, url) {
   await Promise.all([other.waitForEvent("load"), other.click("#update-button")]);
   await page.locator("#update-banner").waitFor({ state: "hidden" });
   assert.equal(await page.evaluate(() => performance.timeOrigin), start);
-  assert.equal(await goal.inputValue(), "12345");
+  assert.equal(await goal.inputValue(), "12.345");
   assert.deepEqual(await snapshot(other), saved);
   assert.equal(await other.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.8.1.1-dev+test");
+    "0.8.1.2-dev+test");
   console.log("C8: KPI, filters, both catalogs, saves and update from another tab preserved drafts and stored data");
 }
 

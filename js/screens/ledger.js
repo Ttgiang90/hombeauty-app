@@ -1,3 +1,4 @@
+import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, compactMoney } from "../money.js";
 import { icon } from "../icons.js";
 import { cards } from "../services/cards.js";
 /**
@@ -522,7 +523,7 @@ export async function renderLedger(
         cell.append(el(
           "span",
           "calendar-day-income",
-          formatNumber(d.income)
+          compactMoney(d.income, formatNumber)
         ));
       }
 
@@ -530,7 +531,7 @@ export async function renderLedger(
         cell.append(el(
           "span",
           "calendar-day-expense",
-          formatNumber(d.expense)
+          compactMoney(d.expense, formatNumber)
         ));
       }
 
@@ -699,13 +700,13 @@ export function renderLedgerEditor(
     return exclusive;
 
     function openForm(old) {
-      if (busy || (dirty && !window.confirm("Bỏ thay đổi chưa lưu?"))) return;
+      if (busy || ((dirty || hasMoneyChanges(root)) && !window.confirm("Bỏ thay đổi chưa lưu?"))) return;
       dirty = false;
       root.replaceChildren(root.firstElementChild, panel);
       panel.querySelectorAll("button").forEach(node => node.remove());
       root.querySelector("h2").textContent = old ? "Sửa khoản hoàn" : "Hoàn tiền";
       const form = el("form", "card");
-      const amount = numeric(old?.receivedAmount ?? "");
+      const amount = moneyInput(old?.receivedAmount ?? null);
       const date = input("date", old?.businessDate ?? today());
       date.min = source.businessDate;
       date.max = today();
@@ -719,7 +720,7 @@ export function renderLedgerEditor(
         el("p", "text-secondary", "Tối đa " + formatMoney(limit)),
         field("Ngày hoàn", date), field("Ghi chú hoàn tiền", note),
         el("button", "btn btn-primary btn-block", "Lưu khoản hoàn"));
-      form.oninput = () => { dirty = true; };
+      form.oninput = event => { if (event.target !== amount) dirty = true; };
       form.onsubmit = event => {
         event.preventDefault();
         submit(false);
@@ -732,7 +733,7 @@ export function renderLedgerEditor(
         if (busy) return;
         let unlock, saved;
         try {
-          const receivedAmount = remove ? old.receivedAmount : integer(amount.value, "Tiền hoàn");
+          const receivedAmount = remove ? old.receivedAmount : readMoney(amount, "Tiền hoàn");
           if (!receivedAmount || receivedAmount > limit) throw Error("Số tiền hoàn không hợp lệ");
           const message = remove ? "Chuyển khoản hoàn vào thùng rác?" :
             (old ? "Cập nhật khoản hoàn " : "Xác nhận hoàn ") +
@@ -746,6 +747,7 @@ export function renderLedgerEditor(
           else if (old) saved = await maintenance.editRefund(old.id, payload);
           else saved = await maintenance.saveRefund(source.id, payload);
           dirty = false;
+          markMoneyClean(root);
         } catch (error) {
           toast(error.message, true);
         } finally {
@@ -840,13 +842,10 @@ export function renderLedgerEditor(
 
       form.append(save);
 
-      form.addEventListener("input", () => {
-        dirty = true;
-      });
-
-      form.addEventListener("change", () => {
-        dirty = true;
-      });
+      markMoneyClean(form);
+      form.oninput = form.onchange = event => {
+        if (!event.target.matches("[data-money]")) dirty = true;
+      };
 
       form.addEventListener("submit", async event => {
         event.preventDefault();
@@ -891,6 +890,7 @@ export function renderLedgerEditor(
 
           success = true;
           dirty = false;
+          markMoneyClean(root);
 
         } catch (error) {
           toast(
@@ -917,7 +917,7 @@ export function renderLedgerEditor(
         async () => {
           if (busy) return;
 
-          const message = dirty
+          const message = dirty || hasMoneyChanges(root)
             ? "Bỏ thay đổi chưa lưu và xóa giao dịch?"
             : "Chuyển giao dịch vào thùng rác?";
 
@@ -938,6 +938,7 @@ export function renderLedgerEditor(
 
             success = true;
             dirty = false;
+            markMoneyClean(root);
 
           } catch (error) {
             toast(error.message, true);
@@ -989,9 +990,7 @@ export function renderLedgerEditor(
       formatMoney(record.subtotal)
     );
 
-    const actual = numeric(
-      record.receivedAmount
-    );
+    const actual = moneyInput(record.receivedAmount);
 
     actual.className = "amount-input";
 
@@ -1009,9 +1008,7 @@ export function renderLedgerEditor(
           row.qty.value, "Số lượng"
         ),
 
-        unitPrice: integer(
-          row.price.value, "Đơn giá"
-        )
+        unitPrice: readMoney(row.price, "Đơn giá")
       }));
     }
 
@@ -1043,7 +1040,7 @@ export function renderLedgerEditor(
       const card = el("div", "card");
 
       const qty = numeric(quantity);
-      const price = numeric(unitPrice);
+      const price = moneyInput(unitPrice);
 
       const row = {
         identity, qty, price
@@ -1126,9 +1123,7 @@ export function renderLedgerEditor(
 
       () => {
         try {
-          actual.value = String(calculate());
-
-          dirty = true;
+          setMoney(actual, calculate());
 
         } catch (error) {
           toast(error.message, true);
@@ -1154,9 +1149,7 @@ export function renderLedgerEditor(
     return () => ({
       items: collectLines(),
 
-      receivedAmount: integer(
-        actual.value, "Thực thu"
-      )
+      receivedAmount: readMoney(actual, "Thực thu")
     });
   }
 
@@ -1184,7 +1177,7 @@ export function renderLedgerEditor(
 
     category.value = record.categoryId;
 
-    const amount = numeric(record.amount);
+    const amount = moneyInput(record.amount);
 
     amount.className = "amount-input";
 
@@ -1196,9 +1189,7 @@ export function renderLedgerEditor(
     return () => ({
       categoryId: category.value,
 
-      amount: integer(
-        amount.value, "Số tiền chi"
-      )
+      amount: readMoney(amount, "Số tiền chi")
     });
   }
 
@@ -1210,7 +1201,7 @@ export function renderLedgerEditor(
       return false;
     }
 
-    return !dirty || window.confirm(
+    return !(dirty || hasMoneyChanges(root)) || window.confirm(
       "Rời màn hình và bỏ thay đổi chưa lưu?"
     );
   };

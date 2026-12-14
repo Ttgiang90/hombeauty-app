@@ -3,9 +3,23 @@
 /* BRAND */
 
 .brand {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 48px auto;
+  column-gap: var(--space-2);
+  align-items: center;
   line-height: 1.25;
+}
+
+/* The original PNG has transparent margins. At 47px wide the ink spans
+   y=3.7–38.2px. Position the mask without stretching or cropping any strokes. */
+.brand::before {
+  content: "";
+  grid-row: span 2;
+  width: 48px;
+  height: 36px;
+  background: var(--primary);
+  -webkit-mask: url("../assets/hom-beauty.png") center -3px / 47px auto no-repeat;
+  mask: url("../assets/hom-beauty.png") center -3px / 47px auto no-repeat;
 }
 
 .brand-name {
@@ -18,6 +32,12 @@
 .brand-subtitle {
   font-size: 12px;
   color: var(--text-secondary);
+}
+
+@media (max-width: 359px) {
+  .brand { column-gap: var(--space-1); }
+  .brand-name { font-size: 16px; }
+  .brand-subtitle { font-size: 11px; }
 }
 
 /* Shared outline icons and quick actions */
@@ -119,8 +139,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--accent);
+  color: var(--on-accent);
   box-shadow: var(--shadow-sm);
 }
 
@@ -145,8 +165,8 @@
 }
 
 .btn-primary {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .btn-secondary {
@@ -532,8 +552,8 @@ body.modal-open {
 }
 
 #update-button {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 #update-later {
@@ -558,9 +578,13 @@ body.modal-open {
 }
 
 .mode-picker [aria-pressed="true"] {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 600;
+}
+
+:root:not([data-mode="dark"]) .mode-picker [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
 
 .mode-picker :focus-visible {
@@ -604,7 +628,7 @@ body.modal-open {
   width: 65%;
   height: 10px;
   border-radius: 5px;
-  background: var(--primary);
+  background: var(--accent);
 }
 
 .theme-preview-card {
@@ -617,7 +641,7 @@ body.modal-open {
   width: 38%;
   height: 8px;
   border-radius: 6px;
-  background: var(--primary);
+  background: var(--accent);
 }
 
 .theme-option[aria-pressed="false"] .icon { visibility: hidden; }

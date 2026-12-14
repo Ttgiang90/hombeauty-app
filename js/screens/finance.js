@@ -1,3 +1,4 @@
+import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, compactMoney } from "../money.js";
 /**
  * HÔM BEAUTY APP
  * Finance Screens - V0.3.4
@@ -576,7 +577,7 @@ export function buildServicePicker(
       const price = el(
         "span",
         "text-income money",
-        formatMoney(choice.price)
+        compactMoney(choice.price)
       );
 
       price.style.flexShrink = "0";
@@ -731,13 +732,10 @@ export function renderFinanceEntry(
 
       form.append(save);
 
-      form.addEventListener("input", () => {
-        dirty = true;
-      });
-
-      form.addEventListener("change", () => {
-        dirty = true;
-      });
+      markMoneyClean(form);
+      form.oninput = form.onchange = event => {
+        if (!event.target.matches("[data-money]")) dirty = true;
+      };
 
       const operationId = crypto.randomUUID();
       form.addEventListener("submit", async event => {
@@ -795,6 +793,7 @@ export function renderFinanceEntry(
 
           if (!root.isConnected) return;
           dirty = false;
+          markMoneyClean(root);
 
         } catch (error) {
           if (!root.isConnected) return;
@@ -846,7 +845,7 @@ export function renderFinanceEntry(
       "h3", "text-primary", "0 đ"
     );
 
-    const actual = numeric("0");
+    const actual = moneyInput(0);
 
     actual.className = "amount-input";
 
@@ -861,7 +860,7 @@ export function renderFinanceEntry(
         serviceId: row.choice.serviceId,
         variantId: row.choice.variantId,
         quantity: integer(row.qty.value, "Số lượng"),
-        unitPrice: integer(row.price.value, "Đơn giá")
+        unitPrice: readMoney(row.price, "Đơn giá")
       }));
     }
 
@@ -886,7 +885,7 @@ export function renderFinanceEntry(
         subtotal.textContent = formatMoney(total);
 
         if (autoActual) {
-          actual.value = String(total);
+          setMoney(actual, total);
         }
 
       } catch {
@@ -899,7 +898,7 @@ export function renderFinanceEntry(
       const box = el("div", "card");
 
       const qty = numeric("1");
-      const price = numeric(choice.price);
+      const price = moneyInput(choice.price);
 
       const total = el(
         "strong", "text-primary",
@@ -986,9 +985,7 @@ export function renderFinanceEntry(
 
     return () => ({
       items: collectItems(),
-      receivedAmount: integer(
-        actual.value, "Thực thu"
-      )
+      receivedAmount: readMoney(actual, "Thực thu")
     });
   }
 
@@ -1009,7 +1006,7 @@ export function renderFinanceEntry(
       );
     }
 
-    const amount = numeric();
+    const amount = moneyInput();
 
     amount.placeholder = "0";
     amount.className = "amount-input";
@@ -1029,9 +1026,7 @@ export function renderFinanceEntry(
 
     return () => ({
       categoryId: category.value,
-      amount: integer(
-        amount.value, "Số tiền chi"
-      )
+      amount: readMoney(amount, "Số tiền chi")
     });
   }
 
@@ -1043,7 +1038,7 @@ export function renderFinanceEntry(
       return false;
     }
 
-    return !dirty || window.confirm(
+    return !(dirty || hasMoneyChanges(root)) || window.confirm(
       "Rời màn hình và bỏ nội dung chưa lưu?"
     );
   };

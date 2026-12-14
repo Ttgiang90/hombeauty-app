@@ -1,8 +1,8 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.29
+# HÔM BEAUTY – MASTER CONTEXT V1.30
 
 Ngày cập nhật: 14/12/2026 (UTC)
 
-Tham chiếu: TECHNICAL_SPEC.md V1.29 và ROADMAP.md V1.30
+Tham chiếu: TECHNICAL_SPEC.md V1.30 và ROADMAP.md V1.31
 
 **Giai đoạn hiện tại · [V0.8 – UI Refinement](ROADMAP.md#10-milestone-08--v08)**
 
@@ -11,7 +11,9 @@ Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety
 1. **iPhone** kiểm tra được file JSON cũ và xuất được bản sao lưu mới.
 2. **MagicPad** khôi phục thành công, số liệu đối chiếu khớp.
 
-V0.8 tập trung tinh chỉnh giao diện. [V0.8.1.1 – Design System Foundation](docs/v0811/README.md) dùng `0.8.1.1-dev` trên nhánh review, chưa triển khai TEST và chưa nghiệm thu iPhone. Tiếp tục dùng dữ liệu TEST trên bản V0.7 đã nghiệm thu.
+[V0.8.1.1 – Design System Foundation](docs/v0811/README.md) đã vào `main` qua [PR #41](https://github.com/Ttgiang90/hombeauty-app/pull/41) tại `3480df0`. Chủ sản phẩm xác nhận **nghiệm thu iPhone 3/3**.
+
+[V0.8.1.2 – Brand, Money & Soft Color](docs/v0812/README.md) dùng `0.8.1.2-dev` trên nhánh review. Bản này chưa nghiệm thu thiết bị, chưa đồng bộ release hoặc triển khai TEST.
 
 **Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -576,11 +578,11 @@ Mở giao dịch từ Thu chi hoặc lịch sử thẻ. Giữ chủ thẻ, thẻ
 - Sau khi lưu từ hồ sơ, mở hồ sơ khách thực tế gắn với giao dịch, kể cả khi người dùng đổi khách. Nếu lưu cho khách lẻ, trở về sổ thu chi.
 - Khi quay lại trước khi lưu, cảnh báo nếu có thay đổi. Nếu người dùng đồng ý bỏ thay đổi, trở về hồ sơ ban đầu.
 
-**Quy chuẩn tiền tệ V0.8 đã chốt, chưa triển khai**
+**Quy chuẩn tiền tệ V0.8.1.2**
 
 - Dùng K/M trên lịch tháng, trong danh mục và bộ chọn dịch vụ. Ví dụ gồm 50K, 150K, 800K, 1M, 1,25M và 1,5M.
 - Hiển thị đầy đủ số tiền và đơn vị đồng ở chi tiết giao dịch, tổng tiền và báo cáo. Hỗ trợ dấu phân cách hàng nghìn khi nhập tiền.
-- Database luôn lưu chính xác số nguyên VND. Quy tắc làm tròn khi rút gọn còn mở, tách biệt với làm tròn khi phân bổ doanh thu.
+- Chỉ dùng K/M khi biểu diễn chính xác với tối đa hai chữ số thập phân. Số khác giữ nguyên định dạng đầy đủ. Chưa chốt làm tròn cho lịch. Giữ số nguyên VND trong DB và thuật toán phân bổ doanh thu.
 
 Các mục dưới đây mô tả thiết kế tổng thể. Thẻ và lịch hẹn đã nghiệm thu theo phạm vi trên. Hoàn tiền đã nghiệm thu trong phạm vi V0.5.4. Báo cáo tài chính đã được nghiệm thu ở V0.6.2.
 
@@ -800,9 +802,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.29
-- TECHNICAL_SPEC.md V1.29
-- ROADMAP.md V1.30
+- MASTER_CONTEXT.md V1.30
+- TECHNICAL_SPEC.md V1.30
+- ROADMAP.md V1.31
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -815,4 +817,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.29
+END OF MASTER CONTEXT V1.30
