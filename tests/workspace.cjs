@@ -46,21 +46,23 @@ async function checkMenu(page) {
   assert.equal(await menu.locator("[data-route=add], [data-route=goals]").count(), 0);
   const about = menu.locator(".app-version");
   assert.deepEqual(await about.locator("strong, span:not(.brand), small").allTextContents(),
-    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.8.3-dev"]);
+    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.8.3.1-dev"]);
   assert.doesNotMatch(await about.innerText(), /Hôm Beauty/);
   assert.match(await about.locator(".brand").evaluate(n => getComputedStyle(n, "::before").maskImage), /hom-beauty.png/);
 
-  const length = await page.evaluate(() => {
+  const [menuIndex, menuLength] = await page.evaluate(() => {
     window.trace = [];
-    for (const name of ["back", "pushState"]) {
+    for (const name of ["back", "forward", "go", "pushState"]) {
       const method = history[name];
-      history[name] = function (...args) { trace.push(name); return method.apply(this, args); };
+      history[name] = function (...args) {
+        trace.push(name === "go" ? "go:" + args[0] : name);
+        return method.apply(this, args);
+      };
     }
-    addEventListener("popstate", () => trace.push("pop"), true);
-    return history.length;
+    return [navigation.currentEntry.index, history.length];
   });
   const initial = await snapshot(page);
-  for (const native of [false, true]) {
+  for (const browserBack of [false, true]) {
     for (const route of ["service-catalog", "expense-catalog", "settings", "backup", "csv", "restore", "trash"]) {
       await menu.locator("[data-backup-status]:not(:empty)").waitFor();
       // Same starting offset for every route, without Playwright scrolling to the button.
@@ -72,19 +74,32 @@ async function checkMenu(page) {
       const back = main.locator("[data-workspace-back]");
       await back.waitFor();
       if (route.endsWith("catalog")) await main.getByText("Sửa", {exact:true}).first().waitFor();
-      if (native) await page.goBack();
+      assert.deepEqual(await page.evaluate(() => [history.state, navigation.currentEntry.index]),
+        [{workspace: true, depth: 2}, menuIndex + 1], route);
+      if (browserBack) await page.goBack();
       else await back.click();
       await menu.waitFor();
+      await page.waitForFunction(() => history.state?.depth === 1);
       const result = await page.evaluate(() => {
         const y = scrollY;
         scrollBy(0, 35);
-        return [y, scrollY, document.getElementById("app").inert, history.state?.workspace, history.length, trace.slice().sort()];
+        return [y, scrollY, document.getElementById("app").inert, navigation.currentEntry.index, history.length, trace];
       });
-      assert.deepEqual(result, [165, 200, false, true, length, native ? ["pop", "pushState"] : []], route);
+      assert.deepEqual(result, [165, 200, false, menuIndex, menuLength + 1,
+        browserBack ? ["pushState", "pop:1"] : ["pushState", "go:-1", "pop:1"]], route);
+
+      if (browserBack) await page.goBack();
+      else await back.click();
+      await main.locator(".rp-services").waitFor();
+      await page.waitForFunction(() => !history.state?.workspace);
+      assert.deepEqual(await page.evaluate(() => [navigation.currentEntry.index, trace]),
+        [menuIndex - 1, [...result.at(-1), ...(browserBack ? [] : ["go:-1"]), "pop:0"]], route);
+      await page.tap("header [data-route=more]");
     }
   }
   // Leave before the first catalog read resolves. Late results must not replace the menu.
   await page.evaluate(() => {
+    scrollTo(0, 200);
     trace.length = 0;
     for (let i = 0; i < 8; i++) {
       document.querySelector("main [data-route=service-catalog]").click();
@@ -92,7 +107,40 @@ async function checkMenu(page) {
     }
   });
   await menu.locator("[data-backup-status]:not(:empty)").waitFor();
-  assert.deepEqual(await page.evaluate(() => [history.length, trace, scrollY]), [length, [], 200]);
+  await page.waitForFunction(() => history.state?.depth === 1);
+  assert.deepEqual(await page.evaluate(() => [history.length, trace, scrollY]),
+    [menuLength + 1, ["pushState", "go:-1", "pop:1"], 200]);
+  // A single traversal skipping the menu still delegates just one level.
+  await page.tap("main [data-route=backup]");
+  await page.evaluate(() => { trace.length = 0; history.go(-2); });
+  await menu.waitFor();
+  await page.waitForFunction(() => history.state?.depth === 1);
+  assert.deepEqual(await page.evaluate(() => trace), ["go:-2", "pop:0", "go:1", "pop:1"]);
+  // A stale forward entry must not replay a discarded form or trigger Back.
+  await page.goForward();
+  await page.waitForFunction(() => history.state?.depth === 1);
+  assert.ok(await menu.isVisible());
+
+  for (const route of ["service-catalog", "expense-catalog"]) {
+    await page.tap("main [data-route=" + route + "]");
+    await main.getByText("Sửa", {exact: true}).first().click();
+    const name = main.locator("form input[name=name]");
+    await name.fill("TEST draft");
+    page.once("dialog", dialog => dialog.dismiss());
+    await main.locator("[data-workspace-back]").click();
+    assert.equal(await name.inputValue(), "TEST draft");
+    assert.equal(await page.evaluate(() => history.state.depth), 2);
+    await page.evaluate(() => { trace.length = 0; });
+    page.once("dialog", dialog => dialog.dismiss());
+    await page.goBack();
+    await page.waitForFunction(() => history.state?.depth === 2);
+    assert.equal(await name.inputValue(), "TEST draft");
+    assert.deepEqual(await page.evaluate(() => trace), ["pop:1", "go:1", "pop:2"]);
+    page.once("dialog", dialog => dialog.accept());
+    await page.evaluate(() => history.back());
+    await menu.waitFor();
+    assert.equal(await page.evaluate(() => history.state.depth), 1);
+  }
   assert.deepEqual(await snapshot(page), initial);
   console.log("Settings: all seven routes, Back button and popstate, scroll, rapid returns and unchanged data OK");
 }
@@ -120,6 +168,10 @@ async function run(browser) {
   };
 
   // November 2026 starts on Sunday. Business date is in Vietnam even on a UTC host.
+  // Observe the destination before the app responds to a traversal.
+  await page.addInitScript(() => {
+    addEventListener("popstate", e => window.trace?.push("pop:" + (e.state?.depth ?? 0)));
+  });
   await page.clock.setFixedTime(new Date("2026-11-17T18:00Z"));
   await page.goto("http://127.0.0.1:" + server.address().port);
   await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
@@ -165,6 +217,16 @@ async function run(browser) {
   await active("reports");
   assert.equal(await page.inputValue("[name=kpiMonth]"), "2026-11");
   await main.locator(".rp-kpi").waitFor();
+  // Preserve a business boundary below the two Settings entries.
+  await page.tap("header [data-route=more]");
+  await page.tap("main [data-route=settings]");
+  assert.deepEqual(await page.evaluate(() => history.state), {workspace:true, depth:3});
+  await page.goBack();
+  await main.locator(".preferences").waitFor();
+  await page.goBack();
+  await main.locator(".rp-kpi").waitFor();
+  assert.equal(await page.evaluate(() => history.state.depth), 1);
+  assert.equal(await page.inputValue("[name=kpiMonth]"), "2026-11");
   await page.goBack();
   await page.waitForSelector('.selected[data-date="2026-11-18"]');
   for (let i = 0; i < 11; i++) await page.click('[data-month="-1"]');
@@ -313,8 +375,19 @@ async function run(browser) {
   // A locator click scrolls the sticky header into view, changing the test offset.
   const gearBox = await page.locator("header [data-route=more]").boundingBox();
   await page.touchscreen.tap(gearBox.x + 22, gearBox.y + 22);
+  await page.tap("main [data-route=csv]");
+  await page.goBack();
+  await main.locator(".preferences").waitFor();
   await page.click("main [data-route=resume]");
   await main.locator(".rp-chart button").first().waitFor();
+  await page.waitForFunction(() => scrollY === 440 && !history.state?.workspace);
+  await page.touchscreen.tap(gearBox.x + 22, gearBox.y + 22);
+  await page.tap("main [data-route=restore]");
+  await page.tap("main [data-route=backup]");
+  assert.equal(await page.evaluate(() => history.state.depth), 2);
+  await page.goBack();
+  await main.locator(".preferences").waitFor();
+  await page.goBack();
   await page.waitForFunction(() => scrollY === 440 && !history.state?.workspace);
   await page.mouse.move(130, 260);
   await page.mouse.wheel(0, -90);

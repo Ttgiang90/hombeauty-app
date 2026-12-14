@@ -1,7 +1,7 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.34
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.35
 
 Ngày: 14/12/2026 (UTC)
-Tham chiếu: MASTER_CONTEXT.md V1.34 và ROADMAP.md V1.35
+Tham chiếu: MASTER_CONTEXT.md V1.35 và ROADMAP.md V1.36
 
 **Giai đoạn hiện tại · [V0.8 – UI Refinement](ROADMAP.md#10-milestone-08--v08)**
 
@@ -20,7 +20,9 @@ Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety
 
 [V0.8.2.3 – Reports, Packages & Settings](docs/v0823/README.md) đã vào main qua [PR #45](https://github.com/Ttgiang90/hombeauty-app/pull/45) tại `f73ee32b9c459d0b05f18b5780bebe3874a1fed0`. [TEST 49278696756](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49278696756) triển khai thành công. Chủ sản phẩm đã trải nghiệm trên iPhone và thống nhất bố cục tổng thể, chưa xác nhận nghiệm thu đầy đủ 4/4.
 
-[V0.8.3 – Final Polish](docs/v083/README.md) · `0.8.3-dev` trên `codex/v083-final-polish` đang chờ chủ sản phẩm duyệt. Ưu tiên quay lại và cuộn, tách KPI khỏi Tài chính, mở đúng tháng từ Thu chi và thu gọn Cài đặt. Chưa merge, đồng bộ release, triển khai hay nghiệm thu thiết bị thật. V0.8 vẫn mở.
+[V0.8.3 – Final Polish](docs/v083/README.md) đã vào main qua [PR #46](https://github.com/Ttgiang90/hombeauty-app/pull/46) tại `d5d082435d482991567cffc11558834fe2bf9208`. [TEST 49326923983](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49326923983) PASS. Nghiệm thu iPhone **HOLD**. Nút về đã đúng, vuốt cạnh từ màn con còn bỏ qua Cài đặt và bị hẫng.
+
+[V0.8.3.1 – Native Back Fix](docs/v0831/README.md) · `0.8.3.1-dev` trên `codex/v0831-native-back-fix` tách mốc lịch sử của Cài đặt và màn con. Chờ chủ sản phẩm duyệt và nghiệm thu thiết bị thật. Chưa merge, đồng bộ hay triển khai. V0.8 vẫn mở.
 
 **Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -1215,9 +1217,9 @@ Khi đã có phạm vi thực tế nhưng không có giao dịch, vẫn xuất p
 
 V0.8.3 bỏ route `add` và `goals`. Bán gói và Đặt lịch vẫn mở được từ Gói, Lịch hẹn và hồ sơ tương ứng. Nút trên Thu chi lấy `selectedDate`. Luồng từ hồ sơ, lịch hẹn và thẻ giữ `origin`, `returnRoute` hoặc callback về đúng ngữ cảnh. Trạng thái tab theo luồng đang mở. Khi lưu từ lịch hẹn, quay lại tuần của lịch. Từ hồ sơ, mở hồ sơ khách thực tế hoặc về Thu chi nếu là khách lẻ.
 
-Các màn hình con đánh dấu nút về bằng `data-workspace-back`. History API giữ một mốc trong cùng tài liệu. Khi nhận `popstate`, chuyển cho nút đó xử lý, đặt lại mốc nếu còn ở màn hình con. Không ghi dữ liệu khách vào history, không bắt cử chỉ. Giữ kiểm tra bản nháp và khóa khi đang ghi hoặc cập nhật. Cần kiểm tra vuốt thật trong Safari và PWA.
+V0.8.3.1 giữ một mốc cho nghiệp vụ có nút `data-workspace-back`. Khi mở Cài đặt từ bánh răng, thêm một mốc cho menu, thêm một mốc khi mở màn con. Danh mục đi từ biểu mẫu có `origin` vẫn thuộc luồng nghiệp vụ. History chỉ chứa `workspace` và `depth`, mốc cũ thiếu `depth` được hiểu là cấp 1. Danh mục dựng nút về trước khi đọc IndexedDB. Chỉ theo dõi thay đổi nội bộ ở Khách hàng, Lịch hẹn và Báo cáo.
 
-V0.8.3 đồng bộ history sau khi dựng khung màn hình. Danh mục dựng nút về trước khi đọc IndexedDB. Chỉ theo dõi thay đổi nội bộ ở Khách hàng, Lịch hẹn và Báo cáo. Khi về màn gốc bằng nút, `unwinding` phân biệt lần dọn mốc với back của người dùng. Cả hai cách đều giữ guard bản nháp, hộp thoại và khóa lưu.
+Browser Back trong cùng tài liệu chuyển cho nút về xử lý một lần. Nút trong ứng dụng chuyển màn sau khi qua guard rồi lùi lịch sử tương ứng. `popstate` xác nhận lệnh đó chỉ đồng bộ lại cấp. Khi bị chặn hoặc trình duyệt đi quá một cấp, dùng lại mốc phía trước. Giữ hộp thoại, kiểm tra bản nháp và khóa lưu. Không bắt cử chỉ. [Giới hạn và kiểm thử](docs/v0831/README.md).
 
 Lưu riêng vị trí Cài đặt và vị trí của màn gọi. Dành chỗ theo chiều cao cảnh báo cũ trong lúc đọc mới trạng thái sao lưu. Thu chi và Báo cáo trả Promise dựng nội dung. Với các màn tải từng phần, ResizeObserver theo dõi chiều cao đến khi cuộn được tới vị trí cũ. Dừng khôi phục khi có thao tác mới hoặc đổi màn. Không khóa cuộn hay hẹn giờ điều hướng.
 
@@ -1267,6 +1269,8 @@ Dùng chung cho thu, chi, bán và sử dụng thẻ, chênh lệch, dịch vụ
 - [Design tokens và cách kiểm tra](docs/v0811/README.md) dùng CSS custom properties. `js/icons.js` chứa SVG nội bộ. Build 42 file, giữ quy trình kiểm tra hash của D3 và cache `hombeauty-app-v0.8.1.1-d3-<BUILD_ID>`. Giữ DB v3/16 store và JSON v1/DB v2/14 nhóm, không migration.
 
 **V0.8.1.2** dùng PNG trong suốt `assets/hom-beauty.png` làm mặt nạ CSS theo `--primary` trong header 48px cộng safe area. Màu nền nhấn `--accent` và chữ `--on-accent` tách khỏi màu chữ chức năng. Giữ bảng màu tối. [Bảng màu và ảnh](docs/v0812/README.md). Build 44 file theo `scripts/production.json`, gồm cả PNG và module tiền. Cache `hombeauty-app-v0.8.1.2-d3-<BUILD_ID>`. Không đổi DB, backup hay cơ chế kiểm tra hash.
+
+**V0.8.3.1** dùng `hombeauty-app-v0.8.3.1-d3-<BUILD_ID>`. Trường `version` của manifest khớp `CONFIG.APP_VERSION`. Giữ nguyên id, scope, start_url, danh sách 46 tệp và quy trình cập nhật.
 
 **V0.8.3** dùng `hombeauty-app-v0.8.3-d3-<BUILD_ID>`. Build tái tạo HASHES và BUILD_ID từ cùng 46 tệp production. Giữ DB v3/16 store, JSON v1/DB v2/14 nhóm, audit, SW update và manifest PWA.
 
@@ -1678,4 +1682,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.34
+END OF TECHNICAL SPECIFICATION V1.35
