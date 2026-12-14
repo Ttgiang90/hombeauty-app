@@ -151,14 +151,8 @@ export function matchesCustomer(
       .map(row => row.accountName)
   ];
 
-  if (
-    fields.some(value =>
-      normalizeText(value || "")
-        .includes(key)
-    )
-  ) {
-    return true;
-  }
+  const searchable = fields.map(value => normalizeText(value || ""));
+  if (key.split(/\s+/).every(word => searchable.some(value => value.includes(word)))) return true;
 
   if (/^[\d\s+().-]+$/.test(key)) {
     const phoneKey = digits(key);
@@ -173,6 +167,27 @@ export function matchesCustomer(
   }
 
   return false;
+}
+
+// Reuse a single directory snapshot while typing or changing filters.
+export function filterCustomers(rows, { keyword, channel, sortBy, knownOnly, rank }) {
+  const phone = /^[+().\d\s-]+$/.test(keyword) && digits(keyword);
+  return rows.filter(row =>
+    (!knownOnly || row.rank === "regular") &&
+    (!rank || (row.rank ?? "unranked") === rank) &&
+    (!channel || row.channels?.some(item => item.type === channel)) &&
+    matchesCustomer(row, keyword)
+  ).sort((a, b) => {
+    if (phone) {
+      const priority = Number(digits(b.phone) === phone) - Number(digits(a.phone) === phone);
+      if (priority) return priority;
+    }
+    if (sortBy === "recent") {
+      const dateOrder = (b.lastVisitDate || "").localeCompare(a.lastVisitDate || "");
+      if (dateOrder) return dateOrder;
+    }
+    return a.name.localeCompare(b.name, "vi") || a.id.localeCompare(b.id);
+  });
 }
 
 /* CUSTOMER SERVICE */
@@ -349,7 +364,7 @@ export function createCustomerService(
 
     return new Promise((resolve, reject) => {
       const tx = db.transaction(
-        ["customers", "transactions"],
+        ["customers", "transactions", ...(options.latestVisit ? ["transactionItems"] : [])],
         "readonly"
       );
 
@@ -357,6 +372,7 @@ export function createCustomerService(
         .objectStore("customers")
         .getAll();
 
+      const items = options.latestVisit ? tx.objectStore("transactionItems").getAll() : null;
       const transactionReq = tx
         .objectStore("transactions")
         .getAll();
@@ -370,6 +386,7 @@ export function createCustomerService(
         try {
           const reference = today();
           const stats = new Map();
+          const latest = new Map();
 
           for (
             const row of
@@ -391,6 +408,12 @@ export function createCustomerService(
               stats.get(row.customerId);
 
             info.visitCount++;
+            const prev = latest.get(row.customerId);
+            if (items && (!prev || row.businessDate > prev.businessDate ||
+              (row.businessDate === prev.businessDate &&
+                (row.createdAt > prev.createdAt || (row.createdAt === prev.createdAt && row.id < prev.id))))) {
+              latest.set(row.customerId, row);
+            }
 
             if (
               !info.firstVisitDate ||
@@ -411,56 +434,25 @@ export function createCustomerService(
             }
           }
 
-          const customers =
-            customerReq.result
-              .filter(row => !row.deletedAt)
-
-              .filter(row =>
-                matchesCustomer(row, keyword)
-              )
-
-              .filter(row =>
-                !channel ||
-                (row.channels || []).some(
-                  item => item.type === channel
-                )
-              )
-
-              .map(row => ({
-                ...row,
-
-                rank: profileRank(stats.get(row.id)?.visitCount ?? 0, row.isKnownCustomer),
-                ...(stats.get(row.id) || {
-                  visitCount: 0,
-                  firstVisitDate: null,
-                  lastVisitDate: null
-                })
-              }))
-              .filter(row => !knownOnly || row.rank === "regular")
-              .filter(row => !options.rank || (row.rank ?? "unranked") === options.rank);
-
-          customers.sort((a, b) => {
-            if (sortBy === "recent") {
-              const dateOrder =
-                (b.lastVisitDate || "")
-                  .localeCompare(
-                    a.lastVisitDate || ""
-                  );
-
-              if (dateOrder) {
-                return dateOrder;
-              }
+          if (items) {
+            const visits = new Map();
+            for (const [id, row] of latest) {
+              const visit = { receivedAmount: row.receivedAmount, services: [] };
+              stats.get(id).latestVisit = visit;
+              visits.set(row.id, visit);
             }
+            for (const item of items.result) {
+              if (item.deletedAt || item.isUpgradeSurcharge) continue;
+              const name = [item.serviceNameSnapshot, item.variantNameSnapshot].filter(Boolean).join(" · ");
+              if (name) visits.get(item.transactionId)?.services.push(name);
+            }
+          }
 
-            return (
-              a.name.localeCompare(
-                b.name, "vi"
-              ) ||
-              a.id.localeCompare(b.id)
-            );
+          const rows = customerReq.result.filter(row => !row.deletedAt).map(row => {
+            const info = stats.get(row.id) || { visitCount: 0, firstVisitDate: null, lastVisitDate: null };
+            return { ...row, ...info, rank: profileRank(info.visitCount, row.isKnownCustomer) };
           });
-
-          resolve(customers);
+          resolve(filterCustomers(rows, { keyword, channel, sortBy, knownOnly, rank: options.rank }));
 
         } catch (error) {
           reject(error);

@@ -224,6 +224,7 @@ async function cardUI(browser, url) {
   await nav("customers");
   await main.getByText("TEST Đào").waitFor();
   await widths();
+  await click("Bộ lọc");
   await label("Còn thẻ").check();
   await main.getByText("TEST An").waitFor({ state: "hidden" });
   assert.match(await main.innerText(), /Gội TEST · Dài · còn 6 lượt/);

@@ -1,3 +1,4 @@
+import { actionDock } from "../icons.js";
 import { cards } from "../services/cards.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, compactMoney } from "../money.js";
 /**
@@ -826,9 +827,7 @@ export function renderFinanceEntry(
         day.classList.add("entry-date");
         details.append(day);
       }
-      const dock = el("div", "action-dock");
-      dock.append(save);
-      form.append(dock);
+      form.append(actionDock(save));
 
       markMoneyClean(form);
       form.oninput = form.onchange = event => {

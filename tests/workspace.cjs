@@ -182,7 +182,7 @@ async function run(browser) {
   assert.equal((await snapshot(page)).cardUsages.length, 1);
   await nav("appointments");
   await active("appointments");
-  await click("＋ Đặt lịch");
+  await click("Đặt lịch");
   await back();
   await main.locator(".appointment-week").waitFor();
 

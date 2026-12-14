@@ -5,23 +5,21 @@
 }
 .action-dock {
   position: fixed;
-  bottom: var(--dock-bottom);
+  bottom: var(--dock-offset);
   left: 50%;
   transform: translateX(-50%);
   width: 100%;
   max-width: var(--app-max-width);
   z-index: 39;
   display: flex;
-  gap: 10px;
+  gap: 8px;
   background: var(--surface);
   padding: 6px max(var(--gutter), var(--safe-right)) 6px max(var(--gutter), var(--safe-left));
-  box-shadow: 0 -3px 10px rgb(0 0 0 / 5%);
 }
-.finance-entry .action-dock { bottom: var(--dock-offset); }
 html:has(.action-dock:not([hidden])) {
   scroll-padding-bottom: calc(var(--dock-offset) + 70px);
 }
-.main-content:has(.finance-entry, .ledger) {
+.main-content:has(.action-dock, .ledger) {
   padding-top: 8px;
   padding-bottom: calc(var(--dock-offset) + 72px);
 }
@@ -137,8 +135,6 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
   .calendar-day-income, .calendar-day-expense { font-size: 13px; }
   .finance-entry { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
   .finance-entry > div { min-width: 0; }
-  .finance-entry .action-dock { justify-content: center; }
-  .finance-entry .action-dock button { max-width: 520px; }
 }
 
 .entry-screen .screen-heading { gap: 4px; }
@@ -165,3 +161,41 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
   overflow-wrap: anywhere;
   background: var(--background);
 }
+
+.action-dock > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 4px;
+  gap: 6px;
+  border-radius: var(--radius-sm);
+  font-size: 16px;
+  font-weight: 600;
+}
+.action-dock .icon { width: 20px; height: 20px; }
+.screen > .action-dock { margin-inline: 0 !important; }
+.customer-search {
+  position: sticky;
+  top: calc(var(--header-height) + var(--safe-top) + var(--status-height, 0px));
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  background: var(--background);
+  padding-block: 4px;
+}
+.profile-view .customer-stat:first-child { grid-column: 1 / -1; }
+.profile-view .customer-stat:first-child .customer-stat-value { font-size: 26px; color: var(--primary-dark); }
+.profile-care { display: flex; flex-wrap: wrap; gap: 12px; }
+.profile-care > .card { flex: 1 1 130px; min-width: 0; padding: 0; border: none; box-shadow: none; overflow-wrap: anywhere; }
+.profile-view .profile-actions, .appointments .profile-actions { margin-top: 0; }
+.agenda-stats { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 13px; }
+.appointment-row:has(.badge:not([hidden])) { box-shadow: inset 0 0 0 2px var(--primary); }
+.appointment-row .badge { justify-self: start; }
+.appointment-row.completed { border-left-color: var(--income); }
+.profile-view .customer-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.profile-view .customer-stat:not(:first-child) { padding: 8px 4px; text-align: center; font-size: 14px; }
+.profile-view .customer-stat-label { margin: 0 0 4px; }

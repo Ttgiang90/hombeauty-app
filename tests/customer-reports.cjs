@@ -79,6 +79,7 @@ module.exports = async function customerReports(page) {
   await shot("report");
   await tap('.bottom-nav [data-route="customers"]');
   await page.getByLabel("Tìm khách hàng").fill("Mai");
+  await page.getByText("Bộ lọc", {exact:true}).tap();
   await page.getByLabel("Phân hạng").selectOption("regular");
   const titles = page.locator("main .list-item-title");
   await page.getByText("★ Khách quen · Thủ công", { exact: true }).waitFor();
