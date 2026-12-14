@@ -17,7 +17,7 @@ function luminance(hex) {
 }
 
 async function palette(page, theme, mode) {
-  const logo = await page.locator(".brand").evaluate(el => {
+  const logo = await page.locator("header .brand").evaluate(el => {
     const style = getComputedStyle(el, "::before");
     return [style.maskImage.includes("assets/hom-beauty.png"), style.height,
       style.backgroundColor === getComputedStyle(el.querySelector(".brand-name")).color];
@@ -175,7 +175,7 @@ async function run(browser) {
     }
     await nav("calendar");
     await page.locator(".month-summary").waitFor();
-    const amount = page.locator(".summary-income");
+    const amount = page.locator(".today-net");
     assert.ok(await amount.evaluate(n => {
       const style = getComputedStyle(n);
       return style.fontVariantNumeric === "tabular-nums" && parseFloat(style.fontSize) >= 24;
@@ -189,7 +189,8 @@ async function run(browser) {
     await nav("reports");
     await page.locator(".rp-summary").waitFor();
     await layout(page, "reports " + scheme);
-    await nav("add");
+    await nav("more");
+    await page.click("main [data-route=add]");
     await layout(page, "add " + scheme);
     await nav("more");
     await layout(page, "more " + scheme);

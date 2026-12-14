@@ -1,6 +1,17 @@
 import { formatMoney, formatNumber } from "./utils.js";
 
-// Daily totals may exceed the safe Number range. Never round to fit a cell.
+// Calendar only. Round the magnitude to the nearest 100 or 10,000 đồng,
+// then reuse the exact formatter, including promotion of 999.95K to 1M.
+export function calendarMoney(amount) {
+  const value = BigInt(amount);
+  const magnitude = value < 0n ? -value : value;
+  if (magnitude < 1000n) return formatNumber(value);
+  const step = magnitude < 1000000n ? 100n : 10000n;
+  const rounded = (magnitude + step / 2n) / step * step;
+  return compactMoney(value < 0n ? -rounded : rounded);
+}
+
+// Catalog and service choices always preserve the exact price.
 export function compactMoney(amount, full = formatMoney) {
   const value = BigInt(amount);
   const magnitude = value < 0n ? -value : value;

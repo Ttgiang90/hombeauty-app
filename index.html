@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="./css/themes.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/screens.css">
+  <link rel="stylesheet" href="./css/workspace.css">
 </head>
 
 <body>
@@ -43,17 +44,36 @@
     <header id="app-header" class="app-header">
       <div class="brand">
         <span class="brand-name">Hôm Beauty</span>
-        <span class="brand-subtitle">Sổ tay kinh doanh</span>
       </div>
 
-      <div id="header-quick-actions" role="group" aria-label="Ghi thu chi nhanh" hidden></div>
+      <time id="header-date"></time>
     </header>
 
-    <div id="connection-status"
-         class="connection-status"
-         role="status"
-         hidden>
-      Đang ngoại tuyến
+    <div id="app-status">
+      <div id="connection-status"
+           class="connection-status"
+           role="status"
+           hidden>
+        Đang ngoại tuyến
+      </div>
+
+      <div id="update-banner"
+           class="update-banner"
+           hidden>
+
+        <p>Đã có phiên bản mới.</p>
+
+        <button id="update-button"
+                type="button">
+          Cập nhật
+        </button>
+
+        <button id="update-later"
+                type="button">
+          Để sau
+        </button>
+
+      </div>
     </div>
 
     <main id="main-content"
@@ -78,14 +98,15 @@
 
     </main>
 
+    <div id="ledger-actions" class="action-dock" role="group" aria-label="Ghi thu chi nhanh" hidden></div>
+
     <nav id="bottom-nav"
          class="bottom-nav"
          aria-label="Điều hướng chính">
 
-      <button class="nav-item active"
+      <button class="nav-item"
               type="button"
-              data-route="calendar"
-              aria-current="page">
+              data-route="appointments">
 
         <svg viewBox="0 0 24 24"
              fill="none"
@@ -99,7 +120,7 @@
           <path d="M8 14h2M14 14h2M8 17h2"/>
         </svg>
 
-        <span>Thu chi</span>
+        <span>Lịch hẹn</span>
 
       </button>
 
@@ -120,22 +141,12 @@
 
       </button>
 
-      <button class="nav-item nav-add"
-              type="button"
-              data-route="add">
-
-        <span class="add-circle">
-          <svg viewBox="0 0 24 24"
-               fill="none"
-               stroke="currentColor"
-               stroke-width="2"
-               aria-hidden="true">
-            <path d="M12 5v14M5 12h14"/>
-          </svg>
-        </span>
-
-        <span>Thêm mới</span>
-
+      <button class="nav-item active" type="button" data-route="calendar" aria-current="page">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h15V7"/>
+          <path d="M21 11h-5a3 3 0 0 0 0 6h5zM16 14h.1"/>
+        </svg>
+        <span>Thu chi</span>
       </button>
 
       <button class="nav-item"
@@ -189,24 +200,6 @@
        class="toast-root"
        role="status"
        aria-live="polite">
-  </div>
-
-  <div id="update-banner"
-       class="update-banner"
-       hidden>
-
-    <p>Đã có phiên bản mới.</p>
-
-    <button id="update-button"
-            type="button">
-      Cập nhật
-    </button>
-
-    <button id="update-later"
-            type="button">
-      Để sau
-    </button>
-
   </div>
 
   <noscript>

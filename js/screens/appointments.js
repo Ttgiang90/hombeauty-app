@@ -38,14 +38,19 @@ export function renderAppointments(main, route, options, navigate, toast) {
 
   function exit() {
     if (profile) navigate("customers", { customerId: profile });
-    else navigate(route === "book" || options?.fromAdd ? "add" : "more");
+    else navigate(options?.returnRoute || (options?.fromAdd ? "add" : "appointments"));
   }
 
   function heading(title, back) {
     generation++;
     dirty = false;
     const bar = el("div", "screen-heading");
-    bar.append(el("h2", "screen-title", title), btn("‹ Quay lại", "btn-text", back));
+    bar.append(el("h2", "screen-title", title));
+    if (back) {
+      const button = btn("‹ Quay lại", "btn-text", back);
+      button.dataset.workspaceBack = "";
+      bar.append(button);
+    }
     root.replaceChildren(bar);
     window.scrollTo(0, 0);
   }
@@ -85,7 +90,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
   }
 
   function week() {
-    heading("Lịch hẹn", exit);
+    heading("Lịch hẹn", profile || options?.fromAdd || options?.returnRoute ? exit : null);
     const monday = shift(date, -((new Date(date).getUTCDay() + 6) % 7));
     const days = weekdays.map((_, i) => shift(monday, i));
     const select = day => {
@@ -172,7 +177,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
     if (row.status !== "pending" || row.transactionId) return;
     const onBack = () => navigate("appointments", { ...options, date: row.businessDate });
     root.append(btn("Ghi thu", "btn-primary", () => navigate("income", {
-      appointment: row, initialDate: row.businessDate, initialCustomerId: row.customerId, onBack
+      appointment: row, returnRoute: "appointments", initialDate: row.businessDate, initialCustomerId: row.customerId, onBack
     })));
     load(Promise.all([cards.listCards(row.businessDate), listCustomers()]), (list, customers) => {
       const owners = new Map(customers.map(c => [c.id, c]));

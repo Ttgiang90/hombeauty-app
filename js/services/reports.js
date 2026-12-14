@@ -306,7 +306,7 @@ function summarize({ events, expenses }, range, sort) {
   };
 }
 
-function monthlyKpi(events, date, reference, target, { kpiMode = "month", kpiRange }) {
+export function monthlyKpi(events, date, reference, target, { kpiMode = "month", kpiRange }) {
   const { selected, actual } = reportPeriod({ date, reference });
   const sumRange = range => events.reduce((sum, e) => e.row.businessDate >= range.start &&
     e.row.businessDate <= range.end ? sum + e.revenue : sum, 0n);

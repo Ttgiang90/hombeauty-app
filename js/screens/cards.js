@@ -22,6 +22,7 @@ function screen(main, title, back) {
   const root = el("section", "screen card-view");
   const heading = el("div", "screen-heading");
   heading.append(el("h2", "screen-title", title), btn("‹ Quay lại", "btn-text", back));
+  heading.lastElementChild.dataset.workspaceBack = "";
   root.append(heading);
   main.replaceChildren(root);
   return root;
@@ -119,15 +120,15 @@ function copyControl(box, card, toast) {
   }), manual);
 }
 
-function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId) {
+function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId, initialDate) {
   let busy = false;
   let dirty = false;
   loadInto(root, async () => {
     const [card, catalog, edit] = await Promise.all([
-      cards.getCard(id, appointment?.businessDate), getActiveCatalog(),
+      cards.getCard(id, initialDate ?? appointment?.businessDate), getActiveCatalog(),
       transactionId ? maintenance.getRecord("income", transactionId) : null
     ]);
-    if (appointment && card?.customerId !== ownerId) throw new Error("Chủ thẻ đã thay đổi");
+    if ((appointment || ownerId) && card?.customerId !== ownerId) throw new Error("Chủ thẻ đã thay đổi");
     const record = edit?.transaction;
     if (edit?.refunds.refunded) {
       root.append(el("p", "card", "Đang khóa sửa và xóa lượt dùng vì còn khoản hoàn. Xem chi tiết trong Thu chi."));
@@ -143,7 +144,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
     const form = el("form", "card card-sale card-use");
     const count = numeric(usage?.sessionsUsed ?? 1);
     const balance = el("output");
-    const date = input("date", record?.businessDate ?? appointment?.businessDate ?? today());
+    const date = input("date", record?.businessDate ?? initialDate ?? appointment?.businessDate ?? today());
     date.required = true;
     date.min = card.purchaseDate;
     if (card.expiryDate) date.max = card.expiryDate;
@@ -349,7 +350,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
         busy = form.inert = false;
         refresh();
       }
-      onSaved();
+      onSaved(date.value);
     }
     markMoneyClean(form);
     root.append(form);
@@ -425,7 +426,7 @@ function showDetail(root, options, navigate, toast, origin) {
   return guardForm(() => busy, () => false);
 }
 
-function saleForm(root, toast, initialId, onSaved, id) {
+function saleForm(root, toast, initialId, onSaved, id, initialDate) {
   let busy = false;
   let dirty = false;
   loadInto(root, async () => {
@@ -455,7 +456,7 @@ function saleForm(root, toast, initialId, onSaved, id) {
     const total = el("output", "text-primary", "Tổng lượt: —");
     const price = moneyInput();
     const actual = moneyInput();
-    const date = input("date", today());
+    const date = input("date", initialDate ?? today());
     date.required = true;
     const limited = input("checkbox");
     const toggle = el("label", "expiry-toggle");
@@ -569,13 +570,16 @@ export function renderCardScreen(main, route, options, navigate, toast) {
   const origin = options?.origin || { route: route === "cards" ? "more" : "add" };
   const titles = { "use-card": "Sử dụng thẻ", cards: "Thẻ dịch vụ", "sell-card": "Bán thẻ", "card-detail": "Chi tiết thẻ" };
   const detail = () => navigate("card-detail", { id: options.id, origin });
-  const done = options?.onBack ?? (options?.fromLedger ? () => navigate("calendar") : detail);
+  const back = () => navigate(origin.route, origin);
+  const done = options?.onBack ?? (options?.onUsed ? back :
+    options?.fromLedger ? () => navigate("calendar") : detail);
   const editing = route === "sell-card" && options?.id;
   const title = editing ? "Sửa thông tin thẻ" : options?.transactionId ? "Sửa lượt dùng thẻ" : titles[route];
-  const root = screen(main, title, editing ? detail : route === "use-card" ? done : () => navigate(origin.route, origin));
-  if (route === "use-card") return usageForm(root, toast, options.id, done, options.transactionId,
-    options.appointment, options.ownerId);
+  const root = screen(main, title, editing ? detail : route === "use-card" ? done : back);
+  if (route === "use-card") return usageForm(root, toast, options.id, options.onUsed ?? done, options.transactionId,
+    options.appointment, options.ownerId, options.onUsed ? origin.initialDate : undefined);
   if (route === "cards") renderCardList(root, navigate, null, options?.keyword);
   else if (route === "card-detail") return showDetail(root, options, navigate, toast, origin);
-  else return saleForm(root, toast, origin.customerId, id => navigate("card-detail", { id, origin }), editing);
+  else return saleForm(root, toast, origin.initialCustomerId ?? origin.customerId,
+    id => navigate("card-detail", { id, origin }), editing, origin.initialDate);
 }

@@ -3,8 +3,8 @@
 /* BRAND */
 
 .brand {
-  display: grid;
-  grid-template-columns: 48px auto;
+  display: flex;
+  min-width: 0;
   column-gap: var(--space-2);
   align-items: center;
   line-height: 1.25;
@@ -14,7 +14,7 @@
    y=3.7–38.2px. Position the mask without stretching or cropping any strokes. */
 .brand::before {
   content: "";
-  grid-row: span 2;
+  flex-shrink: 0;
   width: 48px;
   height: 36px;
   background: var(--primary);
@@ -23,21 +23,25 @@
 }
 
 .brand-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: var(--type-title);
   font-weight: 600;
   letter-spacing: -0.5px;
   color: var(--primary-dark);
 }
 
-.brand-subtitle {
-  font-size: 12px;
-  color: var(--text-secondary);
-}
+.no-logo::before { display: none; }
+.brand-name[data-font="serif"] { font-family: Georgia, "Times New Roman", serif; }
+.brand-name[data-font="bold"] { font-weight: 850; }
+
+.app-header { gap: 8px; }
+#header-date { color: var(--text-secondary); font-size: 14px; flex: none; }
 
 @media (max-width: 359px) {
   .brand { column-gap: var(--space-1); }
-  .brand-name { font-size: 16px; }
-  .brand-subtitle { font-size: 11px; }
+  .brand-name { font-size: 17px; }
 }
 
 /* Shared outline icons and quick actions */
@@ -47,19 +51,13 @@
   height: 20px;
 }
 
-#header-quick-actions {
-  display: flex;
-  gap: var(--space-2);
-}
-
 [data-quick-finance] {
   display: flex;
-  flex-direction: column;
+  flex: 1;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-width: 62px;
-  font-size: 12px;
+  gap: 8px;
+  font-size: 16px;
   font-weight: 600;
   border-radius: var(--radius-sm);
 }
@@ -126,22 +124,6 @@
   background: var(--primary-soft);
   box-shadow: 0 0 0 3px var(--primary-soft);
   border-radius: var(--radius-sm);
-}
-
-.nav-add {
-  gap: 2px;
-}
-
-.add-circle {
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent);
-  box-shadow: var(--shadow-sm);
 }
 
 @media (max-width: 359px) {
@@ -519,11 +501,7 @@ body.modal-open {
 /* UPDATE BANNER */
 
 .update-banner {
-  position: fixed;
-  top: calc(var(--safe-top) + 12px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 160;
+  margin: 6px auto;
   width: calc(100% - 24px - var(--safe-left) - var(--safe-right));
   max-width: 460px;
   padding: 12px;

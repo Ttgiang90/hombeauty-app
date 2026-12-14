@@ -1,4 +1,4 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.31
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.32
 
 Ngày cập nhật: 14/12/2026 (UTC)
 Repository: hombeauty-app
@@ -9,13 +9,15 @@ Database version: 3
 
 [V0.8.1.1 – Design System Foundation](docs/v0811/README.md) đã vào `main` qua [PR #41](https://github.com/Ttgiang90/hombeauty-app/pull/41) tại `3480df0`. Chủ sản phẩm xác nhận **nghiệm thu iPhone 3/3**.
 
-[V0.8.1.2 – Brand, Money & Soft Color](docs/v0812/README.md) dùng `0.8.1.2-dev` trên nhánh review. Bản này chưa nghiệm thu thiết bị, chưa đồng bộ release hoặc triển khai TEST.
+[V0.8.1.2 – Brand, Money & Soft Color](docs/v0812/README.md) đã vào `main` qua [PR #42](https://github.com/Ttgiang90/hombeauty-app/pull/42) tại `50e716486084a249e10a0487a5f1b07a805226c9`. Chủ sản phẩm xác nhận **nghiệm thu iPhone 3/3 và chính thức hoàn thành V0.8.1**.
+
+[V0.8.2.1 – Core Workspace](docs/v0821/README.md) dùng `0.8.2.1-dev` trên nhánh review. Chưa nghiệm thu thiết bị, chưa đồng bộ release hoặc triển khai TEST.
 
 **Đã hoàn thành V0.1–V0.7.** Chủ sản phẩm chốt V0.7 sau [nghiệm thu E đạt 2/2](#e--nghiệm-thu-tổng-hợp). Xem [kế hoạch tinh chỉnh giao diện](#10-milestone-08--v08).
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.30
-- TECHNICAL_SPEC.md V1.30
+- MASTER_CONTEXT.md V1.31
+- TECHNICAL_SPEC.md V1.31
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -736,13 +738,19 @@ Tiêu chí nghiệm thu:
 **V0.8.1.2 – Brand, Money & Soft Color · `0.8.1.2-dev`**
 
 - Đã gắn logo PNG chính thức, dùng chung ô tiền kể cả KPI hiện có và làm dịu sáu theme sáng. [Ảnh và bảng màu đối chiếu](docs/v0812/README.md).
-- Chờ review trên thiết bị. Khi tối ưu lịch, cần quyết định cách hiển thị số dài như 1.250.001. Chưa đổi điều hướng, bố cục Thu chi, Gói, app icon hoặc splash screen.
+- Chủ sản phẩm nghiệm thu iPhone 3/3 tại PR #42. Hoàn thành V0.8.1.
 
-**Quy chuẩn tiền tệ V0.8.1.2**
+**V0.8.2.1 – Core Workspace · `0.8.2.1-dev`**
+
+- Đang review điều hướng, nhận diện đầu trang, Thu chi, Ghi thu và Ghi chi. Xem [ảnh trước/sau và các bước nghiệm thu](docs/v0821/README.md).
+- Chưa nghiệm thu iPhone hoặc MagicPad. Chưa thay đổi nghiệp vụ gói, thẻ, hoàn tiền, phân bổ hay an toàn dữ liệu.
+
+**Quy chuẩn tiền tệ V0.8.2.1**
 
 - Dùng K/M trên lịch tháng, trong danh mục và bộ chọn dịch vụ. Ví dụ gồm 50K, 150K, 800K, 1M, 1,25M và 1,5M.
 - Hiển thị đầy đủ số tiền và đơn vị đồng ở chi tiết giao dịch, tổng tiền và báo cáo. Hỗ trợ dấu phân cách hàng nghìn khi nhập tiền.
-- Chỉ dùng K/M khi biểu diễn chính xác với tối đa hai chữ số thập phân. Số khác giữ nguyên định dạng đầy đủ. Chưa chốt làm tròn cho lịch. Giữ số nguyên VND trong DB và thuật toán phân bổ doanh thu.
+- Riêng lịch tháng, chủ sản phẩm duyệt làm tròn đến giá trị gần nhất. Dưới 1.000 đồng giữ đủ số. Từ 1.000 đồng dùng K với tối đa một chữ số thập phân. Từ một triệu dùng M với tối đa hai chữ số thập phân. Ví dụ 12.345 → 12,3K, 125.500 → 125,5K, 999.950 → 1M, 1.256.789 → 1,26M. Làm tròn trị tuyệt đối rồi đặt lại dấu. Ngày không phát sinh để trống.
+- Danh mục và bộ chọn dịch vụ chỉ dùng K/M nếu biểu diễn chính xác với tối đa hai chữ số thập phân. Giữ nguyên VND trong DB và thuật toán phân bổ doanh thu.
 
 Mục tiêu:
 Hoàn thiện trải nghiệm sử dụng thực tế.
@@ -929,7 +937,7 @@ https://ttgiang90.github.io/hombeauty-app/
 
 **Giai đoạn hiện tại · V0.8 – UI Refinement**
 
-Đích TEST riêng, không triển khai V0.8.1.2 trong đợt review này
+Đích TEST riêng, không triển khai V0.8.2.1 trong đợt review này
 https://hombeauty-app.github.io/
 
 Database:
@@ -952,6 +960,7 @@ Milestone đã nghiệm thu trong phạm vi hiện hành:
 - V0.6.5.1 KPI Progress Tracking (iPhone 2/2, PR #22, `daabcbe`).
 - V0.7 Data Safety (iPhone và MagicPad 2/2, PR #39, `a32f6b1`).
 - V0.8.1.1 Design System Foundation (iPhone 3/3, PR #41, `3480df0`).
+- V0.8.1.2 Brand, Money & Soft Color (iPhone 3/3, PR #42, `50e7164`). Hoàn thành V0.8.1.
 
 Kết quả kiểm thử do chủ sản phẩm xác nhận trên thiết bị thử nghiệm:
 
@@ -984,4 +993,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.31
+END OF DEVELOPMENT ROADMAP V1.32

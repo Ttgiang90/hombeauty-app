@@ -73,7 +73,7 @@ async function run(browser) {
   await click("Lưu khoản chi");
   const daily = page.locator(".calendar-day .calendar-day-expense");
   await daily.waitFor();
-  assert.equal(await daily.innerText(), "1.250.001");
+  assert.equal(await daily.innerText(), "1,25M");
   assert.equal((await snapshot(page)).expenses[0].amount, 1250001);
   for (const width of [320,390,768]) {
     await page.setViewportSize({width, height:844});

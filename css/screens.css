@@ -99,7 +99,6 @@
 /* MONTHLY FINANCIAL SUMMARY */
 
 .month-summary {
-  padding: var(--space-3) var(--gutter);
   background: var(--surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
@@ -107,15 +106,14 @@
 
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
 }
 
 .summary-item {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 5px;
 }
 
 .summary-label {
@@ -138,20 +136,7 @@
   color: var(--expense);
 }
 
-.summary-balance {
-  margin-top: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.summary-balance .summary-value {
-  color: var(--primary-dark);
-}
+.summary-balance { color: var(--primary-dark); }
 
 /* MONTHLY REVENUE KPI */
 
@@ -290,39 +275,6 @@
 .calendar-day-expense {
   color: var(--expense);
 }
-
-.calendar-legend span { font-size: 12px; }
-
-.calendar-legend {
-  display: flex;
-  justify-content: center;
-  gap: 18px;
-  padding: 10px 4px 2px;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.legend-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-}
-
-.legend-income {
-  background: var(--income);
-}
-
-.legend-expense {
-  background: var(--expense);
-}
-
-/* DAILY DETAILS */
 
 .daily-section {
   display: flex;
