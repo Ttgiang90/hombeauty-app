@@ -1,6 +1,6 @@
 # V0.8.1.1 · Design System Foundation
 
-**Bản review `0.8.1.1-dev`** từ `main` tại `eef8f68`. Chưa nghiệm thu iPhone. Bản TEST V0.7 và repository phát hành giữ nguyên.
+**Bản `0.8.1.1-dev`** từ `eef8f68` đã vào `main` qua [PR #41](https://github.com/Ttgiang90/hombeauty-app/pull/41) tại `3480df0`. Chủ sản phẩm đã xác nhận nghiệm thu iPhone **3/3**.
 
 ## Cách dùng
 
@@ -94,7 +94,7 @@ Chạy `CHROMIUM=/usr/bin/chromium npm test` trên Node 24.22.3 và Chromium 156
 - Kiểm thử gồm `tests/appearance.cjs`, `tests/browser.sh`, `tests/production.mjs` và các tham chiếu phiên bản/cache trong `tests/{backup,legacy-audit,refunds,release,server,update-safety}.cjs`.
 - Tài liệu gồm `MASTER_CONTEXT.md` V1.29, `TECHNICAL_SPEC.md` V1.29, `ROADMAP.md` V1.30 và báo cáo cùng tám ảnh trong `docs/v0811/`.
 
-## Chờ nghiệm thu thực tế
+## Danh sách kiểm tra thực tế của V0.8.1.1
 
 1. Trên iPhone, kiểm tra Safari và PWA ở Sáng, Tối, Theo hệ thống. Đóng mở lại khi offline. Kiểm tra màu thanh trạng thái, vùng tai thỏ và thanh Home ở cả hai hướng.
 2. Thử Ghi thu, Ghi chi, tạo khách nhanh và hủy dialog với bàn phím thật. Kiểm tra cuộn tới nút cuối, zoom khi focus, thao tác một tay và VoiceOver.

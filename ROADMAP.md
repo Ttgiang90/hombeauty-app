@@ -1,4 +1,4 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.30
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.31
 
 Ngày cập nhật: 14/12/2026 (UTC)
 Repository: hombeauty-app
@@ -7,13 +7,15 @@ Database version: 3
 
 **Giai đoạn hiện tại · V0.8 – UI Refinement**
 
-**V0.8.1.1 – Design System Foundation** đang chờ review và nghiệm thu thiết bị. Bản TEST đang chạy là `0.7.5.7.1-dev` (PR #39, `a32f6b1`).
+[V0.8.1.1 – Design System Foundation](docs/v0811/README.md) đã vào `main` qua [PR #41](https://github.com/Ttgiang90/hombeauty-app/pull/41) tại `3480df0`. Chủ sản phẩm xác nhận **nghiệm thu iPhone 3/3**.
+
+[V0.8.1.2 – Brand, Money & Soft Color](docs/v0812/README.md) dùng `0.8.1.2-dev` trên nhánh review. Bản này chưa nghiệm thu thiết bị, chưa đồng bộ release hoặc triển khai TEST.
 
 **Đã hoàn thành V0.1–V0.7.** Chủ sản phẩm chốt V0.7 sau [nghiệm thu E đạt 2/2](#e--nghiệm-thu-tổng-hợp). Xem [kế hoạch tinh chỉnh giao diện](#10-milestone-08--v08).
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.29
-- TECHNICAL_SPEC.md V1.29
+- MASTER_CONTEXT.md V1.30
+- TECHNICAL_SPEC.md V1.30
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -728,15 +730,19 @@ Tiêu chí nghiệm thu:
 
 **V0.8.1.1 – Design System Foundation · `0.8.1.1-dev`**
 
-- Đã triển khai lớp giao diện chung, ba chế độ hiển thị, 12 bảng màu, SVG nội bộ và kiểm thử tự động trên nhánh review. Xem [bảng màu, ảnh và kết quả](docs/v0811/README.md).
-- Chờ chủ sản phẩm kiểm tra iPhone và tablet. Chưa triển khai TEST. Giữ các mục nghiệm thu V0.8 bên dưới ở trạng thái mở.
-- Logo, ô nhập tiền, Gói, KPI mới và bố cục nghiệp vụ nằm ngoài đợt này. Giữ nguyên V0.7 đã nghiệm thu.
+- Đã triển khai lớp giao diện chung, ba chế độ hiển thị, 12 bảng màu, SVG nội bộ và kiểm thử tự động. Xem [bảng màu, ảnh và kết quả](docs/v0811/README.md).
+- Chủ sản phẩm đã nghiệm thu iPhone 3/3. Các mục nghiệm thu chung của V0.8 vẫn mở.
 
-**Quy chuẩn tiền tệ V0.8 đã chốt, chưa triển khai**
+**V0.8.1.2 – Brand, Money & Soft Color · `0.8.1.2-dev`**
+
+- Đã gắn logo PNG chính thức, dùng chung ô tiền kể cả KPI hiện có và làm dịu sáu theme sáng. [Ảnh và bảng màu đối chiếu](docs/v0812/README.md).
+- Chờ review trên thiết bị. Khi tối ưu lịch, cần quyết định cách hiển thị số dài như 1.250.001. Chưa đổi điều hướng, bố cục Thu chi, Gói, app icon hoặc splash screen.
+
+**Quy chuẩn tiền tệ V0.8.1.2**
 
 - Dùng K/M trên lịch tháng, trong danh mục và bộ chọn dịch vụ. Ví dụ gồm 50K, 150K, 800K, 1M, 1,25M và 1,5M.
 - Hiển thị đầy đủ số tiền và đơn vị đồng ở chi tiết giao dịch, tổng tiền và báo cáo. Hỗ trợ dấu phân cách hàng nghìn khi nhập tiền.
-- Database luôn lưu chính xác số nguyên VND. Quy tắc làm tròn khi rút gọn còn mở, tách biệt với làm tròn khi phân bổ doanh thu.
+- Chỉ dùng K/M khi biểu diễn chính xác với tối đa hai chữ số thập phân. Số khác giữ nguyên định dạng đầy đủ. Chưa chốt làm tròn cho lịch. Giữ số nguyên VND trong DB và thuật toán phân bổ doanh thu.
 
 Mục tiêu:
 Hoàn thiện trải nghiệm sử dụng thực tế.
@@ -923,7 +929,7 @@ https://ttgiang90.github.io/hombeauty-app/
 
 **Giai đoạn hiện tại · V0.8 – UI Refinement**
 
-Đích đang chạy TEST V0.7.5.7.1-dev (PR #39, `a32f6b1`)
+Đích TEST riêng, không triển khai V0.8.1.2 trong đợt review này
 https://hombeauty-app.github.io/
 
 Database:
@@ -945,6 +951,7 @@ Milestone đã nghiệm thu trong phạm vi hiện hành:
 - V0.6.5 KPI & Report Export (iPhone 2/2, PR #21, `ae98769`).
 - V0.6.5.1 KPI Progress Tracking (iPhone 2/2, PR #22, `daabcbe`).
 - V0.7 Data Safety (iPhone và MagicPad 2/2, PR #39, `a32f6b1`).
+- V0.8.1.1 Design System Foundation (iPhone 3/3, PR #41, `3480df0`).
 
 Kết quả kiểm thử do chủ sản phẩm xác nhận trên thiết bị thử nghiệm:
 
@@ -977,4 +984,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.30
+END OF DEVELOPMENT ROADMAP V1.31

@@ -1,3 +1,4 @@
+import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges } from "../money.js";
 import { maintenance } from "../services/finance-maintenance.js";
 import { cards, cardMessage, sameService } from "../services/cards.js";
 import { listCustomers } from "../services/customers.js";
@@ -151,8 +152,8 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
     note.value = record?.note ?? "";
     note.maxLength = 5000;
     note.placeholder = "Có thể ghi tên người dùng chung";
-    const actual = numeric(0);
-    const difference = numeric(0);
+    const actual = moneyInput(0);
+    const difference = moneyInput(0);
     const save = el("button", "btn btn-primary btn-block", edit ? "Lưu thay đổi" : "Xác nhận sử dụng");
     save.type = "submit";
     const rows = [];
@@ -172,11 +173,18 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
         panel.hidden = upgrade === choice || rows.some(row => row.choice === choice);
         promote.disabled = Boolean(upgrade);
       }
-      const total = rows.reduce((sum, row) => sum + Number(row.qty.value) * Number(row.price.value),
-        upgrade ? Number(difference.value) : 0);
       actual.readOnly = !rows.length && !upgrade;
       if (actual.readOnly) auto = true;
-      if (auto) actual.value = Number.isSafeInteger(total) ? total : "";
+      if (auto) {
+        try {
+          const total = rows.reduce((sum, row) =>
+            sum + integer(row.qty.value, "Số lượng") * readMoney(row.price, "Đơn giá"),
+            upgrade ? readMoney(difference, "Chênh lệch") : 0);
+          setMoney(actual, Number.isSafeInteger(total) ? total : null);
+        } catch {
+          setMoney(actual, null);
+        }
+      }
     }
     function change() {
       dirty = true;
@@ -204,7 +212,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
     const fee = field("Tổng tiền chênh lệch (đ)", difference);
     function resetUpgrade(initial) {
       upgrade = null;
-      difference.value = 0;
+      setMoney(difference, 0);
       replacement.replaceChildren(replacement.firstChild);
       buildServicePicker(replacement, catalog, choice => {
         upgrade = choice;
@@ -228,7 +236,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
     const covered = edit?.items.find(row => row.cardUsageId);
     const feeItem = edit?.items.find(row => row.isUpgradeSurcharge);
     resetUpgrade(covered && (feeItem || !sameService(covered, card)) ? covered : null);
-    difference.value = feeItem?.unitPrice ?? 0;
+    setMoney(difference, feeItem?.unitPrice ?? 0);
     const extra = section("Thêm dịch vụ ngoài thẻ");
     const lines = el("div");
     extra.append(lines);
@@ -238,7 +246,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
     }
     function addExtra(choice) {
       const line = el("div", "card");
-      const row = { choice, qty: numeric(choice.quantity ?? 1), price: numeric(choice.unitPrice ?? choice.price) };
+      const row = { choice, qty: numeric(choice.quantity ?? 1), price: moneyInput(choice.unitPrice ?? choice.price) };
       rows.push(row);
       line.append(el("strong", "", choice.title ?? serviceName(choice)), field("Số lượng", row.qty),
         field("Đơn giá (đ)", row.price), btn("Bỏ dịch vụ", "btn-text", () => {
@@ -286,13 +294,14 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
       for (const row of edit.items.sort((a, b) => a.position - b.position)) {
         if (!row.cardUsageId && !row.isUpgradeSurcharge) addExtra(row);
       }
-      actual.value = record.receivedAmount;
+      setMoney(actual, record.receivedAmount);
       auto = record.receivedAmount === record.subtotal;
       dirty = false;
     }
     actual.oninput = () => { auto = false; };
     form.oninput = form.onchange = event => {
-      if (event.target.type !== "search") change();
+      if (event.target.matches("[data-money]")) refresh();
+      else if (event.target.type !== "search") change();
     };
     form.append(field("Thực thu (đ)", actual), save);
     refresh();
@@ -300,7 +309,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
       form.append(btn("Xóa giao dịch", "btn-text btn-block", () => {
         if (!busy && confirm("Xóa giao dịch sử dụng thẻ đã lưu? Hoàn lại " + usage.sessionsUsed +
             " lượt và loại " + formatMoney(record.receivedAmount) + " khỏi doanh thu." +
-            (dirty ? " Các thay đổi chưa lưu sẽ bị bỏ." : ""))) submit(true);
+            (dirty || hasMoneyChanges(root) ? " Các thay đổi chưa lưu sẽ bị bỏ." : ""))) submit(true);
       }));
     }
     form.onsubmit = event => {
@@ -317,11 +326,11 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
           const payload = { operationId,
             cardId: id, expectedCardUpdatedAt: card.updatedAt, businessDate: date.value, note: note.value,
             sessionsUsed: integer(count.value, "Số lượt"), upgrade,
-            surcharge: integer(difference.value, "Chênh lệch"),
+            surcharge: readMoney(difference, "Chênh lệch"),
             extras: rows.map(({ choice, qty, price }) => ({
-              ...choice, quantity: integer(qty.value, "Số lượng"), unitPrice: integer(price.value, "Đơn giá")
+              ...choice, quantity: integer(qty.value, "Số lượng"), unitPrice: readMoney(price, "Đơn giá")
             })),
-            receivedAmount: integer(actual.value, "Thực thu")
+            receivedAmount: readMoney(actual, "Thực thu")
           };
           if (appointment) {
             payload.appointmentId = appointment.id;
@@ -332,6 +341,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
           else await cards.useCard(payload);
         }
         dirty = false;
+        markMoneyClean(root);
       } catch (error) {
         toast(error.message || "Không thể trừ lượt", true);
         return;
@@ -341,9 +351,10 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
       }
       onSaved();
     }
+    markMoneyClean(form);
     root.append(form);
   });
-  return guardForm(() => busy, () => dirty);
+  return guardForm(() => busy, () => dirty || hasMoneyChanges(root));
 }
 
 function showDetail(root, options, navigate, toast, origin) {
@@ -442,8 +453,8 @@ function saleForm(root, toast, initialId, onSaved, id) {
     const bought = numeric();
     const bonus = numeric(0);
     const total = el("output", "text-primary", "Tổng lượt: —");
-    const price = numeric();
-    const actual = numeric();
+    const price = moneyInput();
+    const actual = moneyInput();
     const date = input("date", today());
     date.required = true;
     const limited = input("checkbox");
@@ -473,7 +484,9 @@ function saleForm(root, toast, initialId, onSaved, id) {
     );
     let auto = true;
     actual.oninput = () => { auto = false; };
-    price.oninput = () => { if (auto) actual.value = price.value; };
+    price.oninput = () => {
+      if (auto) setMoney(actual, price.validity.valid ? readMoney(price, "Giá bán") : null);
+    };
     bought.oninput = bonus.oninput = () => {
       const sum = Number(bought.value) + Number(bonus.value);
       total.textContent = "Tổng lượt: " + (bought.validity.valid && bonus.validity.valid &&
@@ -484,8 +497,8 @@ function saleForm(root, toast, initialId, onSaved, id) {
       bought.value = card.purchasedSessions;
       bonus.value = card.bonusSessions;
       bought.oninput();
-      price.value = card.salePrice;
-      actual.value = card.receivedAmount;
+      setMoney(price, card.salePrice);
+      setMoney(actual, card.receivedAmount);
       date.value = card.purchaseDate;
       limited.checked = Boolean(card.expiryDate);
       expiry.value = card.expiryDate ?? "";
@@ -495,7 +508,7 @@ function saleForm(root, toast, initialId, onSaved, id) {
       if (card.hasActiveUsage) bought.disabled = bonus.disabled = limited.disabled = expiry.disabled = true;
     }
     form.oninput = form.onchange = event => {
-      if (event.target.type !== "search") dirty = true;
+      if (!event.target.matches("[data-money], [type=search]")) dirty = true;
     };
     form.onsubmit = async event => {
       event.preventDefault();
@@ -511,8 +524,8 @@ function saleForm(root, toast, initialId, onSaved, id) {
           customerId: getCustomer(), serviceId: service.serviceId, variantId: service.variantId,
           purchasedSessions: integer(bought.value, "Lượt mua"),
           bonusSessions: integer(bonus.value, "Lượt tặng"),
-          salePrice: integer(price.value, "Giá bán"),
-          receivedAmount: integer(actual.value, "Thực thu"),
+          salePrice: readMoney(price, "Giá bán"),
+          receivedAmount: readMoney(actual, "Thực thu"),
           businessDate: date.value, expiryDate: limited.checked ? expiry.value : null,
           note: note.value
         };
@@ -520,6 +533,7 @@ function saleForm(root, toast, initialId, onSaved, id) {
           ...payload, expectedUpdatedAt: card.updatedAt
         }) : await cards.sellCard(payload);
         dirty = false;
+        markMoneyClean(root);
       } catch (error) {
         toast(error.message || "Không thể lưu thẻ", true);
         return;
@@ -530,9 +544,10 @@ function saleForm(root, toast, initialId, onSaved, id) {
       }
       onSaved(saved.card.id);
     };
+    markMoneyClean(form);
     root.append(form);
   });
-  return guardForm(() => busy, () => dirty);
+  return guardForm(() => busy, () => dirty || hasMoneyChanges(root));
 }
 
 function guardForm(isBusy, isDirty) {

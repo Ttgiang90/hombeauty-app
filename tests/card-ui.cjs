@@ -127,7 +127,7 @@ async function cardUI(browser, url) {
     await label("Lượt mua").fill("5");
     assert.equal(await label("Lượt tặng").inputValue(), "0");
     await label("Giá bán (đ)").fill("100000");
-    assert.equal(await label("Thực thu (đ)").inputValue(), "100000");
+    assert.equal(await label("Thực thu (đ)").inputValue(), "100.000");
   }
 
   await page.addInitScript(require("./fixture-write.cjs"));
@@ -189,7 +189,7 @@ async function cardUI(browser, url) {
   await label("Ghi chú").fill("<img> " + "x".repeat(150));
   page.once("dialog", d => d.dismiss());
   await back();
-  assert.equal(await label("Thực thu (đ)").inputValue(), "85000");
+  assert.equal(await label("Thực thu (đ)").inputValue(), "85.000");
   await label("Có ngày hết hạn").check();
   await label("Ngày hết hạn").fill("2000-01-01");
   await click("Lưu thẻ");
@@ -396,10 +396,11 @@ async function cardUI(browser, url) {
   await panels.first().getByLabel("Tìm dịch vụ").fill("goi");
   await panels.first().getByText("Gội TEST", { exact: true }).click();
   await label("Tổng tiền chênh lệch (đ)").fill("15000");
+  assert.equal(await label("Tổng tiền chênh lệch (đ)").inputValue(), "15.000");
   await click("Thêm dịch vụ ngoài thẻ");
   await panels.last().getByText("Gội TEST · Dài", { exact: true }).click();
   await label("Số lượng").fill("2");
-  assert.equal(await label("Thực thu (đ)").inputValue(), "135000");
+  assert.equal(await label("Thực thu (đ)").inputValue(), "135.000");
   await label("Thực thu (đ)").fill("120000");
   await widths();
   await click("Xác nhận sử dụng");
@@ -415,7 +416,7 @@ async function cardUI(browser, url) {
   await nav("calendar");
   await main.getByText(/Sử dụng thẻ · Gội TEST · 1 lượt/).locator("..")
     .getByText("Sửa hoặc xóa lượt dùng ›").click();
-  assert.equal(await label("Thực thu (đ)").inputValue(), "120000");
+  assert.equal(await label("Thực thu (đ)").inputValue(), "120.000");
   await label("Số lượt sử dụng").fill("3");
   await label("Ghi chú").fill("Sửa ngoại tuyến");
   await widths();

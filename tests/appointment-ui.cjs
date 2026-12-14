@@ -242,12 +242,12 @@ async function appointmentUI(browser, url) {
   await at("10:00").click();
   await click("Ghi thu");
   const actual = label("Thực thu (đ)");
-  assert.equal(await actual.inputValue(), "50000");
+  assert.equal(await actual.inputValue(), "50.000");
   assert.equal(await main.locator("input[type=date]").inputValue(), "2031-02-01");
   await actual.fill("40000");
   page.once("dialog", d => d.dismiss());
   await page.click("#update-button");
-  assert.equal(await actual.inputValue(), "40000");
+  assert.equal(await actual.inputValue(), "40.000");
   page.once("dialog", d => d.accept());
   await back();
   await at("10:00").getByText("Chờ phục vụ").waitFor();
@@ -308,7 +308,7 @@ async function appointmentUI(browser, url) {
     await click(amount ? "Bỏ dịch vụ" : "Bỏ nâng cấp");
     assert.ok(await confirmUse.isDisabled());
     await click(select);
-    assert.equal(await actual.inputValue(), String(amount));
+    assert.equal(await actual.inputValue(), amount.toLocaleString("vi-VN"));
     await confirmUse.click();
     await at(time).getByText("Đã hoàn thành").waitFor();
     const transaction = (await records("transactions")).find(t => t.appointmentId === booking.id);

@@ -253,8 +253,8 @@
 }
 
 .calendar-day.today .calendar-day-number {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 600;
 }
 
@@ -270,7 +270,7 @@
 }
 
 .calendar-day.today.selected .calendar-day-number {
-  color: var(--on-primary);
+  color: var(--on-accent);
 }
 
 .calendar-day-income,
@@ -942,8 +942,12 @@
 .appointment-day strong { font-size: 16px; }
 .appointment-day[aria-current] { box-shadow: inset 0 0 0 1px var(--primary); }
 .appointment-week .appointment-day[aria-pressed="true"] {
-  background: var(--primary-dark);
-  color: var(--on-primary);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+:root:not([data-mode="dark"]) .appointment-day[aria-pressed="true"],
+:root:not([data-mode="dark"]) .calendar-day.today .calendar-day-number {
+  box-shadow: inset 0 0 0 1.5px var(--primary);
 }
 .appointment-day::after {
   content: "";
@@ -982,7 +986,7 @@
   border-radius: 12px;
 }
 .rp-filter [aria-pressed=true] { background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--primary); }
-.rp-row:first-child [aria-pressed=true] { background: var(--primary-dark); color: var(--on-primary); }
+.rp-row:first-child [aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
 .rp-filter label { flex: 1; min-width: 0; font-size: 13px; }
 .rp-filter input { padding: 8px 4px; }
 .rp-row:has(b) { align-items: center; text-align: center; font-size: 15px; }

@@ -1,7 +1,7 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.29
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.30
 
 Ngày: 14/12/2026 (UTC)
-Tham chiếu: MASTER_CONTEXT.md V1.29 và ROADMAP.md V1.30
+Tham chiếu: MASTER_CONTEXT.md V1.30 và ROADMAP.md V1.31
 
 **Giai đoạn hiện tại · [V0.8 – UI Refinement](ROADMAP.md#10-milestone-08--v08)**
 
@@ -10,7 +10,9 @@ Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety
 1. **iPhone** kiểm tra được file JSON cũ và xuất được bản sao lưu mới.
 2. **MagicPad** khôi phục thành công, số liệu đối chiếu khớp.
 
-V0.8 tập trung tinh chỉnh giao diện. [V0.8.1.1 – Design System Foundation](docs/v0811/README.md) dùng `0.8.1.1-dev` trên nhánh review, chưa triển khai TEST và chưa nghiệm thu iPhone. Tiếp tục dùng dữ liệu TEST trên bản V0.7 đã nghiệm thu.
+[V0.8.1.1 – Design System Foundation](docs/v0811/README.md) đã vào `main` qua [PR #41](https://github.com/Ttgiang90/hombeauty-app/pull/41) tại `3480df0`. Chủ sản phẩm xác nhận **nghiệm thu iPhone 3/3**.
+
+[V0.8.1.2 – Brand, Money & Soft Color](docs/v0812/README.md) dùng `0.8.1.2-dev` trên nhánh review. Bản này chưa nghiệm thu thiết bị, chưa đồng bộ release hoặc triển khai TEST.
 
 **Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -1218,11 +1220,15 @@ Giữ thanh điều hướng dễ tiếp cận.
 
 Trong `js/app.js`, initialDate nhận selectedDate từ lịch. initialCustomerId giữ khách ban đầu, còn onFinanceSaved nhận customerId thực tế sau lưu. Màn hình ledger dùng lại buildServicePicker từ `js/screens/finance.js`.
 
-**Quy chuẩn tiền tệ V0.8 đã chốt, chưa triển khai**
+**Quy chuẩn tiền tệ V0.8.1.2**
 
 - Dùng K/M trên lịch tháng, trong danh mục và bộ chọn dịch vụ. Ví dụ gồm 50K, 150K, 800K, 1M, 1,25M và 1,5M.
 - Hiển thị đầy đủ số tiền và đơn vị đồng ở chi tiết giao dịch, tổng tiền và báo cáo. Hỗ trợ dấu phân cách hàng nghìn khi nhập tiền.
-- Database luôn lưu chính xác số nguyên VND. Quy tắc làm tròn khi rút gọn còn mở, tách biệt với làm tròn khi phân bổ doanh thu.
+- Chỉ dùng K/M khi biểu diễn chính xác với tối đa hai chữ số thập phân. Số khác giữ nguyên định dạng đầy đủ. Chưa chốt làm tròn cho lịch. Giữ số nguyên VND trong DB và thuật toán phân bổ doanh thu.
+
+[js/money.js](js/money.js) tạo ô text với `inputmode="numeric"`. Nhận chữ số hoặc nhóm nghìn chuẩn dùng dấu chấm. `parseMoney` trả về `null` khi trống, `NaN` khi sai hoặc vượt giới hạn số nguyên an toàn. Số 0 được xét theo quy tắc từng nghiệp vụ. Tính, so sánh bản nháp và lưu dùng số nguyên. Không đổi số khi focus hoặc blur. Dán sai báo lỗi và chặn lưu đến khi sửa.
+
+Dùng chung cho thu, chi, bán và sử dụng thẻ, chênh lệch, dịch vụ ngoài thẻ, sửa giao dịch, hoàn tiền, giá dịch vụ và biến thể, mục tiêu KPI. Không áp dụng cho điện thoại, thứ tự, lượt hay số lượng. `compactMoney` dùng BigInt để kiểm tra phần dư khi chia cho 10 đồng (K) hoặc 10.000 đồng (M từ một triệu), kể cả thu ròng âm.
 
 ### 14.3. Lịch tháng
 
@@ -1242,6 +1248,8 @@ Trong `js/app.js`, initialDate nhận selectedDate từ lịch. initialCustomerI
 - `js/appearance.js` chạy trong head trước khi hiển thị. Khóa `localStorage` riêng `hombeauty.displayMode` nhận `light`, `dark` hoặc `system`. Thiếu, sai hoặc không đọc được thì dùng Sáng. Khi không ghi được, vẫn áp dụng tạm và báo cho người dùng. Chế độ không vào IndexedDB, audit, biên nhận hay JSON.
 - `data-preference` giữ lựa chọn, `data-mode` giữ chế độ thực tế. Chỉ `system` phản ứng với thay đổi `prefers-color-scheme`. Cập nhật thuộc tính HTML, `color-scheme`, `theme-color` và `aria-pressed` tại chỗ để giữ focus và bản nháp.
 - [Design tokens và cách kiểm tra](docs/v0811/README.md) dùng CSS custom properties. `js/icons.js` chứa SVG nội bộ. Build 42 file, giữ quy trình kiểm tra hash của D3 và cache `hombeauty-app-v0.8.1.1-d3-<BUILD_ID>`. Giữ DB v3/16 store và JSON v1/DB v2/14 nhóm, không migration.
+
+**V0.8.1.2** dùng PNG trong suốt `assets/hom-beauty.png` làm mặt nạ CSS theo `--primary` trong header 48px cộng safe area. Màu nền nhấn `--accent` và chữ `--on-accent` tách khỏi màu chữ chức năng. Giữ bảng màu tối. [Bảng màu và ảnh](docs/v0812/README.md). Build 44 file theo `scripts/production.json`, gồm cả PNG và module tiền. Cache `hombeauty-app-v0.8.1.2-d3-<BUILD_ID>`. Không đổi DB, backup hay cơ chế kiểm tra hash.
 
 ### 14.5. Nhập liệu
 
@@ -1630,4 +1638,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.29
+END OF TECHNICAL SPECIFICATION V1.30

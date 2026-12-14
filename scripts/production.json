@@ -1,4 +1,5 @@
 [
+  "assets/hom-beauty.png",
   "assets/icons/icon-192.png",
   "assets/icons/icon-512.png",
   "css/base.css",
@@ -12,6 +13,7 @@
   "js/db.js",
   "js/icons.js",
   "js/migrations.js",
+  "js/money.js",
   "js/screens/appointments.js",
   "js/screens/backup.js",
   "js/screens/cards.js",

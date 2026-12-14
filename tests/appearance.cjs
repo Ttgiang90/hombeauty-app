@@ -17,12 +17,18 @@ function luminance(hex) {
 }
 
 async function palette(page, theme, mode) {
+  const logo = await page.locator(".brand").evaluate(el => {
+    const style = getComputedStyle(el, "::before");
+    return [style.maskImage.includes("assets/hom-beauty.png"), style.height,
+      style.backgroundColor === getComputedStyle(el.querySelector(".brand-name")).color];
+  });
+  assert.deepEqual(logo, [true, "36px", true]);
   const colors = await page.evaluate(() => {
     const style = getComputedStyle(document.documentElement);
     const names = ["background", "surface", "surface-secondary", "primary", "primary-soft",
       "on-primary", "text", "text-secondary", "income", "expense", "danger", "warning",
       "income-soft", "expense-soft", "warning-soft", "on-status", "disabled", "disabled-surface",
-      "focus", "control-border"];
+      "focus", "control-border", "accent", "on-accent"];
     return Object.fromEntries(names.map(name => [name, style.getPropertyValue("--" + name).trim()]));
   });
   function check(fg, bg, type = "text") {
@@ -38,6 +44,12 @@ async function palette(page, theme, mode) {
     check("control-border", bg, "ui");
   }
   check("on-primary", "primary");
+  check("on-accent", "accent");
+  if (mode === "light") check("primary", "accent", "ui");
+  if (mode === "dark") {
+    assert.equal(colors.accent, colors.primary);
+    assert.equal(colors["on-accent"], colors["on-primary"]);
+  }
   check("on-status", "danger");
   check("on-status", "income");
   check("disabled", "disabled-surface");
@@ -140,6 +152,12 @@ async function run(browser) {
       backgrounds.add(colors.background);
       financial.add(colors.income + colors.expense);
       await layout(page, theme + " " + scheme);
+      if (scheme === "light" && process.env.APPEARANCE_SHOTS && theme !== "olive") {
+        await nav("calendar");
+        await page.locator(".month-summary").waitFor();
+        await capture("ledger-" + theme);
+        await settings();
+      }
     }
     assert.equal(backgrounds.size, 6);
     assert.equal(financial.size, 1);
@@ -204,6 +222,12 @@ async function run(browser) {
   await page.reload();
   await page.locator(".month-summary").waitFor();
   await expectMode("system", "light");
+  assert.deepEqual(await page.evaluate(async () => {
+    const img = new Image();
+    img.src = "/assets/hom-beauty.png";
+    await img.decode();
+    return [img.naturalWidth, img.naturalHeight, Boolean(await caches.match(img.src))];
+  }), [1764, 1760, true]);
   assert.equal(await page.locator("html").getAttribute("data-theme"), "lavender");
   await page.evaluate(() => {
     const style = document.documentElement.style;

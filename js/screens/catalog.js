@@ -1,3 +1,4 @@
+import { moneyInput, readMoney, moneyChanged, compactMoney } from "../money.js";
 /**
  * HÔM BEAUTY APP
  * Catalog Screen
@@ -10,7 +11,6 @@ import {
   setCatalogItemActive
 } from "../services/catalog.js";
 
-import { formatMoney } from "../utils.js";
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -66,7 +66,8 @@ export function renderCatalogScreen(
 
   function canLeave() {
     if (busy) return false;
-    const dirty = [...root.querySelectorAll("form input")].some(input => input.value !== input.defaultValue);
+    const dirty = [...root.querySelectorAll("form input")].some(input =>
+      input.name === "price" ? moneyChanged(input) : input.value !== input.defaultValue);
     return !dirty || window.confirm("Bỏ thay đổi danh mục chưa lưu?");
   }
 
@@ -147,7 +148,7 @@ export function renderCatalogScreen(
     labelText,
     name,
     value,
-    numeric = false
+    kind = "text"
   ) {
     const group = node("label", "form-group");
 
@@ -157,19 +158,19 @@ export function renderCatalogScreen(
       labelText
     );
 
-    const input = node("input");
-
+    const input = kind === "money" ? moneyInput(value) : node("input");
     input.name = name;
-    input.defaultValue = value ?? "";
-    input.required = true;
-    input.type = "text";
-    input.autocomplete = "off";
-
-    if (numeric) {
-      input.inputMode = "numeric";
-      input.pattern = "[0-9]+";
-    } else {
-      input.maxLength = 200;
+    if (kind !== "money") {
+      input.defaultValue = value ?? "";
+      input.required = true;
+      input.type = "text";
+      input.autocomplete = "off";
+      if (kind === "order") {
+        input.inputMode = "numeric";
+        input.pattern = "[0-9]+";
+      } else {
+        input.maxLength = 200;
+      }
     }
 
     group.append(label, input);
@@ -223,7 +224,7 @@ export function renderCatalogScreen(
         "Giá mặc định (đ)",
         "price",
         record?.defaultPrice,
-        true
+        "money"
       );
 
       form.append(price.group);
@@ -236,7 +237,7 @@ export function renderCatalogScreen(
         "Thứ tự hiển thị",
         "order",
         record.sortOrder,
-        true
+        "order"
       );
 
       form.append(
@@ -292,10 +293,7 @@ export function renderCatalogScreen(
         }
 
         if (hasPrice) {
-          input.defaultPrice = parseInteger(
-            price.input.value,
-            "Giá"
-          );
+          input.defaultPrice = readMoney(price.input, "Giá");
         }
 
         if (store === "services") {
@@ -346,7 +344,7 @@ export function renderCatalogScreen(
 
     if (record.defaultPrice != null) {
       description +=
-        " · " + formatMoney(
+        " · " + compactMoney(
           record.defaultPrice
         );
     }

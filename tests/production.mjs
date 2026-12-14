@@ -13,14 +13,20 @@ test("dist contains only allowlisted runtime files, with no links or test tools"
   const actual = paths.filter(path => !lstatSync("dist/" + path).isDirectory());
   assert.deepEqual(actual.sort(), files);
   for (const file of files) {
-    assert.match(file, /^(?:index\.html|manifest\.json|sw\.js|css\/[\w-]+\.css|js\/(?:(?:screens|services)\/)?[\w-]+\.js|assets\/icons\/icon-(192|512)\.png)$/);
+    assert.match(file, /^(?:index\.html|manifest\.json|sw\.js|css\/[\w-]+\.css|js\/(?:(?:screens|services)\/)?[\w-]+\.js|assets\/hom-beauty\.png|assets\/icons\/icon-(192|512)\.png)$/);
     assert.doesNotMatch(file, /test|fixture|mock|spec/i);
     assert.ok(lstatSync("dist/" + file).isFile());
     if (file !== "sw.js") assert.deepEqual(readFileSync("dist/" + file), readFileSync(file));
   }
   assert.equal(CONFIG.DB_NAME, "HomBeautyApp");
-  assert.equal(CONFIG.APP_VERSION, "0.8.1.1-dev");
+  assert.equal(CONFIG.APP_VERSION, "0.8.1.2-dev");
   assert.deepEqual([CONFIG.DB_VERSION, CONFIG.FILE_DB_VERSION, CONFIG.BACKUP_VERSION], [3, 2, 1]);
+});
+
+test("production ships the exact owner-supplied transparent PNG", () => {
+  const png = readFileSync("dist/assets/hom-beauty.png");
+  assert.equal(createHash("sha256").update(png).digest("hex"),
+    "19a4fac0e40f865b01acf50f4dd717464666f688f26a8bed37567a55133a0506");
 });
 
 test("worker pins every shell asset and its own source to the build", () => {

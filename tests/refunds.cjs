@@ -96,7 +96,7 @@ async function run(browser) {
   await page.locator("#update-button").waitFor({ timeout: 45000 });
   await Promise.all([page.waitForEvent("load", { timeout: 45000 }), page.click("#update-button")]);
   assert.equal(await page.evaluate(() => performance.getEntriesByType("navigation")[0].type), "reload");
-  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.8.1.1-dev");
+  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.8.1.2-dev");
   await page.context().setOffline(true);
   await page.reload();
   assert.deepEqual(await page.evaluate(() => caches.keys()), [currentCache]);
@@ -132,6 +132,7 @@ async function run(browser) {
   await click("Hoàn tiền");
   const amount = main.getByLabel("Số tiền hoàn (đ)");
   await amount.fill("10000");
+  assert.equal(await amount.inputValue(), "10.000");
   await main.getByLabel("Ghi chú hoàn tiền").fill("TEST");
   for (const width of [320, 390, 430]) {
     await page.setViewportSize({ width, height: 812 });
@@ -148,7 +149,7 @@ async function run(browser) {
   await click("Lưu khoản hoàn");
   await main.getByText("Hoàn tiền", { exact: true }).waitFor();
   assert.match(await main.locator(".month-summary").innerText(), /40\.000[^]*Tổng chi[^]*0[^]*40\.000/);
-  assert.match(await main.locator(".calendar-day.selected").innerText(), /40\.000/);
+  assert.match(await main.locator(".calendar-day.selected").innerText(), /40K/);
   await main.locator(".daily-section .card").filter({ has: page.getByText("Hoàn tiền", { exact: true }) }).getByRole("button").click();
   await amount.fill("20000");
   await click("Lưu khoản hoàn");
