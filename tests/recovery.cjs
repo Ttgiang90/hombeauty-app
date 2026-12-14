@@ -180,6 +180,10 @@ server.listen(0,"127.0.0.1",async()=>{
       const exact = "ệ".repeat(Math.floor(room/3))+"x".repeat(room%3);
       await put(exact);
       await rejected(put(exact+"x"),/64 MiB/);
+      const { saveAssistant, loadAssistant } = await import("/js/services/assistant.js");
+      const library = await loadAssistant();
+      await rejected(saveAssistant(library.value, library.revision), /64 MiB/);
+      if ((await loadAssistant()).revision !== null) throw Error("Assistant C6 rollback");
       await rejected(api.updateRecord("settings",{key:"lastBackupAt",value:new Date().toISOString(),
         updatedAt:new Date().toISOString(),digest:"a".repeat(64)}),/64 MiB/);
       if ((await createBackup()).size!==64*1024*1024) throw Error("byte rollback");

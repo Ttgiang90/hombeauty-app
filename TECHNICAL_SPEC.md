@@ -1,9 +1,9 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.35
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.36
 
 Ngày: 14/12/2026 (UTC)
-Tham chiếu: MASTER_CONTEXT.md V1.35 và ROADMAP.md V1.36
+Tham chiếu: MASTER_CONTEXT.md V1.36 và ROADMAP.md V1.37
 
-**Giai đoạn hiện tại · [V0.8 – UI Refinement](ROADMAP.md#10-milestone-08--v08)**
+**Giai đoạn hiện tại · [V0.8.4 – Trợ lý Hôm Beauty](ROADMAP.md#10-milestone-08--v08)**
 
 Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety** sau khi nghiệm thu **2/2** trên [bản TEST `0.7.5.7.1-dev`](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49153910484) từ [PR #39](https://github.com/Ttgiang90/hombeauty-app/pull/39) tại `a32f6b1`.
 
@@ -22,7 +22,9 @@ Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety
 
 [V0.8.3 – Final Polish](docs/v083/README.md) đã vào main qua [PR #46](https://github.com/Ttgiang90/hombeauty-app/pull/46) tại `d5d082435d482991567cffc11558834fe2bf9208`. [TEST 49326923983](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49326923983) PASS. Nghiệm thu iPhone **HOLD**. Nút về đã đúng, vuốt cạnh từ màn con còn bỏ qua Cài đặt và bị hẫng.
 
-[V0.8.3.1 – Native Back Fix](docs/v0831/README.md) · `0.8.3.1-dev` trên `codex/v0831-native-back-fix` tách mốc lịch sử của Cài đặt và màn con. Chờ chủ sản phẩm duyệt và nghiệm thu thiết bị thật. Chưa merge, đồng bộ hay triển khai. V0.8 vẫn mở.
+[V0.8.3.1 – Native Back Fix](docs/v0831/README.md) đã vào main qua [PR #47](https://github.com/Ttgiang90/hombeauty-app/pull/47) tại `f497cf2b932526110d76357301088905a227ced8`. [TEST 49337802449](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49337802449) PASS. Chủ sản phẩm chấp nhận cảm giác hơi hẫng còn lại khi vuốt cạnh và kết thúc đợt tinh chỉnh giao diện. Chưa xác nhận nghiệm thu thiết bị 2/2.
+
+[V0.8.4 – Trợ lý Hôm Beauty](docs/v084/README.md) · `0.8.4-dev` trên `codex/v084-assistant`. Kho tin nhắn, bài viết và Admin ngoại tuyến, hai nút sao chép cho lịch chờ, nhận diện PWA từ logo gốc. Chờ chủ sản phẩm duyệt. Chưa merge, đồng bộ, triển khai hoặc nghiệm thu thiết bị.
 
 **Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -694,6 +696,17 @@ Ví dụ:
 - firstLaunchAt
 - installationId
 
+#### V0.8.4 · Kho Trợ lý
+
+`settings` có thể có một hàng `{key: "assistant", revision, updatedAt, value}`. `revision` là UUID v4 mới cho mỗi lần ghi, `updatedAt` là ISO UTC. `value` gồm `version: 1` và bốn mảng. Vị trí trong mảng là thứ tự duy nhất. Không có khóa thì đọc mặc định trong bộ nhớ, không ghi khi mở. Mảng rỗng đã lưu được giữ nguyên.
+
+- `personal` và `posts` chứa `{id, name, icon, text}`. `admins` thay `text` bằng `code`, có thể rỗng. UUID v4 duy nhất trong kho. Không có trần số Admin riêng.
+- `business` có đúng hai phần tử theo thứ tự `confirm`, `remind` với tên cố định, trường còn lại như tin cá nhân. `js/assistant.js` chứa mẫu gốc và kiểm tra cả lúc ghi, đọc và nhập file. Từ chối trường lạ, sai kiểu, sai ID, biểu tượng không hợp lệ, chuỗi trắng bắt buộc, ký tự điều khiển và biến không hỗ trợ. Giới hạn UTF-16 cho tên 120, một emoji 32, mã 500 và nội dung 100.000. Không cắt khoảng trắng của nội dung.
+- `js/services/assistant.js` sử dụng `guarded` và kiểm tra revision mong đợi (null nếu chưa có hàng) trong cùng transaction trước khi put. Không dùng hàm ghi settings chung. Xung đột giữa hai lần sửa bất kỳ trong kho sẽ hủy lần ghi cũ, giữ form để người dùng sao chép lại. C6 đo cả hàng qua measuredWriter, cảnh báo 80% và hủy nếu vượt trần. Không đổi schema, audit hoặc phiên khôi phục.
+- Dữ liệu theo hàng settings trong cả JSON v1/DB v2, kiểm tra file, snapshot và rollback. Khi thiếu hàng này, đầu vào SHA-256 của `businessDigest` giống hệt trước đây. Khi có, thêm riêng `assistant: value` vào dữ liệu để băm, bao gồm thứ tự và nội dung. Loại revision, thời điểm ghi, theme, biên nhận và các setting khác. Quy tắc cũ về biên nhận thiếu digest, đồng hồ và 7 ngày vẫn áp dụng. Khi so restore vẫn chỉ bỏ qua lastBackupAt ở bước quyết định thay thế.
+- Khi người dùng sao chép, đọc lại bài và mã hoặc tin cá nhân theo ID. Không lưu các phiên bản đã ghép. Nút trên lịch đọc appointments, customers và settings trong cùng transaction readonly. Kiểm tra lại pending, chưa xóa và chưa liên kết. Dùng tên hồ sơ hoặc guestName, businessDate, startTime và tên dịch vụ, biến thể trong plannedServices theo thứ tự đã lưu.
+- Bốn trường `{tên khách}`, `{ngày}`, `{giờ}`, `{dịch vụ}` được thay một lượt. Khi không có dịch vụ, bỏ dòng chứa trường đó và một dòng phân cách bị dư. Chặn kết quả rỗng hoặc dữ liệu thiếu. Dữ liệu minh họa chỉ trong màn sửa. Gọi Clipboard API trong lần chạm với Promise chứa Blob text/plain, dùng writeText nếu không có ClipboardItem. Hiển thị dữ liệu người dùng bằng textContent hoặc value.
+
 ### 5.14. auditLogs
 
 - id
@@ -1217,6 +1230,8 @@ Khi đã có phạm vi thực tế nhưng không có giao dịch, vẫn xuất p
 
 V0.8.3 bỏ route `add` và `goals`. Bán gói và Đặt lịch vẫn mở được từ Gói, Lịch hẹn và hồ sơ tương ứng. Nút trên Thu chi lấy `selectedDate`. Luồng từ hồ sơ, lịch hẹn và thẻ giữ `origin`, `returnRoute` hoặc callback về đúng ngữ cảnh. Trạng thái tab theo luồng đang mở. Khi lưu từ lịch hẹn, quay lại tuần của lịch. Từ hồ sơ, mở hồ sơ khách thực tế hoặc về Thu chi nếu là khách lẻ.
 
+V0.8.4 bổ sung route `assistant` từ header và giữ nguyên năm tab. Mỗi tầng danh sách, bài và chỉnh sửa có nút quay lại. Lưu ngữ cảnh cha cùng vị trí cuộn trong bộ nhớ, kể cả khi đi tiếp vào Cài đặt. Hai tầng chọn tab dùng sticky bên dưới header và cảnh báo, danh sách cuộn cùng trang. Chỉ lựa chọn tab dùng `localStorage` với khóa `hombeauty.assistant.tabs`. Dùng leaveGuard và Action Dock hiện hành.
+
 V0.8.3.1 giữ một mốc cho nghiệp vụ có nút `data-workspace-back`. Khi mở Cài đặt từ bánh răng, thêm một mốc cho menu, thêm một mốc khi mở màn con. Danh mục đi từ biểu mẫu có `origin` vẫn thuộc luồng nghiệp vụ. History chỉ chứa `workspace` và `depth`, mốc cũ thiếu `depth` được hiểu là cấp 1. Danh mục dựng nút về trước khi đọc IndexedDB. Chỉ theo dõi thay đổi nội bộ ở Khách hàng, Lịch hẹn và Báo cáo.
 
 Browser Back trong cùng tài liệu chuyển cho nút về xử lý một lần. Nút trong ứng dụng chuyển màn sau khi qua guard rồi lùi lịch sử tương ứng. `popstate` xác nhận lệnh đó chỉ đồng bộ lại cấp. Khi bị chặn hoặc trình duyệt đi quá một cấp, dùng lại mốc phía trước. Giữ hộp thoại, kiểm tra bản nháp và khóa lưu. Không bắt cử chỉ. [Giới hạn và kiểm thử](docs/v0831/README.md).
@@ -1269,6 +1284,8 @@ Dùng chung cho thu, chi, bán và sử dụng thẻ, chênh lệch, dịch vụ
 - [Design tokens và cách kiểm tra](docs/v0811/README.md) dùng CSS custom properties. `js/icons.js` chứa SVG nội bộ. Build 42 file, giữ quy trình kiểm tra hash của D3 và cache `hombeauty-app-v0.8.1.1-d3-<BUILD_ID>`. Giữ DB v3/16 store và JSON v1/DB v2/14 nhóm, không migration.
 
 **V0.8.1.2** dùng PNG trong suốt `assets/hom-beauty.png` làm mặt nạ CSS theo `--primary` trong header 48px cộng safe area. Màu nền nhấn `--accent` và chữ `--on-accent` tách khỏi màu chữ chức năng. Giữ bảng màu tối. [Bảng màu và ảnh](docs/v0812/README.md). Build 44 file theo `scripts/production.json`, gồm cả PNG và module tiền. Cache `hombeauty-app-v0.8.1.2-d3-<BUILD_ID>`. Không đổi DB, backup hay cơ chế kiểm tra hash.
+
+**V0.8.4** dùng `hombeauty-app-v0.8.4-d3-<BUILD_ID>` và 53 tệp production. Logo gốc `assets/hom-beauty.png` không đổi, dùng mask theo --primary. Xuất PNG vuông từ mặt nạ cùng tỷ lệ với màu Pink --primary (#89445f) và --primary-soft (#fbeef3). Favicon 32, apple-touch-icon 180, manifest 192 và 512. Giữ ID, scope, start_url và cơ chế cập nhật. Icon hệ điều hành không đổi theo theme.
 
 **V0.8.3.1** dùng `hombeauty-app-v0.8.3.1-d3-<BUILD_ID>`. Trường `version` của manifest khớp `CONFIG.APP_VERSION`. Giữ nguyên id, scope, start_url, danh sách 46 tệp và quy trình cập nhật.
 
@@ -1682,4 +1699,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.35
+END OF TECHNICAL SPECIFICATION V1.36

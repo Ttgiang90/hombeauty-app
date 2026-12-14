@@ -1,3 +1,4 @@
+import { assistantKey } from "./assistant.js";
 /**
  * HÔM BEAUTY APP
  * Database Controller
@@ -258,6 +259,7 @@ export function addRecord(
   storeName,
   record
 ) {
+  if (storeName === "settings" && record?.key === assistantKey) throw Error("Hãy dùng chức năng lưu Trợ lý.");
   return execute(
     storeName,
     "readwrite",
@@ -271,6 +273,7 @@ export function updateRecord(
   storeName,
   record
 ) {
+  if (storeName === "settings" && record?.key === assistantKey) throw Error("Hãy dùng chức năng lưu Trợ lý.");
   if (storeName !== "settings") throw new Error("Hãy dùng chức năng sửa có kiểm tra phiên bản.");
   return execute(
     storeName,
@@ -285,6 +288,7 @@ export function deleteRecord(
   storeName,
   id
 ) {
+  if (storeName === "settings" && id === assistantKey) throw Error("Hãy dùng chức năng lưu Trợ lý.");
   if (storeName !== "settings") throw new Error("Không thể xóa trực tiếp.");
   return execute(
     storeName,

@@ -27,14 +27,15 @@
 
   <link rel="manifest" href="./manifest.json">
 
-  <link rel="apple-touch-icon"
-        href="./assets/icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/icon-32.png">
+  <link rel="apple-touch-icon" href="./assets/icons/icon-180.png">
 
   <link rel="stylesheet" href="./css/base.css">
   <link rel="stylesheet" href="./css/themes.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/screens.css">
   <link rel="stylesheet" href="./css/workspace.css">
+  <link rel="stylesheet" href="./css/assistant.css">
 </head>
 
 <body>
@@ -47,6 +48,7 @@
       </div>
 
       <time id="header-date"></time>
+      <button class="icon-button" type="button" data-route="assistant" aria-label="Trợ lý"></button>
       <button class="icon-button" type="button" data-route="more" aria-label="Cài đặt">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
           <path d="M10 2h4l.6 2.6 2 .9 2.3-1.3 2.8 3-1.4 2.2.8 2 1.4.6v3l-2.4.7-1 1.8.9 2-3 2-2.2-1.6-1 .3-.4 2h-4l-.6-2.5-2-.9-2.2 1-2.4-3 1.5-2.2-.6-2L1 12V9l2.5-.6 1-1.7-.8-2.1L7 3l2 1.5z"/>
@@ -89,7 +91,7 @@
       <div id="startup-screen"
            class="startup-screen">
 
-        <div class="startup-logo">H</div>
+        <div class="startup-logo brand" aria-hidden="true"></div>
 
         <h1>Hôm Beauty</h1>
 

@@ -1,11 +1,11 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.36
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.37
 
 Ngày cập nhật: 14/12/2026 (UTC)
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
 Database version: 3
 
-**Giai đoạn hiện tại · V0.8 – UI Refinement**
+**Giai đoạn hiện tại · V0.8.4 – Trợ lý Hôm Beauty**
 
 [V0.8.1.1 – Design System Foundation](docs/v0811/README.md) đã vào `main` qua [PR #41](https://github.com/Ttgiang90/hombeauty-app/pull/41) tại `3480df0`. Chủ sản phẩm xác nhận **nghiệm thu iPhone 3/3**.
 
@@ -19,13 +19,15 @@ Database version: 3
 
 [V0.8.3 – Final Polish](docs/v083/README.md) đã vào main qua [PR #46](https://github.com/Ttgiang90/hombeauty-app/pull/46) tại `d5d082435d482991567cffc11558834fe2bf9208`. [TEST 49326923983](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49326923983) PASS. Nghiệm thu iPhone **HOLD**. Nút về đã đúng, vuốt cạnh từ màn con còn bỏ qua Cài đặt và bị hẫng.
 
-[V0.8.3.1 – Native Back Fix](docs/v0831/README.md) · `0.8.3.1-dev` trên `codex/v0831-native-back-fix` tách mốc lịch sử của Cài đặt và màn con. Chờ chủ sản phẩm duyệt và nghiệm thu thiết bị thật. Chưa merge, đồng bộ hay triển khai. V0.8 vẫn mở.
+[V0.8.3.1 – Native Back Fix](docs/v0831/README.md) đã vào main qua [PR #47](https://github.com/Ttgiang90/hombeauty-app/pull/47) tại `f497cf2b932526110d76357301088905a227ced8`. [TEST 49337802449](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49337802449) PASS. Chủ sản phẩm chấp nhận cảm giác hơi hẫng còn lại khi vuốt cạnh và kết thúc đợt tinh chỉnh giao diện. Chưa xác nhận nghiệm thu thiết bị 2/2.
+
+[V0.8.4 – Trợ lý Hôm Beauty](docs/v084/README.md) · `0.8.4-dev` trên `codex/v084-assistant`. Kho tin nhắn, bài viết và Admin ngoại tuyến, hai nút sao chép cho lịch chờ, nhận diện PWA từ logo gốc. Chờ chủ sản phẩm duyệt. Chưa merge, đồng bộ, triển khai hoặc nghiệm thu thiết bị.
 
 **Đã hoàn thành V0.1–V0.7.** Chủ sản phẩm chốt V0.7 sau [nghiệm thu E đạt 2/2](#e--nghiệm-thu-tổng-hợp). Xem [kế hoạch tinh chỉnh giao diện](#10-milestone-08--v08).
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.35
-- TECHNICAL_SPEC.md V1.35
+- MASTER_CONTEXT.md V1.36
+- TECHNICAL_SPEC.md V1.36
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -771,7 +773,14 @@ Tiêu chí nghiệm thu:
 **V0.8.3.1 – Native Back Fix · `0.8.3.1-dev`**
 
 - [Điều tra, đối chiếu trình duyệt và kịch bản nghiệm thu](docs/v0831/README.md).
-- [ ] Chủ sản phẩm xác nhận trên iPhone cả 7 màn con, mỗi lần vuốt về một cấp, cuộn và chạm ngay được, giữ guard khi nhập hoặc lưu.
+- PR #47 đã triển khai TEST 49337802449 PASS. Kết thúc tinh chỉnh theo quyết định của chủ sản phẩm. Ghi nhận hơi hẫng khi vuốt cạnh, chưa có xác nhận 2/2 trên thiết bị. Các mục giao diện trước đây còn mở giữ nguyên như lịch sử, không suy ra đã nghiệm thu.
+
+**V0.8.4 – Trợ lý Hôm Beauty · `0.8.4-dev`**
+
+- Một PR cho Tin nhắn (Cá nhân, Nghiệp vụ), Group (Bài viết, Admin), sao chép xác nhận và nhắc lịch từ lịch chờ, an toàn dữ liệu và nhận diện PWA. Xem [ảnh, kiểm thử và checklist](docs/v084/README.md).
+- [ ] Chủ sản phẩm duyệt thay đổi trước khi merge, đồng bộ hoặc triển khai.
+- [ ] Nghiệm thu rút gọn trên iPhone và tablet bằng dữ liệu TEST sau khi được phép triển khai.
+- Ý tưởng sau V0.8.4 gồm thông báo nhắc việc cá nhân trên iPhone. Chưa triển khai và chưa chọn giải pháp kỹ thuật.
 
 **Quy chuẩn tiền tệ V0.8.2.1**
 
@@ -963,9 +972,9 @@ Ttgiang90/hombeauty-app.
 GitHub Pages cũ giữ B3 đã nghiệm thu (0.7.5.3-dev):
 https://ttgiang90.github.io/hombeauty-app/
 
-**Giai đoạn hiện tại · V0.8 – UI Refinement**
+**Giai đoạn hiện tại · V0.8.4 – Trợ lý Hôm Beauty**
 
-Đích TEST riêng đang ở V0.8.3 (run 49326923983)
+Đích TEST riêng đang ở V0.8.3.1 (run 49337802449 PASS)
 https://hombeauty-app.github.io/
 
 Database:
@@ -1021,4 +1030,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.36
+END OF DEVELOPMENT ROADMAP V1.37
