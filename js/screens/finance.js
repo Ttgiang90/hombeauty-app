@@ -35,6 +35,50 @@ function routeButton(text, route, style, onRoute) {
   return n;
 }
 
+export function optionalField(label, control) {
+  const wrap = el("details", "entry-notes");
+  const title = el("summary", "form-label", label);
+  const update = () => { title.textContent = label + (control.value.trim() ? " · Đã nhập" : ""); };
+  update();
+  control.setAttribute("aria-label", label);
+  control.addEventListener("input", update);
+  control.addEventListener("invalid", () => { wrap.open = true; });
+  wrap.append(title, control);
+  return wrap;
+}
+
+export function noteView(value, title = "Ghi chú") {
+  const note = el("p", "profile-note", value);
+  if (value.length <= 90 && value.split("\n").length <= 2 && !/easy\s*salon/i.test(value)) return note;
+  const wrap = el("details", "source-note");
+  wrap.append(el("summary", "text-secondary", title), note);
+  return wrap;
+}
+
+export function dayField(label, date) {
+  const wrap = el("label", "compact-day");
+  const display = el("strong", "entry-day");
+  const update = () => { display.textContent = formatDate(date.value) || "dd/mm/yyyy"; };
+  date.setAttribute("aria-label", label);
+  date.addEventListener("input", update);
+  date.addEventListener("change", update);
+  update();
+  wrap.append(el("span", "form-label", label), display, date);
+  return wrap;
+}
+
+export function quantityCounter(qty, step, label = "Số lượng") {
+  const counter = el("div", "entry-counter");
+  qty.setAttribute("aria-label", label);
+  const minus = btn("−", "btn-text", () => step(-1));
+  const plus = btn("+", "btn-text", () => step(1));
+  minus.setAttribute("aria-label", "Giảm " + label.toLowerCase());
+  plus.setAttribute("aria-label", "Tăng " + label.toLowerCase());
+  minus.disabled = plus.disabled = qty.disabled;
+  counter.append(minus, qty, plus);
+  return counter;
+}
+
 function field(label, control) {
   const n = el("label", "form-group");
   n.append(el("span", "form-label", label), control);
@@ -99,10 +143,8 @@ export function buildCustomerPicker(
 
   function details(row) {
     return [
-      row.isKnownCustomer || row.rank === "regular" ? "Khách quen" : "",
       row.phone,
-      ...(row.channels || []).map(c => c.accountName),
-      row.note?.replace(/\s+/g, " ").slice(0, 60)
+      ...(row.channels || []).map(c => c.accountName)
     ].filter(Boolean).join(" · ");
   }
 
@@ -123,7 +165,7 @@ export function buildCustomerPicker(
     const info = el("div", "list-item-content");
 
     info.append(
-      withFaceMark(el("div", "list-item-title", row.name), row)
+      withFaceMark(el("div", "list-item-title", row.name), row, true)
     );
 
     const subtitle = details(row);
@@ -134,6 +176,8 @@ export function buildCustomerPicker(
       ));
     }
 
+    if (row.note) info.append(el("div", "list-item-description",
+      /easy\s*salon/i.test(row.note) ? "Có ghi chú nguồn" : row.note.replace(/\s+/g, " ").slice(0, 60)));
     button.append(
       avatar,
       info,
@@ -179,7 +223,7 @@ export function buildCustomerPicker(
       "strong", "",
       row?.name ||
       (selected ? "Hồ sơ không khả dụng" : "Khách lẻ")
-    ), row));
+    ), row, true));
 
     if (row) {
       const subtitle = details(row);
@@ -206,6 +250,7 @@ export function buildCustomerPicker(
 
     box.append(info, change);
     content.append(box);
+    if (row?.note) content.append(noteView(row.note, "Ghi chú khách"));
   }
 
   function createFromSearch(keyword) {
@@ -229,7 +274,7 @@ export function buildCustomerPicker(
       el("h3", "card-title", "Tạo khách hàng mới"),
       field("Tên khách hàng *", name),
       field("Số điện thoại (tùy chọn)", phone),
-      field("Ghi chú (tùy chọn)", note),
+      optionalField("Ghi chú (tùy chọn)", note),
       error, save, cancel
     );
     dialog.append(editor);
@@ -284,7 +329,7 @@ export function buildCustomerPicker(
       )
     );
 
-    withFaceMark(current, selectedRecord());
+    withFaceMark(current, selectedRecord(), true);
     const list = el("div", "list");
 
     list.style.maxHeight = "240px";
@@ -462,7 +507,7 @@ export function buildServicePicker(
   form,
   catalog,
   onSelect,
-  { single = false, initial = null, planned = false, onSetup, frequency } = {}
+  { single = false, initial = null, planned = false, onSetup, frequency, browse = form.classList.contains("finance-entry") } = {}
 ) {
   const choices = serviceChoices(catalog);
   const wrap = el("div", "form-group");
@@ -486,14 +531,26 @@ export function buildServicePicker(
   const hint = el("p", "form-hint");
 
   let chosen = initial;
-  const browse = form.classList.contains("finance-entry");
   const quick = el("div", "frequent-services");
   if (frequency?.size) {
     const count = choice => frequency.get(serviceKey(choice)) || 0;
-    for (const choice of choices.filter(count).sort((a, b) => count(b) - count(a)).slice(0, 6)) {
+    const top = choices.filter(count).sort((a, b) => count(b) - count(a)).slice(0, 6);
+    const short = choice => choice.title.split(" · ").map(part => {
+      if (part.length <= 24) return part;
+      const words = part.split(/\s+/);
+      const tail = words.pop();
+      if (words.length < 3 || tail.length > 10) return part;
+      while (words.length > 1 && words.join(" ").length + tail.length > 22) words.pop();
+      return words.join(" ") + "… " + tail;
+    }).join(" · ");
+    for (const choice of top) {
       const duplicate = choices.some(other => other !== choice && other.title === choice.title);
-      const shortcut = btn(duplicate ? choice.label : choice.title, "btn-secondary", () => choose(choice));
+      const collision = top.some(other => other !== choice && short(other) === short(choice));
+      const shortcut = btn("", "btn-secondary", () => choose(choice));
+      shortcut.append(el("span", "", duplicate ? choice.label : collision ? choice.title : short(choice)),
+        el("small", "text-secondary", compactMoney(choice.price)));
       shortcut.title = choice.label + " · " + formatMoney(choice.price);
+      shortcut.setAttribute("aria-label", shortcut.title);
       quick.append(shortcut);
     }
     if (quick.childElementCount) {
@@ -831,14 +888,7 @@ export function renderFinanceEntry(
       const details = el("div", "entry-details");
       selection.append(...form.children);
       form.append(selection, details);
-      if (income) {
-        const notes = el("details", "entry-notes");
-        note.setAttribute("aria-label", "Ghi chú lần phục vụ");
-        notes.append(el("summary", "", "Ghi chú lần phục vụ"), note);
-        details.append(notes);
-      } else {
-        details.append(field("Ghi chú", note));
-      }
+      details.append(optionalField(income ? "Ghi chú lần phục vụ" : "Ghi chú", note));
 
       const save = el(
         "button",
@@ -982,6 +1032,7 @@ export function renderFinanceEntry(
 
     actual.addEventListener("input", () => {
       autoActual = false;
+      reset.hidden = false;
     });
 
     function collectItems() {
@@ -1080,13 +1131,7 @@ export function renderFinanceEntry(
           qty.focus();
         }
       }
-      const counter = el("div", "entry-counter");
-      qty.setAttribute("aria-label", "Số lượng");
-      const minus = btn("−", "btn-text", () => row.step(-1));
-      const plus = btn("+", "btn-text", () => row.step(1));
-      minus.setAttribute("aria-label", "Giảm số lượng");
-      plus.setAttribute("aria-label", "Tăng số lượng");
-      counter.append(minus, qty, plus);
+      const counter = quantityCounter(qty, step);
       remove.setAttribute("aria-label", "Bỏ dịch vụ");
       remove.innerHTML = icon("trash");
       price.setAttribute("aria-label", "Đơn giá (đ)");
@@ -1104,12 +1149,14 @@ export function renderFinanceEntry(
       "btn-text btn-block",
       () => {
         autoActual = true;
+        reset.hidden = true;
         dirty = true;
 
         refresh();
       }
     );
 
+    reset.hidden = true;
     const closePicker = buildServicePicker(form, catalog, addLine, { onSetup, frequency });
 
     let repeating = false;
