@@ -457,7 +457,7 @@ export async function readBackupText(source) {
   need(envelope.appId === "hombeauty", "File", "Không phải bản sao Hôm Beauty");
   need(envelope.backupVersion === CONFIG.BACKUP_VERSION && envelope.dbVersion === CONFIG.FILE_DB_VERSION,
     "File", "Phiên bản bản sao chưa được hỗ trợ");
-  need(typeof envelope.appVersion === "string" && /^\d+\.\d+(?:\.\d+){1,3}(?:-dev)?$/.test(envelope.appVersion),
+  need(typeof envelope.appVersion === "string" && /^(?:\d+\.\d+(?:\.\d+){1,3}(?:-dev)?|0\.9\.0-rc\.1)$/.test(envelope.appVersion),
     "File", "Phiên bản ứng dụng không hợp lệ");
   try { time(envelope.exportedAt); } catch { fail("File","Thời điểm xuất không hợp lệ"); }
   need(typeof envelope.checksum === "string" && /^[a-f0-9]{64}$/.test(envelope.checksum),

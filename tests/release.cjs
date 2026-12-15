@@ -35,7 +35,7 @@ async function installed(page, url) {
   await page.goto(url + "index.html");
   await page.locator("main .month-summary").waitFor();
   assert.equal(await page.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
-    "0.8.4.1-dev");
+    "0.9.0-rc.1");
   assert.equal(await page.evaluate(() => Array.from(document.styleSheets).filter(s => s.cssRules.length).length),
     files.filter(file => file.endsWith(".css")).length);
   assert.equal(await page.locator(".bottom-nav svg:visible").count(), 5);
@@ -125,7 +125,7 @@ async function migrate(page, file, original) {
     const { createBackup } = await import("./js/services/backup.js");
     return JSON.parse(await (await createBackup()).text());
   });
-  assert.equal(exported.appVersion, "0.8.4.1-dev");
+  assert.equal(exported.appVersion, "0.9.0-rc.1");
   assert.deepEqual(exported.data, data);
   await page.evaluate(async () => {
     const { saveCustomer } = await import("./js/services/customers.js");
@@ -181,14 +181,14 @@ async function fresh(browser, url, oldUrl) {
     assert.equal(await page.evaluate(() => window.sawUpdate), false, "offline reopen advertised an update");
     offerUpdate = true;
     await browser.setOffline(false);
-    await acceptUpdate(window, "0.8.4.1-dev", page);
+    await acceptUpdate(window, "0.9.0-rc.1", page);
     await page.locator("#update-banner").waitFor({ state: "hidden" });
     assert.equal(await page.evaluate(() => performance.timeOrigin), otherTabStart);
     console.log("No install prompt, real waiting worker shown, stale prompt cleared without reloading other tab");
     await browser.setOffline(true);
     await window.reload();
     assert.equal(await window.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
-      "0.8.4.1-dev+test");
+      "0.9.0-rc.1+test");
     assert.deepEqual(await snapshot(window), migrated);
     await old.reload();
     assert.deepEqual(await snapshot(old), original);
@@ -232,7 +232,8 @@ async function upgrade(browser, url, base, version, previousCache) {
   const page = await open(browser, url);
   if (!previousCache) {
     [previousCache] = await page.evaluate(() => caches.keys());
-    assert.match(previousCache, base === "3c4a004" ? /^hombeauty-app-v0\.8\.4-d3-[0-9a-f]{64}$/ : /^hombeauty-app-v0\.8\.3\.1-d3-[0-9a-f]{64}$/);
+    if (base === "63a7812") assert.match(previousCache, /^hombeauty-app-v0\.8\.4\.1-d3-[0-9a-f]{64}$/);
+    else assert.match(previousCache, base === "3c4a004" ? /^hombeauty-app-v0\.8\.4-d3-[0-9a-f]{64}$/ : /^hombeauty-app-v0\.8\.3\.1-d3-[0-9a-f]{64}$/);
   }
   assert.deepEqual(await page.evaluate(() => caches.keys()), [previousCache]);
   // Reopen like an existing installation, without the old release's stale prompt.
@@ -292,6 +293,9 @@ server.listen(0, "127.0.0.1", async () => {
     await new Promise(resolve => legacy.listen(0, "127.0.0.1", resolve));
     const url = "http://127.0.0.1:" + server.address().port + "/";
     await fresh(context, url, "http://127.0.0.1:" + legacy.address().port + legacyScope);
+    await context.close();
+    context = await chromium.launchPersistentContext("", options);
+    await upgrade(context, url, "63a7812", "0.8.4.1-dev");
     await context.close();
     context = await chromium.launchPersistentContext("", options);
     await upgrade(context, url, "3c4a004", "0.8.4-dev");

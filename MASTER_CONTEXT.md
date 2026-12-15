@@ -1,10 +1,10 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.37
+# HÔM BEAUTY – MASTER CONTEXT V1.38
 
 Ngày cập nhật: 15/12/2026 (UTC)
 
-Tham chiếu: TECHNICAL_SPEC.md V1.37 và ROADMAP.md V1.38
+Tham chiếu: TECHNICAL_SPEC.md V1.38 và ROADMAP.md V1.39
 
-**Giai đoạn hiện tại · [V0.8.4.1 – Ergonomic Refinement](ROADMAP.md#10-milestone-08--v08)**
+**Giai đoạn hiện tại · [V0.9 Release Candidate · 0.9.0-rc.1](ROADMAP.md#11-milestone-09--v09)**
 
 Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety** sau khi nghiệm thu **2/2** trên [bản TEST `0.7.5.7.1-dev`](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49153910484) từ [PR #39](https://github.com/Ttgiang90/hombeauty-app/pull/39) tại `a32f6b1`.
 
@@ -27,7 +27,7 @@ Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety
 
 [V0.8.4 – Trợ lý Hôm Beauty](docs/v084/README.md) đã vào main qua [PR #48](https://github.com/Ttgiang90/hombeauty-app/pull/48) tại `3c4a004748a03753da8c73b88ff626da15fa840d`. [CI nguồn 49438685967](https://github.com/Ttgiang90/hombeauty-app/actions/runs/49438685967), [CI release 49439487885](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49439487885) và [TEST 49440377431](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49440377431) đều PASS. Chủ sản phẩm đã trải nghiệm trên iPhone, chưa xác nhận nghiệm thu chính thức 3/3. Icon màn hình chính iPhone vẫn chưa đổi.
 
-[V0.8.4.1 – Ergonomic Refinement](docs/v0841/README.md) · `0.8.4.1-dev` trên `codex/v0841-ergonomic-refinement`. Chờ chủ sản phẩm duyệt. Chưa merge, đồng bộ release, triển khai hoặc nghiệm thu thiết bị.
+Chủ sản phẩm đã chấp nhận V0.8 tại [PR #49](https://github.com/Ttgiang90/hombeauty-app/pull/49), `63a7812d42bc334619a8146611f89e6b87b0d078`. [TEST 49456675887](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49456675887) PASS. [Hướng dẫn nhanh](README.md).
 
 **Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -822,9 +822,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.37
-- TECHNICAL_SPEC.md V1.37
-- ROADMAP.md V1.38
+- MASTER_CONTEXT.md V1.38
+- TECHNICAL_SPEC.md V1.38
+- ROADMAP.md V1.39
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -837,4 +837,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.37
+END OF MASTER CONTEXT V1.38

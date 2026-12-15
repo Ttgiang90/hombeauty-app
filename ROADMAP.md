@@ -1,11 +1,11 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.38
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.39
 
 Ngày cập nhật: 15/12/2026 (UTC)
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
 Database version: 3
 
-**Giai đoạn hiện tại · V0.8.4.1 – Ergonomic Refinement**
+**Giai đoạn hiện tại · [V0.9 Release Candidate · 0.9.0-rc.1](ROADMAP.md#11-milestone-09--v09)**
 
 [V0.8.1.1 – Design System Foundation](docs/v0811/README.md) đã vào `main` qua [PR #41](https://github.com/Ttgiang90/hombeauty-app/pull/41) tại `3480df0`. Chủ sản phẩm xác nhận **nghiệm thu iPhone 3/3**.
 
@@ -23,13 +23,13 @@ Database version: 3
 
 [V0.8.4 – Trợ lý Hôm Beauty](docs/v084/README.md) đã vào main qua [PR #48](https://github.com/Ttgiang90/hombeauty-app/pull/48) tại `3c4a004748a03753da8c73b88ff626da15fa840d`. [CI nguồn 49438685967](https://github.com/Ttgiang90/hombeauty-app/actions/runs/49438685967), [CI release 49439487885](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49439487885) và [TEST 49440377431](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49440377431) đều PASS. Chủ sản phẩm đã trải nghiệm trên iPhone, chưa xác nhận nghiệm thu chính thức 3/3. Icon màn hình chính iPhone vẫn chưa đổi.
 
-[V0.8.4.1 – Ergonomic Refinement](docs/v0841/README.md) · `0.8.4.1-dev` trên `codex/v0841-ergonomic-refinement`. Chờ chủ sản phẩm duyệt. Chưa merge, đồng bộ release, triển khai hoặc nghiệm thu thiết bị.
+Chủ sản phẩm đã chấp nhận V0.8 tại [PR #49](https://github.com/Ttgiang90/hombeauty-app/pull/49), `63a7812d42bc334619a8146611f89e6b87b0d078`. [TEST 49456675887](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49456675887) PASS. [Hướng dẫn nhanh](README.md).
 
 **Đã hoàn thành V0.1–V0.7.** Chủ sản phẩm chốt V0.7 sau [nghiệm thu E đạt 2/2](#e--nghiệm-thu-tổng-hợp). Xem [kế hoạch tinh chỉnh giao diện](#10-milestone-08--v08).
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.37
-- TECHNICAL_SPEC.md V1.37
+- MASTER_CONTEXT.md V1.38
+- TECHNICAL_SPEC.md V1.38
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -787,8 +787,7 @@ Tiêu chí nghiệm thu:
 **V0.8.4.1 – Ergonomic Refinement · `0.8.4.1-dev`**
 
 - Tinh chỉnh điều hướng, Trợ lý, cách ghép mã, vùng nhập tin cá nhân, mật độ giao dịch và quyền thao tác dưới lịch. Giữ nguyên engine, DB và backup. [Ảnh, kiểm thử và checklist](docs/v0841/README.md).
-- [ ] Chờ chủ sản phẩm duyệt trước khi merge, đồng bộ hoặc triển khai.
-- [ ] Kiểm tra trên thiết bị thật, nhất là cuộn rồi gõ với bàn phím iPhone.
+- [x] Chủ sản phẩm chấp nhận V0.8 sau PR #49. Các ghi chú chờ duyệt phía trên phản ánh từng mốc lịch sử.
 
 **Quy chuẩn tiền tệ V0.8.2.1**
 
@@ -832,25 +831,25 @@ Tiêu chí nghiệm thu:
 
 ### RELEASE CANDIDATE
 
-Mục tiêu:
-Chuẩn bị phiên bản ứng viên phát hành.
+**0.9.0-rc.1 · Một chủ salon.** Kế thừa TEST 49456675887 và nghiệm thu V0.7 mục E. Dùng kết quả `npm test` trong CI của PR RC để xác nhận lại trên bản mới.
 
-Công việc:
+| Tiêu chí | Bằng chứng và phạm vi |
+| --- | --- |
+| Tích hợp, tình huống bất thường | `tests/browser.sh`, integrity, legacy-audit và safety kiểm tra luồng liên module, dữ liệu lỗi và lịch sử cũ. |
+| Tài chính, hoàn tiền, sửa/xóa liên kết và Gói | `reports.mjs`, `refunds.cjs`, `card-ui.cjs` và nghiệm thu V0.6 trên iPhone. |
+| Khôi phục đầy đủ | V0.7 đã đối chiếu MagicPad. Các bộ backup, restore và recovery kiểm tra tệp, snapshot và rollback. |
+| Cập nhật và offline | release và update-safety kiểm tra cập nhật, mở lại và bảo toàn dữ liệu. Bổ sung đường nâng từ #49. Chưa xác nhận offline kéo dài trên RC. |
+| Bảo mật và vấn đề mở | Kế thừa E1 tách origin và phương án lưu JSON riêng tư ở V0.7. Giữ khóa máy và bảo vệ tệp ngoài ứng dụng. Còn xác nhận môi trường vận hành theo mục 23 TECHNICAL_SPEC. |
+| Lỗi nghiêm trọng | Sửa kiểm tra phiên bản để RC đọc được JSON của chính nó. Giữ JSON trước nâng cấp nếu cần quay về V0.8. |
+| Sử dụng, sao lưu và chuyển máy | Đã có [hướng dẫn nhanh](README.md). |
 
-- [ ] Kiểm thử tích hợp toàn bộ module.
-- [ ] Kiểm thử các trường hợp bất thường.
-- [ ] Đối chiếu báo cáo và giao dịch.
-- [ ] Kiểm thử hoàn tiền.
-- [ ] Kiểm thử sửa và xóa liên kết.
-- [ ] Kiểm thử ngoại tuyến dài hơn.
-- [ ] Kiểm thử cập nhật phiên bản.
-- [ ] Kiểm thử khôi phục hoàn chỉnh.
-- [ ] Hoàn tất đánh giá bảo mật.
-- [ ] Giải quyết các vấn đề kỹ thuật mở.
-- [ ] Sửa lỗi nghiêm trọng.
-- [ ] Hoàn thiện hướng dẫn sử dụng.
-- [ ] Hoàn thiện hướng dẫn sao lưu.
-- [ ] Hoàn thiện hướng dẫn chuyển thiết bị.
+**HOLD vận hành thật.** Chưa nhập dữ liệu thật, dọn TEST hay chuyển EasySalon. Icon iPhone cũ không chặn RC. Không gỡ PWA để đổi icon.
+
+Nghiệm thu thiết bị bằng dữ liệu TEST sau khi được phép triển khai RC
+
+1. Lưu JSON, cập nhật tại chỗ từ #49, kiểm tra phiên bản, khách, báo cáo và lượt Gói.
+2. Dùng ngoại tuyến trọn một ca, ghi thu/chi, hoàn và dùng Gói. Đóng mở lại khi còn offline, đối chiếu số tiền và lượt.
+3. Xuất JSON RC, khôi phục trên máy TEST riêng, tải lại và đối chiếu lịch sử, tổng tiền và Gói.
 
 Chỉ chuyển sang vận hành song song
 khi các kiểm thử an toàn dữ liệu
@@ -980,9 +979,9 @@ Ttgiang90/hombeauty-app.
 GitHub Pages cũ giữ B3 đã nghiệm thu (0.7.5.3-dev):
 https://ttgiang90.github.io/hombeauty-app/
 
-**Giai đoạn hiện tại · V0.8.4.1 – Ergonomic Refinement**
+**Giai đoạn hiện tại · [V0.9 Release Candidate · 0.9.0-rc.1](ROADMAP.md#11-milestone-09--v09)**
 
-Đích TEST riêng đang ở V0.8.4 (run 49440377431 PASS)
+Đích TEST riêng đang ở V0.8.4.1 (run 49456675887 PASS)
 https://hombeauty-app.github.io/
 
 Database:
@@ -1038,4 +1037,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.38
+END OF DEVELOPMENT ROADMAP V1.39
