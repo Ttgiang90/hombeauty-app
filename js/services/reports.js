@@ -113,10 +113,10 @@ export function isProfileVisit(row, reference) {
 
 export function profileRank(count, starred = false, totalSpent = 0n) {
   validateQuantity(count, "Số lượt", true);
-  if (validateBoolean(starred)) return "regular";
-  if (!count) return null;
+  validateBoolean(starred); // Legacy flag remains part of the input contract only.
+  if (count >= 10 || totalSpent >= 2000000n) return "loyal";
   if (count >= 5 || totalSpent >= 1000000n) return "regular";
-  return count >= 2 ? "returning" : "new";
+  return count >= 2 ? "returning" : count ? "new" : null;
 }
 
 export function profileAmount(row) {
@@ -149,7 +149,7 @@ function history(data, reference) {
   for (const c of index(data.customers).values()) {
     if (!active(c)) continue;
     check(typeof c.isKnownCustomer === "boolean", c.id);
-    profiles.set(c.id, { count: 0, totalSpent: 0n, starred: c.isKnownCustomer, rank: profileRank(0, c.isKnownCustomer) });
+    profiles.set(c.id, { count: 0, totalSpent: 0n, rank: null });
   }
   const transactions = index(data.transactions);
   const lines = new Map();
@@ -230,7 +230,7 @@ function history(data, reference) {
     if (profile) {
       profile.totalSpent += event.visitNet;
       if (visit) profile.count++;
-      profile.rank = profileRank(profile.count, profile.starred, profile.totalSpent);
+      profile.rank = profileRank(profile.count, false, profile.totalSpent);
     }
     if (visit) event.category = profile?.rank ?? "walkIn";
   }
@@ -265,7 +265,7 @@ function summarize({ events, expenses }, range, sort) {
   const daily = new Map();
   for (let i = 0; i < (range?.days ?? 0); i++) daily.set(shiftDay(range.start, i), 0n);
   const groups = new Map();
-  const categories = { new: 0, returning: 0, regular: 0, walkIn: 0 };
+  const categories = { new: 0, returning: 0, regular: 0, loyal: 0, walkIn: 0 };
   let hasData = false;
   let visits = 0, receipts = 0n, costs = 0n, performed = 0n;
   for (const e of expenses) {
