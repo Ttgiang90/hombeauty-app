@@ -1,14 +1,14 @@
 import { copyText } from "./copy.js";
 import { savedAppointmentText } from "../services/assistant.js";
 import { CONFIG } from "../config.js";
-import { actionDock, icon } from "../icons.js";
+import { actionDock, icon, withFaceMark } from "../icons.js";
 import { cards } from "../services/cards.js";
 import { maintenance } from "../services/finance-maintenance.js";
 import { today, formatDate, formatMoney } from "../utils.js";
 import { appointments } from "../services/appointments.js";
 import { listCustomers } from "../services/customers.js";
 import { getActiveCatalog } from "../services/catalog.js";
-import { el, btn, field, input, buildCustomerPicker, buildServicePicker } from "./finance.js";
+import { el, btn, field, input, optionalField, dayField, buildCustomerPicker, buildServicePicker } from "./finance.js";
 
 const statuses = { pending: "Chờ phục vụ", completed: "Đã hoàn thành", cancelled: "Đã hủy" };
 const weekdays = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
@@ -32,6 +32,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
   const profile = options?.customerId;
   let date = options?.date || today();
   let month = options?.month;
+  let profiles = new Map();
   let detailId;
   let resumeId = options?.detailId;
   canLeave.context = () => ({ ...options, date, weekly, month, detailId });
@@ -187,6 +188,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
     load(Promise.all([
       appointments.listAppointments({ from: monday, to: weekDays[6] || "9999-12-31" }), listCustomers()
     ]), (rows, customers) => {
+      profiles = new Map(customers.map(c => [c.id, c]));
       const names = new Map(customers.map(c => [c.id, c.name]));
       for (const row of rows) {
         if (!month && row.status !== "cancelled") buttons[days.indexOf(row.businessDate)].classList.add("has-booking");
@@ -252,7 +254,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
   function summary(row, name) {
     const top = el("span", "screen-heading");
     top.append(el("strong", "", row.startTime), el("small", "", statuses[row.status]));
-    const nodes = [top, el("strong", "", name)];
+    const nodes = [top, withFaceMark(el("strong", "", name), profiles.get(row.customerId))];
     for (const item of row.plannedServices) nodes.push(el("span", "", serviceLabel(item)));
     if (row.note) nodes.push(el("span", "text-secondary", row.note));
     return nodes;
@@ -275,7 +277,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
             }
             const owner = customers.find(c => c.id === transaction.customerId);
             root.append(el("h3", "", formatDate(transaction.businessDate)),
-              el("p", "", (transaction.cardId ? "Chủ gói · " : "") + (owner?.name || "Khách lẻ")));
+              withFaceMark(el("p", "", (transaction.cardId ? "Chủ gói · " : "") + (owner?.name || "Khách lẻ")), owner));
             for (const item of items) root.append(el("p", "", serviceLabel(item) + " × " + item.quantity));
             root.append(el("strong", "", "Thực thu " + formatMoney(transaction.receivedAmount)));
           });
@@ -298,9 +300,13 @@ export function renderAppointments(main, route, options, navigate, toast) {
       for (const card of choices) {
         const owner = owners.get(card.customerId);
         const target = owner.id === row.customerId ? panel : shared;
-        target.append(btn(owner.name + " · " + serviceLabel(card) + " · Còn " + card.remainingSessions +
-          " lượt · Mua " + formatDate(card.purchaseDate), "btn-text btn-block", () =>
-          navigate("use-card", { id: card.id, appointment: row, onBack, ownerId: owner.id })));
+        const choice = btn("", "btn-text btn-block", () =>
+          navigate("use-card", { id: card.id, appointment: row, onBack, ownerId: owner.id }));
+        const label = withFaceMark(el("span", "", owner.name), owner);
+        label.append(" · " + serviceLabel(card) + " · Còn " + card.remainingSessions +
+          " lượt · Mua " + formatDate(card.purchaseDate));
+        choice.append(label);
+        target.append(choice);
       }
       if (shared.childElementCount > 1) panel.append(shared);
       box.after(panel);
@@ -326,13 +332,16 @@ export function renderAppointments(main, route, options, navigate, toast) {
         { required: true, namedGuest: true });
       const guest = input("text", row?.guestName || "");
       guest.maxLength = 200;
-      const guestField = field("Hoặc nhập tên khách chưa có hồ sơ", guest);
+      const guestField = optionalField("Hoặc nhập tên khách chưa có hồ sơ", guest);
       function syncGuest() {
         guestField.hidden = Boolean(customer());
         guest.required = !customer();
       }
       syncGuest();
-      form.addEventListener("change", syncGuest);
+      form.addEventListener("change", event => {
+        syncGuest();
+        if (event.target === form && !customer()) guestField.open = true;
+      });
       const day = input("date", row?.businessDate || date);
       const time = input("time", row?.startTime || "");
       day.required = time.required = true;
@@ -357,7 +366,9 @@ export function renderAppointments(main, route, options, navigate, toast) {
       day.oninput = time.oninput = checkTime;
       checkTime();
       const chosen = el("div", "appointment-services");
-      form.append(guestField, field("Ngày hẹn", day), field("Giờ hẹn", time), warning, chosen);
+      const when = el("div", "booking-time");
+      when.append(dayField("Ngày hẹn", day), field("Giờ hẹn", time));
+      form.append(guestField, when, warning, chosen);
       const services = [...(row?.plannedServices || [])];
       function refresh() {
         chosen.replaceChildren();
@@ -382,7 +393,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
       note.value = row?.note || "";
       const save = btn("Lưu lịch hẹn", "btn-primary btn-block");
       save.type = "submit";
-      form.append(field("Ghi chú (tùy chọn)", note), actionDock(save));
+      form.append(optionalField("Ghi chú (tùy chọn)", note), actionDock(save));
       form.oninput = form.onchange = () => { dirty = true; };
       form.onsubmit = event => {
         event.preventDefault();

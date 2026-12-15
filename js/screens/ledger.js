@@ -1,7 +1,7 @@
 import { monthlyKpi } from "../services/reports.js";
 import { percentage } from "./reports.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, calendarMoney } from "../money.js";
-import { icon, lightAction as action } from "../icons.js";
+import { icon, withFaceMark, lightAction as action } from "../icons.js";
 import { cards, validateRefundUsage, sameServiceSnapshot } from "../services/cards.js";
 /**
  * HÔM BEAUTY APP
@@ -16,6 +16,7 @@ import { calculateLineTotal, validateRevenue } from "../services/finance.js";
 import { listCustomers } from "../services/customers.js";
 import { validateMoneyTotal } from "../validation.js";
 import {
+  dayField, optionalField, noteView, quantityCounter,
   buildCustomerPicker,
   buildServicePicker
 } from "./finance.js";
@@ -267,15 +268,7 @@ function recordCard(
         ? customer.name
         : "Hồ sơ không khả dụng";
 
-    card.append(el(
-      "p", "text-secondary",
-      name +
-      (
-        customer?.isKnownCustomer
-          ? " · Khách quen"
-          : ""
-      )
-    ));
+    card.append(withFaceMark(el("p", "text-secondary", name), customer));
   }
 
   card.append(
@@ -399,14 +392,18 @@ function dailyCard({ kind, record, items }, customers) {
   const title = kind === "expense" ? record.categoryNameSnapshot :
     !record.customerId ? "Khách lẻ" : customer?.name ?? "Hồ sơ không khả dụng";
   const name = el("strong", "record-name", title);
-  if (customer?.isKnownCustomer && kind === "income") name.append(el("small", "text-secondary", " · Khách quen"));
+  withFaceMark(name, customer);
   card.append(name, el("strong", "record-amount " + tone, moneyWithSign(amount)));
   if (kind === "income") {
     const description = record.type === "card_sale" && items.length
       ? "Bán gói · " + itemName(items[0]) : recordTitle(kind, record, items);
     card.append(el("p", "record-service", description));
   }
-  if (record.note) card.append(el("p", "record-note text-secondary", record.note));
+  if (record.note) {
+    const note = noteView(record.note);
+    note.classList.add("record-note", "text-secondary");
+    card.append(note);
+  }
   return card;
 }
 
@@ -770,7 +767,7 @@ export async function renderLedger(
 /* EDIT TRANSACTION */
 
 export function renderLedgerEditor(
-  main, target, toast, onSaved
+  main, target, toast, onSaved, navigate
 ) {
   const root = el("section", "screen");
 
@@ -781,10 +778,19 @@ export function renderLedgerEditor(
   let busy = false;
   let dirty = false;
 
-  root.append(heading(
-    income ? "Sửa khoản thu" : "Sửa khoản chi",
-    "calendar"
-  ));
+  const title = heading("Chi tiết giao dịch", "calendar");
+  const back = title.lastElementChild;
+  if (navigate) {
+    delete back.dataset.route;
+    back.onclick = () => navigate(target.origin.route, target.origin);
+  }
+  root.append(title);
+
+  function editingTitle(label) {
+    title.querySelector("h2").textContent = label;
+    if (navigate) back.onclick = () => navigate("edit-finance", target);
+    window.scrollTo(0, 0);
+  }
 
   const loading = el(
     "p", "text-secondary",
@@ -793,33 +799,42 @@ export function renderLedgerEditor(
 
   root.append(loading);
 
-  function showRefunds({ transaction, refunds }) {
+  function showRefunds({ transaction, refunds }, panel, actions, allowed) {
     const { source, items, history, version, refunded } = refunds;
     const editing = transaction.type === "refund";
     const remaining = source.receivedAmount - refunded;
-    const panel = el("section", "card");
-    const exclusive = editing || refunded > 0 || source.cardUsageId;
-    root.querySelector("h2").textContent = editing ? "Sửa khoản hoàn" : "Chi tiết giao dịch";
+    if (editing) {
+      panel.append(el("h3", "card-title", "Hoàn tiền · " + formatMoney(-transaction.receivedAmount)));
+      if (transaction.note) panel.append(noteView(transaction.note));
+      panel.append(el("p", "text-secondary", "Giao dịch gốc · " + dateLabel(source.businessDate)));
+    }
+    panel.append(el("strong", "", source.cardUsageId ? "Sử dụng gói" : "Phục vụ"));
+    for (const item of items) {
+      const line = el("div", "detail-item");
+      line.append(el("span", "", item.isUpgradeSurcharge ? "Phụ thu nâng cấp" : itemName(item)),
+        el("span", "text-secondary", item.quantity + " × " + formatMoney(item.unitPrice)),
+        el("strong", "", formatMoney(item.lineTotal)));
+      panel.append(line);
+    }
     panel.append(
-      el("strong", "", dateLabel(source.businessDate) + " · " + recordTitle("income", source, items)),
-      el("p", "", "Thực thu ban đầu " + formatMoney(source.receivedAmount)),
+      el("h3", "text-primary", "Thực thu ban đầu " + formatMoney(source.receivedAmount)),
       el("p", "", "Tổng đã hoàn " + formatMoney(refunded)),
-      el("strong", "text-primary", "Còn được hoàn " + formatMoney(remaining))
+      el("strong", "", "Còn được hoàn " + formatMoney(remaining))
     );
-    if (source.note) panel.append(el("p", "profile-note", source.note));
+    if (source.note) panel.append(noteView(source.note, "Ghi chú giao dịch gốc"));
     if (refunded) panel.append(el("p", "text-secondary",
       "Đang khóa sửa và xóa giao dịch gốc vì còn khoản hoàn."));
-    if (history.length) panel.append(el("h3", "card-title", "Lịch sử hoàn tiền"));
-    for (const row of history.sort((a, b) => b.businessDate.localeCompare(a.businessDate))) {
-      const entry = el("p", "profile-note", dateLabel(row.businessDate) + " · " +
-        formatMoney(-row.receivedAmount) + (row.deletedAt ? " · Đã xóa" : "") +
-        (row.note ? " · " + row.note : ""));
-      if (!editing && !row.deletedAt) entry.append(button("Sửa / Xóa khoản hoàn", "btn-text btn-block",
+    const others = history.filter(row => row.id !== transaction.id);
+    if (others.length) panel.append(el("h3", "card-title", "Lịch sử hoàn tiền"));
+    for (const row of others.sort((a, b) => b.businessDate.localeCompare(a.businessDate))) {
+      const entry = el("div", "usage-row", dateLabel(row.businessDate) + " · " +
+        formatMoney(-row.receivedAmount) + (row.deletedAt ? " · Đã xóa" : ""));
+      if (row.note) entry.append(noteView(row.note));
+      if (!editing && !row.deletedAt && allowed.detail) entry.append(action("Sửa / Xóa khoản hoàn", "edit",
         () => openForm(row)));
       panel.append(entry);
     }
-    root.append(panel);
-    if (editing) openForm(transaction);
+    if (editing) actions.append(action("Sửa", "edit", () => openForm(transaction)));
     else if (!source.receivedAmount) {
       panel.append(el("p", "text-secondary", "Không có thực thu nên không có số tiền để hoàn."));
     } else if (!remaining) {
@@ -827,16 +842,16 @@ export function renderLedgerEditor(
     } else if (source.businessDate > today()) {
       panel.append(el("p", "text-secondary", "Chưa thể hoàn tiền trước ngày giao dịch."));
     } else if (remaining > 0) {
-      panel.append(button("Hoàn tiền", "btn-secondary btn-block", () => openForm(null)));
+      actions.append(action("Hoàn tiền", "restore", () => openForm(null)));
     }
-    return exclusive;
+
 
     function openForm(old) {
       if (busy || ((dirty || hasMoneyChanges(root)) && !window.confirm("Bỏ thay đổi chưa lưu?"))) return;
       dirty = false;
       root.replaceChildren(root.firstElementChild, panel);
       panel.querySelectorAll("button").forEach(node => node.remove());
-      root.querySelector("h2").textContent = old ? "Sửa khoản hoàn" : "Hoàn tiền";
+      editingTitle(old ? "Sửa khoản hoàn" : "Hoàn tiền");
       const form = el("form", "card");
       const amount = moneyInput(old?.receivedAmount ?? null);
       const date = input("date", old?.businessDate ?? today());
@@ -850,7 +865,7 @@ export function renderLedgerEditor(
       const limit = remaining + (old?.receivedAmount ?? 0);
       form.append(field("Số tiền hoàn (đ)", amount),
         el("p", "text-secondary", "Tối đa " + formatMoney(limit)),
-        field("Ngày hoàn", date), field("Ghi chú hoàn tiền", note),
+        dayField("Ngày hoàn", date), optionalField("Ghi chú hoàn tiền", note),
         el("button", "btn btn-primary btn-block", "Lưu khoản hoàn"));
       form.oninput = event => { if (event.target !== amount) dirty = true; };
       form.onsubmit = event => {
@@ -893,36 +908,69 @@ export function renderLedgerEditor(
 
   async function load() {
     try {
-      const [data, catalog, records] =
-        await Promise.all([
-          maintenance.getRecord(
-            target.kind, target.id
-          ),
-
-          getActiveCatalog(),
-
-          income
-            ? listCustomers()
-            : Promise.resolve([])
-        ]);
-
+      const { data, customer, allowed } = await maintenance.getRecord(target.kind, target.id, (data, links) => {
+        const record = income ? data.transaction : data;
+        const customers = new Map(links.customers.map(row => [row.id, row]));
+        const items = new Map();
+        for (const row of links.transactionItems) {
+          if (row.deletedAt) continue;
+          if (!items.has(row.transactionId)) items.set(row.transactionId, []);
+          items.get(row.transactionId).push(row);
+        }
+        for (const rows of items.values()) rows.sort((a, b) => a.position - b.position);
+        return { data, customer: customers.get(record.customerId),
+          allowed: dailyPermissions(links, items, customers)({ kind: target.kind, record }) };
+      });
       if (!root.isConnected) return;
-
-      const record =
-        income ? data.transaction : data;
-
+      const record = income ? data.transaction : data;
       if (record.deletedAt) {
         throw new Error(
           "Giao dịch đang nằm trong thùng rác"
         );
       }
 
-      if (income && showRefunds(data)) {
-        loading.remove();
-        return;
+      if (!allowed?.detail) throw Error("Liên kết giao dịch không hợp lệ.");
+      loading.remove();
+      const panel = el("section", "card transaction-view");
+      const actions = el("div", "record-actions");
+      panel.append(el("p", "text-secondary", dateLabel(record.businessDate)));
+      if (income) {
+        panel.append(withFaceMark(el("h3", "card-title", customer?.name ||
+          (record.customerId ? "Hồ sơ không khả dụng" : "Khách lẻ")), customer));
+        showRefunds(data, panel, actions, allowed);
+        if (allowed.usage && navigate) actions.prepend(action("Sửa lượt", "edit", () =>
+          navigate("use-card", { ...allowed.card, transactionId: record.id, origin: target.origin,
+            onBack: () => navigate("edit-finance", target),
+            onUsed: () => navigate(target.origin.route, target.origin) })));
+        if (allowed.card && navigate) actions.append(action("Xem gói", "card", () =>
+          navigate("card-detail", { ...allowed.card, origin: target })));
+      } else {
+        panel.append(el("h3", "card-title", record.categoryNameSnapshot),
+          el("strong", "summary-expense", "Khoản chi " + formatMoney(record.amount)));
+        if (record.note) panel.append(noteView(record.note));
       }
-      const form = el("form", "card");
+      if (allowed.remove) {
+        if (record.type !== "refund") actions.prepend(action("Sửa", "edit", () => edit(data, panel)));
+        const remove = action("Xóa", "trash", () => removeRecord(record));
+        remove.classList.add("record-delete");
+        actions.append(remove);
+      }
+      if (actions.childElementCount) panel.append(actions);
+      root.append(panel);
+    } catch (error) {
+      loading.textContent = error.message || "Không thể tải giao dịch";
+      root.append(loading);
+    }
+  }
 
+  async function edit(data, panel) {
+    if (busy) return;
+    busy = panel.inert = true;
+    try {
+      const record = income ? data.transaction : data;
+      const [catalog, records] = await Promise.all([getActiveCatalog(), income ? listCustomers() : []]);
+      if (!root.isConnected) return;
+      const form = el("form", "card ledger-edit");
       const date = input(
         "date", record.businessDate
       );
@@ -935,7 +983,7 @@ export function renderLedgerEditor(
       note.maxLength = 5000;
 
       form.append(
-        field("Ngày giao dịch", date)
+        dayField("Ngày giao dịch", date)
       );
 
       const getCustomerId = income
@@ -959,7 +1007,7 @@ export function renderLedgerEditor(
             catalog
           );
 
-      form.append(field(
+      form.append(optionalField(
         income ? "Ghi chú lần phục vụ" : "Ghi chú",
         note
       ));
@@ -1042,71 +1090,31 @@ export function renderLedgerEditor(
         }
       });
 
-      const remove = button(
-        "Chuyển vào thùng rác",
-        "btn-danger btn-block",
-
-        async () => {
-          if (busy) return;
-
-          const message = dirty || hasMoneyChanges(root)
-            ? "Bỏ thay đổi chưa lưu và xóa giao dịch?"
-            : "Chuyển giao dịch vào thùng rác?";
-
-          if (!window.confirm(message)) return;
-
-          busy = true;
-
-          const unlock = lockControls(root);
-
-          let success = false;
-
-          try {
-            await maintenance.deleteRecord(
-              target.kind,
-              record.id,
-              record.updatedAt
-            );
-
-            success = true;
-            dirty = false;
-            markMoneyClean(root);
-
-          } catch (error) {
-            toast(error.message, true);
-
-          } finally {
-            busy = false;
-            unlock();
-          }
-
-          if (success) {
-            toast("Đã chuyển vào thùng rác");
-
-            onSaved(record.businessDate);
-          }
-        }
-      );
-
-      loading.remove();
-
-      root.append(
-        form,
-        remove,
-
-        el(
-          "p", "text-secondary",
-          "Có thể khôi phục giao dịch trong Khác → Thùng rác."
-        )
-      );
-
+      editingTitle(income ? "Sửa khoản thu" : "Sửa khoản chi");
+      root.replaceChildren(title, form);
     } catch (error) {
-      if (!root.isConnected) return;
-
-      loading.textContent =
-        error.message ||
-        "Không thể tải giao dịch";
+      toast(error.message || "Không thể mở giao dịch", true);
+    } finally {
+      busy = panel.inert = false;
     }
+  }
+
+  async function removeRecord(record) {
+    if (busy || !confirm("Chuyển giao dịch vào thùng rác?" +
+        (record.appointmentId ? "\nLịch hẹn sẽ trở lại trạng thái chờ." : ""))) return;
+    busy = true;
+    const unlock = lockControls(root);
+    try {
+      await maintenance.deleteRecord(target.kind, record.id, record.updatedAt);
+    } catch (error) {
+      toast(error.message, true);
+      return;
+    } finally {
+      busy = false;
+      unlock();
+    }
+    toast("Đã chuyển vào thùng rác");
+    onSaved(record.businessDate);
   }
 
   /* INCOME EDITOR */
@@ -1169,7 +1177,7 @@ export function renderLedgerEditor(
     function addLine(
       identity, name, quantity, unitPrice
     ) {
-      const card = el("div", "card");
+      const card = el("div", "entry-line");
 
       const qty = numeric(quantity);
       const price = moneyInput(unitPrice);
@@ -1201,12 +1209,22 @@ export function renderLedgerEditor(
         }
       );
 
-      card.append(
-        el("strong", "", name),
-        field("Số lượng", qty),
-        field("Đơn giá (đ)", price),
-        remove
-      );
+      const sum = el("strong", "text-primary");
+      const update = () => {
+        try { sum.textContent = formatMoney(calculateLineTotal(integer(qty.value, "Số lượng"), readMoney(price, "Đơn giá"))); }
+        catch { sum.textContent = "—"; }
+      };
+      update();
+      price.oninput = qty.oninput = update;
+      price.setAttribute("aria-label", "Đơn giá (đ)");
+      remove.setAttribute("aria-label", "Bỏ dịch vụ");
+      remove.innerHTML = icon("trash");
+      card.append(el("strong", "", name), remove, price, quantityCounter(qty, delta => {
+        try {
+          qty.value = String(Math.max(1, integer(qty.value, "Số lượng") + delta));
+          qty.dispatchEvent(new Event("input", { bubbles: true }));
+        } catch (error) { toast(error.message, true); }
+      }), sum);
 
       list.append(card);
     }
@@ -1246,7 +1264,7 @@ export function renderLedgerEditor(
         dirty = true;
 
         refresh();
-      }
+      }, { browse: true }
     );
 
     const useTotal = button(
@@ -1314,8 +1332,8 @@ export function renderLedgerEditor(
     amount.className = "amount-input";
 
     form.append(
-      field("Danh mục chi phí", category),
-      field("Số tiền chi (đ)", amount)
+      field("Số tiền chi (đ)", amount),
+      field("Danh mục chi phí", category)
     );
 
     return () => ({

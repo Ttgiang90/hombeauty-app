@@ -10,9 +10,14 @@ export const fields = [
   ["Giờ hẹn", "{giờ}"], ["Dịch vụ dự kiến", "{dịch vụ}"]
 ];
 
+export const cardFields = [
+  "Tên khách", "Tên gói", "Tổng lượt", "Lượt mua", "Lượt tặng", "Mua + tặng",
+  "Đã dùng", "Còn lại", "Ngày mua", "Hạn sử dụng", "Trạng thái", "Lịch sử sử dụng"
+].map(label => [label, "{" + label.toLowerCase() + "}"]);
+
 export function defaults() {
   return {
-    version: 1, personal: [], posts: [], admins: [],
+    version: 2, personal: [], posts: [], admins: [],
     business: [
       { id: "confirm", name: "Xác nhận lịch hẹn", icon: "📅", text:
 `Hôm xác nhận lịch hẹn của bạn ❤️
@@ -31,7 +36,13 @@ Cảm ơn và hẹn gặp bạn ❤️` },
 
 ✂️ {dịch vụ}
 
-Hẹn gặp bạn tại Hôm!` }
+Hẹn gặp bạn tại Hôm!` },
+      { id: "card", name: "Thông báo Gói", icon: "🎁", text:
+`❤️ HÔM BEAUTY
+KH: {tên khách} – Gói {tên gói} {mua + tặng}
+Đã dùng: {đã dùng}/{tổng lượt} lượt
+Còn lại: {còn lại} lượt
+Lịch sử: {lịch sử sử dụng}` }
     ]
   };
 }
@@ -56,9 +67,11 @@ const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{1
 const emoji = /^(?:\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?(?:\u200d\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?)*)$/u;
 const token = /\{(?:tên khách|ngày|giờ|dịch vụ)\}/g;
 
-function validateTemplate(text) {
+function validateTemplate(text, card = false) {
   string(text, "text", "Nội dung");
-  check(!/[{}]/.test(text.replace(token, "")), "Trường không hợp lệ. Hãy dùng nút chèn bên dưới nội dung.");
+  const stripped = card ? text.replace(/\{[^{}]*\}/g, field =>
+    cardFields.some(([, key]) => field === key) ? "" : field) : text.replace(token, "");
+  check(!/[{}]/.test(stripped), "Trường không hợp lệ. Hãy dùng nút chèn bên dưới nội dung.");
 }
 
 export function validateAssistant(row) {
@@ -69,8 +82,8 @@ export function validateAssistant(row) {
   const value = row.value;
   const groups = ["personal", "business", "posts", "admins"];
   shape(value, ["version", ...groups]);
-  check(value.version === 1);
-  const fixed = defaults().business;
+  check(value.version === 1 || value.version === 2);
+  const fixed = defaults().business.slice(0, value.version === 1 ? 2 : 3);
   const ids = new Set();
   for (const group of groups) {
     const list = value[group];
@@ -86,7 +99,7 @@ export function validateAssistant(row) {
       check(emoji.test(item.icon), "Hãy chọn một emoji làm biểu tượng.");
       if (group === "business") {
         check(item.id === fixed[i].id && item.name === fixed[i].name);
-        validateTemplate(item.text);
+        validateTemplate(item.text, item.id === "card");
       } else {
         check(uuid.test(item.id));
         string(item[key], key, key === "code" ? "Mã quảng cáo" : "Nội dung");
@@ -94,6 +107,32 @@ export function validateAssistant(row) {
     }
   }
   return row;
+}
+
+// Expand legacy libraries only for the editor and copying. Validation,
+// backup, digest and restore continue to operate on the original bytes.
+export function assistantView(row) {
+  if (row === undefined) return { revision: null, value: defaults() };
+  validateAssistant(row);
+  if (row.value.version === 2) return row;
+  return { ...row, value: { ...row.value, version: 2,
+    business: [...row.value.business, defaults().business[2]] } };
+}
+
+export function cardText(text, values, locked) {
+  validateTemplate(text, true);
+  let length = text.length;
+  const lines = text.split("\n");
+  if (locked && !text.includes("{trạng thái}")) {
+    const index = lines.findIndex(line => line.includes("{lịch sử sử dụng}"));
+    lines.splice(index < 0 ? lines.length : index, 0, "Trạng thái: Đã khóa");
+  }
+  return lines.join("\n").replace(/\{([^{}]+)\}/g, (_, key) => {
+    const value = String(values[key] ?? "").trim() || "Chưa rõ";
+    length += value.length;
+    check(length <= 1000000, "Tin nhắn quá dài. Hãy rút gọn mẫu.");
+    return value;
+  });
 }
 
 export function appointmentText(text, row, name) {

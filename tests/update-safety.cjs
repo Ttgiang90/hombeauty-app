@@ -71,7 +71,7 @@ async function rejectBrokenUpdates(page) {
   await page.reload();
   await page.locator(".month-summary").waitFor();
   assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.9.4-dev");
+    "0.9.5-dev");
   assert.deepEqual(await snapshot(page), before);
   console.log("C7: rejected broken, mixed and uncacheable shells, old app offline and 16 stores unchanged");
 }
@@ -156,6 +156,7 @@ async function protectDrafts(page, url) {
   await page.click("[data-quick-finance=income]");
   await page.getByText("Khách mới", { exact: true }).click();
   const note = page.locator("dialog textarea");
+  await page.locator("dialog summary").click();
   await note.fill("TEST draft");
   await page.goBack();
   await page.waitForFunction(() => history.state?.workspace);
@@ -193,7 +194,7 @@ async function protectDrafts(page, url) {
   assert.equal(await goal.inputValue(), "12.345");
   assert.deepEqual(await snapshot(other), saved);
   assert.equal(await other.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.9.4-dev+test");
+    "0.9.5-dev+test");
   console.log("C8: KPI, filters, both catalogs, saves and update from another tab preserved drafts and stored data");
 }
 

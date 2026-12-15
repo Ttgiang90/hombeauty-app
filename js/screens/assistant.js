@@ -1,6 +1,7 @@
+import { cardMessage } from "../services/cards.js";
 import { actionDock, icon } from "../icons.js";
 import { createId } from "../utils.js";
-import { appointmentText, defaults, fields, limits } from "../assistant.js";
+import { appointmentText, defaults, fields, cardFields, limits } from "../assistant.js";
 import { loadAssistant, saveAssistant, savedText } from "../services/assistant.js";
 import { el, btn, field, input } from "./finance.js";
 import { copyText } from "./copy.js";
@@ -268,19 +269,25 @@ export function renderAssistant(main, options, toast, sync) {
     form.append(top, field(admin ? "Mã quảng cáo (tùy chọn)" : key === "posts" ? "Nội dung gốc" : "Nội dung", body));
     const actions = el("div", "assistant-tools");
     if (business) {
+      const packageNotice = item.id === "card";
       const chips = el("div", "assistant-fields");
       const preview = el("p", "assistant-preview");
       preview.setAttribute("aria-live", "polite");
       function update() {
         try {
-          preview.textContent = appointmentText(body.value, {
+          preview.textContent = packageNotice ? cardMessage({
+            id: "preview", ownerName: "An", serviceNameSnapshot: "Gội thư giãn",
+            purchaseDate: "2030-03-01", status: "active", purchasedSessions: 10, bonusSessions: 1,
+            openingUsedSessions: 0, usages: ["2030-03-02", "2030-03-08"].map(businessDate =>
+              ({ cardId: "preview", businessDate, sessionsUsed: 1 }))
+          }, body.value) : appointmentText(body.value, {
             businessDate: "2030-03-08", startTime: "09:30", plannedServices: [{ serviceNameSnapshot: "Gội đầu" }]
           }, "An");
         } catch (error) { preview.textContent = error.message; }
       }
       body.oninput = update;
       update();
-      for (const [label, token] of fields) {
+      for (const [label, token] of packageNotice ? cardFields : fields) {
         const insert = btn(label, "btn-secondary", () => {
           body.setRangeText(token, body.selectionStart, body.selectionEnd, "end");
           body.focus();
@@ -290,7 +297,7 @@ export function renderAssistant(main, options, toast, sync) {
         chips.append(insert);
       }
       form.append(el("strong", "form-label", "Chèn trường"), chips,
-        el("small", "text-secondary", "Đặt dịch vụ trên dòng riêng. Lịch chưa có dịch vụ sẽ bỏ dòng này."),
+        el("small", "text-secondary", packageNotice ? "Gói bị khóa luôn có thông báo khóa." : "Đặt dịch vụ trên dòng riêng. Lịch chưa có dịch vụ sẽ bỏ dòng này."),
         el("strong", "form-label", "Xem trước · Dữ liệu minh họa"), preview);
       actions.append(btn("Khôi phục mặc định", "btn-text", () => {
         if (!confirm("Đặt lại nội dung và biểu tượng? Chạm Lưu để áp dụng.")) return;

@@ -60,14 +60,30 @@ export function lightAction(label, glyph, callback) {
 
 export const faceLabel = "Đã đăng ký nhận diện khuôn mặt";
 
-export function withFaceMark(name, customer) {
+export const ranks = {
+  new: "Khách mới", returning: "Khách quay lại", regular: "Khách quen",
+  loyal: "Khách thân thiết", unranked: "Chưa phân hạng"
+};
+
+export function withFaceMark(name, customer, ranked = false) {
+  name.classList.add("customer-name");
+  const text = document.createElement("span");
+  text.textContent = name.textContent;
+  name.replaceChildren(text);
   if (customer?.faceRegistered === true) {
     const mark = document.createElement("span");
     mark.className = "face-mark";
     mark.setAttribute("role", "img");
     mark.setAttribute("aria-label", faceLabel);
     mark.innerHTML = icon("scan-face");
-    name.append(mark);
+    text.append(mark);
+  }
+  if (ranked && customer) {
+    const badge = document.createElement("span");
+    badge.className = "badge rank-tag";
+    badge.dataset.rank = customer.rank ?? "unranked";
+    badge.textContent = ranks[badge.dataset.rank];
+    name.append(badge);
   }
   return name;
 }

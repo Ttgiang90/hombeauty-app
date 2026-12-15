@@ -22,7 +22,7 @@ async function run(browser) {
     await nav("customers");
     await click(name);
     await main.locator(".profile-history").waitFor();
-    assert.equal(await main.locator("h2.card-title").innerText(), name);
+    assert.equal(await main.locator("h2.card-title > span").first().innerText(), name);
   }
   await page.goto(url);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
@@ -64,7 +64,7 @@ async function run(browser) {
   page.once("dialog", d => d.accept());
   await click("‹ Quay lại");
   await main.locator(".profile-history").waitFor();
-  assert.equal(await main.locator("h2.card-title").innerText(), "TEST An");
+  assert.equal(await main.locator("h2.card-title > span").first().innerText(), "TEST An");
 
   await click("Ghi thu");
   await click("Đổi khách");
@@ -78,9 +78,10 @@ async function run(browser) {
   await main.locator("textarea").fill("Tóc khô\nCông thức 7.1 <img> " + "x".repeat(500));
   await main.locator("form").evaluate(f => { f.requestSubmit(); f.requestSubmit(); });
   await main.locator(".profile-entry").waitFor();
-  assert.equal(await main.locator("h2.card-title").innerText(), "TEST Bình");
+  assert.equal(await main.locator("h2.card-title > span").first().innerText(), "TEST Bình");
   assert.equal(await main.locator(".profile-entry").count(), 1);
   assert.match(await main.innerText(), /Gội TEST × 2/);
+  await main.locator(".source-note summary").click();
   assert.match(await main.innerText(), /Công thức 7.1 <img>/);
   assert.equal(await main.locator("img").count(), 0);
   const stats = () => main.locator(".customer-stat-value").allInnerTexts();
@@ -141,7 +142,7 @@ async function run(browser) {
   assert.equal(await main.locator(".entry-counter input").inputValue(), "2");
   await click("Lưu khoản thu");
   await main.locator(".profile-history").waitFor();
-  assert.equal(await main.locator("h2.card-title").innerText(), "TEST An");
+  assert.equal(await main.locator("h2.card-title > span").first().innerText(), "TEST An");
   assert.deepEqual(await stats(), ["640.000 ₫", "4"]);
   await page.evaluate(async customerId => {
     const { addRecord } = await import("/js/db.js");

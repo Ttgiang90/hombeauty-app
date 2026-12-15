@@ -329,12 +329,13 @@ export function createMaintenanceService(
       writeRefund(tx, data, "update", find(data, "income", id), input));
   }
 
-  function getRecord(kind, id) {
+  function getRecord(kind, id, project) {
     return run("readonly", (_, data) => {
       const record = find(data, kind, id);
       const result = snapshot(data, kind, record);
       if (kind === "income") result.refunds = refundState(data, record);
-      return result;
+      // Detail permissions must describe the same snapshot as the displayed amounts.
+      return project ? project(result, data) : result;
     });
   }
 

@@ -75,6 +75,9 @@ function finance({ current, previous }) {
       ${metric("revenue", "Doanh thu sau hoàn tiền")}
       ${metric("expenses", "Tổng chi phí")}
       ${metric("balance", "Chênh lệch thu chi")}
+      <details><summary>Cách tính thu chi</summary>
+        <small>Doanh thu sau hoàn trừ chi phí đã ghi nhận. Dữ liệu EasySalon cũ có thể thiếu chi phí. Chênh lệch này không thể hiện lợi nhuận.</small>
+      </details>
     </section>
     <section><h3>Doanh thu ròng từng ngày</h3>
       <output></output><div class="rp-chart"></div>
@@ -127,6 +130,13 @@ function chart(root, days) {
   select(plot.firstElementChild);
 }
 
+function shareBar(amount, total) {
+  if (total <= 0 || amount < 0 || amount > total) return "";
+  return `<progress aria-hidden="true" max="1000" value="${rounded({
+    numerator: BigInt(amount) * 1000n, denominator: BigInt(total)
+  })}"></progress>`;
+}
+
 function customerReport({ current, previous }) {
   const flatten = ({ customers }) => ({ ...customers, ...customers.categories });
   const now = flatten(current);
@@ -143,7 +153,12 @@ function customerReport({ current, previous }) {
       const change = compareMetric(now[key], before[key]);
       comparison = `<small>Kỳ trước ${format(before[key])}<br>Thay đổi ${change ? format(change.difference) : "—"}${growth(change?.growth)}</small>`;
     }
-    return `<div class="rp-metric" data-metric="${key}">${label}<strong>${format(now[key])}</strong>${comparison}</div>`;
+    const category = Object.hasOwn(current.customers.categories, key);
+    const ratio = category && now.visits ? percentage({
+      numerator: BigInt(now[key]) * 100n, denominator: BigInt(now.visits)
+    }) : "—";
+    const share = category ? `<span class="rp-share">${ratio}</span>${shareBar(now[key], now.visits)}` : "";
+    return `<div class="rp-metric" data-metric="${key}" data-rank="${key}">${label}<strong>${format(now[key])}</strong>${share}${comparison}</div>`;
   }
   return `<section class="rp-summary">
     ${metric("visits", "Tổng lượt phục vụ")}
@@ -152,10 +167,14 @@ function customerReport({ current, previous }) {
     <small>Đã trừ tiền hoàn của các lượt trong kỳ, kể cả hoàn khác kỳ.</small>
   </section>
   <section class="rp-customers"><h3>Cơ cấu lượt khách</h3>
-    <small>Tính hạng theo từng lượt, trừ tiền hoàn ở lượt gốc. Khách quen từ 5 lượt, 1.000.000 ₫ chi ròng hoặc được đánh dấu thủ công.</small>
+    <details><summary>Cách tính và phân hạng</summary>
+      <small>Tính tại từng lượt, trừ tiền hoàn ở lượt gốc. Bán gói chỉ tính tiền, dùng gói tính lượt và thu thêm.
+      Thân thiết từ 10 lượt hoặc 2.000.000 ₫ chi ròng. Quen từ 5 lượt hoặc 1.000.000 ₫. Nếu chưa đạt, từ 2 lượt là quay lại, 1 lượt là mới. Khách lẻ không gắn hồ sơ.</small>
+    </details>
     ${metric("new", "Khách mới")}
     ${metric("returning", "Khách quay lại")}
     ${metric("regular", "Khách quen")}
+    ${metric("loyal", "Khách thân thiết")}
     ${metric("walkIn", "Khách lẻ")}
   </section>`;
 }
@@ -212,9 +231,9 @@ function serviceReport(root, { current, previous }, sort, onSort) {
       const heading = document.createElement(nested ? "summary" : "div");
       heading.dataset.level = level;
       heading.className = "rp-service";
-      const share = now.revenue > 0n ? " · Tỷ trọng " + (percentage(row.share) || "0,0%") : "";
+      const share = " · Tỷ trọng " + (now.revenue > 0n ? percentage(row.share) || "0,0%" : "—");
       heading.innerHTML = `<b></b><strong>${formatMoney(row.revenue)}${share}</strong>
-        ${comparison(row, prior, "revenue", formatMoney)}
+        ${shareBar(row.revenue, now.revenue)}${comparison(row, prior, "revenue", formatMoney)}
         <span>${counts(row.performed)}</span>
         ${comparison(row, prior, "performed", counts)}`;
       heading.querySelector("b").textContent = row.name;
@@ -385,7 +404,9 @@ function reportText(report, type, sort) {
     for (const br of root.querySelectorAll("br")) br.replaceWith(" · ");
     lines.push("", title);
     for (const row of root.querySelectorAll(".rp-metric")) {
-      lines.push(row.firstChild.textContent.trim() + " · " + row.querySelector("strong").textContent);
+      const ratio = row.querySelector(".rp-share");
+      lines.push(row.firstChild.textContent.trim() + " · " + row.querySelector("strong").textContent +
+        (ratio ? " · " + ratio.textContent : ""));
       const comparison = row.querySelector("small");
       if (comparison) lines.push("  " + comparison.textContent);
     }
@@ -399,7 +420,7 @@ function reportText(report, type, sort) {
     const indent = "  ".repeat(level);
     lines.push(indent + ["Nhóm", "Dịch vụ", "Phân loại"][level] + " · " + row.firstElementChild.textContent);
     for (const item of Array.from(row.children).slice(1))
-      lines.push(indent + "  " + item.textContent);
+      if (item.textContent) lines.push(indent + "  " + item.textContent);
   }
   root.innerHTML = customerReport(report);
   metrics("KHÁCH HÀNG");
@@ -413,7 +434,7 @@ function reportText(report, type, sort) {
 function showCopy(root, report, type, sort) {
   const panel = document.createElement("div");
   panel.className = "rp-copy";
-  panel.innerHTML = "<button>Sao chép báo cáo</button><div></div>";
+  panel.innerHTML = `<button aria-label="Sao chép báo cáo">${icon("copy")}Sao chép</button><div></div>`;
   root.closest(".reports").querySelector(".screen-heading").append(panel);
   const button = panel.firstElementChild;
   const status = panel.lastElementChild;
@@ -482,7 +503,11 @@ export function renderReports(main, saved) {
       ? { type: "month", date: kpiMonth + "-01", reference }
       : { type, date, start, end, compare, sort, reference };
     const custom = type === "custom";
-    const field = (key, label, day) => `<label>${label}<input type="date" min="${MIN_DATE}" max="${MAX_DATE}" name="${key}" value="${day}"></label>`;
+    const field = (key, label, day) => {
+      const display = type === "month" && day ? "Tháng " + day.slice(0, 7).split("-").reverse().join("/") : formatDate(day);
+      return `<label class="compact-day">${label}<strong class="entry-day">${display || "dd/mm/yyyy"}</strong>
+        <input type="date" aria-label="${label || "Ngày trong kỳ"}" min="${MIN_DATE}" max="${MAX_DATE}" name="${key}" value="${day}"></label>`;
+    };
     filter.innerHTML = `<div class="rp-row">${buttons(tabs, tab, "tab")}</div>` + (tracking ? monthPicker() : `
       <div class="rp-row">${buttons(types, type, "type")}</div>
       ${custom ? `<div class="rp-row rp-dates">${field("start", "Từ", start) + field("end", "Đến", end)}</div>` : ""}
@@ -505,7 +530,6 @@ export function renderReports(main, saved) {
         filter.querySelector("[name=date]")?.setAttribute("aria-label", "Ngày trong kỳ");
         filter.querySelector("small").textContent = actual ? "Thực tế " + span(actual) +
           (compare ? "\nĐối chiếu " + span(previous) : "") : "Chưa đến kỳ này";
-        if (actual && actual.days === selected.days && !compare) filter.querySelector("small").textContent = "";
       }
       result.textContent = "Đang tải báo cáo…";
       // Export still uses the report month (today's month for non-month periods).

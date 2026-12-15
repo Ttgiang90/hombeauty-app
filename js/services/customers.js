@@ -187,7 +187,7 @@ function newerVisit(row, prev) {
 export function filterCustomers(rows, { keyword, channel, sortBy, knownOnly, rank }) {
   const phone = /^[+().\d\s-]+$/.test(keyword) && digits(keyword);
   return rows.filter(row =>
-    (!knownOnly || row.rank === "regular") &&
+    (!knownOnly || row.rank === "regular" || row.rank === "loyal") &&
     (!rank || (row.rank ?? "unranked") === rank) &&
     (!channel || row.channels?.some(item => item.type === channel)) &&
     matchesCustomer(row, keyword)

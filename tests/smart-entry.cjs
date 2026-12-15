@@ -147,6 +147,10 @@ async function run(browser) {
   const repeat = context.locator("button");
   const actual = main.getByLabel("Thực thu (đ)");
   await main.locator(".frequent-services").getByText("Sấy").click();
+  const reset = main.getByText("Dùng tổng giá dịch vụ", {exact:true});
+  assert.equal(await reset.isHidden(), true);
+  await actual.fill("80000");
+  assert.equal(await reset.isVisible(), true);
   await actual.fill("64000");
   await main.locator("summary").click();
   await main.locator("textarea").fill("Bản nháp TEST");
@@ -167,6 +171,7 @@ async function run(browser) {
   assert.equal(await main.locator("textarea").inputValue(), "Bản nháp TEST");
   assert.equal(await main.getByLabel("Ngày giao dịch").inputValue(), today);
   await click("Dùng tổng giá dịch vụ");
+  assert.equal(await reset.isHidden(), true);
   assert.equal(await actual.inputValue(), "220.000");
   await checkScreen("income");
   page.once("dialog", d => d.dismiss());

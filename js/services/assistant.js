@@ -1,10 +1,6 @@
 import { guarded, openDB, getById, writeFailure } from "../db.js";
-import { assistantKey, validateAssistant, defaults, appointmentText, postText } from "../assistant.js";
+import { assistantKey, validateAssistant, assistantView as unpack, appointmentText, postText } from "../assistant.js";
 import { now, createId } from "../utils.js";
-
-function unpack(row) {
-  return row === undefined ? { revision: null, value: defaults() } : validateAssistant(row);
-}
 
 export async function loadAssistant() {
   return unpack(await getById("settings", assistantKey));

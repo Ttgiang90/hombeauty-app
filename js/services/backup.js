@@ -95,7 +95,7 @@ export function businessDigest({settings, ...business}) {
 }
 
 export function backupStatus(value, now = Date.now()) {
-  if (!value) return "Chưa từng sao lưu";
+  if (!value) return "Chưa ghi nhận lần xuất bản sao lưu";
   if (Date.parse(value) > now) return "Thời điểm sao lưu nằm trong tương lai. Hãy kiểm tra đồng hồ.";
   return now - Date.parse(value) > 7 * 86400000
     ? "Đã quá 7 ngày · Nên sao lưu ngay" : "Đã ghi nhận xuất bản sao trong 7 ngày qua";

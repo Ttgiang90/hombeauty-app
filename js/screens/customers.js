@@ -1,4 +1,5 @@
-import { actionDock, icon, lightAction, withFaceMark, faceLabel } from "../icons.js";
+import { optionalField, noteView } from "./finance.js";
+import { actionDock, icon, lightAction, withFaceMark, faceLabel, ranks } from "../icons.js";
 /**
  * HÔM BEAUTY APP
  * Customer Screens - V0.3.4
@@ -21,12 +22,6 @@ import {
   today, formatMoney,
   formatNumber
 } from "../utils.js";
-
-const ranks = { new: "Khách mới", returning: "Khách quay lại", regular: "Khách quen", unranked: "Chưa phân hạng" };
-
-function rankBadge(rank, manual) {
-  return el("span", "badge", manual ? "★ Khách quen · Thủ công" : ranks[rank ?? "unranked"]);
-}
 
 /* DOM HELPERS */
 
@@ -159,7 +154,7 @@ function profileStats(stats) {
   return grid;
 }
 
-function profileHistory(history) {
+function profileHistory(history, open) {
   const section = el("section", "card profile-history");
   section.append(el("h3", "card-title", "Lịch sử giao dịch"));
 
@@ -169,12 +164,16 @@ function profileHistory(history) {
 
   for (const { transaction, items, netAmount } of history) {
     const entry = el("article", "profile-entry");
-    const header = el("div", "profile-entry-header");
+    const link = el("button", "profile-link");
+    link.type = "button";
+    link.onclick = () => open(transaction);
+    entry.append(link);
+    const header = el("span", "profile-entry-header");
     header.append(
       el("strong", "", dateLabel(transaction.businessDate)),
       el("strong", "text-primary", "Thực thu " + formatMoney(netAmount))
     );
-    entry.append(header);
+    link.append(header);
 
     let label;
     if (transaction.type === "refund") label = "Hoàn tiền";
@@ -182,26 +181,22 @@ function profileHistory(history) {
     else if (items.some(item => item.cardUsageId)) label = "Sử dụng gói";
     else if (netAmount === 0n) label = "Miễn phí";
 
-    entry.append(el("strong", "text-primary", label || "Phục vụ"));
+    link.append(el("span", "text-primary", label || "Phục vụ"));
 
     for (const item of items) {
       const name = [item.serviceNameSnapshot, item.variantNameSnapshot]
         .filter(Boolean).join(" · ");
       if (item.isUpgradeSurcharge) {
-        entry.append(el("p", "", "Phụ thu nâng cấp"));
+        link.append(el("span", "", "Phụ thu nâng cấp"));
         continue;
       }
       const quantity = item.cardUsageId ? " · " + formatNumber(item.quantity) + " lượt" :
         item.quantity > 1 ? " × " + formatNumber(item.quantity) : "";
-      entry.append(el("p", "", name + quantity));
+      link.append(el("span", "", name + quantity));
     }
 
-    if (transaction.note) {
-      entry.append(
-        el("div", "customer-stat-label", transaction.type === "refund" ? "Ghi chú hoàn tiền" : "Ghi chú lần phục vụ"),
-        el("p", "profile-note", transaction.note)
-      );
-    }
+    if (transaction.note) entry.append(noteView(transaction.note,
+      transaction.type === "refund" ? "Ghi chú hoàn tiền" : "Ghi chú giao dịch"));
 
     section.append(entry);
   }
@@ -436,13 +431,12 @@ export function renderCustomerScreen(
             "list-item-content"
           );
 
-          info.append(withFaceMark(el("div", "list-item-title", customer.name), customer));
+          info.append(withFaceMark(el("div", "list-item-title", customer.name), customer, true));
 
           if (customer.phone) info.append(el("div", "list-item-description", customer.phone));
           const visit = customer.latestVisit;
           if (visit) info.append(el("div", "list-item-description",
             [...visit.services, dateLabel(customer.lastVisitDate), formatMoney(visit.receivedAmount)].join(" · ")));
-          info.append(rankBadge(customer.rank, customer.isKnownCustomer));
 
           for (const balance of active?.get(customer.id) || []) {
             info.append(el("div", "list-item-description", balance));
@@ -557,8 +551,9 @@ export function renderCustomerScreen(
 
       const profile = el("div", "card profile-identity");
       const identity = el("div", "profile-entry-header");
-      identity.append(withFaceMark(el("h2", "card-title", customer.name), customer),
-        rankBadge(profileRank(stats.visitCount, customer.isKnownCustomer, stats.totalSpent), customer.isKnownCustomer));
+      identity.append(withFaceMark(el("h2", "card-title", customer.name), {
+        ...customer, rank: profileRank(stats.visitCount, customer.isKnownCustomer, stats.totalSpent)
+      }, true));
       profile.append(identity);
       const actions = el("div", "record-actions");
       actions.append(lightAction("Sửa hồ sơ", "edit", () => showEditor(id)));
@@ -624,23 +619,7 @@ export function renderCustomerScreen(
 
       const noteCard = el("div", "card");
 
-      const note = el(
-        "p",
-        "text-secondary",
-        customer.note || "Chưa có ghi chú"
-      );
-
-      note.style.whiteSpace = "pre-wrap";
-      note.style.overflowWrap = "anywhere";
-
-      noteCard.append(
-        el(
-          "h3",
-          "card-title",
-          "Ghi chú chung"
-        ),
-        note
-      );
+      if (customer.note) noteCard.append(noteView(customer.note, "Ghi chú chung"));
 
       const tabs = el("div", "profile-actions");
       const panel = el("div", "screen");
@@ -666,7 +645,11 @@ export function renderCustomerScreen(
           panel.append(list);
           renderCardList(list, navigate, customer);
         } else {
-          panel.append(profileHistory(history));
+          panel.append(profileHistory(history, transaction => {
+            const origin = { route: "customers", customerId: id, scroll: window.scrollY };
+            if (transaction.type === "card_sale") navigate("card-detail", { saleId: transaction.id, origin });
+            else navigate("edit-finance", { route: "edit-finance", kind: "income", id: transaction.id, origin });
+          }));
         }
       }
       selectTab(showCards);
@@ -756,11 +739,6 @@ export function renderCustomerScreen(
       phone.placeholder = "Không bắt buộc";
 
       const face = checkField(faceLabel, record?.faceRegistered === true);
-      const known = checkField(
-        "★ Khách quen (thủ công)",
-        record?.isKnownCustomer || false
-      );
-
       const note = el("textarea");
 
       note.value = record?.note || "";
@@ -772,8 +750,8 @@ export function renderCustomerScreen(
       form.append(
         field("Tên khách hàng", name),
         field("Số điện thoại", phone),
-        known.wrap, face.wrap,
-        field("Ghi chú chung", note)
+        face.wrap,
+        optionalField("Ghi chú chung", note)
       );
 
       form.append(
@@ -793,6 +771,8 @@ export function renderCustomerScreen(
       );
 
       const channelFields = [];
+      const chips = el("div", "channel-chips");
+      form.append(chips);
 
       for (
         const channel of CUSTOMER_CHANNELS
@@ -820,7 +800,7 @@ export function renderCustomerScreen(
           "Tên tài khoản (nếu khác)";
 
         const accountWrap = field(
-          "Tên tài khoản",
+          "Tên tài khoản " + channel.label,
           accountName
         );
 
@@ -857,10 +837,8 @@ export function renderCustomerScreen(
           accountName
         });
 
-        form.append(
-          checked.wrap,
-          accountWrap
-        );
+        chips.append(checked.wrap);
+        form.append(accountWrap);
       }
 
       const save = el(
@@ -900,8 +878,6 @@ export function renderCustomerScreen(
             phone: phone.value,
 
             faceRegistered: face.control.checked,
-            isKnownCustomer:
-              known.control.checked,
 
             note: note.value,
 

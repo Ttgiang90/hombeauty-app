@@ -90,10 +90,13 @@ async function run(browser) {
   }
   await page.setViewportSize({width:390, height:844});
   await click("Chi tiết");
-  await amount.waitFor();
+  await page.locator(".transaction-view").waitFor();
+  assert.equal(await page.locator("main form").count(), 0);
   await page.click("header [data-route=more]");
   await page.click("[data-route=resume]");
+  await click("Sửa");
   assert.equal(await amount.inputValue(), "1.250.001");
+  await page.locator(".entry-notes summary").click();
   await page.locator("main textarea").fill("Chỉ sửa ghi chú");
   await click("Lưu thay đổi");
   await daily.waitFor();
@@ -134,8 +137,10 @@ async function run(browser) {
   assert.equal(await page.locator(".calendar-day:not(.selected) [class^=calendar-day-]:not(.calendar-day-number)").count(), 0);
   assert.match(await page.locator(".month-summary").innerText(), /2\.350\.000\s*₫/);
   await page.locator(".daily-record").filter({ hasText: "Gội TEST" }).getByText("Chi tiết").click();
+  await click("Sửa");
   assert.equal(await actual.inputValue(), "2.350.000");
   assert.equal(await page.getByLabel("Đơn giá (đ)").inputValue(), "1.250.000");
+  await page.locator(".entry-notes summary").click();
   await page.locator("main textarea").fill("Giữ thực thu");
   await click("Lưu thay đổi");
   await income.waitFor();

@@ -122,7 +122,7 @@ server.listen(0, "127.0.0.1", async () => {
     });
     await page.click('header [data-route="more"]');
     await page.click('[data-route="backup"]');
-    await page.getByText("Chưa từng sao lưu").waitFor();
+    await page.getByText("Chưa ghi nhận lần xuất bản sao lưu").waitFor();
     const click = name => page.getByRole("button", { name, exact: true }).click();
     const create = () => click("Tạo bản sao lưu JSON");
     const last = () => page.evaluate(() => window.last());
@@ -137,7 +137,7 @@ server.listen(0, "127.0.0.1", async () => {
     assert.match(download.suggestedFilename(), /^hombeauty-backup-\d{8}-\d{6}\.json$/);
     const backup = JSON.parse(fs.readFileSync(await download.path()));
     assert.deepEqual([backup.appId, backup.backupVersion, backup.dbVersion, backup.appVersion],
-      ["hombeauty", 1, 2, "0.9.4-dev"]);
+      ["hombeauty", 1, 2, "0.9.5-dev"]);
     assert.deepEqual(backup.data, expected);
     assert.deepEqual(await page.evaluate(() => window.dump()), expected);
 

@@ -57,7 +57,6 @@ const state = {
   selectedDate: today(),
   month: today().slice(0, 7),
   savingTheme: false,
-  editTarget: null,
   financeOptions: null
 };
 
@@ -229,14 +228,11 @@ function navigate(route, options = null) {
   if (!routes.includes(route)) return;
   if (!returning && state.route === route && ["assistant", "reports", "more"].includes(route)) return;
 
-  if (
-    route === "edit-finance" &&
-    !(returning ? resume?.editTarget : state.editTarget)
-  ) return;
+  if (route === "edit-finance" && !options?.id) return;
 
   if (!canLeave()) return;
 
-  let scroll = returning ? resume?.scroll : 0;
+  let scroll = returning ? resume?.scroll : options?.scroll ?? 0;
   if (!returning && route === "calendar" && state.route === "reports") {
     scroll = currentOptions?.ledgerScroll ?? 0;
   }
@@ -245,7 +241,6 @@ function navigate(route, options = null) {
       noteHeight: main.querySelector("[data-backup-status]").getBoundingClientRect().height };
   }
   if (returning && resume) {
-    state.editTarget = resume.editTarget;
     menu = resume.menu;
     resume = resume.parent;
   } else if (route === "reports" || (route === "more" && !settingsDepth())) {
@@ -253,7 +248,7 @@ function navigate(route, options = null) {
     // when one is opened from inside the other. Only depth goes to history.
     resume = { depth: workspaceDepth(), route: state.route,
       options: leaveGuard?.context?.() ?? currentOptions,
-      editTarget: state.editTarget, scroll: window.scrollY, parent: resume, menu };
+      scroll: window.scrollY, parent: resume, menu };
     menu = null;
   } else if (route === "more") {
     scroll = menu?.scroll;
@@ -269,10 +264,6 @@ function navigate(route, options = null) {
     ["income", "expense"].includes(route)
       ? options
       : null;
-
-  if (route !== "edit-finance") {
-    state.editTarget = null;
-  }
 
   state.tab = activeTab(route, options);
   const ready = render(options);
@@ -291,7 +282,7 @@ function activeTab(route, options) {
   if (["sell-card", "card-detail", "use-card"].includes(route)) {
     return activeTab(options?.origin?.route || "cards", options?.origin);
   }
-  if (route === "edit-finance") return "calendar";
+  if (route === "edit-finance") return options?.origin?.route || "calendar";
   return ["assistant", "cards", "calendar", "customers", "reports"].includes(route) ? route : "more";
 }
 
@@ -508,9 +499,7 @@ function onFinanceSaved(date, customerId, options = state.financeOptions) {
 }
 
 function onEditFinance(kind, id) {
-  state.editTarget = { kind, id };
-
-  navigate("edit-finance");
+  navigate("edit-finance", { route: "edit-finance", kind, id, origin: { route: "calendar", scroll: window.scrollY } });
 }
 
 /* MAIN RENDER */
@@ -585,9 +574,10 @@ function render(options) {
     case "edit-finance":
       leaveGuard = renderLedgerEditor(
         main,
-        state.editTarget,
+        options,
         toast,
-        onFinanceSaved
+        options.origin?.route === "customers" ? () => navigate("customers", options.origin) : onFinanceSaved,
+        navigate
       );
       break;
 
@@ -641,8 +631,8 @@ function render(options) {
 
   updateNavigation();
   // These screens switch views internally without calling navigate().
-  if (["appointments", "customers", "reports"].includes(state.route)) {
-    viewChanges.observe(main.firstElementChild, { childList: true, subtree: state.route === "reports" });
+  if (["appointments", "customers", "reports", "edit-finance"].includes(state.route)) {
+    viewChanges.observe(main.firstElementChild, { childList: true, subtree: ["reports", "edit-finance"].includes(state.route) });
   }
   if (!inSettings) syncHistory();
   return ready ?? leaveGuard?.ready;
@@ -671,6 +661,9 @@ function workspaceDepth() {
   if (state.route === "assistant") return leaveGuard?.depth ?? 0;
   if (state.route === "reports") {
     return (resume?.depth ?? 0) + main.querySelectorAll("[data-workspace-back]").length;
+  }
+  if (state.route === "edit-finance") {
+    return 1 + Number(currentOptions?.origin?.route === "customers") + Number(!!main.querySelector("form"));
   }
   return settingsDepth() || (back() ? 1 : 0);
 }
