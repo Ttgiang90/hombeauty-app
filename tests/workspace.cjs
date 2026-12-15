@@ -46,7 +46,7 @@ async function checkMenu(page) {
   assert.equal(await menu.locator("[data-route=add], [data-route=goals]").count(), 0);
   const about = menu.locator(".app-version");
   assert.deepEqual(await about.locator("strong, span:not(.brand), small").allTextContents(),
-    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.9.0-rc.1"]);
+    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.9.1-dev"]);
   assert.doesNotMatch(await about.innerText(), /Hôm Beauty/);
   assert.match(await about.locator(".brand").evaluate(n => getComputedStyle(n, "::before").maskImage), /hom-beauty.png/);
 
@@ -257,7 +257,7 @@ async function run(browser) {
   await quick("expense");
   assert.equal(await date.inputValue(), "2026-10-12");
   assert.deepEqual(await main.locator(".finance-entry .form-label").allTextContents(),
-    ["Số tiền chi (đ)", "Danh mục chi phí", "Ghi chú", "Ngày giao dịch"]);
+    ["Số tiền chi (đ)", "Danh mục chi phí", "Ghi chú"]);
   await main.locator("textarea").fill("nháp");
   // Simulate iOS keeping the layout viewport full-height and panning the visible viewport.
   await page.evaluate(() => {
@@ -310,11 +310,36 @@ async function run(browser) {
   await active("calendar");
   assert.equal(await main.locator("input[type=date]").inputValue(), "2026-10-13");
   await back();
+  await main.getByLabel("Tìm dịch vụ").click();
   await main.getByLabel("Nhóm dịch vụ").selectOption(group);
   assert.equal(await main.getByText("Khác TEST", {exact:true}).count(), 0);
   await main.getByLabel("Tìm dịch vụ").fill("dai");
   await click("Gội TEST · Dài");
-  await click("+ Chọn thêm dịch vụ");
+  assert.ok(await main.getByLabel("Nhóm dịch vụ").isHidden());
+  const lines = main.locator(".entry-line");
+  await setSize(sizes[0]);
+  assert.ok(await lines.evaluate(row => document.documentElement.scrollWidth === innerWidth &&
+    [...row.querySelectorAll("input, button")].every(n => n.offsetWidth >= 44 && n.offsetHeight >= 44)));
+  await main.getByLabel("Thực thu (đ)").fill("90000");
+  await main.getByLabel("Đơn giá (đ)").fill("100000");
+  await main.getByLabel("Tìm dịch vụ").fill("dai");
+  await main.locator("button.list-item").filter({hasText: "Gội TEST · Dài"}).click();
+  assert.equal(await lines.count(), 2);
+  await lines.first().getByLabel("Tăng số lượng").click();
+  assert.equal(await lines.first().locator(".entry-counter input").inputValue(), "2");
+  await lines.first().getByLabel("Giảm số lượng").click();
+  await lines.first().getByLabel("Bỏ dịch vụ").click();
+  assert.equal(await main.getByLabel("Thực thu (đ)").inputValue(), "90.000");
+  await click("Dùng tổng giá dịch vụ");
+  const notes = main.locator("summary");
+  await notes.click();
+  await main.locator("textarea").fill("Ghi chú TEST");
+  await notes.click();
+  await notes.click();
+  assert.equal(await main.locator("textarea").inputValue(), "Ghi chú TEST");
+  await notes.click();
+  await setSize(sizes[3]);
+  await main.getByLabel("Tìm dịch vụ").click();
   await click("Gội TEST");
   assert.equal(await main.getByLabel("Thực thu (đ)").inputValue(), "1.382.289");
   await click("Lưu khoản thu");

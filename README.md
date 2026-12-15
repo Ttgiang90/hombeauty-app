@@ -1,4 +1,4 @@
-# Hôm Beauty · 0.9.0-rc.1
+# Hôm Beauty · 0.9.1-dev
 
 Ứng dụng cho một chủ salon. Chỉ dùng dữ liệu TEST trong đợt nghiệm thu này.
 

@@ -32,18 +32,19 @@ module.exports = async function quickCustomers(page) {
       await click("Sửa lịch");
       await click("Đổi khách");
     }
+    if (route === "income") await main.locator("summary").click();
     const note = main.locator("textarea").last();
     await note.fill("draft " + route);
     const before = await all("customers");
     const keyword = route === "income" ? "TEST Quick" : "TEST An";
     await search.fill(keyword);
-    await click("Tạo khách hàng mới");
+    await click(route === "income" ? "Khách mới" : "Tạo khách hàng mới");
     assert.equal(await name.inputValue(), keyword);
     if (route === "income") {
       await dialog.getByText("Hủy", { exact: true }).click();
       assert.equal(await search.inputValue(), keyword);
       assert.equal((await all("customers")).length, before.length);
-      await click("Tạo khách hàng mới");
+      await click("Khách mới");
       for (const theme of ["olive", "pink", "lavender", "blue", "caramel", "teal"]) {
         assert.ok(await dialog.evaluate((d, theme) => {
           document.documentElement.dataset.theme = theme;

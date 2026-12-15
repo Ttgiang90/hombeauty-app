@@ -1,4 +1,4 @@
-import { actionDock } from "../icons.js";
+import { actionDock, icon } from "../icons.js";
 import { cards } from "../services/cards.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, compactMoney } from "../money.js";
 /**
@@ -82,15 +82,14 @@ function option(value, text) {
 export function buildCustomerPicker(
   form, records, initialId = null, { required = false, namedGuest = false } = {}
 ) {
+  const compact = form.classList.contains("finance-entry");
   let selected = initialId || null;
 
   const wrap = el("div", "form-group");
   const content = el("div");
 
-  wrap.append(
-    el("span", "form-label", "Khách hàng"),
-    content
-  );
+  if (!compact) wrap.append(el("span", "form-label", "Khách hàng"));
+  wrap.append(content);
 
   form.append(wrap);
 
@@ -164,7 +163,7 @@ export function buildCustomerPicker(
 
     const row = selectedRecord();
 
-    const box = el("div", "card");
+    const box = el("div", compact ? "" : "card");
 
     box.style.display = "flex";
     box.style.alignItems = "center";
@@ -190,7 +189,7 @@ export function buildCustomerPicker(
           "div", "list-item-description", subtitle
         ));
       }
-    } else if (!selected) {
+    } else if (!selected && !compact) {
       info.append(el(
         "div", "list-item-description",
         "Không gắn hồ sơ khách hàng"
@@ -316,8 +315,8 @@ export function buildCustomerPicker(
         matchesCustomer(row, keyword)
       );
 
-      create.classList.toggle("btn-primary", !found.length);
-      create.classList.toggle("btn-secondary", Boolean(found.length));
+      if (!compact) create.classList.toggle("btn-primary", !found.length);
+      if (!compact) create.classList.toggle("btn-secondary", Boolean(found.length));
       list.replaceChildren();
 
       if (!found.length) {
@@ -368,11 +367,13 @@ export function buildCustomerPicker(
         search.addEventListener("focus", reveal);
         search.addEventListener("input", reveal);
       }
-    } else if (form.classList.contains("finance-entry")) {
+    } else if (compact) {
+      create.textContent = "Khách mới";
+      guest.className = create.className = "btn btn-text";
       const actions = el("div", "customer-actions");
       actions.append(guest, create);
       guest.style.marginTop = "";
-      content.append(current, search, list, actions);
+      content.append(search, list, actions);
       if (selected) content.append(close);
       list.hidden = !selected;
       search.addEventListener("input", () => { list.hidden = !search.value.trim(); });
@@ -499,7 +500,7 @@ export function buildServicePicker(
     list.hidden = true;
     hint.hidden = true;
     close.hidden = true;
-    more.hidden = single && !chosen;
+    more.hidden = browse || (single && !chosen);
   }
 
   function expand() {
@@ -646,8 +647,8 @@ export function buildServicePicker(
     }
   });
 
+  if (!browse) wrap.append(el("span", "form-label", planned ? "Dịch vụ dự kiến (tùy chọn)" : "Dịch vụ"));
   wrap.append(
-    el("span", "form-label", planned ? "Dịch vụ dự kiến (tùy chọn)" : "Dịch vụ"),
     search,
     hint,
     list,
@@ -658,6 +659,7 @@ export function buildServicePicker(
   if (browse) {
     const filters = el("div", "service-filters");
     wrap.insertBefore(filters, search);
+    search.placeholder = "Tìm hoặc chọn dịch vụ";
     filters.append(search, group);
   }
   form.append(wrap);
@@ -672,7 +674,7 @@ export function buildServicePicker(
   }
 
   if (initial) more.textContent = initial.title + " · Đổi";
-  if (planned || (single && (choices.length || initial))) {
+  if (browse || planned || (single && (choices.length || initial))) {
     collapse();
   } else expand();
 }
@@ -789,6 +791,9 @@ export function renderFinanceEntry(
             if (token === request && root.isConnected) toast("Không thể đọc gói", true);
           }
         }));
+        for (const button of actions.children) {
+          button.insertAdjacentHTML("afterbegin", icon(button === actions.lastChild ? "check" : "card"));
+        }
         form.append(actions, list);
       }
 
@@ -803,10 +808,14 @@ export function renderFinanceEntry(
       const details = el("div", "entry-details");
       selection.append(...form.children);
       form.append(selection, details);
-      details.append(field(
-        income ? "Ghi chú lần phục vụ" : "Ghi chú",
-        note
-      ));
+      if (income) {
+        const notes = el("details", "entry-notes");
+        note.setAttribute("aria-label", "Ghi chú lần phục vụ");
+        notes.append(el("summary", "", "Ghi chú lần phục vụ"), note);
+        details.append(notes);
+      } else {
+        details.append(field("Ghi chú", note));
+      }
 
       const save = el(
         "button",
@@ -816,17 +825,17 @@ export function renderFinanceEntry(
 
       save.type = "submit";
 
-      if (income) {
-        form.id = "income-entry";
-        date.setAttribute("form", form.id);
-        date.setAttribute("aria-label", "Ngày giao dịch");
-        date.oninput = date.onchange = () => { dirty = true; };
-        heading.append(date);
-      } else {
-        const day = field("Ngày giao dịch", date);
-        day.classList.add("entry-date");
-        details.append(day);
-      }
+      form.id = kind + "-entry";
+      date.setAttribute("form", form.id);
+      date.setAttribute("aria-label", "Ngày giao dịch");
+      const picker = el("label", "entry-day");
+      const display = el("span", "", formatDate(date.value));
+      date.oninput = date.onchange = () => {
+        display.textContent = formatDate(date.value) || "dd/mm/yyyy";
+        dirty = true;
+      };
+      picker.append(display, date);
+      heading.append(picker);
       form.append(actionDock(save));
 
       markMoneyClean(form);
@@ -992,6 +1001,17 @@ export function renderFinanceEntry(
     }
 
     function addLine(choice) {
+      const match = rows.find(row => {
+        if (row.choice.serviceId !== choice.serviceId ||
+            row.choice.variantId !== choice.variantId) return false;
+        try {
+          return readMoney(row.price, "Đơn giá") === choice.price;
+        } catch {
+          return false;
+        }
+      });
+      if (match) return match.step(1);
+
       const box = el("div", "entry-line");
 
       const qty = numeric("1");
@@ -1002,9 +1022,7 @@ export function renderFinanceEntry(
         formatMoney(choice.price)
       );
 
-      const row = {
-        choice, qty, price, total
-      };
+      const row = { choice, qty, price, total, step };
 
       rows.push(row);
 
@@ -1029,13 +1047,27 @@ export function renderFinanceEntry(
       qty.addEventListener("input", refresh);
       price.addEventListener("input", refresh);
 
-      box.append(
-        el("strong", "", choice.label),
-        field("Số lượng", qty),
-        field("Đơn giá (đ)", price),
-        total,
-        remove
-      );
+      function step(delta) {
+        try {
+          qty.value = String(Math.max(1, integer(qty.value, "Số lượng") + delta));
+          dirty = true;
+          refresh();
+        } catch (error) {
+          toast(error.message, true);
+          qty.focus();
+        }
+      }
+      const counter = el("div", "entry-counter");
+      qty.setAttribute("aria-label", "Số lượng");
+      const minus = btn("−", "btn-text", () => row.step(-1));
+      const plus = btn("+", "btn-text", () => row.step(1));
+      minus.setAttribute("aria-label", "Giảm số lượng");
+      plus.setAttribute("aria-label", "Tăng số lượng");
+      counter.append(minus, qty, plus);
+      remove.setAttribute("aria-label", "Bỏ dịch vụ");
+      remove.innerHTML = icon("trash");
+      price.setAttribute("aria-label", "Đơn giá (đ)");
+      box.append(el("strong", "", choice.title), remove, price, counter, total);
 
       lineList.append(box);
 
@@ -1069,17 +1101,10 @@ export function renderFinanceEntry(
       dirty = false;
     }
 
-    form.append(
-      lineList,
-
-      el("p", "form-label", "Tổng giá"),
-
-      subtotal,
-
-      field("Thực thu (đ)", actual),
-
-      reset
-    );
+    const summary = el("div", "entry-summary");
+    summary.append(el("span", "form-label", "Tổng giá"), subtotal,
+      field("Thực thu (đ)", actual), reset);
+    form.append(lineList, summary);
 
     return () => ({
       items: collectItems(),

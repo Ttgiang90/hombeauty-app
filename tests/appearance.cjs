@@ -263,7 +263,7 @@ async function run(browser) {
   await page.click('[data-quick-finance="income"]');
   const search = page.getByLabel("Tìm khách hàng");
   await search.fill("TEST");
-  await page.getByText("Tạo khách hàng mới", {exact:true}).click();
+  await page.getByText("Khách mới", {exact:true}).click();
   const dialog = page.getByRole("dialog");
   const name = dialog.getByLabel(/Tên khách hàng/);
   await name.fill("TEST nháp");
