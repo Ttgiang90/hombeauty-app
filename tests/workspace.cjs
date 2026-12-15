@@ -46,7 +46,7 @@ async function checkMenu(page) {
   assert.equal(await menu.locator("[data-route=add], [data-route=goals]").count(), 0);
   const about = menu.locator(".app-version");
   assert.deepEqual(await about.locator("strong, span:not(.brand), small").allTextContents(),
-    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.9.1-dev"]);
+    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.9.4-dev"]);
   assert.doesNotMatch(await about.innerText(), /Hôm Beauty/);
   assert.match(await about.locator(".brand").evaluate(n => getComputedStyle(n, "::before").maskImage), /hom-beauty.png/);
 
@@ -340,7 +340,7 @@ async function run(browser) {
   await notes.click();
   await setSize(sizes[3]);
   await main.getByLabel("Tìm dịch vụ").click();
-  await click("Gội TEST");
+  await main.locator("button.list-item").getByText("Gội TEST", { exact:true }).click();
   assert.equal(await main.getByLabel("Thực thu (đ)").inputValue(), "1.382.289");
   await click("Lưu khoản thu");
   await page.waitForSelector('.selected[data-date="2026-10-13"]');

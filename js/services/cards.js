@@ -3,7 +3,7 @@ import { openDB } from "../db.js";
 import { operationKey, createId, now, today } from "../utils.js";
 import {
   ValidationError, validateDate, validateId, validateMoney,
-  validateMoneyTotal, validateOptionalText, validateQuantity, validateEnum
+  validateMoneyTotal, validateOptionalText, validateQuantity, validateEnum, validateBoolean
 } from "../validation.js";
 import {
   allocateRevenue, validateRevenue, calculateLineTotal, createFinanceWriter, validateCustomerLink
@@ -34,6 +34,7 @@ export function calculateCardSummary(card, usages, date = today()) {
   const remaining = validateQuantity(total - used, "Còn lại", true);
   let effectiveStatus = "active";
   if (card.status === "cancelled") effectiveStatus = "cancelled";
+  else if (card.locked) effectiveStatus = "locked";
   else if (!remaining) effectiveStatus = "exhausted";
   else if (card.expiryDate && date > card.expiryDate) effectiveStatus = "expired";
 
@@ -117,6 +118,7 @@ export function validateRefundUsage(data, source) {
 }
 
 export function validateCardScope(card) {
+  if (Object.hasOwn(card, "locked")) validateBoolean(card.locked, "Khóa gói");
   if (card.status !== "active" || card.isTransferred !== false || card.openingUsedSessions !== 0) {
     throw new ValidationError("Chưa hỗ trợ gói chuyển tiếp, lượt cũ hoặc hủy gói");
   }
@@ -141,7 +143,7 @@ function readSale(data, card) {
   const sale = data.transactions.find(row => row.id === saleTransactionId);
   const lines = data.transactionItems.filter(row => row.transactionId === saleTransactionId && !row.deletedAt);
   const [original] = lines;
-  if (!sale || (sale.deletedAt ?? null) !== (card.deletedAt ?? null) || sale.isVisit !== false || sale.cardId || sale.cardUsageId ||
+  if (!sale || sale.updatedAt !== card.updatedAt || (sale.deletedAt ?? null) !== (card.deletedAt ?? null) || sale.isVisit !== false || sale.cardId || sale.cardUsageId ||
       sale.appointmentId || data.appointments.some(row => row.transactionId === sale.id) ||
       hasExternalLink(data, sale) || lines.length !== 1 || original.cardUsageId ||
       original.isUpgradeSurcharge || original.unitPrice !== original.lineTotal ||
@@ -214,6 +216,10 @@ export function createCardService(databaseProvider = openDB) {
         }
         if (old?.deletedAt && action === "edit") throw new ValidationError("Giao dịch đã xóa");
         if (toggling && Boolean(old.deletedAt) === (action === "delete")) return previous;
+        if (card.locked && (action === "create" || action === "restore" ||
+            (action === "edit" && sessionsUsed > previous.usage.sessionsUsed))) {
+          throw new ValidationError("Gói đang khóa. Không thể dùng thêm lượt.");
+        }
         const available = summary.remainingSessions + (previous && !old.deletedAt ? previous.usage.sessionsUsed : 0);
         if (sessionsUsed > available) {
           throw new ValidationError("Không đủ lượt để " + (action === "restore" ? "khôi phục" : "sử dụng") +
@@ -388,6 +394,21 @@ export function createCardService(databaseProvider = openDB) {
             Boolean(old.variantId) !== Boolean(old.variantNameSnapshot)) {
           throw new ValidationError("Dữ liệu bán gói không nhất quán");
         }
+        if (action === "lock") {
+          if (old.deletedAt) throw new ValidationError("Gói đã xóa");
+          const locked = validateBoolean(input.locked, "Khóa gói");
+          if (Boolean(old.locked) === locked) return old;
+          // Keep the paired revision without touching prices, lines or usage history.
+          const updatedAt = new Date(Math.max(Date.now(), Date.parse(expected) + 1)).toISOString();
+          const card = { ...old, locked, updatedAt };
+          const transaction = { ...sale, updatedAt };
+          tx.objectStore("cards").put(card);
+          tx.objectStore("transactions").put(transaction);
+          audit(tx, "card", card.id, "update", old, card);
+          audit(tx, "transaction", saleId, "update", { transaction: sale, items: [original] },
+            { transaction, items: [original] });
+          return card;
+        }
         const usages = data.cardUsages.filter(row => row.cardId === old.id);
         const history = usages.filter(row => !row.deletedAt);
         const editing = action === "update";
@@ -546,6 +567,7 @@ export function createCardService(databaseProvider = openDB) {
 
   return Object.freeze({
     sellCard,
+    setLocked: (saleId, locked, version) => maintainSale("lock", saleId, version, { locked }),
     editSale: (id, input) => maintainSale("update", id, input.expectedUpdatedAt, input),
     deleteSale: (id, version) => maintainSale("delete", id, version),
     restoreSale: (id, version) => maintainSale("restore", id, version),
@@ -591,6 +613,7 @@ export function cardMessage(card) {
     "KH: " + clean(card.ownerName) + " – Gói " + clean(name) + " " + pack,
     "Đã dùng: " + usedSessions + "/" + totalSessions + " lượt",
     "Còn lại: " + remainingSessions + " lượt",
+    ...(card.locked ? ["Trạng thái: Đã khóa"] : []),
     "Lịch sử: " + (history.join(", ") || (usedSessions ? "Chưa có ngày sử dụng" : "Chưa sử dụng"))
   ].join("\n");
 }

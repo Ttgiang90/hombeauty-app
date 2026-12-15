@@ -52,6 +52,8 @@ test("envelope and integrity failures",async()=>{
 test("valid checksum cannot hide broken records",async()=>{
   for(const corrupt of [
     d=>delete d.cards,
+    d=>d.cards[0].locked="false",
+    d=>d.customers[0].faceRegistered=null,
     d=>d.customers.push({...d.customers[0]}),
     d=>d.transactions[0].receivedAmount=-1,
     d=>d.transactionItems[0].allocatedRevenue++,

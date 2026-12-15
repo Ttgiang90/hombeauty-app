@@ -263,15 +263,14 @@ async function cardUI(browser, url) {
   await label("Tìm gói").fill("0901245678");
   assert.equal(await rows.count(), 1);
   assert.match(await rows.innerText(), /TEST An/);
-  await main.locator(".package-filter summary").click();
-  await label("Trạng thái gói").selectOption("active");
+  await click("Hoạt động (1)");
   await label("Tìm gói").fill("DAO GOI dai");
   assert.equal(await rows.count(), 1);
   await rows.first().click();
   await detail.waitFor();
   await back();
   assert.equal(await label("Tìm gói").inputValue(), "DAO GOI dai");
-  assert.equal(await label("Trạng thái gói").inputValue(), "active");
+  assert.equal(await main.locator(".package-tabs [aria-pressed=true]").innerText(), "Hoạt động (1)");
   console.log("Profile and list sales, sorting, search, six themes and mobile widths OK");
 
   await rows.first().click();
@@ -338,7 +337,9 @@ async function cardUI(browser, url) {
   await page.reload();
   await page.click("#update-later");
   await list();
-  assert.deepEqual(await rows.evaluateAll(nodes => nodes.map(n => n.dataset.status)), ["active", "expired", "exhausted"]);
+  assert.equal(await rows.getAttribute("data-status"), "active");
+  await click("Ngừng / Hết (2)");
+  assert.deepEqual(await rows.evaluateAll(nodes => nodes.map(n => n.dataset.status)), ["expired", "exhausted"]);
   await page.setViewportSize({ width: 320, height: 420 });
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   const offset = await page.evaluate(() => scrollY);
@@ -496,6 +497,7 @@ async function cardUI(browser, url) {
     await window.putFixture("cards", { ...card, status: "cancelled" });
   });
   await list();
+  await click("Ngừng / Hết (3)");
   await rows.getByText("Đã hủy").click();
   await detail.waitFor();
   assert.match(await detail.innerText(), /Đã hủy/);

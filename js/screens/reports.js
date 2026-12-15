@@ -152,7 +152,7 @@ function customerReport({ current, previous }) {
     <small>Đã trừ tiền hoàn của các lượt trong kỳ, kể cả hoàn khác kỳ.</small>
   </section>
   <section class="rp-customers"><h3>Cơ cấu lượt khách</h3>
-    <small>Mỗi lần phục vụ tính một lượt. Một khách có thể đến nhiều lần.</small>
+    <small>Tính hạng theo từng lượt, trừ tiền hoàn ở lượt gốc. Khách quen từ 5 lượt, 1.000.000 ₫ chi ròng hoặc được đánh dấu thủ công.</small>
     ${metric("new", "Khách mới")}
     ${metric("returning", "Khách quay lại")}
     ${metric("regular", "Khách quen")}

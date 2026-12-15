@@ -25,9 +25,9 @@ module.exports = async function customerReports(page) {
     const edited = await saveCustomer({ ...other, expectedUpdatedAt: other.updatedAt, isKnownCustomer: false });
     await checkRanks("regular", null);
     await window.putFixture("transactions", { ...first, customerId: other.id });
-    await checkRanks("returning", "new");
+    await checkRanks("regular", "new");
     await window.putFixture("transactions", { ...first, deletedAt: new Date().toISOString() });
-    await checkRanks("returning", null);
+    await checkRanks("regular", null);
     await window.putFixture("transactions", first);
     await saveCustomer({...other, expectedUpdatedAt: edited.updatedAt});
     await checkRanks("regular", "regular");
@@ -68,9 +68,10 @@ module.exports = async function customerReports(page) {
   assert.match(await metric("visits").innerText(), /5 lượt[\s\S]*2 lượt[\s\S]*3 lượt.*150,0%/);
   assert.match(await metric("perDay").innerText(), /0,16 lượt/);
   assert.match(await metric("perVisit").innerText(), /50.000/);
-  for (const [key, n] of Object.entries({ new: 0, returning: 3, regular: 1, walkIn: 1 })) {
+  for (const [key, n] of Object.entries({ new: 0, returning: 2, regular: 2, walkIn: 1 })) {
     assert.equal(await metric(key).locator("strong").innerText(), n + " lượt");
-    if (n) assert.doesNotMatch(await metric(key).innerText(), /%/);
+    if (key === "returning") assert.match(await metric(key).innerText(), /100,0%/);
+    else if (n) assert.doesNotMatch(await metric(key).innerText(), /%/);
   }
   await themes();
   await shot("compare");

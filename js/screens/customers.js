@@ -1,4 +1,4 @@
-import { actionDock, icon } from "../icons.js";
+import { actionDock, icon, lightAction, withFaceMark, faceLabel } from "../icons.js";
 /**
  * HÔM BEAUTY APP
  * Customer Screens - V0.3.4
@@ -18,7 +18,7 @@ import { renderCardList, serviceName } from "./cards.js";
 import { getCustomerHistory } from "../services/customer-history.js";
 
 import {
-  formatMoney,
+  today, formatMoney,
   formatNumber
 } from "../utils.js";
 
@@ -85,6 +85,7 @@ function option(value, text) {
 function checkField(label, checked) {
   const wrap = el("label", "form-group");
 
+  wrap.style.minHeight = "44px";
   wrap.style.flexDirection = "row";
   wrap.style.alignItems = "center";
   wrap.style.gap = "10px";
@@ -363,10 +364,11 @@ export function renderCustomerScreen(
     let requestNumber = 0;
 
     const viewRevision = revision;
-    const balances = cards.listCards().then(rows => {
+    const reference = today();
+    const balances = cards.listCards(reference).then(rows => {
       const byOwner = new Map();
       for (const card of rows) {
-        if (card.effectiveStatus !== "active") continue;
+        if (card.effectiveStatus !== "active" || card.purchaseDate > reference) continue;
         if (!byOwner.has(card.customerId)) byOwner.set(card.customerId, []);
         byOwner.get(card.customerId).push(serviceName(card) + " · còn " + card.remainingSessions + " lượt");
       }
@@ -434,13 +436,7 @@ export function renderCustomerScreen(
             "list-item-content"
           );
 
-          info.append(
-            el(
-              "div",
-              "list-item-title",
-              customer.name
-            )
-          );
+          info.append(withFaceMark(el("div", "list-item-title", customer.name), customer));
 
           if (customer.phone) info.append(el("div", "list-item-description", customer.phone));
           const visit = customer.latestVisit;
@@ -559,30 +555,16 @@ export function renderCustomerScreen(
       const { customer, stats, history } = result;
       content.remove();
 
-      const profile = el("div", "card");
-
-      const identity = el(
-        "div",
-        "card-header"
-      );
-
-      const nameBox = el("div");
-
-      nameBox.append(
-        el(
-          "h2",
-          "card-title",
-          customer.name
-        ),
-
-        rankBadge(profileRank(stats.visitCount, customer.isKnownCustomer), customer.isKnownCustomer)
-      );
-
-      identity.append(nameBox, button("Sửa hồ sơ", "btn-text", () => showEditor(id)));
+      const profile = el("div", "card profile-identity");
+      const identity = el("div", "profile-entry-header");
+      identity.append(withFaceMark(el("h2", "card-title", customer.name), customer),
+        rankBadge(profileRank(stats.visitCount, customer.isKnownCustomer, stats.totalSpent), customer.isKnownCustomer));
       profile.append(identity);
+      const actions = el("div", "record-actions");
+      actions.append(lightAction("Sửa hồ sơ", "edit", () => showEditor(id)));
       if (customer.phone) {
-        const phone = el("div", "screen-heading");
-        phone.append(el("strong", "", customer.phone), button("Sao chép SĐT", "btn-text", async () => {
+        profile.append(el("strong", "text-secondary", customer.phone));
+        actions.append(lightAction("Sao chép SĐT", "copy", async () => {
           try {
             await navigator.clipboard.writeText(customer.phone);
             toast("Đã sao chép SĐT");
@@ -590,8 +572,8 @@ export function renderCustomerScreen(
             toast("Không thể sao chép. Hãy chọn số điện thoại để sao chép.", true);
           }
         }));
-        profile.append(phone);
       }
+      profile.append(actions);
       const income = button("Ghi thu", "btn-primary", () => onIncome(id));
       const book = button("Đặt lịch", "btn-secondary", () => navigate("book", { customerId: id }));
       income.insertAdjacentHTML("afterbegin", icon("income"));
@@ -773,6 +755,7 @@ export function renderCustomerScreen(
       phone.maxLength = 40;
       phone.placeholder = "Không bắt buộc";
 
+      const face = checkField(faceLabel, record?.faceRegistered === true);
       const known = checkField(
         "★ Khách quen (thủ công)",
         record?.isKnownCustomer || false
@@ -789,7 +772,7 @@ export function renderCustomerScreen(
       form.append(
         field("Tên khách hàng", name),
         field("Số điện thoại", phone),
-        known.wrap,
+        known.wrap, face.wrap,
         field("Ghi chú chung", note)
       );
 
@@ -916,6 +899,7 @@ export function renderCustomerScreen(
             name: name.value,
             phone: phone.value,
 
+            faceRegistered: face.control.checked,
             isKnownCustomer:
               known.control.checked,
 
