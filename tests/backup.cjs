@@ -61,12 +61,39 @@ server.listen(0, "127.0.0.1", async () => {
       check(changed.items.map(row=>row.allocatedRevenue).join() === "67,34");
       const {cards} = await import("/js/services/cards.js");
       const {card} = await cards.sellCard({...input,serviceId:"s",salePrice:101,purchasedSessions:3});
-      const visit = await cards.useCard({...input,cardId:card.id,extras:input.items});
+      const visit = await cards.useCard({...input,cardId:card.id,sessionsUsed:2,extras:input.items});
+      const lock = () => cards.setLocked(card.saleTransactionId,true,card.updatedAt);
+      const beforeLock = (await read()).data;
+      const attempts = await Promise.allSettled([lock(), lock()]);
+      check(attempts.filter(a => a.status === "fulfilled").length === 1);
+      const locked = await cards.getCard(card.id);
+      const snapshot = await read();
+      const afterLock = snapshot.data;
+      check(locked.effectiveStatus === "locked" && locked.remainingSessions === 1);
+      check(afterLock.auditLogs.length === beforeLock.auditLogs.length + 2);
+      const source = beforeLock.transactions.find(t => t.id === card.saleTransactionId);
+      source.updatedAt = locked.updatedAt;
+      Object.assign(beforeLock.cards[0], {locked:true, updatedAt:locked.updatedAt});
+      for (const key of ["cards","transactions","transactionItems","cardUsages"])
+        check(JSON.stringify(beforeLock[key]) === JSON.stringify(afterLock[key]));
+      const {validateBackupText} = await import("/js/services/backup-validation.js");
+      await validateBackupText(JSON.stringify(snapshot));
+      const blocked = async request => {
+        try { await request; } catch (error) { if (error.message.includes("đang khóa")) return; throw error; }
+        throw Error("Locked card accepted a debit");
+      };
+      await blocked(cards.useCard({...input,cardId:card.id}));
+      await blocked(cards.editUsage(visit.transaction.id,{...input,sessionsUsed:3,
+        expectedUpdatedAt:visit.transaction.updatedAt,extras:visit.items.slice(1)}));
       const reversed = await cards.editUsage(visit.transaction.id,{...input,
         expectedUpdatedAt:visit.transaction.updatedAt,extras:visit.items.slice(1).reverse()});
       check(reversed.items.map(row=>row.allocatedRevenue).join() === "0,50,51");
-      await cards.deleteUsage(visit.transaction.id,reversed.transaction.updatedAt);
-      const sale = await cards.editSale(card.saleTransactionId,{expectedUpdatedAt:card.updatedAt,serviceId:"s2"});
+      check((await cards.getCard(card.id)).remainingSessions === 2);
+      const deleted = await cards.deleteUsage(visit.transaction.id,reversed.transaction.updatedAt);
+      await blocked(cards.restoreUsage(visit.transaction.id,deleted.transaction.updatedAt));
+      const unlocked = await cards.setLocked(card.saleTransactionId,false,locked.updatedAt);
+      check((await cards.getCard(card.id)).remainingSessions === 3 && unlocked.expiryDate === card.expiryDate);
+      const sale = await cards.editSale(card.saleTransactionId,{expectedUpdatedAt:unlocked.updatedAt,serviceId:"s2"});
       await cards.deleteSale(card.saleTransactionId,sale.card.updatedAt);
       const history = await read();
       check(history.data.cardUsages[0].restoreBlockedReason.endsWith("dịch vụ hoặc biến thể"));

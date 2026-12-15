@@ -5,6 +5,8 @@ const paths = {
   details: "M3 12Q12-2 21 12 12 26 3 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
   message: "M7 18l-4 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H7ZM8 9h8M8 13h5",
   group: "M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM3 20v-1a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v1M18 5a4 4 0 0 1 0 7m2 3q2 1 2 5",
+  lock: "M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2ZM8 10V7a4 4 0 0 1 8 0v3M12 14v3",
+  unlock: "M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2ZM8 10V7a4 4 0 0 1 8 0M12 14v3",
   copy: "M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2ZM4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1",
   bell: "M5 10a7 7 0 0 1 14 0c0 4 1 5 2 7H3c1-2 2-3 2-7ZM10 20q2 3 4 0",
   sort: "M7 20V4L3 8m4-4 4 4M17 4v16l4-4m-4 4-4-4",
@@ -43,4 +45,14 @@ export function actionDock(...buttons) {
     dock.append(button);
   }
   return dock;
+}
+
+export function lightAction(label, glyph, callback) {
+  const control = document.createElement("button");
+  control.type = "button";
+  control.className = "btn btn-text";
+  control.textContent = label;
+  control.insertAdjacentHTML("afterbegin", icon(glyph));
+  control.addEventListener("click", callback);
+  return control;
 }

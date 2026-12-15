@@ -227,8 +227,12 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
 .app-version strong { margin-top: 6px; font-size: 17px; color: var(--primary-dark); }
 .app-version small { margin-top: 5px; }
 .app-version p { font-size: 13px; }
-.package-filter summary { cursor: pointer; line-height: 44px; color: var(--primary-dark); font-weight: 600; }
-.package-filter select { width: 100%; min-height: 44px; }
+.package-tabs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); border-bottom: 1px solid var(--border); }
+.package-tabs .btn { padding-inline: 2px; min-height: 44px; font-size: 14px; color: var(--text-secondary); }
+.package-tabs [aria-pressed=true] { color: var(--primary-dark); border-radius: 0; box-shadow: inset 0 -2px var(--primary); }
+.card-results .service-card { gap: 3px; padding: 10px 12px; margin-block: 8px; }
+.service-card .text-secondary { font-size: 13px; }
+.card-detail .record-actions .btn { min-height: 44px; white-space: normal; padding-inline: 4px; }
 .service-card:not([data-status=active]) { background: var(--surface-secondary); color: var(--text-secondary); box-shadow: none; }
 .service-card[data-status=active] .text-primary { font-size: 18px; }
 .card-detail h2 { font-size: var(--type-metric); }
