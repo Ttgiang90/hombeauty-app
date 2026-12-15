@@ -1,5 +1,6 @@
 // Fixed internal paths only. The surrounding button supplies the accessible name.
 const paths = {
+  "scan-face": "M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3M8 9v1m8-1v1m-4-1v4h-1m-3 2q4 4 8 0",
   sparkles: "M10 3c1 7 2 8 8 9-6 1-7 2-8 9-1-7-2-8-8-9 6-1 7-2 8-9ZM19 2v6m-3-3h6m-2 11v4m-2-2h4",
   sliders: "M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
   details: "M3 12Q12-2 21 12 12 26 3 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
@@ -55,4 +56,18 @@ export function lightAction(label, glyph, callback) {
   control.insertAdjacentHTML("afterbegin", icon(glyph));
   control.addEventListener("click", callback);
   return control;
+}
+
+export const faceLabel = "Đã đăng ký nhận diện khuôn mặt";
+
+export function withFaceMark(name, customer) {
+  if (customer?.faceRegistered === true) {
+    const mark = document.createElement("span");
+    mark.className = "face-mark";
+    mark.setAttribute("role", "img");
+    mark.setAttribute("aria-label", faceLabel);
+    mark.innerHTML = icon("scan-face");
+    name.append(mark);
+  }
+  return name;
 }

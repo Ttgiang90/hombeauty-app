@@ -111,11 +111,17 @@ export function isProfileVisit(row, reference) {
     row.businessDate <= reference;
 }
 
-export function profileRank(count, starred = false) {
+export function profileRank(count, starred = false, totalSpent = 0n) {
   validateQuantity(count, "Số lượt", true);
-  if (validateBoolean(starred) || count >= 6) return "regular";
-  if (count >= 3) return "returning";
-  return count ? "new" : null;
+  if (validateBoolean(starred)) return "regular";
+  if (!count) return null;
+  if (count >= 5 || totalSpent >= 1000000n) return "regular";
+  return count >= 2 ? "returning" : "new";
+}
+
+export function profileAmount(row) {
+  const paid = BigInt(validateMoney(row.receivedAmount, "Thực thu", true));
+  return row.type === "refund" ? -paid : paid;
 }
 
 function active(row) {
@@ -143,7 +149,7 @@ function history(data, reference) {
   for (const c of index(data.customers).values()) {
     if (!active(c)) continue;
     check(typeof c.isKnownCustomer === "boolean", c.id);
-    profiles.set(c.id, { count: 0, starred: c.isKnownCustomer, rank: profileRank(0, c.isKnownCustomer) });
+    profiles.set(c.id, { count: 0, totalSpent: 0n, starred: c.isKnownCustomer, rank: profileRank(0, c.isKnownCustomer) });
   }
   const transactions = index(data.transactions);
   const lines = new Map();
@@ -191,10 +197,6 @@ function history(data, reference) {
     const revenue = money(receivedAmount);
     check(amounts.reduce((a, b) => a + b, 0n) === revenue, id);
     const event = { row, items, revenue, amounts, remaining: [...amounts], visitNet: revenue };
-    if (row.isVisit) {
-      if (profile) profile.rank = profileRank(++profile.count, profile.starred);
-      event.category = profile?.rank ?? "walkIn";
-    }
     sources.set(id, event);
     events.push(event);
   }
@@ -219,6 +221,18 @@ function history(data, reference) {
     check(amounts.reduce((a, b) => a + b, 0n) === revenue, row.id);
     source.visitNet += revenue;
     events.push({ row, items: source.items, revenue, amounts });
+  }
+  // Each visit keeps its historical category. Attribute refunds to the source
+  // visit as in perVisit. Package usage contributes only actual extra receipts.
+  for (const event of sources.values()) {
+    const profile = profiles.get(event.row.customerId);
+    const visit = isProfileVisit(event.row, reference);
+    if (profile) {
+      profile.totalSpent += event.visitNet;
+      if (visit) profile.count++;
+      profile.rank = profileRank(profile.count, profile.starred, profile.totalSpent);
+    }
+    if (visit) event.category = profile?.rank ?? "walkIn";
   }
   const expenses = [];
   for (const row of index(data.expenses).values()) {

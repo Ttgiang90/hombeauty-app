@@ -1,4 +1,4 @@
-import { actionDock, icon } from "../icons.js";
+import { actionDock, icon, withFaceMark } from "../icons.js";
 import { cards } from "../services/cards.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, compactMoney } from "../money.js";
 /**
@@ -123,7 +123,7 @@ export function buildCustomerPicker(
     const info = el("div", "list-item-content");
 
     info.append(
-      el("div", "list-item-title", row.name)
+      withFaceMark(el("div", "list-item-title", row.name), row)
     );
 
     const subtitle = details(row);
@@ -175,11 +175,11 @@ export function buildCustomerPicker(
     info.style.minWidth = "0";
     info.style.overflowWrap = "anywhere";
 
-    info.append(el(
+    info.append(withFaceMark(el(
       "strong", "",
       row?.name ||
       (selected ? "Hồ sơ không khả dụng" : "Khách lẻ")
-    ));
+    ), row));
 
     if (row) {
       const subtitle = details(row);
@@ -284,6 +284,7 @@ export function buildCustomerPicker(
       )
     );
 
+    withFaceMark(current, selectedRecord());
     const list = el("div", "list");
 
     list.style.maxHeight = "240px";

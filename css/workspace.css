@@ -195,6 +195,11 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
 }
 .profile-view .customer-stat:first-child { grid-column: 1 / -1; }
 .profile-view .customer-stat:first-child .customer-stat-value { font-size: 26px; color: var(--primary-dark); }
+.profile-view .profile-identity { padding: 12px 14px 0; overflow-wrap: anywhere; }
+.profile-identity .profile-entry-header { align-items: center; margin-bottom: 4px; }
+.profile-identity .card-title { margin: 0; }
+.profile-identity .btn { min-height: 44px; }
+.face-mark .icon { width: 18px; height: 18px; margin-left: 5px; vertical-align: -3px; color: var(--primary-dark); }
 .profile-care { display: flex; flex-wrap: wrap; gap: 12px; }
 .profile-care > .card { flex: 1 1 130px; min-width: 0; padding: 0; border: none; box-shadow: none; overflow-wrap: anywhere; }
 .profile-view .profile-actions, .appointments .profile-actions { margin-top: 0; }

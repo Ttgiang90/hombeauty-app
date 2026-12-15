@@ -36,6 +36,7 @@ function customerFields(row) {
   text(row.name);
   validatePhone(bounded(row.phone, 40, "Số điện thoại"));
   validateBoolean(row.isKnownCustomer);
+  if (own(row, "faceRegistered")) validateBoolean(row.faceRegistered);
   validateChannels(row.channels, row.name);
   for (const channel of row.channels) bounded(channel.accountName, 200, "Tên tài khoản");
 }

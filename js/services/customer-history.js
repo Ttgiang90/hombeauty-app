@@ -4,13 +4,12 @@
  */
 
 import { today } from "../utils.js";
-import { isProfileVisit } from "./reports.js";
+import { isProfileVisit, profileAmount } from "./reports.js";
 import { openDB } from "../db.js";
 
 import {
   ValidationError,
   validateId,
-  validateMoney,
   validateDate
 } from "../validation.js";
 
@@ -110,20 +109,8 @@ export function createCustomerHistoryService(
               );
             }
 
-            const amount = BigInt(
-              validateMoney(
-                record.receivedAmount,
-                "Thực thu",
-                true
-              )
-            );
-
-            const netAmount =
-              record.type === "refund"
-                ? -amount
-                : amount;
-
-            totalSpent += netAmount;
+            const netAmount = profileAmount(record);
+            if (date <= reference) totalSpent += netAmount;
 
             const isVisit = isProfileVisit(record, reference);
 

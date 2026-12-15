@@ -100,30 +100,49 @@ test("card sale, usage, surcharge, free and warranty, offsetting refund", () => 
   assert.equal(finance.zeroDays, 1);
   assert.deepEqual([services.groups[0].revenue, finance.revenue, services.performed], [120n, 120n, 5n]);
   assert.deepEqual(customers.perVisit, fraction(20n, 4n));
-  assert.deepEqual(customers.categories, { new: 2, returning: 1, regular: 0, walkIn: 1 });
+  assert.deepEqual(customers.categories, { new: 1, returning: 2, regular: 0, walkIn: 1 });
 });
 
 test("recompute historical and current ranks on edit, delete, restore, star and unlink", () => {
   assert.deepEqual([0, 1, 2, 3, 5, 6].map(n => profileRank(n)),
-    [null, "new", "new", "returning", "returning", "regular"]);
+    [null, "new", "returning", "returning", "regular", "regular"]);
   assert.equal(profileRank(0, true), "regular");
   const data = empty();
   for (let i = 6; i; i--) sale(data, String(i), i > 4 ? reference : "2024-02-01", [0]);
   const report = () => buildReport(data, options);
   const counts = () => Object.values(report().current.customers.categories);
-  assert.deepEqual(counts(), [0, 1, 1, 0]);
+  assert.deepEqual(counts(), [0, 0, 2, 0]);
   data.customers[0].isKnownCustomer = true;
   assert.deepEqual(counts(), [0, 0, 2, 0]);
   data.customers[0].isKnownCustomer = false;
   data.transactions[5].deletedAt = createdAt;
-  assert.deepEqual(counts(), [0, 2, 0, 0]);
-  data.transactions[5].deletedAt = null;
   assert.deepEqual(counts(), [0, 1, 1, 0]);
+  data.transactions[5].deletedAt = null;
+  assert.deepEqual(counts(), [0, 0, 2, 0]);
   data.transactions[5].businessDate = reference;
-  assert.deepEqual(counts(), [0, 2, 1, 0]);
+  assert.deepEqual(counts(), [0, 1, 2, 0]);
   data.transactions[5].customerId = null;
-  assert.deepEqual(counts(), [0, 2, 0, 1]);
-  assert.equal(report().profiles.get("TEST").rank, "returning");
+  assert.deepEqual(counts(), [0, 1, 1, 1]);
+  assert.equal(report().profiles.get("TEST").rank, "regular");
+});
+
+test("rank on net receipts through reference day, including packages only once", () => {
+  const data = empty();
+  const rank = () => buildReport(data, options).profiles.get("TEST").rank;
+  sale(data, "package", "2024-03-01", [1000000], { type: "card_sale", isVisit: false });
+  assert.equal(rank(), null);
+  sale(data, "usage", "2024-03-02", [0], { cardUsageId: "u" });
+  data.transactionItems.at(-1).cardUsageId = "u";
+  assert.equal(rank(), "regular");
+  data.transactions[0].receivedAmount = data.transactionItems[0].allocatedRevenue = 900000;
+  assert.equal(rank(), "new");
+  const ordinary = sale(data, "ordinary", reference, [100000]);
+  assert.equal(rank(), "regular");
+  refund(data, ordinary, "partial", reference, [1]);
+  sale(data, "future", "2024-03-04", [1000000]);
+  assert.equal(rank(), "returning");
+  data.transactions.at(-2).deletedAt = createdAt;
+  assert.equal(rank(), "regular");
 });
 
 test("KPI independent of day filter, ended months and empty periods", () => {
@@ -165,7 +184,7 @@ test("large ledger remains exact beyond Number.MAX_SAFE_INTEGER", () => {
   const { finance, customers, services } = buildReport(data, options).current;
   assert.equal(finance.revenue, 90071992547409910000n);
   assert.equal(services.groups[0].revenue, finance.revenue);
-  assert.equal(customers.categories.regular, 9995);
+  assert.equal(customers.categories.regular, 10000);
 });
 
 test("group by historical IDs, retain snapshots and switch sorting", () => {

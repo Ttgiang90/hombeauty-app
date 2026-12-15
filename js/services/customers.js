@@ -3,7 +3,7 @@
  * Customer Service - V0.3.1
  */
 
-import { isProfileVisit, profileRank } from "./reports.js";
+import { isProfileVisit, profileRank, profileAmount } from "./reports.js";
 import { guarded, openDB, writeFailure } from "../db.js";
 
 import {
@@ -118,6 +118,8 @@ function buildCustomer(input, previous) {
     name,
     phone,
     isKnownCustomer,
+    faceRegistered: validateBoolean(input.faceRegistered === undefined
+      ? previous?.faceRegistered ?? false : input.faceRegistered, "Đăng ký nhận diện khuôn mặt"),
     channels,
     note,
 
@@ -392,13 +394,13 @@ export function createCustomerService(
             const row of
             transactionReq.result
           ) {
-            if (!row.customerId || !isProfileVisit(row, reference)) {
+            if (!row.customerId || row.deletedAt || row.businessDate > reference) {
               continue;
             }
 
             if (!stats.has(row.customerId)) {
               stats.set(row.customerId, {
-                visitCount: 0,
+                visitCount: 0, totalSpent: 0n,
                 firstVisitDate: null,
                 lastVisitDate: null
               });
@@ -407,6 +409,8 @@ export function createCustomerService(
             const info =
               stats.get(row.customerId);
 
+            info.totalSpent += profileAmount(row);
+            if (!isProfileVisit(row, reference)) continue;
             info.visitCount++;
             const prev = latest.get(row.customerId);
             if (items && (!prev || row.businessDate > prev.businessDate ||
@@ -450,7 +454,8 @@ export function createCustomerService(
 
           const rows = customerReq.result.filter(row => !row.deletedAt).map(row => {
             const info = stats.get(row.id) || { visitCount: 0, firstVisitDate: null, lastVisitDate: null };
-            return { ...row, ...info, rank: profileRank(info.visitCount, row.isKnownCustomer) };
+            const { totalSpent, ...visits } = info;
+            return { ...row, ...visits, rank: profileRank(info.visitCount, row.isKnownCustomer, totalSpent) };
           });
           resolve(filterCustomers(rows, { keyword, channel, sortBy, knownOnly, rank: options.rank }));
 
