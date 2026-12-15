@@ -29,7 +29,7 @@
   --shadow-md: 0 4px 16px rgb(15 20 18 / 12%);
 
   --header-height: 48px;
-  --nav-height: 58px;
+  --nav-height: 66px;
   --app-max-width: 768px;
 
   --safe-top: env(safe-area-inset-top, 0px);

@@ -89,7 +89,7 @@ async function run(browser) {
     }
   }
   await page.setViewportSize({width:390, height:844});
-  await click("Sửa / Xóa ›");
+  await click("Chi tiết");
   await amount.waitFor();
   await page.click("header [data-route=more]");
   await page.click("[data-route=resume]");
@@ -132,7 +132,7 @@ async function run(browser) {
   assert.equal(await income.innerText(), "2,35M");
   assert.equal(await page.locator(".calendar-day:not(.selected) [class^=calendar-day-]:not(.calendar-day-number)").count(), 0);
   assert.match(await page.locator(".month-summary").innerText(), /2\.350\.000\s*₫/);
-  await click("Chi tiết / Hoàn tiền ›");
+  await page.locator(".daily-record").filter({ hasText: "Gội TEST" }).getByText("Chi tiết").click();
   assert.equal(await actual.inputValue(), "2.350.000");
   assert.equal(await page.getByLabel("Đơn giá (đ)").inputValue(), "1.250.000");
   await page.locator("main textarea").fill("Giữ thực thu");

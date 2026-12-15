@@ -29,6 +29,48 @@ async function seed() {
   }
 }
 
+// Chromium has no iOS keyboard. Exercise the app's actual viewport event
+// handlers while varying height independently from vertical viewport panning.
+async function typing(page, personal) {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const body = page.locator(".assistant-editor textarea");
+  const viewport = (inset, offset = 0) => page.evaluate(([inset, offset]) => {
+    Object.defineProperties(visualViewport, {
+      height: { configurable: true, value: innerHeight - inset },
+      offsetTop: { configurable: true, value: offset }
+    });
+    visualViewport.dispatchEvent(new Event(offset ? "scroll" : "resize"));
+    const dock = document.querySelector("main .action-dock").getBoundingClientRect();
+    if (inset && dock.bottom !== innerHeight - inset + offset) throw Error("Dock position");
+  }, [inset, offset]);
+  for (const value of ["Chào bạn", "Một dòng dài có dấu ❤️\n".repeat(100)]) {
+    await body.fill(value);
+    await viewport(310);
+    const before = await body.evaluate(node => {
+      window.editorBody = node;
+      node.setSelectionRange(node.value.length - 3, node.value.length - 3);
+      node.scrollTop = node.scrollHeight;
+      scrollTo(0, document.body.scrollHeight);
+      return [node.offsetHeight, node.selectionStart, document.body.scrollHeight, scrollY];
+    });
+    await viewport(310, 60);
+    if (personal) assert.deepEqual(await page.evaluate(() => [document.body.scrollHeight, scrollY]), before.slice(2));
+    await page.keyboard.insertText("ừ");
+    await viewport(0);
+    assert.deepEqual(await body.evaluate(node => [
+      node === window.editorBody && document.activeElement === node,
+      node.offsetHeight, node.selectionStart, node.selectionEnd, node.value
+    ]), [true, before[0], before[1] + 1, before[1] + 1, value.slice(0, -3) + "ừ" + value.slice(-3)]);
+  }
+  await page.evaluate(() => {
+    delete visualViewport.height;
+    delete visualViewport.offsetTop;
+    visualViewport.dispatchEvent(new Event("resize"));
+    delete window.editorBody;
+  });
+  await page.setViewportSize({width:390, height:844});
+}
+
 async function run(page, url) {
   page.setDefaultTimeout(5000);
   const errors = [];
@@ -42,7 +84,7 @@ async function run(page, url) {
   const main = page.locator("main");
   const click = name => main.getByRole("button", { name, exact: true }).click();
   const open = async () => {
-    await page.locator("header [data-route=assistant]").click();
+    await page.locator("nav [data-route=assistant]").click();
     await main.locator(".assistant-tabs").waitFor();
   };
   const back = () => click("Quay lại");
@@ -53,11 +95,11 @@ async function run(page, url) {
     if (!process.env.SHOT) return;
     await page.locator(".toast").last().waitFor({ state: "hidden" });
     await page.evaluate(() => { document.activeElement.blur(); scrollTo(0, 0); });
-    await page.screenshot({ path: "docs/v084/" + name + ".png" });
+    await page.screenshot({ path: "docs/v0841/" + name + ".png" });
     if (name === "personal") {
       await page.setViewportSize({ width: 768, height: 1024 });
       await page.evaluate(() => Object.assign(document.documentElement.dataset, { theme: "pink", mode: "dark" }));
-      await page.screenshot({ path: "docs/v084/tablet.png" });
+      await page.screenshot({ path: "docs/v0841/tablet.png" });
       await page.evaluate(() => Object.assign(document.documentElement.dataset, { theme: "olive", mode: "light" }));
       await page.setViewportSize(viewport);
     }
@@ -74,20 +116,21 @@ async function run(page, url) {
       window.copied = await (await item.getType("text/plain")).text();
     };
   });
-  for (const route of ["calendar", "reports", "customers", "cards", "appointments"]) {
-    await nav(route);
-    if (route === "appointments") await click("Tuần");
-    await open();
-    assert.deepEqual(await names(), []);
-    assert.equal(await main.locator("[aria-pressed=true]").last().innerText(), "Cá nhân");
-    await back();
-    await page.locator("nav [aria-current=page][data-route=" + route + "]").waitFor();
-  }
+  await open();
+  assert.deepEqual(await names(), []);
+  assert.deepEqual(await main.locator(".assistant-tabs button").allInnerTexts(),
+    ["Trợ lý", "Thiết lập", "Bài viết", "Tin nhắn"]);
+  assert.equal(await main.locator("[aria-pressed=true]").last().innerText(), "Bài viết");
+  assert.equal(await main.locator("[data-workspace-back]").count(), 0);
+  await nav("appointments");
+  await click("Tuần");
+  await page.click("header [data-route=reports]");
+  await page.goBack();
   assert.equal(await main.getByText("Tuần", { exact: true }).getAttribute("aria-pressed"), "true");
   await click("Ngày");
   await main.locator(".appointment-row.completed").waitFor();
-  await shot("appointments");
   await open();
+  await click("Tin nhắn");
   const save = async () => {
     await click("Lưu");
     await main.locator(".assistant-editor").waitFor({ state: "detached" });
@@ -117,7 +160,11 @@ async function run(page, url) {
   await shot("personal");
   await copy(main.getByLabel("Sao chép Lời chào"), example);
   await click("Lời chào");
+  await typing(page, true);
   await main.locator("textarea").fill("Sửa");
+  answer(false);
+  await page.click("header [data-route=reports]");
+  assert.equal(await main.locator("textarea").inputValue(), "Sửa");
   answer(false);
   await nav("cards");
   assert.equal(await main.locator("textarea").inputValue(), "Sửa");
@@ -129,6 +176,8 @@ async function run(page, url) {
   answer(true);
   await click("Xóa");
   await main.locator(".assistant-tabs").waitFor();
+  await click("Thiết lập");
+  assert.deepEqual(await main.locator(".assistant-secondary button").allTextContents(), ["Admin", "Nghiệp vụ"]);
   await click("Nghiệp vụ");
   assert.deepEqual(await names(), ["Xác nhận lịch hẹn", "Nhắc lịch hẹn"]);
   await shot("business");
@@ -145,24 +194,32 @@ async function run(page, url) {
   assert.match(await main.locator(".assistant-preview").innerText(), /Chào An/);
   await text.fill("Chào {tên khách} lúc {giờ}\n✂️ {dịch vụ}");
   await save();
-  await click("Group");
+  await click("Trợ lý");
+  await click("Bài viết");
   await add("bài viết", "Chăm sóc tóc", example, "🌿");
   await add("bài viết", "Lịch trống trong tuần", example, "📅");
   await sort();
   await add("bài viết", "Bộ sưu tập mới", example, "📸");
   await shot("posts");
+  await click("Thiết lập");
   await click("Admin");
   for (const [name, code, glyph] of [["Nhóm Hoa Mai", "", "🌸"], ["Nhóm Lá", "#TEST01", "🍀"], ["Nhóm Sao", "#TEST02", "⭐"]])
     await add("Admin", name, code, glyph);
   await sort();
   await shot("admins");
-  await click("Bài viết");
+  await click("Trợ lý");
   await click("Chăm sóc tóc");
   await shot("versions");
+  await page.click("header [data-route=reports]");
+  await main.locator(".rp-summary").waitFor();
+  assert.equal(await page.evaluate(() => history.state.depth), 2);
+  await page.goBack();
+  await main.getByLabel("Sao chép cho Nhóm Lá").waitFor();
+  assert.equal(await page.evaluate(() => history.state.depth), 1);
   await page.locator("header [data-route=more]").click();
   await main.locator("[data-route=resume]").click();
   await main.getByLabel("Sao chép cho Nhóm Lá").waitFor();
-  await copy(main.getByLabel("Sao chép cho Nhóm Lá"), "#TEST01\n\n" + example);
+  await copy(main.getByLabel("Sao chép cho Nhóm Lá"), "#TEST01\n" + example);
   const other = await page.context().newPage();
   await other.bringToFront();
   await page.bringToFront();
@@ -170,35 +227,40 @@ async function run(page, url) {
   await copy(main.getByLabel("Sao chép cho Nhóm Hoa Mai"), example);
   assert.equal(await main.locator("h2").innerText(), "Chăm sóc tóc");
   await click("Sửa nội dung gốc");
+  await typing(page, false);
+  await main.locator("textarea").fill(example);
   await main.getByLabel("Tên bài viết").fill("Bài gốc");
   await save();
   await back();
+  await click("Thiết lập");
   await click("Admin");
   await main.locator(".assistant-open").first().click();
   await main.getByLabel(/Mã quảng cáo/).fill("#TEST03");
   await save();
-  await click("Bài viết");
+  await click("Trợ lý");
   for (const name of ["Bài gốc", "Bộ sưu tập mới"]) {
     await click(name);
-    await copy(main.getByLabel("Sao chép cho Nhóm Lá"), "#TEST03\n\n" + example);
+    await copy(main.getByLabel("Sao chép cho Nhóm Lá"), "#TEST03\n" + example);
     await back();
   }
+  await click("Thiết lập");
   await click("Admin");
   await main.locator(".assistant-open").first().click();
   answer(true);
   await click("Xóa");
   await main.locator(".assistant-tabs").waitFor();
-  await click("Bài viết");
+  await click("Trợ lý");
   assert.equal((await names()).length, 3);
   await click("Bộ sưu tập mới");
   await click("Sửa nội dung gốc");
   answer(true);
   await click("Xóa");
   await main.locator(".assistant-tabs").waitFor();
+  await click("Thiết lập");
   await click("Admin");
-  await click("Tin nhắn");
+  await click("Nghiệp vụ");
   assert.equal((await names()).length, 2);
-  await back();
+  await nav("appointments");
   const tools = main.locator(".appointment-copy");
   await tools.first().waitFor();
   assert.equal(await tools.count(), 3);
@@ -228,11 +290,11 @@ async function run(page, url) {
   await page.locator(".month-summary").waitFor();
   await open();
   assert.equal(await main.locator("[aria-pressed=true]").last().innerText(), "Nghiệp vụ");
-  await click("Group");
+  await click("Admin");
   assert.equal(await main.locator("[aria-pressed=true]").last().innerText(), "Admin");
   assert.equal((await names()).length, 2);
+  await click("Trợ lý");
   await click("Tin nhắn");
-  await click("Cá nhân");
   assert.equal((await names()).length, 4);
   await page.evaluate(() => navigator.clipboard.write = async () => { throw Error("denied"); });
   await main.getByLabel("Sao chép Địa chỉ salon").click();

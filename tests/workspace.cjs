@@ -46,7 +46,7 @@ async function checkMenu(page) {
   assert.equal(await menu.locator("[data-route=add], [data-route=goals]").count(), 0);
   const about = menu.locator(".app-version");
   assert.deepEqual(await about.locator("strong, span:not(.brand), small").allTextContents(),
-    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.8.4-dev"]);
+    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.8.4.1-dev"]);
   assert.doesNotMatch(await about.innerText(), /Hôm Beauty/);
   assert.match(await about.locator(".brand").evaluate(n => getComputedStyle(n, "::before").maskImage), /hom-beauty.png/);
 
@@ -75,25 +75,25 @@ async function checkMenu(page) {
       await back.waitFor();
       if (route.endsWith("catalog")) await main.getByText("Sửa", {exact:true}).first().waitFor();
       assert.deepEqual(await page.evaluate(() => [history.state, navigation.currentEntry.index]),
-        [{workspace: true, depth: 2}, menuIndex + 1], route);
+        [{workspace: true, depth: 3}, menuIndex + 1], route);
       if (browserBack) await page.goBack();
       else await back.click();
       await menu.waitFor();
-      await page.waitForFunction(() => history.state?.depth === 1);
+      await page.waitForFunction(() => history.state?.depth === 2);
       const result = await page.evaluate(() => {
         const y = scrollY;
         scrollBy(0, 35);
         return [y, scrollY, document.getElementById("app").inert, navigation.currentEntry.index, history.length, trace];
       });
       assert.deepEqual(result, [165, 200, false, menuIndex, menuLength + 1,
-        browserBack ? ["pushState", "pop:1"] : ["pushState", "go:-1", "pop:1"]], route);
+        browserBack ? ["pushState", "pop:2"] : ["pushState", "go:-1", "pop:2"]], route);
 
       if (browserBack) await page.goBack();
       else await back.click();
       await main.locator(".rp-services").waitFor();
-      await page.waitForFunction(() => !history.state?.workspace);
+      await page.waitForFunction(() => history.state?.depth === 1);
       assert.deepEqual(await page.evaluate(() => [navigation.currentEntry.index, trace]),
-        [menuIndex - 1, [...result.at(-1), ...(browserBack ? [] : ["go:-1"]), "pop:0"]], route);
+        [menuIndex - 1, [...result.at(-1), ...(browserBack ? [] : ["go:-1"]), "pop:1"]], route);
       await page.tap("header [data-route=more]");
     }
   }
@@ -107,18 +107,18 @@ async function checkMenu(page) {
     }
   });
   await menu.locator("[data-backup-status]:not(:empty)").waitFor();
-  await page.waitForFunction(() => history.state?.depth === 1);
+  await page.waitForFunction(() => history.state?.depth === 2);
   assert.deepEqual(await page.evaluate(() => [history.length, trace, scrollY]),
-    [menuLength + 1, ["pushState", "go:-1", "pop:1"], 200]);
+    [menuLength + 1, ["pushState", "go:-1", "pop:2"], 200]);
   // A single traversal skipping the menu still delegates just one level.
   await page.tap("main [data-route=backup]");
   await page.evaluate(() => { trace.length = 0; history.go(-2); });
   await menu.waitFor();
-  await page.waitForFunction(() => history.state?.depth === 1);
-  assert.deepEqual(await page.evaluate(() => trace), ["go:-2", "pop:0", "go:1", "pop:1"]);
+  await page.waitForFunction(() => history.state?.depth === 2);
+  assert.deepEqual(await page.evaluate(() => trace), ["go:-2", "pop:1", "go:1", "pop:2"]);
   // A stale forward entry must not replay a discarded form or trigger Back.
   await page.goForward();
-  await page.waitForFunction(() => history.state?.depth === 1);
+  await page.waitForFunction(() => history.state?.depth === 2);
   assert.ok(await menu.isVisible());
 
   for (const route of ["service-catalog", "expense-catalog"]) {
@@ -129,17 +129,17 @@ async function checkMenu(page) {
     page.once("dialog", dialog => dialog.dismiss());
     await main.locator("[data-workspace-back]").click();
     assert.equal(await name.inputValue(), "TEST draft");
-    assert.equal(await page.evaluate(() => history.state.depth), 2);
+    assert.equal(await page.evaluate(() => history.state.depth), 3);
     await page.evaluate(() => { trace.length = 0; });
     page.once("dialog", dialog => dialog.dismiss());
     await page.goBack();
-    await page.waitForFunction(() => history.state?.depth === 2);
+    await page.waitForFunction(() => history.state?.depth === 3);
     assert.equal(await name.inputValue(), "TEST draft");
-    assert.deepEqual(await page.evaluate(() => trace), ["pop:1", "go:1", "pop:2"]);
+    assert.deepEqual(await page.evaluate(() => trace), ["pop:2", "go:1", "pop:3"]);
     page.once("dialog", dialog => dialog.accept());
     await page.evaluate(() => history.back());
     await menu.waitFor();
-    assert.equal(await page.evaluate(() => history.state.depth), 1);
+    assert.equal(await page.evaluate(() => history.state.depth), 2);
   }
   assert.deepEqual(await snapshot(page), initial);
   console.log("Settings: all seven routes, Back button and popstate, scroll, rapid returns and unchanged data OK");
@@ -153,7 +153,7 @@ async function run(browser) {
   const main = page.locator("main");
   const nav = key => page.click("nav [data-route=" + key + "]");
   const quick = key => page.click("[data-quick-finance=" + key + "]");
-  const active = async key => assert.deepEqual(await page.locator("nav [aria-current=page]")
+  const active = async key => assert.deepEqual(await page.locator("nav [aria-current=page], header [aria-current=page]")
     .evaluateAll(nodes => nodes.map(n => n.dataset.route)), [key]);
   const click = text => main.getByText(text, {exact: true}).click();
   const date = main.getByLabel("Ngày giao dịch");
@@ -179,7 +179,7 @@ async function run(browser) {
   await page.reload();
   await page.waitForSelector(".today-net");
   assert.deepEqual(await page.locator("nav button").allTextContents().then(rows => rows.map(s => s.trim())),
-    ["Gói", "Khách hàng", "Thu chi", "Lịch hẹn", "Báo cáo"]);
+    ["Trợ lý", "Lịch hẹn", "Thu chi", "Khách hàng", "Gói"]);
   await active("calendar");
   assert.equal(await page.innerText("#header-date"), "18/11/2026");
   assert.equal(await page.innerText(".selected .calendar-day-income"), "-12,3K");
@@ -342,7 +342,7 @@ async function run(browser) {
   await main.locator(".action-dock").waitFor();
   await page.goBack();
   assert.equal(await main.getByLabel("Tìm gói").inputValue(), "091234");
-  await nav("reports");
+  await page.click("header [data-route=reports]");
   await active("reports");
   await main.locator(".rp-summary").waitFor();
   assert.equal(await main.locator(".rp-kpi").count(), 0);
@@ -380,15 +380,15 @@ async function run(browser) {
   await main.locator(".preferences").waitFor();
   await page.click("main [data-route=resume]");
   await main.locator(".rp-chart button").first().waitFor();
-  await page.waitForFunction(() => scrollY === 440 && !history.state?.workspace);
+  await page.waitForFunction(() => scrollY === 440 && history.state?.depth === 1);
   await page.touchscreen.tap(gearBox.x + 22, gearBox.y + 22);
   await page.tap("main [data-route=restore]");
   await page.tap("main [data-route=backup]");
-  assert.equal(await page.evaluate(() => history.state.depth), 2);
+  assert.equal(await page.evaluate(() => history.state.depth), 3);
   await page.goBack();
   await main.locator(".preferences").waitFor();
   await page.goBack();
-  await page.waitForFunction(() => scrollY === 440 && !history.state?.workspace);
+  await page.waitForFunction(() => scrollY === 440 && history.state?.depth === 1);
   await page.mouse.move(130, 260);
   await page.mouse.wheel(0, -90);
   await page.waitForFunction(() => scrollY < 440);

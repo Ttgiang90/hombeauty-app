@@ -91,7 +91,8 @@ async function run(browser, url) {
   await page.reload();
   await page.evaluate(setup);
   await page.locator(".month-summary").waitFor();
-  await page.locator("header [data-route=assistant]").click();
+  await page.locator("nav [data-route=assistant]").click();
+  await page.getByRole("button", { name: "Tin nhắn", exact: true }).click();
   await page.locator(".assistant-row").first().waitFor();
   assert.equal(await page.locator(".assistant-row img").count(), 0);
   assert.match(await page.locator(".assistant-row").first().innerText(), /<img/);
@@ -113,7 +114,7 @@ async function run(browser, url) {
   assert.equal(await page.locator("textarea").inputValue(), "Bản nháp");
   page.once("dialog", d => d.dismiss());
   await page.goBack();
-  await page.waitForFunction(() => history.state?.depth === 2);
+  await page.waitForFunction(() => history.state?.depth === 1);
   assert.equal(await page.locator("textarea").inputValue(), "Bản nháp");
   page.once("dialog", d => d.accept());
   await page.goBack();

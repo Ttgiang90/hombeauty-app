@@ -1,4 +1,3 @@
-.app-header [data-route=assistant] { flex: 0 0 44px; background: transparent; }
 @media (max-width: 410px) {
   .app-header { gap: 2px; }
   .app-header .brand { column-gap: 4px; }
@@ -35,8 +34,8 @@
   background: var(--background);
   padding: 4px 0 8px;
 }
-.assistant-primary { display: grid; grid-template-columns: 44px 1fr 1fr; align-items: center; }
-.assistant-primary .btn:not(.assistant-tool) {
+.assistant-primary { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+.assistant-primary .btn {
   border-radius: 0;
   padding-inline: 2px;
   color: var(--text-secondary);
@@ -118,3 +117,13 @@ button.assistant-open { min-height: 56px; }
 .assistant-fields { display: flex; flex-wrap: wrap; gap: 6px; }
 .assistant-fields .btn { font-size: 14px; padding: 6px 10px; }
 .assistant-delete { color: var(--danger); margin-left: auto; }
+
+/* Keep the scroll extent independent of VisualViewport.offsetTop while typing. */
+.main-content:has(.personal-editor) {
+  padding-bottom: calc(max(var(--editor-inset, 0px), var(--dock-bottom)) + 72px);
+}
+.personal-editor textarea {
+  height: clamp(160px, 30svh, 360px);
+  overflow-y: auto;
+  overflow-anchor: none;
+}

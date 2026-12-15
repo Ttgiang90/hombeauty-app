@@ -190,7 +190,7 @@ function updateHeader() {
 
 function canLeave() {
   // The quick customer editor is a modal alongside the parent form.
-  if (main.querySelector("dialog[open]") || state.savingTheme) return false;
+  if (main.querySelector("dialog[open], .ledger[inert]") || state.savingTheme) return false;
   return !leaveGuard || leaveGuard();
 }
 
@@ -227,7 +227,7 @@ function navigate(route, options = null) {
   ];
 
   if (!routes.includes(route)) return;
-  if (!returning && route === "assistant" && state.route === route) return;
+  if (!returning && state.route === route && ["assistant", "reports", "more"].includes(route)) return;
 
   if (
     route === "edit-finance" &&
@@ -237,7 +237,7 @@ function navigate(route, options = null) {
   if (!canLeave()) return;
 
   let scroll = returning ? resume?.scroll : 0;
-  if (route === "calendar" && state.route === "reports") {
+  if (!returning && route === "calendar" && state.route === "reports") {
     scroll = currentOptions?.ledgerScroll ?? 0;
   }
   if (state.route === "more") {
@@ -248,7 +248,7 @@ function navigate(route, options = null) {
     state.editTarget = resume.editTarget;
     menu = resume.menu;
     resume = resume.parent;
-  } else if (route === "assistant" || (route === "more" && !settingsDepth())) {
+  } else if (route === "reports" || (route === "more" && !settingsDepth())) {
     // Preserve the workspace context across both header destinations, even
     // when one is opened from inside the other. Only depth goes to history.
     resume = { depth: workspaceDepth(), route: state.route,
@@ -280,7 +280,7 @@ function navigate(route, options = null) {
 }
 
 function activeTab(route, options) {
-  if (route === "book") return options?.customerId ? "customers" : "more";
+  if (route === "book") return options?.customerId ? "customers" : "appointments";
   if (route === "appointments" || options?.appointment) return "appointments";
   if (route === "income" || route === "expense") {
     return activeTab(options?.returnRoute || "calendar");
@@ -292,13 +292,13 @@ function activeTab(route, options) {
     return activeTab(options?.origin?.route || "cards", options?.origin);
   }
   if (route === "edit-finance") return "calendar";
-  return ["cards", "calendar", "customers", "reports"].includes(route) ? route : "more";
+  return ["assistant", "cards", "calendar", "customers", "reports"].includes(route) ? route : "more";
 }
 
 function updateNavigation() {
   const route = state.tab || state.route;
   document.querySelectorAll(
-    ".bottom-nav .nav-item"
+    ".bottom-nav .nav-item, .header-actions button"
   ).forEach(button => {
     const active =
       button.dataset.route === route;
@@ -529,7 +529,7 @@ function render(options) {
   switch (state.route) {
 
     case "assistant":
-      leaveGuard = renderAssistant(main, options, navigate, toast, () => syncHistory());
+      leaveGuard = renderAssistant(main, options, toast, () => syncHistory());
       break;
 
     case "calendar":
@@ -538,7 +538,8 @@ function render(options) {
         state,
         toast,
         onEditFinance,
-        link => navigate(link.fromLedger ? "use-card" : "card-detail", { ...link, origin: { route: "calendar" } })
+        link => navigate(link.fromLedger ? "use-card" : "card-detail", { ...link, origin: { route: "calendar" } }),
+        () => restoreScroll(window.scrollY, render())
       );
       break;
 
@@ -649,7 +650,8 @@ function render(options) {
 
 /* EVENTS */
 
-const back = () => main.querySelector("[data-workspace-back]");
+const back = () => main.querySelector(".rp-kpi form [data-workspace-back]") ||
+  main.querySelector("[data-workspace-back]");
 
 // A catalog opened from a finance form belongs to that flow, not Settings.
 function settingsDepth() {
@@ -666,7 +668,10 @@ let position = historyDepth(history.state);
 let traversing = false;
 
 function workspaceDepth() {
-  if (state.route === "assistant") return (resume?.depth ?? 0) + (leaveGuard?.depth ?? 1);
+  if (state.route === "assistant") return leaveGuard?.depth ?? 0;
+  if (state.route === "reports") {
+    return (resume?.depth ?? 0) + main.querySelectorAll("[data-workspace-back]").length;
+  }
   return settingsDepth() || (back() ? 1 : 0);
 }
 
@@ -722,7 +727,7 @@ function onHistoryChange(event) {
 }
 
 function bindEvents() {
-  document.querySelector("header [data-route=assistant]").innerHTML = icon("sparkles");
+  document.querySelector("nav [data-route=assistant]").insertAdjacentHTML("afterbegin", icon("sparkles"));
   document.addEventListener(
     "click",
     event => {
@@ -757,6 +762,10 @@ function bindEvents() {
       /* Standard navigation */
 
       if (button.dataset.route) {
+        if (button.dataset.route === "resume" && state.route === "reports" && back() !== button) {
+          back()?.click();
+          return;
+        }
         navigate(button.dataset.route, button.dataset.kpiMonth
           ? { kpiMonth: button.dataset.kpiMonth, ledgerScroll: window.scrollY }
           : null);
@@ -828,9 +837,13 @@ function bindEvents() {
   // bar up by the portion below the visible viewport when the keyboard opens.
   const viewport = window.visualViewport;
   function syncKeyboard() {
-    const inset = viewport && viewport.scale === 1
+    const occluded = viewport?.scale === 1 ? Math.max(0, innerHeight - viewport.height) : 0;
+    const inset = viewport?.scale === 1
       ? Math.max(0, innerHeight - viewport.height - viewport.offsetTop) : 0;
     document.documentElement.style.setProperty("--keyboard", inset + "px");
+    // Panning to the caret moves the Dock but must not shrink the personal
+    // editor's scroll range. Reserve the full occluded height for that form.
+    document.documentElement.style.setProperty("--editor-inset", occluded + "px");
   }
   viewport?.addEventListener("resize", syncKeyboard);
   viewport?.addEventListener("scroll", syncKeyboard);

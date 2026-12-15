@@ -36,7 +36,7 @@ test("Assistant v1: ordered collections, exact template slots, validated during 
 test("Assistant: exact post composition and independent appointment messages", () => {
   const post = { text: "  🫶🏼 Chào\n\n <b>á</b> \n" };
   assert.equal(postText(post, { code: "" }), post.text);
-  assert.equal(postText(post, { code: "#M" }), "#M\n\n" + post.text);
+  assert.equal(postText(post, { code: "#M" }), "#M\n" + post.text);
   const [confirm, remind] = defaults().business;
   const row = { startTime: "12:30", businessDate: "2030-03-08", plannedServices: [] };
   for (const template of [confirm, remind]) {

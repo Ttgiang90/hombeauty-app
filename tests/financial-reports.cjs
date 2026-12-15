@@ -34,7 +34,7 @@ module.exports = async function financialReports(page) {
   };
   const metric = async (key, pattern) =>
     assert.match(await page.locator('[data-metric="' + key + '"] strong').innerText(), pattern);
-  await tap('.bottom-nav [data-route="reports"]');
+  await tap('header [data-route="reports"]');
   await days(await page.evaluate(async () => Number((await import("/js/utils.js")).today().slice(-2))));
   await type("day");
   await page.fill(".reports input", "2020-04-01");

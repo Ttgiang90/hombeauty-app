@@ -71,7 +71,7 @@ async function rejectBrokenUpdates(page) {
   await page.reload();
   await page.locator(".month-summary").waitFor();
   assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.8.4-dev");
+    "0.8.4.1-dev");
   assert.deepEqual(await snapshot(page), before);
   console.log("C7: rejected broken, mixed and uncacheable shells, old app offline and 16 stores unchanged");
 }
@@ -108,7 +108,7 @@ async function protectDrafts(page, url) {
     page.off("dialog", accept);
     assert.equal(asked, false);
   }
-  await nav("reports");
+  await page.click("header [data-route=reports]");
   await page.click("[data-tab='1']");
   await page.click(".rp-kpi > button");
   const goal = page.locator(".rp-kpi input");
@@ -178,7 +178,7 @@ async function protectDrafts(page, url) {
     await page.locator(".backup-panel .btn-primary:enabled").waitFor();
   }
 
-  await nav("reports");
+  await page.click("header [data-route=reports]");
   await page.click("[data-tab='1']");
   await page.click(".rp-kpi > button");
   assert.equal(await goal.inputValue(), "67.890");
@@ -193,7 +193,7 @@ async function protectDrafts(page, url) {
   assert.equal(await goal.inputValue(), "12.345");
   assert.deepEqual(await snapshot(other), saved);
   assert.equal(await other.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.8.4-dev+test");
+    "0.8.4.1-dev+test");
   console.log("C8: KPI, filters, both catalogs, saves and update from another tab preserved drafts and stored data");
 }
 
