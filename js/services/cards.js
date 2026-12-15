@@ -1,6 +1,7 @@
+import { assistantKey, assistantView, cardText, defaults } from "../assistant.js";
 import { syncAppointment } from "./appointment-link.js";
 import { openDB } from "../db.js";
-import { operationKey, createId, now, today } from "../utils.js";
+import { operationKey, createId, now, today, formatDate } from "../utils.js";
 import {
   ValidationError, validateDate, validateId, validateMoney,
   validateMoneyTotal, validateOptionalText, validateQuantity, validateEnum, validateBoolean
@@ -487,7 +488,10 @@ export function createCardService(databaseProvider = openDB) {
       const detail = filter.id || filter.saleId;
       const stores = ["cards", "cardUsages"];
       if (detail) stores.push("transactions", "customers");
+      if (filter.message) stores.push("settings");
+      else if (detail) stores.push("transactionItems");
       const tx = db.transaction(stores);
+      const template = filter.message && tx.objectStore("settings").get(assistantKey);
       let owner, sale;
       const cards = tx.objectStore("cards");
       const usages = tx.objectStore("cardUsages");
@@ -497,6 +501,7 @@ export function createCardService(databaseProvider = openDB) {
         ? cards.index("customerId").getAll(filter.customerId)
         : cards.getAll(filter.id);
       const payments = new Map();
+      const items = new Map();
       const byCard = new Map();
       request.onsuccess = () => {
         if (detail && request.result.length === 1) {
@@ -512,6 +517,8 @@ export function createCardService(databaseProvider = openDB) {
               if (detail) for (const row of rows.result) {
                 if (!row.deletedAt && row.transactionId) {
                   payments.set(row.id, tx.objectStore("transactions").get(row.transactionId));
+                  if (!filter.message) items.set(row.id,
+                    tx.objectStore("transactionItems").index("transactionId").getAll(row.transactionId));
                 }
               }
             };
@@ -541,6 +548,8 @@ export function createCardService(databaseProvider = openDB) {
               throw new ValidationError("Liên kết gói không hợp lệ");
             }
             card.ownerName = owner.result.name;
+            card.faceRegistered = owner.result.faceRegistered;
+            if (template) card.messageTemplate = assistantView(template.result).value.business[2].text;
             card.salePrice = validateMoney(transaction.subtotal, "Giá bán", true);
             card.receivedAmount = validateMoney(transaction.receivedAmount, "Thực thu", true);
             card.hasActiveUsage = card.usedSessions > 0;
@@ -549,6 +558,8 @@ export function createCardService(databaseProvider = openDB) {
               const payment = payments.get(row.id)?.result;
               if (payment && !payment.deletedAt && payment.cardUsageId === row.id && payment.cardId === card.id) {
                 row.additionalReceived = payment.receivedAmount;
+                row.extras = items.get(row.id)?.result.filter(item => !item.deletedAt && !item.cardUsageId)
+                  .sort((a, b) => a.position - b.position);
               }
             }
           }
@@ -583,6 +594,11 @@ export function createCardService(databaseProvider = openDB) {
       const rows = await readCards({ saleId: validateId(saleId, "Giao dịch") }, date);
       return rows[0] ?? null;
     },
+    async savedMessage(id, ownerId) {
+      const [card] = await readCards({ id: validateId(id, "Gói"), message: true });
+      if (!card || card.customerId !== ownerId) throw Error("Gói đã thay đổi. Hãy mở lại.");
+      return cardMessage(card, card.messageTemplate);
+    },
     async getCard(id, date) {
       const rows = await readCards({ id: validateId(id, "Gói") }, date);
       return rows[0] ?? null;
@@ -592,7 +608,12 @@ export function createCardService(databaseProvider = openDB) {
 
 export const cards = createCardService();
 
-export function cardMessage(card) {
+export const statusLabels = {
+  active: "Còn hiệu lực", locked: "Đã khóa", expired: "Hết hạn",
+  exhausted: "Hết lượt", cancelled: "Đã hủy"
+};
+
+export function cardMessage(card, text = defaults().business[2].text) {
   const days = new Map();
   for (const row of card.usages) {
     if (row.deletedAt || row.cardId !== card.id) continue;
@@ -604,16 +625,16 @@ export function cardMessage(card) {
     const count = days.get(date);
     return day + "/" + month + (count > 1 ? " (×" + count + ")" : "");
   });
-  const clean = value => value.replace(/\s+/g, " ").trim();
+  const clean = value => (value || "").replace(/\s+/g, " ").trim();
   const name = [card.serviceNameSnapshot, card.variantNameSnapshot].filter(Boolean).join(" · ");
   const pack = card.purchasedSessions + (card.bonusSessions ? "+" + card.bonusSessions : "");
-  const { usedSessions, remainingSessions, totalSessions } = calculateCardSummary(card, card.usages);
-  return [
-    "❤️ HÔM BEAUTY",
-    "KH: " + clean(card.ownerName) + " – Gói " + clean(name) + " " + pack,
-    "Đã dùng: " + usedSessions + "/" + totalSessions + " lượt",
-    "Còn lại: " + remainingSessions + " lượt",
-    ...(card.locked ? ["Trạng thái: Đã khóa"] : []),
-    "Lịch sử: " + (history.join(", ") || (usedSessions ? "Chưa có ngày sử dụng" : "Chưa sử dụng"))
-  ].join("\n");
+  const { usedSessions, remainingSessions, totalSessions, effectiveStatus } = calculateCardSummary(card, card.usages);
+  return cardText(text, {
+    "tên khách": clean(card.ownerName), "tên gói": clean(name), "mua + tặng": pack,
+    "lượt mua": card.purchasedSessions, "lượt tặng": card.bonusSessions, "tổng lượt": totalSessions,
+    "đã dùng": usedSessions, "còn lại": remainingSessions, "ngày mua": formatDate(card.purchaseDate),
+    "hạn sử dụng": card.expiryDate ? formatDate(card.expiryDate) : "Không giới hạn",
+    "trạng thái": statusLabels[effectiveStatus],
+    "lịch sử sử dụng": history.join(", ") || (usedSessions ? "Chưa có ngày sử dụng" : "Chưa sử dụng")
+  }, card.locked);
 }
