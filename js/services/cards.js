@@ -549,6 +549,7 @@ export function createCardService(databaseProvider = openDB) {
             }
             card.ownerName = owner.result.name;
             card.faceRegistered = owner.result.faceRegistered;
+            card.channels = owner.result.channels;
             if (template) card.messageTemplate = assistantView(template.result).value.business[2].text;
             card.salePrice = validateMoney(transaction.subtotal, "Giá bán", true);
             card.receivedAmount = validateMoney(transaction.receivedAmount, "Thực thu", true);

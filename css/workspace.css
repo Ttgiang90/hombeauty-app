@@ -208,7 +208,6 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
 .profile-identity .profile-entry-header { align-items: center; margin-bottom: 4px; }
 .profile-identity .card-title { margin: 0; }
 .profile-identity .btn { min-height: 44px; }
-.face-mark .icon { display: inline-block; width: 16px; height: 16px; margin-left: 4px; vertical-align: -2px; color: #147b72; }
 .profile-care { display: flex; flex-wrap: wrap; gap: 12px; }
 .profile-care > .card { flex: 1 1 130px; min-width: 0; padding: 0; border: none; box-shadow: none; overflow-wrap: anywhere; }
 .profile-view .profile-actions, .appointments .profile-actions { margin-top: 0; }
@@ -429,7 +428,6 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 
 /* Customer identity */
 .customer-name { overflow-wrap: anywhere; white-space: normal; min-width: 0; }
-.face-mark::before { content: "\2060"; }
 [data-mode=dark] .face-mark .icon { color: #7cdbcd; }
 [data-rank=new] { --tag-bg: #e1effc; --tag: #25547c; --bar: #699bc6; }
 [data-rank=returning] { --tag-bg: #deeee2; --tag: #315d45; --bar: #6b9f7d; }
@@ -483,3 +481,31 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 .rp-share { font-size: 14px; color: var(--text-secondary); }
 .rp-metric + .rp-metric { margin-top: 9px; }
 .rp-service { padding-block: 9px; }
+
+.identity-marks {
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 5px;
+  margin-inline-start: 5px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 99px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  color: var(--text-secondary);
+}
+.identity-marks .icon { display: block; width: 16px; height: 16px; }
+.face-mark { color: #147b72; }
+.zalo-mark, .facebook-mark { color: #376fb1; }
+.phone-mark { color: #33805b; }
+[data-mode=dark] :is(.zalo-mark, .facebook-mark) { color: #96c5ff; }
+[data-mode=dark] .phone-mark { color: #8edcb2; }
+.contact-line { display: flex; flex-wrap: wrap; align-items: center; }
+.contact-line span { flex: 1; min-width: 0; }
+.btn.contact-copy { min-width: 44px; min-height: 44px; }
+.profile-view .manual-copy { width: 100%; min-width: 0; }
+.backup-panel summary { cursor: pointer; min-height: 44px; padding-block: 10px; }
+.backup-panel:has(details) { gap: 4px; }
+.backup-panel details[open] { padding-bottom: 6px; }
+.daily-record:has(.identity-marks) .record-amount { overflow-wrap: anywhere; }
+.daily-section .daily-record:has(.identity-marks) { grid-template-columns: minmax(min-content, 1fr) fit-content(65%); }

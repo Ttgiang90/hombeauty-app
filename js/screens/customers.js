@@ -1,3 +1,4 @@
+import { copyText } from "./copy.js";
 import { optionalField, noteView } from "./finance.js";
 import { actionDock, icon, lightAction, withFaceMark, faceLabel, ranks } from "../icons.js";
 /**
@@ -557,16 +558,30 @@ export function renderCustomerScreen(
       profile.append(identity);
       const actions = el("div", "record-actions");
       actions.append(lightAction("Sửa hồ sơ", "edit", () => showEditor(id)));
+      const manual = el("input", "manual-copy");
+      manual.readOnly = true;
+      manual.hidden = true;
+      manual.setAttribute("aria-label", "Sao chép thủ công");
+      function copyButton(label, value, compact = false) {
+        const control = lightAction(compact ? "" : label, "copy", () => {
+          manual.hidden = true;
+          control.parentElement.after(manual);
+          copyText(() => value, toast, text => {
+            manual.value = text;
+            manual.hidden = false;
+            manual.focus();
+            manual.select();
+            manual.setSelectionRange(0, text.length);
+            toast("Không thể sao chép tự động. Hãy chọn Sao chép thủ công.", true);
+          });
+        });
+        control.setAttribute("aria-label", label);
+        control.classList.add("contact-copy");
+        return control;
+      }
       if (customer.phone) {
         profile.append(el("strong", "text-secondary", customer.phone));
-        actions.append(lightAction("Sao chép SĐT", "copy", async () => {
-          try {
-            await navigator.clipboard.writeText(customer.phone);
-            toast("Đã sao chép SĐT");
-          } catch {
-            toast("Không thể sao chép. Hãy chọn số điện thoại để sao chép.", true);
-          }
-        }));
+        actions.append(copyButton("Sao chép SĐT", customer.phone));
       }
       profile.append(actions);
       const income = button("Ghi thu", "btn-primary", () => onIncome(id));
@@ -587,32 +602,15 @@ export function renderCustomerScreen(
         )
       );
 
-      if (!customer.channels?.length) {
-        contact.append(
-          el(
-            "p",
-            "text-secondary",
-            "Chưa khai báo"
-          )
-        );
-      }
-
-      for (
-        const item of
-        customer.channels || []
-      ) {
-        contact.append(
-          el(
-            "p",
-            "",
-            channelLabel(item.type) +
-            " · " +
-            (
-              item.accountName ||
-              customer.name
-            )
-          )
-        );
+      for (const { type, accountName } of customer.channels || []) {
+        const label = channelLabel(type);
+        const separate = accountName && accountName !== customer.name;
+        const line = el("div", "contact-line");
+        line.append(el("span", "", label + (separate ? " · " + accountName : "")));
+        if (type === "zalo" || type === "facebook") {
+          line.append(copyButton("Sao chép tên " + label, accountName || customer.name, true));
+        }
+        contact.append(line);
       }
 
       /* GENERAL NOTE */

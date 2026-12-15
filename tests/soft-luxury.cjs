@@ -12,7 +12,8 @@ async function seed() {
   const { createIncome } = await import("/js/services/finance.js");
   const { cards } = await import("/js/services/cards.js");
   const { appointments } = await import("/js/services/appointments.js");
-  const { id: customerId } = await saveCustomer({ name: "An Nhiên TEST", faceRegistered: true });
+  const { id: customerId } = await saveCustomer({ name: "An Nhiên TEST", faceRegistered: true,
+    channels: ["other", "phone", "facebook", "zalo"].map(type => ({ type })) });
   await saveCustomer({ name: "TEST " + "Tênrấtdài".repeat(16), isKnownCustomer: true, faceRegistered: true });
   const groupId = (await getCatalog()).serviceGroups[0].id;
   const { id: serviceId } = await saveCatalogItem("services", { name: "Gội dưỡng sinh", groupId, defaultPrice: 250000 });
@@ -66,7 +67,21 @@ async function run(page) {
     if (process.env.SMART_SHOTS) await page.screenshot({path: process.env.SMART_SHOTS + "/" + name + ".png"});
   };
   await main.locator(".daily-record").first().waitFor();
+  await main.locator(".daily-record .identity-marks").waitFor();
   await shot("ledger");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await main.locator(".daily-record:has(.identity-marks)").first().evaluate(card => {
+    const name = card.querySelector(".record-name > span");
+    const amount = card.querySelector(".record-amount");
+    const original = [name.textContent, amount.textContent];
+    name.textContent = "Tênrấtdài".repeat(15);
+    amount.textContent = "+ 999.999.999.999 đ";
+    const marks = card.querySelector(".identity-marks").getBoundingClientRect();
+    if (marks.right > amount.getBoundingClientRect().left || amount.scrollWidth > amount.clientWidth ||
+        card.scrollWidth > card.clientWidth) throw Error("Identity overlaps amount");
+    [name.textContent, amount.textContent] = original;
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
   await nav("customers");
   await main.locator('[data-rank="loyal"]').waitFor();
   await shot("names");
@@ -76,6 +91,7 @@ async function run(page) {
   await main.locator(".transaction-view").waitFor();
   assert.equal(await main.locator("form").count(), 0);
   assert.equal(await main.locator(".source-note p").isVisible(), false);
+  assert.equal(await main.locator(".transaction-view .identity-marks > span").count(), 5);
   await shot("transaction");
   await main.locator(".source-note summary").click();
   assert.match(await main.innerText(), /EasySalon TEST/);
@@ -98,11 +114,13 @@ async function run(page) {
   await history.first().waitFor();
   assert.match(await history.first().innerText(), /10\/12.*Còn 8 lượt/s);
   assert.match(await history.last().innerText(), /07\/12.*Còn 10 lượt/s);
+  assert.equal(await main.locator(".card-detail .identity-marks > span").count(), 5);
   await shot("package");
   await click("‹ Quay lại");
   await main.locator(".profile-history").waitFor();
   await nav("appointments");
   await main.locator(".has-booking").waitFor();
+  await main.locator(".identity-marks .zalo-mark").first().waitFor();
   await click("Đặt lịch");
   await main.getByLabel("Giờ hẹn").fill("14:30");
   await shot("booking");
