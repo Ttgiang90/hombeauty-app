@@ -439,8 +439,8 @@ function showCopy(root, report, type, sort) {
 export function renderReports(main, saved) {
   main.innerHTML = '<section class="screen reports"><div class="screen-heading"><h2 class="screen-title">Báo cáo</h2></div><div class="rp-filter"></div><div aria-live="polite"></div></section>';
   const ledgerScroll = saved?.ledgerScroll;
-  if (ledgerScroll != null) main.querySelector(".screen-heading").insertAdjacentHTML("afterbegin",
-    `<button class="icon-button" data-workspace-back data-route="calendar" aria-label="Quay lại Thu chi">${icon("back")}</button>`);
+  main.querySelector(".screen-heading").insertAdjacentHTML("afterbegin",
+    `<button class="icon-button" data-workspace-back data-route="resume" aria-label="Quay lại${ledgerScroll == null ? "" : " Thu chi"}">${icon("back")}</button>`);
   const filter = main.querySelector(".rp-filter");
   const result = filter.nextElementSibling;
   let { tab = ledgerScroll == null ? 0 : 1, type = "month", compare = false, date = today(),

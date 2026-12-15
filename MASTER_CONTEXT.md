@@ -1,10 +1,10 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.36
+# HÔM BEAUTY – MASTER CONTEXT V1.37
 
-Ngày cập nhật: 14/12/2026 (UTC)
+Ngày cập nhật: 15/12/2026 (UTC)
 
-Tham chiếu: TECHNICAL_SPEC.md V1.36 và ROADMAP.md V1.37
+Tham chiếu: TECHNICAL_SPEC.md V1.37 và ROADMAP.md V1.38
 
-**Giai đoạn hiện tại · [V0.8.4 – Trợ lý Hôm Beauty](ROADMAP.md#10-milestone-08--v08)**
+**Giai đoạn hiện tại · [V0.8.4.1 – Ergonomic Refinement](ROADMAP.md#10-milestone-08--v08)**
 
 Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety** sau khi nghiệm thu **2/2** trên [bản TEST `0.7.5.7.1-dev`](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49153910484) từ [PR #39](https://github.com/Ttgiang90/hombeauty-app/pull/39) tại `a32f6b1`.
 
@@ -25,7 +25,9 @@ Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety
 
 [V0.8.3.1 – Native Back Fix](docs/v0831/README.md) đã vào main qua [PR #47](https://github.com/Ttgiang90/hombeauty-app/pull/47) tại `f497cf2b932526110d76357301088905a227ced8`. [TEST 49337802449](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49337802449) PASS. Chủ sản phẩm chấp nhận cảm giác hơi hẫng còn lại khi vuốt cạnh và kết thúc đợt tinh chỉnh giao diện. Chưa xác nhận nghiệm thu thiết bị 2/2.
 
-[V0.8.4 – Trợ lý Hôm Beauty](docs/v084/README.md) · `0.8.4-dev` trên `codex/v084-assistant`. Kho tin nhắn, bài viết và Admin ngoại tuyến, hai nút sao chép cho lịch chờ, nhận diện PWA từ logo gốc. Chờ chủ sản phẩm duyệt. Chưa merge, đồng bộ, triển khai hoặc nghiệm thu thiết bị.
+[V0.8.4 – Trợ lý Hôm Beauty](docs/v084/README.md) đã vào main qua [PR #48](https://github.com/Ttgiang90/hombeauty-app/pull/48) tại `3c4a004748a03753da8c73b88ff626da15fa840d`. [CI nguồn 49438685967](https://github.com/Ttgiang90/hombeauty-app/actions/runs/49438685967), [CI release 49439487885](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49439487885) và [TEST 49440377431](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49440377431) đều PASS. Chủ sản phẩm đã trải nghiệm trên iPhone, chưa xác nhận nghiệm thu chính thức 3/3. Icon màn hình chính iPhone vẫn chưa đổi.
+
+[V0.8.4.1 – Ergonomic Refinement](docs/v0841/README.md) · `0.8.4.1-dev` trên `codex/v0841-ergonomic-refinement`. Chờ chủ sản phẩm duyệt. Chưa merge, đồng bộ release, triển khai hoặc nghiệm thu thiết bị.
 
 **Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -558,10 +560,10 @@ Yêu cầu toàn bộ milestone
 
 ### QT13. Trợ lý Hôm Beauty
 
-- Mở bằng biểu tượng lấp lánh cạnh Cài đặt. Khi quay lại giữ ngữ cảnh nghiệp vụ. Lần đầu vào Tin nhắn → Cá nhân, Group mở Bài viết. Nhớ riêng lựa chọn gần nhất của mỗi nhóm.
+- Trợ lý là tab chính. Lần đầu mở Trợ lý → Bài viết. Có thể chuyển sang Tin nhắn hoặc Thiết lập → Admin, Nghiệp vụ. Nhớ nhóm và lựa chọn gần nhất từng nhóm trên thiết bị.
 - Cá nhân cho phép sắp xếp thủ công, chạm tên hoặc emoji để sửa, sao chép nguyên văn bằng một chạm. Nghiệp vụ chỉ có Xác nhận lịch hẹn và Nhắc lịch hẹn. Đổi biểu tượng, nội dung, chèn trường, xem minh họa hoặc đặt lại rồi Lưu.
 - Chỉ lịch chờ mới có dấu ✓ và chuông ở danh sách và chi tiết. Hai nút chỉ sao chép tin xác nhận hoặc tin nhắc theo dữ liệu đã lưu. Không gửi, đổi trạng thái hay tạo lời nhắc. Giữ nguyên sao chép Gói.
-- Group lưu một bản gốc mỗi bài. Chọn bài để sao chép theo thứ tự Admin. Có mã thì đặt mã hiện hành trước bài, cách một dòng trống. Không mã thì giữ nguyên văn. Xóa Admin không xóa bài. Giữ màn bài viết sau sao chép. Người dùng chọn ảnh, đăng và dùng Phím tắt bên ngoài ứng dụng.
+- Bài viết lưu một bản gốc mỗi bài. Chọn bài để sao chép theo thứ tự Admin. Có mã thì đặt mã hiện hành trước bài, ngăn bằng đúng một ký tự xuống dòng, giữ nguyên toàn bộ nội dung gốc. Không mã thì giữ nguyên văn. Xóa Admin không xóa bài. Giữ màn bài viết sau sao chép. Người dùng chọn ảnh, đăng và dùng Phím tắt bên ngoài ứng dụng.
 - Kho cá nhân, bài viết, Admin khởi tạo rỗng. Chủ salon tự nhập dữ liệu. Sao lưu JSON gồm Trợ lý. Khôi phục file cũ thay toàn bộ sổ, kể cả kho Trợ lý. Giữ bản dự phòng trước khi thay.
 - Nhắc việc cá nhân trên iPhone là ý tưởng cho giai đoạn sau, chưa chốt kỹ thuật.
 
@@ -611,13 +613,13 @@ Các mục dưới đây mô tả thiết kế tổng thể. Thẻ và lịch h�
 ### 6.1. Điều hướng
 
 Năm mục dưới cùng:
-1. Gói.
-2. Khách hàng.
+1. Trợ lý.
+2. Lịch hẹn.
 3. Thu chi.
-4. Lịch hẹn.
-5. Báo cáo.
+4. Khách hàng.
+5. Gói.
 
-Mặc định mở Thu chi. Chỉ Khách hàng, Thu chi và Lịch hẹn có Action Dock tại màn chính. Bánh răng luôn truy cập được khi tắt nhận diện. Logo và tên chỉ để hiển thị.
+Nút ví tròn chỉ mở Thu chi. Header giữ logo, tên tùy chỉnh, ngày hiện tại và cụm Báo cáo – Cài đặt. Mở Báo cáo từ header rồi quay lại sẽ về đúng màn gọi. Mặc định mở Thu chi. Chỉ Khách hàng, Thu chi và Lịch hẹn có Action Dock tại màn chính. Bánh răng luôn truy cập được khi tắt nhận diện. Logo và tên chỉ để hiển thị.
 
 ### 6.2. Phong cách
 
@@ -662,7 +664,8 @@ Logo trong ứng dụng dùng PNG chính thức làm mặt nạ theo sáu theme 
 - Hiển thị thu chi từng ngày.
 - Ngày không phát sinh để trống tiền.
 - Ngày đang chọn có vòng tròn màu theme.
-- Chạm ngày để xem giao dịch.
+- Chạm ngày để xem giao dịch. Đếm riêng thu (kể cả bán Gói và dùng Gói 0đ), hoàn và chi. Chỉ tính giao dịch còn hiệu lực, mỗi giao dịch một lần. Số tiền căn phải, thu dương xanh, chi và hoàn đỏ, 0đ trung tính.
+- Thanh thao tác gồm Chi tiết và Xóa khi được phép. Xóa phải xác nhận, chuyển vào Thùng rác. Gói có lối riêng để xem và sửa lượt. Không xóa trực tiếp giao dịch bán hoặc lượt dùng từ sổ.
 - Chuyển tháng trước và sau.
 - Ghi thu và Ghi chi cố định ngay trên thanh tab, dùng ngày đang chọn. Ưu tiên trọn lịch sáu hàng tuần. Trên tablet, đặt giao dịch ngày bên cạnh lịch.
 
@@ -819,9 +822,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.36
-- TECHNICAL_SPEC.md V1.36
-- ROADMAP.md V1.37
+- MASTER_CONTEXT.md V1.37
+- TECHNICAL_SPEC.md V1.37
+- ROADMAP.md V1.38
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -834,4 +837,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.36
+END OF MASTER CONTEXT V1.37

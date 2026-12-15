@@ -214,7 +214,6 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
 
 /* Packages, reporting and settings */
 #header-date { margin-left: auto; }
-.app-header [data-route=more] { flex: 0 0 44px; height: 44px; color: var(--primary-dark); }
 .preferences h3 { font-size: 16px; color: var(--primary-dark); margin-bottom: 6px; }
 .preferences .app-version {
   display: grid;
@@ -277,3 +276,44 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
 .cumulative { margin: 16px 0; font-size: 14px; }
 .cumulative b { color: var(--primary); }
 .cumulative svg { width: 100%; display: block; }
+
+/* Daily transactions */
+.daily-section { gap: 8px; }
+.daily-title { white-space: nowrap; }
+.daily-counts { font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
+.daily-counts span { white-space: nowrap; }
+.daily-section .card.daily-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(65%);
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0;
+  padding: 10px 12px;
+}
+.daily-section .daily-record:has(.record-actions) { padding-bottom: 0; }
+.record-name small { font-weight: 400; white-space: nowrap; }
+.record-amount {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  font-size: 16px;
+}
+.record-service, .record-note { grid-column: 1 / -1; font-size: 14px; }
+.record-note { white-space: pre-wrap; font-size: 13px; }
+.record-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  margin-top: 5px;
+  border-top: 1px solid var(--border);
+}
+.record-actions .btn {
+  position: relative;
+  flex: 1;
+  min-width: 44px;
+  gap: 5px;
+  padding: 0;
+  font-weight: 500;
+  font-size: 14px;
+}
+.record-actions .icon { width: 16px; height: 16px; }
+.record-actions button + button::before { left: 0; }
+.record-delete { color: var(--danger); }

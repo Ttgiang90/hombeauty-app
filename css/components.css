@@ -703,3 +703,40 @@ dialog.quick-customer .card-title {
 dialog.quick-customer::backdrop {
   background: var(--scrim);
 }
+
+.header-actions {
+  display: flex;
+  flex: none;
+  position: relative;
+  background: var(--primary-soft);
+  border-radius: var(--radius-md);
+}
+.header-actions .icon-button { background: transparent; }
+.header-actions .active { background: var(--primary); color: var(--on-primary); }
+.header-actions::after, .record-actions button + button::before {
+  content: "";
+  position: absolute;
+  top: 27%;
+  bottom: 27%;
+  width: 1px;
+  background: var(--border);
+  pointer-events: none;
+}
+.header-actions::after { left: 50%; }
+.nav-item[data-route=calendar] {
+  gap: 0;
+  line-height: 15px;
+  color: var(--primary);
+}
+.nav-item[data-route=calendar] svg {
+  width: 48px;
+  height: 48px;
+  padding: 12px;
+  border-radius: 50%;
+  box-shadow: none;
+  background: var(--primary-soft);
+}
+.nav-item[data-route=calendar].active svg {
+  background: var(--primary);
+  color: var(--on-primary);
+}

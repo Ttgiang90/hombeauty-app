@@ -2,17 +2,17 @@ import { monthlyKpi } from "../services/reports.js";
 import { percentage } from "./reports.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, calendarMoney } from "../money.js";
 import { icon } from "../icons.js";
-import { cards } from "../services/cards.js";
+import { cards, validateRefundUsage, sameServiceSnapshot } from "../services/cards.js";
 /**
  * HÔM BEAUTY APP
  * Ledger, Editor and Trash - V0.3.3.4
  */
 
 import { openDB, getAll } from "../db.js";
-import { today, formatMoney } from "../utils.js";
+import { today, formatMoney, sameJson } from "../utils.js";
 import { getActiveCatalog } from "../services/catalog.js";
-import { maintenance } from "../services/finance-maintenance.js";
-import { calculateLineTotal } from "../services/finance.js";
+import { maintenance, refundBasis, validateRefundAllocations } from "../services/finance-maintenance.js";
+import { calculateLineTotal, validateRevenue } from "../services/finance.js";
 import { listCustomers } from "../services/customers.js";
 import { validateMoneyTotal } from "../validation.js";
 import {
@@ -166,7 +166,7 @@ function lockControls(root) {
 
 /* READ MONTH */
 
-async function readMonth(month, currentDay) {
+async function readMonth(month, currentDay, selected) {
   const db = await openDB();
 
   return new Promise((resolve, reject) => {
@@ -175,6 +175,7 @@ async function readMonth(month, currentDay) {
       "transactionItems",
       "expenses",
       "monthlyGoals",
+      "cards", "cardUsages", "appointments",
       "customers"
     ], "readonly");
 
@@ -187,6 +188,24 @@ async function readMonth(month, currentDay) {
       .objectStore("transactions")
       .index("businessDate")
       .getAll(range);
+
+    // Refunds, their sources and reverse links can fall outside this month.
+    // Read one consistent snapshot only when there are income actions to show.
+    const links = {};
+    income.onsuccess = () => {
+      const visible = income.result.filter(row => !row.deletedAt && row.businessDate === selected);
+      if (!visible.length) return;
+      const store = tx.objectStore("transactions");
+      const full = visible.some(row => row.type === "refund" || row.cardUsageId);
+      const records = full ? store.getAll() : store.index("relatedTransactionId").getAll();
+      records.onsuccess = () => {
+        links.transactions = full ? records.result : [...visible, ...records.result];
+      };
+      for (const name of ["cards", "cardUsages", "appointments"]) {
+        const request = tx.objectStore(name).getAll();
+        request.onsuccess = () => { links[name] = request.result; };
+      }
+    };
 
     const current = currentDay.startsWith(month) ? null :
       tx.objectStore("transactions").index("businessDate").getAll(currentDay);
@@ -220,6 +239,7 @@ async function readMonth(month, currentDay) {
         row => !row.deletedAt
       ),
 
+      links: { ...links, customers: customers.result, transactionItems: items.result },
       customers: customers.result
     });
 
@@ -290,10 +310,116 @@ function recordCard(
   return card;
 }
 
+// Presentation only. The maintenance transaction remains authoritative,
+// including version checks, appointment reopening and linked refund guards.
+function dailyPermissions(data, itemMap, customers) {
+  const transactions = new Map(data.transactions?.map(t => [t.id, t]));
+  const packages = new Map(data.cards?.map(card => [card.id, card]));
+  const sales = new Map();
+  for (const card of data.cards ?? []) {
+    const key = card.saleTransactionId;
+    sales.set(key, sales.has(key) ? null : card);
+  }
+  const appointments = new Map();
+  for (const row of data.appointments ?? []) {
+    if (!row.transactionId) continue;
+    appointments.set(row.transactionId, appointments.has(row.transactionId) ? null : row);
+  }
+  const usageLinks = new Set(data.cardUsages?.map(row => row.transactionId));
+  const lineLinks = new Set(data.transactionItems.filter(row => row.cardUsageId).map(row => row.transactionId));
+  const related = new Map();
+  for (const row of transactions.values()) {
+    if (!row.relatedTransactionId) continue;
+    if (!related.has(row.relatedTransactionId)) related.set(row.relatedTransactionId, []);
+    related.get(row.relatedTransactionId).push(row);
+  }
+
+  function validSale(card) {
+    if (!card || card.deletedAt || !customers.has(card.customerId) || customers.get(card.customerId).deletedAt) return false;
+    const sale = transactions.get(card.saleTransactionId);
+    const items = itemMap.get(card.saleTransactionId);
+    return sale?.type === "card_sale" && sale.isVisit === false && !sale.deletedAt && !sale.cardId && !sale.cardUsageId &&
+      !sale.relatedTransactionId && !sale.appointmentId && !appointments.has(sale.id) && !related.has(sale.id) &&
+      !usageLinks.has(sale.id) && !lineLinks.has(sale.id) && sales.get(sale.id) === card &&
+      sale.customerId === card.customerId && sale.businessDate === card.purchaseDate &&
+      items?.length === 1 && sameServiceSnapshot(items[0], card);
+  }
+
+  function service(record) {
+    if (record?.type !== "service" || record.deletedAt || record.relatedTransactionId ||
+        sales.has(record.id) || !record.updatedAt) return;
+    const history = related.get(record.id) ?? [];
+    if (history.some(row => row.type !== "refund")) return;
+    const locked = history.some(row => !row.deletedAt);
+    const booking = appointments.get(record.id);
+    if (record.appointmentId ? booking?.id !== record.appointmentId ||
+        booking.deletedAt || booking.status !== "completed" : appointments.has(record.id)) return;
+    if (record.cardUsageId) {
+      const card = packages.get(record.cardId);
+      if (!validSale(card)) return;
+      // readUsage rejects external links. The refund validator expects the
+      // source's own history removed, as in writeRefund.
+      validateRefundUsage({ ...data, transactions: data.transactions.filter(row =>
+        row.relatedTransactionId !== record.id) }, record);
+      return { detail: true, usage: !locked, card: { id: card.id } };
+    }
+    if (record.cardId || usageLinks.has(record.id) || lineLinks.has(record.id)) return;
+    const items = itemMap.get(record.id);
+    if (!items?.length) return;
+    validateRevenue(items, record.receivedAmount);
+    return { detail: true, remove: !locked };
+  }
+
+  return ({ kind, record }) => {
+    if (kind === "expense") return { detail: true, remove: !!record.updatedAt };
+    if (record.type === "card_sale") {
+      return validSale(sales.get(record.id)) ? { card: { saleId: record.id } } : null;
+    }
+    try {
+      if (record.type !== "refund") return service(record);
+      const source = transactions.get(record.relatedTransactionId);
+      if (!service(source) || !source.isVisit || source.customerId !== record.customerId ||
+          record.cardId || record.cardUsageId || !record.updatedAt) return;
+      const items = itemMap.get(source.id);
+      if (!sameJson(record.refundBasis, refundBasis(source, items))) return;
+      validateRefundAllocations(record, items, related.get(source.id).length === 1);
+      return { detail: true, remove: true };
+    } catch {
+      // A corrupt link cannot authorize a write or hide the rest of the day.
+      return null;
+    }
+  };
+}
+
+function dailyCard({ kind, record, items }, customers) {
+  const card = el("div", "card daily-record");
+  const amount = signedAmount(kind, record);
+  const tone = amount > 0n ? "summary-income" : amount < 0n ? "summary-expense" : "text-secondary";
+  const customer = customers.get(record.customerId);
+  const title = kind === "expense" ? record.categoryNameSnapshot :
+    !record.customerId ? "Khách lẻ" : customer?.name ?? "Hồ sơ không khả dụng";
+  const name = el("strong", "record-name", title);
+  if (customer?.isKnownCustomer && kind === "income") name.append(el("small", "text-secondary", " · Khách quen"));
+  card.append(name, el("strong", "record-amount " + tone, moneyWithSign(amount)));
+  if (kind === "income") {
+    const description = record.type === "card_sale" && items.length
+      ? "Bán gói · " + itemName(items[0]) : recordTitle(kind, record, items);
+    card.append(el("p", "record-service", description));
+  }
+  if (record.note) card.append(el("p", "record-note text-secondary", record.note));
+  return card;
+}
+
+function action(label, glyph, callback) {
+  const control = button(label, "btn-text", callback);
+  control.insertAdjacentHTML("afterbegin", icon(glyph));
+  return control;
+}
+
 /* MONTH CALENDAR */
 
 export async function renderLedger(
-  main, state, toast, onEdit, onCard
+  main, state, toast, onEdit, onCard, refresh
 ) {
   const root = el("section", "screen");
 
@@ -341,7 +467,7 @@ export async function renderLedger(
   root.append(nav, loading);
 
   try {
-    const data = await readMonth(monthKey, currentDay);
+    const data = await readMonth(monthKey, currentDay, selected);
 
     if (!root.isConnected) return;
 
@@ -565,13 +691,16 @@ export async function renderLedger(
 
     const detail = el("div", "daily-section");
 
-    detail.append(el(
-      "h3", "daily-title",
-      dateLabel(selected)
-    ));
-
-    const records =
-      daily.get(selected)?.records || [];
+    const records = daily.get(selected)?.records || [];
+    const expenseCount = records.filter(row => row.kind === "expense").length;
+    const refunds = records.filter(row => row.record.type === "refund").length;
+    const incomeCount = records.filter(({record}) => record.type === "service" || record.type === "card_sale").length;
+    const heading = el("div", "daily-heading");
+    const counts = el("span", "daily-counts text-secondary");
+    counts.append(el("span", "summary-income", incomeCount + " thu"), " · ",
+      el("span", "", refunds + " hoàn"), " · ", el("span", "", expenseCount + " chi"));
+    heading.append(el("h3", "daily-title", dateLabel(selected)), counts);
+    detail.append(heading);
 
     records.sort((a, b) =>
       String(b.record.createdAt).localeCompare(
@@ -587,35 +716,43 @@ export async function renderLedger(
       ));
     }
 
+    const permissions = dailyPermissions(data.links, itemMap, customerMap);
+    async function remove({ kind, record, items }) {
+      if (!root.isConnected || root.inert) return;
+      const customer = kind === "income" ? customerMap.get(record.customerId)?.name : null;
+      const label = [customer, recordTitle(kind, record, items)].filter(Boolean).join(" · ");
+      const amount = moneyWithSign(signedAmount(kind, record));
+      const warning = record.appointmentId ? "\nLịch hẹn sẽ trở lại trạng thái chờ." : "";
+      if (!confirm("Chuyển giao dịch vào thùng rác?\n" + dateLabel(selected) +
+          " · " + label + " · " + amount + warning)) return;
+      root.inert = true;
+      try {
+        await maintenance.deleteRecord(kind, record.id, record.updatedAt);
+      } catch (error) {
+        root.inert = false;
+        toast(error.message || "Không thể chuyển giao dịch vào thùng rác.", true);
+        return;
+      }
+      toast("Đã chuyển vào thùng rác");
+      if (root.isConnected) refresh();
+    }
+
     for (const row of records) {
-      const card = recordCard(
-        row.kind,
-        row.record,
-        row.items,
-        customerMap
-      );
-
-      const sale = row.record.type === "card_sale";
-      const link = sale ? { saleId: row.record.id } : row.record.cardId ? { id: row.record.cardId } : null;
-      if (!link && row.items.some(item => item.cardUsageId)) {
-        detail.append(card);
-        continue;
-      }
-      if (!sale && link && row.record.cardUsageId) {
-        card.append(button("Chi tiết hoàn tiền ›", "btn-text btn-block",
-          () => onEdit("income", row.record.id)));
-        card.append(button("Sửa hoặc xóa lượt dùng ›", "btn-text btn-block", () =>
-          onCard({ ...link, transactionId: row.record.id, fromLedger: true })));
-      }
-      card.append(button(
-        link ? "Chi tiết gói ›" :
-          row.record.type === "service" && row.record.receivedAmount > 0
-            ? "Chi tiết / Hoàn tiền ›" : "Sửa / Xóa ›",
-        "btn-text btn-block",
-        () => link ? onCard(link) : onEdit(row.kind, row.record.id)
-      ));
-
+      const card = dailyCard(row, customerMap);
       detail.append(card);
+      const allowed = permissions(row);
+      if (!allowed) continue;
+      const actions = el("div", "record-actions");
+      if (allowed.detail) actions.append(action("Chi tiết", "details", () => onEdit(row.kind, row.record.id)));
+      if (allowed.usage) actions.append(action("Sửa lượt", "edit", () =>
+        onCard({ ...allowed.card, transactionId: row.record.id, fromLedger: true })));
+      if (allowed.card) actions.append(action("Xem gói", "card", () => onCard(allowed.card)));
+      if (allowed.remove) {
+        const trash = action("Xóa", "trash", () => remove(row));
+        trash.classList.add("record-delete");
+        actions.append(trash);
+      }
+      card.append(actions);
     }
 
     root.append(detail);

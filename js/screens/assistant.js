@@ -6,19 +6,31 @@ import { el, btn, field, input } from "./finance.js";
 import { copyText } from "./copy.js";
 
 const groups = {
-  messages: [["personal", "Cá nhân"], ["business", "Nghiệp vụ"]],
-  group: [["posts", "Bài viết"], ["admins", "Admin"]]
+  assistant: [["posts", "Bài viết"], ["personal", "Tin nhắn"]],
+  setup: [["admins", "Admin"], ["business", "Nghiệp vụ"]]
 };
 const labels = { personal: "tin nhắn", business: "mẫu", posts: "bài viết", admins: "Admin" };
 const symbols = ["💬", "💌", "📅", "🔔", "📍", "🕒", "🌸", "❤️", "✨", "🎁", "🌿", "💅",
   "✂️", "💇‍♀️", "🧴", "📝", "📣", "📸", "👤", "👑", "🦋", "🍀", "⭐", "💎"];
 const pref = "hombeauty.assistant.tabs";
-const tabs = { main: "messages", messages: "personal", group: "posts" };
+const tabs = { main: "assistant", assistant: "posts", setup: "admins" };
 try {
   const saved = JSON.parse(localStorage.getItem(pref));
-  if (saved?.main === "group") tabs.main = "group";
-  for (const [key, options] of Object.entries(groups)) {
-    if (options.some(([id]) => id === saved?.[key])) tabs[key] = saved[key];
+  // Map the visible legacy section first. Keep the other selection only
+  // when it belongs to the other new group. Never write to the library.
+  const legacy = { messages: ["personal", "business"], group: ["posts", "admins"] };
+  if (Object.hasOwn(legacy, saved?.main)) {
+    for (const key of [saved.main === "group" ? "messages" : "group", saved.main]) {
+      const section = saved[key];
+      if (!legacy[key].includes(section)) continue;
+      tabs.main = ["posts", "personal"].includes(section) ? "assistant" : "setup";
+      tabs[tabs.main] = section;
+    }
+  } else {
+    if (saved?.main === "setup") tabs.main = "setup";
+    for (const [key, options] of Object.entries(groups)) {
+      if (options.some(([id]) => id === saved?.[key])) tabs[key] = saved[key];
+    }
   }
 } catch { /* Device preferences are optional. */ }
 
@@ -89,7 +101,7 @@ function iconPicker(initial) {
   } };
 }
 
-export function renderAssistant(main, options, navigate, toast, sync) {
+export function renderAssistant(main, options, toast, sync) {
   const root = el("section", "screen assistant");
   root.setAttribute("aria-label", "Trợ lý");
   main.replaceChildren(root);
@@ -101,7 +113,7 @@ export function renderAssistant(main, options, navigate, toast, sync) {
   let dirty = () => false;
   const guard = () => !saving && (!dirty() || confirm("Bỏ thay đổi chưa lưu?"));
   guard.context = () => ({ postId, listScroll });
-  guard.depth = 1;
+  guard.depth = postId ? 1 : 0;
 
   function show(depth, scroll, ...nodes) {
     dirty = () => false;
@@ -122,9 +134,9 @@ export function renderAssistant(main, options, navigate, toast, sync) {
   function navigation() {
     const bar = el("div", "assistant-tabs");
     const primary = el("div", "assistant-primary");
-    primary.append(backButton(() => navigate("resume")),
-      tab("Tin nhắn", tabs.main === "messages", () => select("messages"), "message"),
-      tab("Group", tabs.main === "group", () => select("group"), "group"));
+    primary.append(
+      tab("Trợ lý", tabs.main === "assistant", () => select("assistant"), "sparkles"),
+      tab("Thiết lập", tabs.main === "setup", () => select("setup"), "sliders"));
     const secondary = el("div", "assistant-secondary");
     for (const [id, label] of groups[tabs.main]) {
       secondary.append(tab(label, key === id, () => select(tabs.main, id)));
@@ -169,7 +181,7 @@ export function renderAssistant(main, options, navigate, toast, sync) {
       }
       rows.append(row);
     }
-    show(1, listScroll, navigation(), tools, rows);
+    show(0, listScroll, navigation(), tools, rows);
   }
 
   function detail(scroll = 0) {
@@ -185,8 +197,8 @@ export function renderAssistant(main, options, navigate, toast, sync) {
       rows.append(row);
     }
     if (!rows.childElementCount) rows.append(el("p", "assistant-empty text-secondary",
-      "Chưa có Admin. Vào Group → Admin và chạm + để thêm."));
-    show(2, scroll, title, rows);
+      "Chưa có Admin. Vào Thiết lập → Admin và chạm + để thêm."));
+    show(1, scroll, title, rows);
   }
 
   async function commit(items, done) {
@@ -227,7 +239,7 @@ export function renderAssistant(main, options, navigate, toast, sync) {
     }
     draw();
     const save = btn("Lưu thứ tự", "btn-primary", () => commit(order, list));
-    show(2, 0, heading("Sắp xếp " + labels[key], () => guard() && list()), rows, actionDock(save));
+    show(1, 0, heading("Sắp xếp " + labels[key], () => guard() && list()), rows, actionDock(save));
     dirty = () => items.some((item, i) => item !== order[i]);
   }
 
@@ -241,6 +253,7 @@ export function renderAssistant(main, options, navigate, toast, sync) {
     const title = heading(business ? item.name : (item ? "Sửa " : "Thêm ") + labels[key],
       () => guard() && done());
     const form = el("form", "card assistant-editor");
+    if (key === "personal") form.classList.add("personal-editor");
     const name = input("text", source.name);
     name.required = true;
     name.maxLength = limits.name;
@@ -307,11 +320,16 @@ export function renderAssistant(main, options, navigate, toast, sync) {
       const items = library.value[key];
       commit(item ? items.map(entry => entry.id === item.id ? next : entry) : [...items, next], done);
     };
-    show(postId ? 3 : 2, 0, title, form);
+    show(postId ? 2 : 1, 0, title, form);
     dirty = () => name.value !== source.name || picker.value() !== source.icon || body.value !== (source[prop] || "");
   }
 
-  root.append(heading("Trợ lý", () => navigate("resume")));
+  if (postId) root.append(heading("Trợ lý", () => {
+    postId = null;
+    guard.depth = 0;
+    root.replaceChildren();
+    sync();
+  }));
   guard.ready = loadAssistant().then(data => {
     if (!root.isConnected) return;
     library = data;

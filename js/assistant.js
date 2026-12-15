@@ -130,5 +130,5 @@ export function appointmentText(text, row, name) {
 }
 
 export function postText(post, admin) {
-  return admin.code.trim() ? admin.code + "\n\n" + post.text : post.text;
+  return admin.code.trim() ? admin.code + "\n" + post.text : post.text;
 }

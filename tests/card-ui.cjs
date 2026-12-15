@@ -212,7 +212,7 @@ async function cardUI(browser, url) {
   await main.getByText("+ Bán gói", {exact:true}).waitFor();
   await nav("calendar");
   assert.equal(await main.locator(".month-summary .summary-income").innerText(), "85.000 ₫");
-  await click("Chi tiết gói ›");
+  await click("Xem gói");
   await detail.waitFor();
   await back();
   await main.locator(".daily-section").waitFor();
@@ -311,7 +311,7 @@ async function cardUI(browser, url) {
   await main.getByText("Thùng rác trống").waitFor();
   await nav("calendar");
   assert.equal(await main.locator(".month-summary .summary-income").innerText(), "82.000 ₫");
-  await click("Chi tiết gói ›");
+  await click("Xem gói");
   await click("Sửa thông tin gói");
   await label("Thực thu (đ)").fill("85000");
   await click("Lưu thay đổi");
@@ -400,7 +400,7 @@ async function cardUI(browser, url) {
   await main.getByText(/Sử dụng gói · Gội TEST · Dài · 2 lượt/).waitFor();
   assert.doesNotMatch(await main.innerText(), /Sửa \/ Xóa/);
   await main.getByText(/Sử dụng gói · Gội TEST · Dài · 2 lượt/).locator("..")
-    .getByText("Chi tiết gói ›").click();
+    .getByText("Xem gói").click();
   await detail.waitFor();
   await nav("customers");
   await click("TEST Đào");
@@ -433,7 +433,7 @@ async function cardUI(browser, url) {
   console.log("Offline card usage, guards, copy, upgrade, extras, profile and ledger OK");
   await nav("calendar");
   await main.getByText(/Sử dụng gói · Gội TEST · 1 lượt/).locator("..")
-    .getByText("Sửa hoặc xóa lượt dùng ›").click();
+    .getByText("Sửa lượt").click();
   assert.equal(await label("Thực thu (đ)").inputValue(), "120.000");
   await label("Số lượt sử dụng").fill("3");
   await label("Ghi chú").fill("Sửa ngoại tuyến");
