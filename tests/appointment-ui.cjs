@@ -135,7 +135,7 @@ async function appointmentUI(browser, url) {
   });
   await click("Ghi thu");
   await main.getByText(/không còn khả dụng/).first().waitFor();
-  assert.equal(await main.getByText("Bỏ dịch vụ").count(), 0);
+  assert.equal(await main.getByRole("button", { name: "Bỏ dịch vụ" }).count(), 0);
   await back();
   await rows.first().click();
   await click("Sửa lịch");

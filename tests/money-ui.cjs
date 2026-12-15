@@ -117,9 +117,10 @@ async function run(browser) {
   await service.waitFor();
   await nav("calendar");
   await quick("income");
+  await page.getByLabel("Tìm dịch vụ").click();
   await page.locator("button.list-item").filter({hasText:"Gội TEST"}).getByText("1,25M").waitFor();
   await click("Gội TEST");
-  const qty = page.getByLabel("Số lượng");
+  const qty = page.getByLabel("Số lượng", {exact:true});
   await qty.fill("1000");
   assert.equal(await qty.inputValue(), "1000");
   await qty.fill("2");

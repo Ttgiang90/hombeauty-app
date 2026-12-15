@@ -56,6 +56,7 @@ async function run(browser) {
   await click("Ghi thu");
   assert.equal(await date.inputValue(), today);
   assert.match(await main.innerText(), /TEST An/);
+  await main.locator("summary").click();
   await main.locator("textarea").fill("Chưa lưu");
   page.once("dialog", d => d.dismiss());
   await click("‹ Quay lại");
@@ -68,10 +69,12 @@ async function run(browser) {
   await click("Ghi thu");
   await click("Đổi khách");
   await click("TEST Bình");
+  await main.getByLabel("Tìm dịch vụ").click();
   await click("Gội TEST");
-  await main.getByLabel("Số lượng").fill("2");
+  await main.getByLabel("Số lượng", {exact:true}).fill("2");
   assert.equal(await main.locator(".amount-input").inputValue(), "100.000");
   await main.locator(".amount-input").fill("80000");
+  await main.locator("summary").click();
   await main.locator("textarea").fill("Tóc khô\nCông thức 7.1 <img> " + "x".repeat(500));
   await main.locator("form").evaluate(f => { f.requestSubmit(); f.requestSubmit(); });
   await main.locator(".profile-entry").waitFor();
@@ -131,9 +134,11 @@ async function run(browser) {
   assert.ok(dates[2].endsWith("01/01/2020"));
   assert.ok(dates[3].endsWith(today.split("-").reverse().join("/")));
   await click("Ghi thu");
+  await main.getByLabel("Tìm dịch vụ").click();
   await click("Gội TEST");
-  await click("+ Chọn thêm dịch vụ");
-  await click("Gội TEST");
+  await main.getByLabel("Tìm dịch vụ").click();
+  await main.locator("button.list-item").filter({hasText: "Gội TEST"}).click();
+  assert.equal(await main.locator(".entry-counter input").inputValue(), "2");
   await click("Lưu khoản thu");
   await main.locator(".profile-history").waitFor();
   assert.equal(await main.locator("h2.card-title").innerText(), "TEST An");
@@ -162,6 +167,7 @@ async function run(browser) {
   await click("Đổi khách");
   await click("Khách lẻ");
   await date.fill("2025-04-05");
+  await main.getByLabel("Tìm dịch vụ").click();
   await click("Gội TEST");
   await click("Lưu khoản thu");
   await page.waitForSelector('.calendar-day.selected[data-date="2025-04-05"]');
@@ -174,7 +180,7 @@ async function run(browser) {
   await page.reload();
   await page.click("[data-quick-finance=income]");
   assert.equal(await date.inputValue(), today);
-  assert.match(await main.innerText(), /Đang chọn: Khách lẻ/);
+  assert.equal(await main.getByText("Khách lẻ", {exact:true}).count(), 1);
   assert.deepEqual(errors, []);
   console.log("Guest, quick dates, ordinary income OK");
   await page.context().close();
