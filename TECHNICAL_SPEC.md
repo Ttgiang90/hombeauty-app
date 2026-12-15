@@ -3,7 +3,7 @@
 Ngày: 15/12/2026 (UTC)
 Tham chiếu: MASTER_CONTEXT.md V1.38 và ROADMAP.md V1.39
 
-**Giai đoạn hiện tại · [V0.9 Release Candidate · 0.9.0-rc.1](ROADMAP.md#11-milestone-09--v09)**
+**Giai đoạn hiện tại · [V0.9.5-dev · Minimal Soft Luxury](docs/v095/README.md)**
 
 Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety** sau khi nghiệm thu **2/2** trên [bản TEST `0.7.5.7.1-dev`](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49153910484) từ [PR #39](https://github.com/Ttgiang90/hombeauty-app/pull/39) tại `a32f6b1`.
 
@@ -28,7 +28,7 @@ Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety
 
 Chủ sản phẩm đã chấp nhận V0.8 tại [PR #49](https://github.com/Ttgiang90/hombeauty-app/pull/49), `63a7812d42bc334619a8146611f89e6b87b0d078`. [TEST 49456675887](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49456675887) PASS. [Hướng dẫn nhanh](README.md).
 
-**Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
+**Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.9.5-dev – Báo cáo và phân hạng khách hàng** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
 **V0.7.1** đã vào main qua PR #23 tại 5b01ee7, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.2-dev** đã merge PR #24 tại 9e7d137, GitHub Actions đạt toàn bộ kiểm thử, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.7.3** đã merge PR #25 tại 71368f5, nghiệm thu iPhone 3/3. **V0.7.4** đã nghiệm thu iPhone 2/2. B1 đã merge PR #27 tại `9e3a133`, nghiệm thu iPhone 2/2. B2 đã merge PR #28 tại `f6f02d5`, chủ sản phẩm nghiệm thu iPhone 3/3. B3 đã merge PR #29 tại `dcbf1c7`, nghiệm thu iPhone 2/2. B4 dùng `0.7.5.4-dev`, giữ HomBeautyApp v3 với 16 store và định dạng backup v1/DB v2 với 14 store.
 
@@ -698,12 +698,12 @@ Ví dụ:
 - firstLaunchAt
 - installationId
 
-#### V0.8.4 · Kho Trợ lý
+#### V0.9.5-dev · Kho Trợ lý
 
-`settings` có thể có một hàng `{key: "assistant", revision, updatedAt, value}`. `revision` là UUID v4 mới cho mỗi lần ghi, `updatedAt` là ISO UTC. `value` gồm `version: 1` và bốn mảng. Vị trí trong mảng là thứ tự duy nhất. Không có khóa thì đọc mặc định trong bộ nhớ, không ghi khi mở. Mảng rỗng đã lưu được giữ nguyên.
+`settings` có thể có một hàng `{key: "assistant", revision, updatedAt, value}`. `revision` là UUID v4 mới cho mỗi lần ghi, `updatedAt` là ISO UTC. `value` gồm `version` (1 hoặc 2) và bốn mảng. Vị trí trong mảng là thứ tự duy nhất. Không có khóa thì đọc mặc định trong bộ nhớ, không ghi khi mở. Mảng rỗng đã lưu được giữ nguyên.
 
 - `personal` và `posts` chứa `{id, name, icon, text}`. `admins` thay `text` bằng `code`, có thể rỗng. UUID v4 duy nhất trong kho. Không có trần số Admin riêng.
-- `business` có đúng hai phần tử theo thứ tự `confirm`, `remind` với tên cố định, trường còn lại như tin cá nhân. `js/assistant.js` chứa mẫu gốc và kiểm tra cả lúc ghi, đọc và nhập file. Từ chối trường lạ, sai kiểu, sai ID, biểu tượng không hợp lệ, chuỗi trắng bắt buộc, ký tự điều khiển và biến không hỗ trợ. Giới hạn UTF-16 cho tên 120, một emoji 32, mã 500 và nội dung 100.000. Không cắt khoảng trắng của nội dung.
+- `business` v1 có đúng hai phần tử `confirm`, `remind`. Bản v2 thêm đúng một phần tử `card` ở cuối. Tên cố định, trường còn lại như tin cá nhân. Khi đọc v1, `assistantView` chỉ bổ sung mẫu Gói trong bộ nhớ. Lưu Trợ lý mới ghi v2. Sao chép đọc mẫu, chủ thẻ và dữ liệu Gói trong cùng giao dịch chỉ đọc. `js/assistant.js` chứa mẫu gốc và kiểm tra cả lúc ghi, đọc và nhập file. Từ chối trường lạ, sai kiểu, sai ID, biểu tượng không hợp lệ, chuỗi trắng bắt buộc, ký tự điều khiển và biến không hỗ trợ. Giới hạn UTF-16 cho tên 120, một emoji 32, mã 500 và nội dung 100.000. Không cắt khoảng trắng của nội dung.
 - `js/services/assistant.js` sử dụng `guarded` và kiểm tra revision mong đợi (null nếu chưa có hàng) trong cùng transaction trước khi put. Không dùng hàm ghi settings chung. Xung đột giữa hai lần sửa bất kỳ trong kho sẽ hủy lần ghi cũ, giữ form để người dùng sao chép lại. C6 đo cả hàng qua measuredWriter, cảnh báo 80% và hủy nếu vượt trần. Không đổi schema, audit hoặc phiên khôi phục.
 - Dữ liệu theo hàng settings trong cả JSON v1/DB v2, kiểm tra file, snapshot và rollback. Khi thiếu hàng này, đầu vào SHA-256 của `businessDigest` giống hệt trước đây. Khi có, thêm riêng `assistant: value` vào dữ liệu để băm, bao gồm thứ tự và nội dung. Loại revision, thời điểm ghi, theme, biên nhận và các setting khác. Quy tắc cũ về biên nhận thiếu digest, đồng hồ và 7 ngày vẫn áp dụng. Khi so restore vẫn chỉ bỏ qua lastBackupAt ở bước quyết định thay thế.
 - Khi người dùng sao chép, đọc lại bài và mã hoặc tin cá nhân theo ID. Không lưu các phiên bản đã ghép. Nút trên lịch đọc appointments, customers và settings trong cùng transaction readonly. Kiểm tra lại pending, chưa xóa và chưa liên kết. Dùng tên hồ sơ hoặc guestName, businessDate, startTime và tên dịch vụ, biến thể trong plannedServices theo thứ tự đã lưu.
@@ -1002,20 +1002,21 @@ Không tính giao dịch chỉ mua thẻ.
 Nhiều dịch vụ trong một giao dịch
 chỉ tính một lượt.
 
-### 10.5. Phân hạng hồ sơ V0.6.4
+### 10.5. Phân hạng hồ sơ V0.9.5-dev
 
-| Lịch sử phục vụ hợp lệ của hồ sơ chưa đánh sao | Hạng hiện tại |
+| Xét từ trên xuống | Hạng hiện tại |
 | --- | --- |
+| ≥ 10 lượt hoặc ≥ 2.000.000 đ chi tiêu ròng | Khách thân thiết |
+| ≥ 5 lượt hoặc ≥ 1.000.000 đ chi tiêu ròng | Khách quen |
+| ≥ 2 lượt | Khách quay lại |
+| 1 lượt | Khách mới |
 | 0 lượt | Chưa phân hạng |
-| 1–2 lượt | Khách mới |
-| 3–5 lượt | Khách quay lại |
-| Từ 6 lượt | Khách quen |
 
-- Dùng `isKnownCustomer` hiện có cho dấu sao thủ công. Có sao luôn là khách quen, kể cả khi chưa phục vụ. Bỏ sao trả về hạng theo lịch sử thực tế.
+- Ngưỡng tiền áp dụng cả khi chưa có lượt. Bán Gói chỉ cộng tiền, sử dụng Gói chỉ cộng phần thực thu thêm. Trừ hoàn tiền, bỏ giao dịch đã xóa và giao dịch tương lai. Giữ `isKnownCustomer` để đọc, kiểm tra, sao lưu và đối chiếu lịch sử. Cờ cũ không ảnh hưởng hạng hay bộ lọc.
 - Hiển thị hạng trong danh sách, chi tiết hồ sơ và bộ lọc khách hàng. Tính từ toàn bộ lịch sử hợp lệ, không lưu bộ đếm độc lập. Tự tính lại cho mọi hồ sơ bị ảnh hưởng khi thêm, sửa, xóa, khôi phục hoặc đổi liên kết giao dịch.
 - Khách lẻ là lượt phục vụ không gắn hồ sơ. Hồ sơ chưa phân hạng không tạo thêm nhóm lượt khách.
 
-Không ghi hạng tự động vào `isKnownCustomer`. Khi thay đổi lịch sử hoặc bật/tắt sao, tính lại cả phân nhóm lượt tại mục 13.4.
+Dùng chung `profileRank` với báo cáo tại mục 13.4.
 
 ## 11. LỊCH HẸN
 
@@ -1159,17 +1160,14 @@ Màn hình dùng `readReport` với `sort` là `revenue` hoặc `performed`, đ�
 
 Đối chiếu tổng doanh thu các nhóm với mục 13.2. Khi refund thuộc kỳ nhưng giao dịch gốc ngoài kỳ, dùng các dòng gốc để phân bổ khoản giảm, không cộng lại doanh thu hoặc lượt gốc.
 
-### 13.4. V0.6.4 – Customer Reports & Customer Ranking
+### 13.4. V0.9.5-dev – Báo cáo và phân hạng khách hàng
 
-Tab Khách hàng giữ kỳ và trạng thái so sánh. Cả bảy chỉ số hiển thị kỳ trước và chênh lệch khi xác định được. Chỉ tính tỷ lệ khi kỳ trước dương. Bộ lọc Khách quen gồm cả hồ sơ tự đạt hạng và hồ sơ có nhãn ★ thủ công.
+Tab Khách hàng giữ kỳ và trạng thái so sánh. Hiển thị kỳ trước và chênh lệch khi xác định được, chỉ tính tăng trưởng nếu kỳ trước dương. Danh sách và hồ sơ dùng hạng đến hết hôm nay.
 
-Danh sách gom lượt theo ID trong một giao dịch readonly. Danh sách và chi tiết dùng `isProfileVisit` cho giao dịch service còn hiệu lực có isVisit đến hết hôm nay, rồi gọi `profileRank`. Không ghi hạng hoặc bộ đếm vào IndexedDB. Tab đọc `current.customers` và `previous.customers`, dùng `compareMetric` trước khi làm tròn. Chạy `node tests/refunds.cjs` để kiểm tra nâng cấp từ dd2dc75 và `tests/customer-reports.cjs` trên HomBeautyRefundTEST.
-
-- Hiển thị tổng lượt phục vụ và lượt bình quân/ngày. Xác định thứ tự từng lượt trong toàn bộ lịch sử hợp lệ của từng hồ sơ trước khi lọc kỳ. Lượt 1–2 là khách mới, 3–5 là khách quay lại, từ lượt 6 là khách quen. Không áp ngược hạng tự động hiện tại.
-- Dấu sao xác nhận khách quen có sẵn nên toàn bộ lịch sử của hồ sơ được tính là khách quen. Bỏ sao thì phân loại lại từng lượt theo thứ tự thực tế. Lượt không gắn hồ sơ là khách lẻ. Tổng bốn nhóm phải bằng tổng lượt phục vụ.
+- Trước khi lọc kỳ, xét hạng tại mỗi lượt theo lịch sử hợp lệ và chi ròng lũy kế tới lượt đó, quy khoản hoàn về lượt gốc. Tính lại khi thay đổi lịch sử. Lượt không gắn hồ sơ là khách lẻ. Tổng năm nhóm bằng tổng lượt phục vụ.
 - Thực thu bình quân/lượt bằng thực thu từ giao dịch phục vụ sau khi trừ hoàn tiền tương ứng chia tổng lượt phục vụ. Loại bán thẻ đơn thuần khỏi cả hai vế. Mẫu số gồm cả lượt dùng thẻ và phục vụ miễn phí. Không có lượt thì hiển thị **—**. Gắn toàn bộ khoản hoàn hợp lệ với lần phục vụ ban đầu khi tính bình quân, kể cả hoàn khác kỳ. Báo cáo tài chính và dịch vụ ghi giảm theo ngày hoàn thực tế.
 
-Ví dụ kiểm thử với hồ sơ chưa đánh sao có sáu lượt hợp lệ. Nếu kỳ chỉ chứa lượt 5 và 6 thì có một lượt quay lại và một lượt quen. Đánh sao chuyển cả hai thành lượt quen.
+Ví dụ với hồ sơ chi ròng dưới 1.000.000 đ, kỳ chỉ chứa lượt 4 và 5 có một lượt quay lại và một lượt quen. Nếu đã mua Gói 2.000.000 đ trước lượt đầu thì cả hai lượt đều thuộc nhóm thân thiết.
 
 ### 13.5. V0.6.5 – KPI & Report Export
 

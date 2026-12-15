@@ -5,7 +5,7 @@ Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
 Database version: 3
 
-**Giai đoạn hiện tại · [V0.9 Release Candidate · 0.9.0-rc.1](ROADMAP.md#11-milestone-09--v09)**
+**Giai đoạn hiện tại · [V0.9.5-dev · Minimal Soft Luxury](docs/v095/README.md)**
 
 [V0.8.1.1 – Design System Foundation](docs/v0811/README.md) đã vào `main` qua [PR #41](https://github.com/Ttgiang90/hombeauty-app/pull/41) tại `3480df0`. Chủ sản phẩm xác nhận **nghiệm thu iPhone 3/3**.
 
@@ -829,6 +829,12 @@ Tiêu chí nghiệm thu:
 
 ## 11. MILESTONE 09 – V0.9
 
+### V0.9.5-dev · Minimal Soft Luxury
+
+Kế thừa V0.9.4-dev đã nghiệm thu 4/4 ngày 15/12/2026 tại `0a9567d`. Phạm vi A–I và nghiệm thu J nằm trong [một bản tổng hợp](docs/v095/README.md). Quy tắc hạng hiện hành tại mục 10.5 và 13.4 của TECHNICAL_SPEC thay thế quy tắc lịch sử V0.6.4. Chờ nghiệm thu trên thiết bị thật và duyệt riêng trước khi phát hành.
+
+### Lịch sử các mốc V0.9
+
 ### RELEASE CANDIDATE
 
 **0.9.0-rc.1 · Một chủ salon.** Kế thừa TEST 49456675887 và nghiệm thu V0.7 mục E. Dùng kết quả `npm test` trong CI của PR RC để xác nhận lại trên bản mới.
@@ -979,7 +985,7 @@ Ttgiang90/hombeauty-app.
 GitHub Pages cũ giữ B3 đã nghiệm thu (0.7.5.3-dev):
 https://ttgiang90.github.io/hombeauty-app/
 
-**Giai đoạn hiện tại · [V0.9 Release Candidate · 0.9.0-rc.1](ROADMAP.md#11-milestone-09--v09)**
+**Giai đoạn hiện tại · [V0.9.5-dev · Minimal Soft Luxury](docs/v095/README.md)**
 
 Đích TEST riêng đang ở V0.8.4.1 (run 49456675887 PASS)
 https://hombeauty-app.github.io/
