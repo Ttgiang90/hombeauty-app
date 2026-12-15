@@ -70,7 +70,8 @@ module.exports = async function customerReports(page) {
   assert.match(await metric("perVisit").innerText(), /50.000/);
   for (const [key, n] of Object.entries({ new: 0, returning: 2, regular: 2, walkIn: 1 })) {
     assert.equal(await metric(key).locator("strong").innerText(), n + " lượt");
-    if (n && key !== "returning") assert.doesNotMatch(await metric(key).innerText(), /%/);
+    if (key === "returning") assert.match(await metric(key).innerText(), /100,0%/);
+    else if (n) assert.doesNotMatch(await metric(key).innerText(), /%/);
   }
   await themes();
   await shot("compare");

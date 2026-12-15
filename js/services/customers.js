@@ -104,6 +104,9 @@ function buildCustomer(input, previous) {
     "Khách quen"
   );
 
+  const faceRegistered = validateBoolean(input.faceRegistered === undefined
+    ? previous?.faceRegistered ?? false : input.faceRegistered, "Đăng ký nhận diện khuôn mặt");
+
   const channels = validateChannels(
     input.channels ??
     previous?.channels ??
@@ -119,8 +122,8 @@ function buildCustomer(input, previous) {
     name,
     phone,
     isKnownCustomer,
-    faceRegistered: validateBoolean(input.faceRegistered === undefined
-      ? previous?.faceRegistered ?? false : input.faceRegistered, "Đăng ký nhận diện khuôn mặt"),
+    // Keep unmarked legacy profiles and their audit copies the same size.
+    ...(faceRegistered || previous?.faceRegistered ? { faceRegistered } : {}),
     channels,
     note,
 
@@ -464,6 +467,7 @@ export function createCustomerService(
             }
             for (const item of items.result) {
               if (item.deletedAt || item.isUpgradeSurcharge) continue;
+              if (!visits.has(item.transactionId) && !repeats.has(item.transactionId) && !recent.has(item.transactionId)) continue;
               const name = [item.serviceNameSnapshot, item.variantNameSnapshot].filter(Boolean).join(" · ");
               if (name) visits.get(item.transactionId)?.services.push(name);
               if (!income || !Number.isSafeInteger(item.quantity) || item.quantity < 1) continue;

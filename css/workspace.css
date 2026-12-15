@@ -122,6 +122,7 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
 .customer-actions .btn { padding-inline: 5px; }
 .entry-cards { margin: -8px 0 6px; }
 .entry-card-list:not(:empty) { margin-bottom: 10px; }
+.form-group:has(.customer-actions) + .income-context { display: none; }
 .income-context .form-hint { margin: 2px 0; overflow-wrap: anywhere; }
 .income-context .btn { gap: 6px; font-size: 14px; padding: 0; min-height: 44px; }
 .income-context .icon { width: 16px; height: 16px; }
@@ -208,7 +209,7 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
 .profile-identity .profile-entry-header { align-items: center; margin-bottom: 4px; }
 .profile-identity .card-title { margin: 0; }
 .profile-identity .btn { min-height: 44px; }
-.face-mark .icon { width: 18px; height: 18px; margin-left: 5px; vertical-align: -3px; color: var(--primary-dark); }
+.face-mark .icon { display: inline-block; width: 18px; height: 18px; margin-left: 5px; vertical-align: -3px; color: var(--primary-dark); }
 .profile-care { display: flex; flex-wrap: wrap; gap: 12px; }
 .profile-care > .card { flex: 1 1 130px; min-width: 0; padding: 0; border: none; box-shadow: none; overflow-wrap: anywhere; }
 .profile-view .profile-actions, .appointments .profile-actions { margin-top: 0; }

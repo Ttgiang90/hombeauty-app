@@ -14,6 +14,7 @@ node tests/money-ui.cjs
 node tests/card-ui.cjs
 node tests/appointment-ui.cjs
 node tests/customer-profile.cjs
+node tests/smart-entry.cjs
 EXPORT_071=1 BACKUP_OUTPUT="$fixtures" node tests/refunds.cjs
 BACKUP_OUTPUT="$fixtures" node tests/refunds.cjs
 node tests/restore.cjs "$fixtures"

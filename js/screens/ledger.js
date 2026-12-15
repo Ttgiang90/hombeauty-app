@@ -1,7 +1,7 @@
 import { monthlyKpi } from "../services/reports.js";
 import { percentage } from "./reports.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, calendarMoney } from "../money.js";
-import { icon } from "../icons.js";
+import { icon, lightAction as action } from "../icons.js";
 import { cards, validateRefundUsage, sameServiceSnapshot } from "../services/cards.js";
 /**
  * HÔM BEAUTY APP
@@ -408,12 +408,6 @@ function dailyCard({ kind, record, items }, customers) {
   }
   if (record.note) card.append(el("p", "record-note text-secondary", record.note));
   return card;
-}
-
-function action(label, glyph, callback) {
-  const control = button(label, "btn-text", callback);
-  control.insertAdjacentHTML("afterbegin", icon(glyph));
-  return control;
 }
 
 /* MONTH CALENDAR */

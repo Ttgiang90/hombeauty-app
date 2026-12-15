@@ -99,7 +99,7 @@ export function buildCustomerPicker(
 
   function details(row) {
     return [
-      row.isKnownCustomer ? "Khách quen" : "",
+      row.isKnownCustomer || row.rank === "regular" ? "Khách quen" : "",
       row.phone,
       ...(row.channels || []).map(c => c.accountName),
       row.note?.replace(/\s+/g, " ").slice(0, 60)
@@ -491,7 +491,8 @@ export function buildServicePicker(
   if (frequency?.size) {
     const count = choice => frequency.get(serviceKey(choice)) || 0;
     for (const choice of choices.filter(count).sort((a, b) => count(b) - count(a)).slice(0, 6)) {
-      const shortcut = btn(choice.title, "btn-secondary", () => choose(choice));
+      const duplicate = choices.some(other => other !== choice && other.title === choice.title);
+      const shortcut = btn(duplicate ? choice.label : choice.title, "btn-secondary", () => choose(choice));
       shortcut.title = choice.label + " · " + formatMoney(choice.price);
       quick.append(shortcut);
     }
@@ -735,7 +736,7 @@ export function renderFinanceEntry(
 
   async function load() {
     try {
-      const [catalog, { records, frequency } ] = await Promise.all([
+      const [catalog, { records, frequency }] = await Promise.all([
         getActiveCatalog(),
 
         income
@@ -1111,9 +1112,10 @@ export function renderFinanceEntry(
 
     const closePicker = buildServicePicker(form, catalog, addLine, { onSetup, frequency });
 
+    let repeating = false;
     async function repeatVisit(customer, button) {
-      if (busy || button.disabled) return;
-      button.disabled = true;
+      if (busy || repeating) return;
+      repeating = true;
       try {
         const current = serviceChoices(await getActiveCatalog());
         if (busy || !button.isConnected || customer.id !== getCustomerId()) return;
@@ -1138,7 +1140,7 @@ export function renderFinanceEntry(
       } catch (error) {
         toast(error.message, true);
       } finally {
-        button.disabled = false;
+        repeating = false;
       }
     }
 

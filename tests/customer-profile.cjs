@@ -70,7 +70,7 @@ async function run(browser) {
   await click("Đổi khách");
   await click("TEST Bình");
   await main.getByLabel("Tìm dịch vụ").click();
-  await click("Gội TEST");
+  await main.locator("button.list-item").getByText("Gội TEST", { exact:true }).click();
   await main.getByLabel("Số lượng", {exact:true}).fill("2");
   assert.equal(await main.locator(".amount-input").inputValue(), "100.000");
   await main.locator(".amount-input").fill("80000");
@@ -135,7 +135,7 @@ async function run(browser) {
   assert.ok(dates[3].endsWith(today.split("-").reverse().join("/")));
   await click("Ghi thu");
   await main.getByLabel("Tìm dịch vụ").click();
-  await click("Gội TEST");
+  await main.locator("button.list-item").getByText("Gội TEST", { exact:true }).click();
   await main.getByLabel("Tìm dịch vụ").click();
   await main.locator("button.list-item").filter({hasText: "Gội TEST"}).click();
   assert.equal(await main.locator(".entry-counter input").inputValue(), "2");
@@ -168,7 +168,7 @@ async function run(browser) {
   await click("Khách lẻ");
   await date.fill("2025-04-05");
   await main.getByLabel("Tìm dịch vụ").click();
-  await click("Gội TEST");
+  await main.locator("button.list-item").getByText("Gội TEST", { exact:true }).click();
   await click("Lưu khoản thu");
   await page.waitForSelector('.calendar-day.selected[data-date="2025-04-05"]');
   await page.click('[data-date="2025-04-09"]');

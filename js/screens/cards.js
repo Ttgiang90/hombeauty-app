@@ -168,7 +168,8 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
     const usage = edit && card?.usages.find(row => row.transactionId === transactionId);
     if (edit && (!usage || usage.updatedAt !== record.updatedAt || record.deletedAt ||
         record.cardId !== id || record.cardUsageId !== usage.id)) throw new Error("Liên kết không hợp lệ");
-    const available = (card?.locked ? 0 : card?.remainingSessions) + (usage?.sessionsUsed ?? 0);
+    const balanceBefore = card?.remainingSessions + (usage?.sessionsUsed ?? 0);
+    const available = card?.locked ? usage?.sessionsUsed : balanceBefore;
     if (!root.isConnected) return;
     if (!edit && card?.effectiveStatus !== "active") throw new Error("Gói không khả dụng");
     const operationId = crypto.randomUUID();
@@ -198,7 +199,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
     function refresh() {
       const n = Number(count.value);
       const valid = Number.isInteger(n) && n > 0 && n <= available;
-      balance.textContent = valid ? "Sau khi dùng còn " + (available - n) + " lượt"
+      balance.textContent = valid ? "Sau khi dùng còn " + (balanceBefore - n) + " lượt"
         : "Chọn từ 1 đến " + available + " lượt";
       save.disabled = !valid || missingChoice();
       for (const { choice, panel, promote } of suggestions) {
@@ -231,7 +232,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
       btn("+", "btn-secondary", () => step(1)));
     if (appointment) form.append(el("p", "text-secondary", "Chủ gói ghi nhận lượt đến"));
     form.append(el("h3", "card-title", card.ownerName), el("p", "", serviceName(card)),
-      el("strong", "text-primary", (edit ? "Có thể dùng tối đa " : "Còn ") + available + " lượt"), controls, balance,
+      el("strong", "text-primary", (card.locked ? "Thẻ đã khóa · Tối đa " : edit ? "Có thể dùng tối đa " : "Còn ") + available + " lượt"), controls, balance,
       field("Ngày sử dụng", date), field("Ghi chú", note));
 
     function section(title) {
