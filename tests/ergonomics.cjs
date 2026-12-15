@@ -68,7 +68,8 @@ async function run(page) {
   assert.equal(await row("Sử dụng").locator(".record-amount.text-secondary").innerText(), "0 ₫");
   assert.equal(await main.locator(".record-amount.summary-expense").count(), 2);
   assert.equal(await main.locator(".record-amount.summary-income").count(), 3);
-  assert.match(await row("Da nhạy").innerText(), /Khách quen.*\n[\s\S]*Da nhạy cảm\nDùng dầu/);
+  assert.doesNotMatch(await row("Da nhạy").innerText(), /Khách quen/);
+  assert.match(await row("Da nhạy").innerText(), /Nguyễn Hà My.*\n[\s\S]*Da nhạy cảm\nDùng dầu/);
   for (const [width, height] of [[390,844],[320,568],[768,1024],[1024,768],[430,932]]) {
     await page.setViewportSize({width, height});
     await page.evaluate(() => {

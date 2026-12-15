@@ -99,6 +99,7 @@ async function appointmentUI(browser, url) {
   await main.locator(".appointment-services button").last().click();
   await label("Tìm dịch vụ").fill("goi");
   await click("Gội TEST");
+  await main.locator("summary").filter({hasText:"Ghi chú"}).click();
   await main.locator("textarea").fill("<img src=x> " + "a".repeat(100));
   await widths();
   page.once("dialog", d => d.dismiss());
@@ -170,6 +171,7 @@ async function appointmentUI(browser, url) {
   await open();
   await click("Đặt lịch");
   assert.equal(await day.inputValue(), today);
+  await main.locator("summary").filter({hasText:"Hoặc nhập"}).click();
   await guest.fill("<b>Mai</b>");
   await time.fill("09:00");
   await day.fill("2031-02-01");
@@ -191,10 +193,11 @@ async function appointmentUI(browser, url) {
   await rows.filter({ hasText: "TEST An" }).waitFor();
   await back();
   await main.locator(".profile-history").waitFor();
-  assert.equal(await main.locator("h2.card-title").innerText(), "TEST Đào");
+  assert.equal(await main.locator("h2.card-title > span").first().innerText(), "TEST Đào");
   await page.reload();
   await open();
   await click("Đặt lịch");
+  await main.locator("summary").filter({hasText:"Hoặc nhập"}).click();
   await guest.fill("Linh");
   await day.fill("2031-02-01");
   await time.fill("08:00");

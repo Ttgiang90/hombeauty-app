@@ -179,7 +179,7 @@ async function run(page, url) {
   await click("Thiết lập");
   assert.deepEqual(await main.locator(".assistant-secondary button").allTextContents(), ["Admin", "Nghiệp vụ"]);
   await click("Nghiệp vụ");
-  assert.deepEqual(await names(), ["Xác nhận lịch hẹn", "Nhắc lịch hẹn"]);
+  assert.deepEqual(await names(), ["Xác nhận lịch hẹn", "Nhắc lịch hẹn", "Thông báo Gói"]);
   await shot("business");
   await click("Xác nhận lịch hẹn");
   await shot("editor");
@@ -259,7 +259,7 @@ async function run(page, url) {
   await click("Thiết lập");
   await click("Admin");
   await click("Nghiệp vụ");
-  assert.equal((await names()).length, 2);
+  assert.equal((await names()).length, 3);
   await nav("appointments");
   const tools = main.locator(".appointment-copy");
   await tools.first().waitFor();

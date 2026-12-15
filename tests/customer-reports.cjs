@@ -30,7 +30,7 @@ module.exports = async function customerReports(page) {
     await checkRanks("regular", null);
     await window.putFixture("transactions", first);
     await saveCustomer({...other, expectedUpdatedAt: edited.updatedAt});
-    await checkRanks("regular", "regular");
+    await checkRanks("regular", null);
     const report = await readReport({ date: "2019-03-04", reference: today(), type: "month" });
     const { stats } = await getCustomerHistory(id);
     const [row] = await listCustomers({ keyword: "Mai Anh", channel: "zalo", rank: "regular" });
@@ -68,10 +68,10 @@ module.exports = async function customerReports(page) {
   assert.match(await metric("visits").innerText(), /5 lượt[\s\S]*2 lượt[\s\S]*3 lượt.*150,0%/);
   assert.match(await metric("perDay").innerText(), /0,16 lượt/);
   assert.match(await metric("perVisit").innerText(), /50.000/);
-  for (const [key, n] of Object.entries({ new: 0, returning: 2, regular: 2, walkIn: 1 })) {
+  for (const [key, n] of Object.entries({ new: 0, returning: 2, regular: 2, loyal: 0, walkIn: 1 })) {
     assert.equal(await metric(key).locator("strong").innerText(), n + " lượt");
     if (key === "returning") assert.match(await metric(key).innerText(), /100,0%/);
-    else if (n) assert.doesNotMatch(await metric(key).innerText(), /%/);
+    assert.equal(await metric(key).locator(".rp-share").innerText(), n * 20 + ",0%");
   }
   await themes();
   await shot("compare");
@@ -83,8 +83,8 @@ module.exports = async function customerReports(page) {
   await page.getByText("Bộ lọc", {exact:true}).tap();
   await page.getByLabel("Phân hạng").selectOption("regular");
   const titles = page.locator("main .list-item-title");
-  await page.getByText("★ Khách quen · Thủ công", { exact: true }).waitFor();
-  assert.equal(await titles.count(), 2);
+  await page.getByText("Mai Lan", {exact:true}).waitFor({state:"hidden"});
+  assert.equal(await titles.count(), 1);
   await themes();
   await shot("list");
   await page.getByLabel("Kênh liên hệ").selectOption("zalo");

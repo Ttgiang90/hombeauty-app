@@ -138,6 +138,7 @@ server.listen(0, "127.0.0.1", async () => {
     await main.getByLabel("Ngày hẹn").fill("2026-12-14");
     await main.getByLabel("Giờ hẹn").fill("10:32");
     await main.getByText(/Trùng giờ/).waitFor();
+    await main.locator("summary").filter({hasText:"Hoặc nhập"}).click();
     await main.getByLabel(/Hoặc nhập/).fill("Lan Anh");
     await click("Lưu lịch hẹn");
     await main.getByText("Lan Anh", { exact: true }).waitFor();

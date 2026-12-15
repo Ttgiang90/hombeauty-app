@@ -46,7 +46,7 @@ async function checkMenu(page) {
   assert.equal(await menu.locator("[data-route=add], [data-route=goals]").count(), 0);
   const about = menu.locator(".app-version");
   assert.deepEqual(await about.locator("strong, span:not(.brand), small").allTextContents(),
-    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.9.4-dev"]);
+    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.9.5-dev"]);
   assert.doesNotMatch(await about.innerText(), /Hôm Beauty/);
   assert.match(await about.locator(".brand").evaluate(n => getComputedStyle(n, "::before").maskImage), /hom-beauty.png/);
 
@@ -258,6 +258,7 @@ async function run(browser) {
   assert.equal(await date.inputValue(), "2026-10-12");
   assert.deepEqual(await main.locator(".finance-entry .form-label").allTextContents(),
     ["Số tiền chi (đ)", "Danh mục chi phí", "Ghi chú"]);
+  await main.locator(".entry-notes summary").click();
   await main.locator("textarea").fill("nháp");
   // Simulate iOS keeping the layout viewport full-height and panning the visible viewport.
   await page.evaluate(() => {

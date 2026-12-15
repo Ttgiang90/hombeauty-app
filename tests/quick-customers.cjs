@@ -32,7 +32,8 @@ module.exports = async function quickCustomers(page) {
       await click("Sửa lịch");
       await click("Đổi khách");
     }
-    if (route === "income") await main.locator("summary").click();
+    if (route === "edit") await click("Sửa");
+    await main.locator(".entry-notes summary").filter({hasText:"Ghi chú"}).click();
     const note = main.locator("textarea").last();
     await note.fill("draft " + route);
     const before = await all("customers");
@@ -56,6 +57,7 @@ module.exports = async function quickCustomers(page) {
       await dialog.getByRole("alert").waitFor();
       await name.fill("TEST Quick sửa");
       await dialog.getByLabel(/Số điện thoại/).fill("0912345678");
+      await dialog.locator("summary").click();
       await dialog.getByLabel(/Ghi chú/).fill("TEST note");
       await page.evaluate(() => {
         const add = IDBObjectStore.prototype.add;
