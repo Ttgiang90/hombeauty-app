@@ -5,7 +5,7 @@ Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
 Database version: 3
 
-**Giai đoạn hiện tại · [V0.9.5-dev · Minimal Soft Luxury](docs/v095/README.md)**
+**Giai đoạn hiện tại · [V0.9.5.1-dev · Customer Identity Refinement](docs/v0951/README.md)**
 
 [V0.8.1.1 – Design System Foundation](docs/v0811/README.md) đã vào `main` qua [PR #41](https://github.com/Ttgiang90/hombeauty-app/pull/41) tại `3480df0`. Chủ sản phẩm xác nhận **nghiệm thu iPhone 3/3**.
 
@@ -985,7 +985,7 @@ Ttgiang90/hombeauty-app.
 GitHub Pages cũ giữ B3 đã nghiệm thu (0.7.5.3-dev):
 https://ttgiang90.github.io/hombeauty-app/
 
-**Giai đoạn hiện tại · [V0.9.5-dev · Minimal Soft Luxury](docs/v095/README.md)**
+**Giai đoạn hiện tại · [V0.9.5.1-dev · Customer Identity Refinement](docs/v0951/README.md)**
 
 Đích TEST riêng đang ở V0.8.4.1 (run 49456675887 PASS)
 https://hombeauty-app.github.io/

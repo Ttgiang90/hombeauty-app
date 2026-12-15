@@ -1,5 +1,11 @@
+import { CUSTOMER_CHANNELS } from "./services/customers.js";
+
 // Fixed internal paths only. The surrounding button supplies the accessible name.
 const paths = {
+  zalo: "M12 2a10 9 0 1 1-5 17L3 21l1-5A10 9 0 0 1 12 2ZM9 8h6l-6 6h6",
+  facebook: "M10 22v-9H7V9h3V7q0-5 5-5h3v4h-2q-2 0-2 2v1h4l-1 4h-3v9Z",
+  phone: "M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q0 2-3 1Q5 18 3 6q-.5-3 1-3Z",
+  other: "M6 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0m7 0a1 1 0 1 1-2 0 1 1 0 1 1 2 0m7 0a1 1 0 1 1-2 0 1 1 0 1 1 2 0",
   "scan-face": "M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3M8 9v1m8-1v1m-4-1v4h-1m-3 2q4 4 8 0",
   sparkles: "M10 3c1 7 2 8 8 9-6 1-7 2-8 9-1-7-2-8-8-9 6-1 7-2 8-9ZM19 2v6m-3-3h6m-2 11v4m-2-2h4",
   sliders: "M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
@@ -70,14 +76,21 @@ export function withFaceMark(name, customer, ranked = false) {
   const text = document.createElement("span");
   text.textContent = name.textContent;
   name.replaceChildren(text);
-  if (customer?.faceRegistered === true) {
+  const group = document.createElement("span");
+  group.className = "identity-marks";
+  function addMark(type, label) {
     const mark = document.createElement("span");
-    mark.className = "face-mark";
+    mark.className = type === "scan-face" ? "face-mark" : type + "-mark";
     mark.setAttribute("role", "img");
-    mark.setAttribute("aria-label", faceLabel);
-    mark.innerHTML = icon("scan-face");
-    text.append(mark);
+    mark.setAttribute("aria-label", label);
+    mark.innerHTML = icon(type);
+    group.append(mark);
   }
+  if (customer?.faceRegistered === true) addMark("scan-face", faceLabel);
+  for (const { type, label } of CUSTOMER_CHANNELS) {
+    if (customer?.channels?.some(channel => channel.type === type)) addMark(type, label);
+  }
+  if (group.childElementCount) name.append(group);
   if (ranked && customer) {
     const badge = document.createElement("span");
     badge.className = "badge rank-tag";

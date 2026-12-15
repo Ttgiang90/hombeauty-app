@@ -68,7 +68,7 @@ export function storagePanel(panel, storage = navigator.storage) {
       const {usage, quota} = await storage?.estimate?.() ?? {};
       if (Number.isFinite(usage) && Number.isFinite(quota)) {
         const mb = bytes => (bytes / 1e6).toFixed(1);
-        lines.push("Ước tính đã dùng " + mb(usage) + " MB trên hạn mức " + mb(quota) + " MB.");
+        lines.push("Đã dùng " + mb(usage) + " MB · Hạn mức ước tính " + mb(quota) + " MB.");
       } else lines.push("Không có ước tính dung lượng.");
     } catch { lines.push("Không đọc được ước tính dung lượng."); }
     info.textContent = lines.join(" ");
@@ -105,14 +105,15 @@ export function renderBackup(main) {
       </div>
       <div class="card backup-panel">
         <strong>Lưu vào iCloud Drive</strong>
+        <details><summary>Xem thêm</summary>
         <p>Tạo file, chọn Chia sẻ → Lưu vào Tệp → iCloud Drive → Lưu. Nếu tải xuống, hãy chuyển file từ mục Tải về sang iCloud Drive.</p>
-        <p>Kiểm tra file trong Tệp. Ứng dụng không xác minh được việc lưu file hoặc đồng bộ iCloud.</p>
+        <p>Kiểm tra file thực sự tồn tại trong Tệp. Ứng dụng không xác minh được việc lưu file hoặc đồng bộ iCloud.</p></details>
         <strong class="backup-warning">File chứa dữ liệu cá nhân và chưa được mã hóa. Chỉ lưu ở nơi riêng tư.</strong>
       </div>
       <div class="card backup-panel" data-storage>
         <strong>Lưu trữ trên thiết bị</strong>
         <p role="status"></p>
-        <small>Ước tính cho trang này không phản ánh dung lượng trống thực tế của iPhone. Dữ liệu vẫn có thể mất kể cả khi đã cấp quyền. Hãy giữ bản sao riêng.</small>
+        <details><summary>Xem thêm</summary><small>Ước tính cho trang này không phản ánh dung lượng trống thực tế của iPhone. Dữ liệu vẫn có thể mất kể cả khi đã cấp quyền. Lưu trữ lâu dài không thay thế sao lưu.</small></details>
         <button hidden class="btn btn-secondary">Xin quyền lưu trữ lâu dài</button>
       </div>
     </section>`;

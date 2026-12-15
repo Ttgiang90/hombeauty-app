@@ -9,7 +9,7 @@ import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, compa
 import { today, formatMoney, formatDate, normalizeText } from "../utils.js";
 import { getActiveCatalog } from "../services/catalog.js";
 import { createIncome, createExpense, calculateLineTotal } from "../services/finance.js";
-import { customers, serviceKey, matchesCustomer, saveCustomer } from "../services/customers.js";
+import { CUSTOMER_CHANNELS, customers, serviceKey, matchesCustomer, saveCustomer } from "../services/customers.js";
 import { validateMoneyTotal } from "../validation.js";
 
 export { el, btn, field, input, numeric, integer };
@@ -144,7 +144,9 @@ export function buildCustomerPicker(
   function details(row) {
     return [
       row.phone,
-      ...(row.channels || []).map(c => c.accountName)
+      ...(row.channels || [])
+        .filter(c => c.accountName && c.accountName !== row.name)
+        .map(c => (CUSTOMER_CHANNELS.find(item => item.type === c.type)?.label || c.type) + " · " + c.accountName)
     ].filter(Boolean).join(" · ");
   }
 

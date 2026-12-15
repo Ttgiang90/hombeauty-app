@@ -3,7 +3,7 @@
 Ngày: 15/12/2026 (UTC)
 Tham chiếu: MASTER_CONTEXT.md V1.38 và ROADMAP.md V1.39
 
-**Giai đoạn hiện tại · [V0.9.5-dev · Minimal Soft Luxury](docs/v095/README.md)**
+**Giai đoạn hiện tại · [V0.9.5.1-dev · Customer Identity Refinement](docs/v0951/README.md)**
 
 Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety** sau khi nghiệm thu **2/2** trên [bản TEST `0.7.5.7.1-dev`](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49153910484) từ [PR #39](https://github.com/Ttgiang90/hombeauty-app/pull/39) tại `a32f6b1`.
 
