@@ -1,3 +1,4 @@
+import { editableCustomer } from "./customer-editor.js";
 import { monthlyKpi } from "../services/reports.js";
 import { percentage } from "./reports.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, calendarMoney } from "../money.js";
@@ -935,8 +936,9 @@ export function renderLedgerEditor(
       const actions = el("div", "record-actions");
       panel.append(el("p", "text-secondary", dateLabel(record.businessDate)));
       if (income) {
-        panel.append(withFaceMark(el("h3", "card-title", customer?.name ||
-          (record.customerId ? "Hồ sơ không khả dụng" : "Khách lẻ")), customer));
+        panel.append(customer && !customer.deletedAt
+          ? editableCustomer(customer, { heading: true })
+          : el("h3", "card-title", record.customerId ? "Hồ sơ không khả dụng" : "Khách lẻ"));
         showRefunds(data, panel, actions, allowed);
         if (allowed.usage && navigate) actions.prepend(action("Sửa lượt", "edit", () =>
           navigate("use-card", { ...allowed.card, transactionId: record.id, origin: target.origin,

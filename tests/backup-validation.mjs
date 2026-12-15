@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { validateBackupText, validateRecords } from "../js/services/backup-validation.js";
-import { checksum } from "../js/services/backup.js";
+import { checksum, businessDigest } from "../js/services/backup.js";
 import { STORES } from "../js/migrations.js";
 import { refundBasis } from "../js/services/finance-maintenance.js";
 
@@ -361,4 +361,25 @@ test("D1 C1: missing history is allowed, duplicate creation and conflicting revi
   d.auditLogs.pop();
   d.auditLogs.at(-1).after.transaction.note = "other";
   assert.throws(()=>validateRecords(d),/auditLogs/);
+});
+
+test("customer reminder participates in checksum, digest and both audit snapshots", async () => {
+  const d = fixture();
+  const c = d.customers[0];
+  const old = await businessDigest(d);
+  c.reminder = "Đ".repeat(80);
+  assert.notEqual(await businessDigest(d), old);
+  log(d, "customer", "update", { ...c, reminder: "S101" }, c);
+  const text = await envelope(d);
+  await validateBackupText(text);
+  await assert.rejects(validateBackupText(text.replace("S101", "S102")), /Checksum/);
+  const audit = d.auditLogs.at(-1);
+  for (const row of [c, audit.before, audit.after]) {
+    const saved = row.reminder;
+    for (const bad of ["x".repeat(81), 4, null, " trailing ", "A\nB", "a\rb", "a\u2028b"]) {
+      row.reminder = bad;
+      await assert.rejects(validateBackupText(await envelope(d)), /Gợi nhớ/);
+    }
+    row.reminder = saved;
+  }
 });

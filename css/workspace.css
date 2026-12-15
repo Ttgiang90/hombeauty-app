@@ -509,3 +509,52 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 .backup-panel details[open] { padding-bottom: 6px; }
 .daily-record:has(.identity-marks) .record-amount { overflow-wrap: anywhere; }
 .daily-section .daily-record:has(.identity-marks) { grid-template-columns: minmax(min-content, 1fr) fit-content(65%); }
+
+.customer-reminder {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.picked-customer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.picked-customer > div { flex: 1 1 144px; }
+.picked-customer > button { margin-inline-start: auto; }
+.serving-customer { min-width: 0; overflow-wrap: anywhere; }
+.serving-customer .customer-name { display: block; margin: 0; }
+.btn.edit-customer {
+  padding: 0;
+  min-width: 44px;
+  min-height: 44px;
+  vertical-align: middle;
+  color: var(--primary);
+}
+.btn.edit-customer .icon { width: 17px; height: 17px; }
+.last-visit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0 8px;
+  margin-top: 3px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.last-visit > :first-child {
+  flex: 1 1 60px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.last-visit > :not(:first-child) { white-space: nowrap; }
+.channel-chips .icon { display: block; width: 16px; height: 16px; }
+.channel-chips label.form-group { gap: 5px; padding-inline: 8px; }
+.channel-chips .form-label { font-size: 14px; }

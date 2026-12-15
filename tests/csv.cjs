@@ -60,7 +60,7 @@ module.exports = async function csv(page) {
       cards: [{ id: "card", saleTransactionId: "sale", serviceNameSnapshot: "Gội cũ" }],
       cardUsages: [{ id: "u", transactionId: "use", cardId: "card", sessionsUsed: 2 }],
       expenses: [{ id: "e", categoryNameSnapshot: "Chi cũ", amount: 34567, deletedAt }],
-      customers: [{ id: "c", phone: "00123", name: 'Á 😊, "B"\nC',
+      customers: [{ id: "c", phone: "00123", reminder: "Bạn anh Hưng", name: 'Á 😊, "B"\nC',
         channels: [{type:"zalo",accountName:"@cmd"}], note: " \t\u0001\u200b=cmd" },
         { id: "+cmd", name: "\r\n-cmd", phone: " +cmd" },
         { id:"selected", channels:["zalo","facebook","phone","other"].map(type=>({type,accountName:""})) },
@@ -108,6 +108,7 @@ module.exports = async function csv(page) {
   const customer = customers.find(row => row.ID === "c");
   assert.equal(customer["Tên khách hàng"], 'Á 😊, "B"\nC');
   assert.equal(customer["Số điện thoại"], "00123");
+  assert.equal(customer["Gợi nhớ"], "Bạn anh Hưng");
   assert.equal(customer.Zalo, "'@cmd");
   assert.equal(customer["Ghi chú"], "' \t\u0001\u200b=cmd");
   const unsafe = customers.find(row => row.ID === "'+cmd");

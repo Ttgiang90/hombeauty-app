@@ -2,7 +2,7 @@ import { assistantKey, validateAssistant } from "../assistant.js";
 // Read-only validation of v1 JSON backup envelopes. Never opens IndexedDB.
 import { sameJson, checksum, today } from "../utils.js";
 import { CONFIG } from "../config.js";
-import { validateChannels } from "./customers.js";
+import { validateChannels, validateReminder } from "./customers.js";
 import { validateDate, validateTime, validateId, validateMoney, validateQuantity,
   ValidationError, validateBoolean, validateMonth, validateEnum, validateRequiredText,
   validateOptionalText, validatePhone, validateIcon } from "../validation.js";
@@ -37,6 +37,9 @@ function customerFields(row) {
   validatePhone(bounded(row.phone, 40, "Số điện thoại"));
   validateBoolean(row.isKnownCustomer);
   if (own(row, "faceRegistered")) validateBoolean(row.faceRegistered);
+  if (own(row, "reminder") && validateReminder(row.reminder) !== row.reminder) {
+    throw new ValidationError("Gợi nhớ không hợp lệ");
+  }
   validateChannels(row.channels, row.name);
   for (const channel of row.channels) bounded(channel.accountName, 200, "Tên tài khoản");
 }

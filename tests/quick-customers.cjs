@@ -84,6 +84,11 @@ module.exports = async function quickCustomers(page) {
     assert.equal((await all("auditLogs")).filter(a => a.entityId === created.id).length, 1);
     assert.equal(await note.inputValue(), "draft " + route);
     assert.equal(await search.count(), 0);
+    await main.getByRole("button", { name: "Sửa hồ sơ khách hàng" }).click();
+    assert.equal(await name.inputValue(), created.name);
+    await dialog.getByText("Hủy", { exact: true }).click();
+    await main.locator("dialog.quick-customer").waitFor({ state: "detached" });
+    assert.equal(await note.inputValue(), "draft " + route);
     await click("Đổi khách");
     await search.fill(created.name);
     assert.equal(await main.locator("button.list-item").filter({ hasText: created.name }).count(),

@@ -17,6 +17,7 @@ node tests/customer-profile.cjs
 node tests/smart-entry.cjs
 node tests/soft-luxury.cjs
 node tests/identity.cjs
+node tests/customer-workflow.cjs
 EXPORT_071=1 BACKUP_OUTPUT="$fixtures" node tests/refunds.cjs
 BACKUP_OUTPUT="$fixtures" node tests/refunds.cjs
 node tests/restore.cjs "$fixtures"

@@ -1,3 +1,4 @@
+import { editableCustomer, appendReminder } from "./customer-editor.js";
 import { actionDock, lightAction, withFaceMark } from "../icons.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges } from "../money.js";
 import { maintenance } from "../services/finance-maintenance.js";
@@ -51,7 +52,9 @@ function cardRow(card, name, customer, open) {
     withFaceMark(el("strong", "", name), customer),
     el("strong", "text-primary", "Còn " + card.remainingSessions + "/" + card.totalSessions + " lượt")
   );
-  row.append(header, el("span", "", serviceName(card)),
+  row.append(header);
+  appendReminder(row, customer);
+  row.append(el("span", "", serviceName(card)),
     el("span", "text-secondary", "Mua " + (formatDate(card.purchaseDate) || "—") + " · " +
       (card.expiryDate ? "Hạn " + formatDate(card.expiryDate) : "Không giới hạn")));
   if (card.effectiveStatus !== "active") {
@@ -145,6 +148,13 @@ function copyControl(box, actions, card, toast) {
   box.append(manual);
 }
 
+function cardOwner(card) {
+  return editableCustomer({
+    id: card.customerId, name: card.ownerName, faceRegistered: card.faceRegistered,
+    channels: card.channels, phone: card.ownerPhone, reminder: card.ownerReminder
+  }, { heading: true, onSaved: owner => { card.ownerName = owner.name; } });
+}
+
 function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId, initialDate) {
   let busy = false;
   let dirty = false;
@@ -225,7 +235,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
     controls.append(btn("−", "btn-secondary", () => step(-1)), field("Số lượt sử dụng", count),
       btn("+", "btn-secondary", () => step(1)));
     if (appointment) form.append(el("p", "text-secondary", "Chủ gói ghi nhận lượt đến"));
-    form.append(withFaceMark(el("h3", "card-title", card.ownerName), card), el("p", "", serviceName(card)),
+    form.append(cardOwner(card), el("p", "", serviceName(card)),
       el("strong", "text-primary", (card.locked ? "Thẻ đã khóa · Tối đa " : edit ? "Có thể dùng tối đa " : "Còn ") + available + " lượt"), controls, balance,
       dayField("Ngày sử dụng", date), optionalField("Ghi chú", note));
 
@@ -392,7 +402,7 @@ function showDetail(root, options, navigate, toast, origin) {
       : await cards.getCard(options.id);
     if (!card) throw new Error("Không tìm thấy gói");
     const box = el("article", "card card-detail");
-    box.append(withFaceMark(el("h3", "card-title", card.ownerName), card), el("p", "", serviceName(card)),
+    box.append(cardOwner(card), el("p", "", serviceName(card)),
       el("h2", "text-primary", "Còn " + card.remainingSessions + "/" + card.totalSessions + " lượt"));
     if (card.effectiveStatus === "active" && card.purchaseDate <= today()) {
       root.append(actionDock(btn("Sử dụng gói", "btn-primary btn-block", () =>
@@ -508,7 +518,7 @@ function saleForm(root, toast, initialId, onSaved, id, initialDate) {
     let getCustomer = () => card.customerId;
     if (card?.hasActiveUsage) {
       form.append(el("p", "form-hint", "Còn lượt sử dụng chưa xóa. Khóa chủ gói, dịch vụ, số lượt và thời hạn."),
-        withFaceMark(el("strong", "", card.ownerName), card), el("p", "", serviceName(card)));
+        cardOwner(card), el("p", "", serviceName(card)));
     } else {
       getCustomer = buildCustomerPicker(form, customers, card?.customerId ?? initialId, { required: true });
       buildServicePicker(form, catalog, choice => {

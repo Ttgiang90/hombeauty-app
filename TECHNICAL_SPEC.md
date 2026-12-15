@@ -1,9 +1,11 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.38
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.39
 
 Ngày: 15/12/2026 (UTC)
-Tham chiếu: MASTER_CONTEXT.md V1.38 và ROADMAP.md V1.39
+Tham chiếu: MASTER_CONTEXT.md V1.39 và ROADMAP.md V1.40
 
-**Giai đoạn hiện tại · [V0.9.5.1-dev · Customer Identity Refinement](docs/v0951/README.md)**
+**Giai đoạn hiện tại · [V0.9.6-dev · Customer Workflow](docs/v096/README.md) · chờ duyệt**
+
+[V0.9.5.1-dev · Customer Identity Refinement](docs/v0951/README.md) đã nghiệm thu 4/4 ngày 15/12/2026 tại `6cda60b`.
 
 Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety** sau khi nghiệm thu **2/2** trên [bản TEST `0.7.5.7.1-dev`](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49153910484) từ [PR #39](https://github.com/Ttgiang90/hombeauty-app/pull/39) tại `a32f6b1`.
 
@@ -467,9 +469,13 @@ không làm tăng số màn hình người dùng.
 
 ### 5.1. customers
 
+Gợi nhớ do chủ salon nhập. Nếu writer bỏ qua trường này thì giữ giá trị cũ. Chuỗi rỗng xóa nội dung. Kiểm tra cùng quy tắc cho bản ghi và cả hai snapshot audit. Không suy ra từ ghi chú.
+
 - id
 - name
 - phone
+- reminder (tùy chọn, một dòng, trim, tối đa 80 theo độ dài chuỗi JavaScript)
+- faceRegistered (cờ tùy chọn)
 - isKnownCustomer
 - channels
 - note
@@ -963,6 +969,7 @@ Khôi phục lượt đã xóa:
 
 Hỗ trợ:
 - Tên chính.
+- Gợi nhớ.
 - Tên tài khoản Zalo.
 - Tên tài khoản Facebook.
 - Số điện thoại.
@@ -1309,7 +1316,7 @@ Dùng chung cho thu, chi, bán và sử dụng thẻ, chênh lệch, dịch vụ
 **V0.8.2.2** giữ manifest production 46 file. Cache `hombeauty-app-v0.8.2.2-d3-<BUILD_ID>`. Dùng chung `.action-dock` và độ lệch visualViewport, dành chỗ cuối trang và nâng toast theo bàn phím.
 
 - Danh sách đọc customers, transactions và transactionItems theo lô khi mở. Giữ kết quả trong bộ nhớ của màn hình để lọc. Chỉ chọn lượt thỏa `isProfileVisit`, ưu tiên ngày nghiệp vụ rồi thời điểm tạo mới nhất. Hiện thực thu gốc của lượt đó. Tổng hồ sơ vẫn dùng `getCustomerHistory` với hoàn tiền âm, số lượt và phân hạng giữ nguyên.
-- Tìm từng từ đã chuẩn hóa trong tên, điện thoại và tài khoản. Số điện thoại khớp toàn bộ sau khi bỏ ký tự định dạng đứng trước thứ tự đã chọn.
+- Tìm từng từ đã chuẩn hóa trong tên, gợi nhớ, điện thoại và tài khoản. Số điện thoại khớp toàn bộ sau khi bỏ ký tự định dạng đứng trước thứ tự đã chọn.
 - Agenda dùng lịch tuần thứ Hai đến Chủ nhật, theo múi giờ cấu hình. Tổng lịch gồm cả đã hủy. Lịch chờ kế tiếp trong phạm vi đang xem được đánh dấu theo phút. Trùng giờ chỉ cảnh báo khi có lịch chờ khác cùng ngày và giờ bắt đầu. Không xác định khoảng trống hoặc thời lượng.
 
 **V0.8.2.1** thêm `js/identity.js` và `css/workspace.css` vào manifest production (46 file). Cache `hombeauty-app-v0.8.2.1-d3-<BUILD_ID>`. Khóa `localStorage` riêng `hombeauty.identity` lưu hai cờ hiện logo và tên, chuỗi tối đa 80 đơn vị UTF-16 và kiểu chữ thuộc danh sách cho phép. Dùng `textContent`, cắt gọn bằng CSS. Dữ liệu lỗi dùng mặc định. Ghi lỗi thì áp dụng tạm và thông báo. Giữ tên trong manifest, backup, DB v3/16 store và JSON v1/DB v2/14 nhóm.
@@ -1703,4 +1710,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.38
+END OF TECHNICAL SPECIFICATION V1.39

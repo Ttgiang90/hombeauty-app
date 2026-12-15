@@ -1,10 +1,12 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.38
+# HÔM BEAUTY – MASTER CONTEXT V1.39
 
 Ngày cập nhật: 15/12/2026 (UTC)
 
-Tham chiếu: TECHNICAL_SPEC.md V1.38 và ROADMAP.md V1.39
+Tham chiếu: TECHNICAL_SPEC.md V1.39 và ROADMAP.md V1.40
 
-**Giai đoạn hiện tại · [V0.9.5.1-dev · Customer Identity Refinement](docs/v0951/README.md)**
+**Giai đoạn hiện tại · [V0.9.6-dev · Customer Workflow](docs/v096/README.md) · chờ duyệt**
+
+[V0.9.5.1-dev · Customer Identity Refinement](docs/v0951/README.md) đã nghiệm thu 4/4 ngày 15/12/2026 tại `6cda60b`.
 
 Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety** sau khi nghiệm thu **2/2** trên [bản TEST `0.7.5.7.1-dev`](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49153910484) từ [PR #39](https://github.com/Ttgiang90/hombeauty-app/pull/39) tại `a32f6b1`.
 
@@ -443,6 +445,7 @@ Thông tin thủ công:
 - Tên khách hàng.
 - Số điện thoại không bắt buộc.
 - Xác nhận đã đăng ký nhận diện khuôn mặt. Chỉ lưu cờ do chủ salon chọn.
+- Gợi nhớ tùy chọn, một dòng đến 80 ký tự.
 - Ghi chú chung.
 - Kênh chăm sóc.
 
@@ -465,7 +468,7 @@ Thông tin tự động:
 
 Nguyên tắc:
 - Một khách hàng có một hồ sơ.
-- Tìm kiếm theo tên chính, tên tài khoản và SĐT.
+- Tìm kiếm theo tên chính, gợi nhớ, tên tài khoản và SĐT.
 - Cho phép giao dịch không gắn khách hàng.
 - Giao dịch không gắn khách hiển thị là khách lẻ.
 - Không tạo hồ sơ khách lẻ dùng chung.
@@ -822,9 +825,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.38
-- TECHNICAL_SPEC.md V1.38
-- ROADMAP.md V1.39
+- MASTER_CONTEXT.md V1.39
+- TECHNICAL_SPEC.md V1.39
+- ROADMAP.md V1.40
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -837,4 +840,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.38
+END OF MASTER CONTEXT V1.39

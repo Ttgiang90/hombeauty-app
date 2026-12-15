@@ -1,6 +1,9 @@
 import { copyText } from "./copy.js";
-import { optionalField, noteView } from "./finance.js";
-import { actionDock, icon, lightAction, withFaceMark, faceLabel, ranks } from "../icons.js";
+import { el, btn as button, field, input, checkField } from "./form-fields.js";
+import { customerFields, appendReminder } from "./customer-editor.js";
+import { compactMoney } from "../money.js";
+import { noteView } from "./finance.js";
+import { actionDock, icon, lightAction, withFaceMark, ranks } from "../icons.js";
 /**
  * HÔM BEAUTY APP
  * Customer Screens - V0.3.4
@@ -26,80 +29,10 @@ import {
 
 /* DOM HELPERS */
 
-function el(tag, cls, text) {
-  const n = document.createElement(tag);
-
-  if (cls) n.className = cls;
-
-  if (text != null) {
-    n.textContent = text;
-  }
-
-  return n;
-}
-
-function button(text, style, action) {
-  const n = el(
-    "button",
-    "btn " + style,
-    text
-  );
-
-  n.type = "button";
-
-  if (action) {
-    n.addEventListener("click", action);
-  }
-
-  return n;
-}
-
-function input(type, value = "") {
-  const n = el("input");
-  n.type = type;
-  n.value = value;
-  return n;
-}
-
-function field(label, control) {
-  const n = el("label", "form-group");
-
-  n.append(
-    el("span", "form-label", label),
-    control
-  );
-
-  return n;
-}
-
 function option(value, text) {
   const n = el("option", "", text);
   n.value = value;
   return n;
-}
-
-function checkField(label, checked) {
-  const wrap = el("label", "form-group");
-
-  wrap.style.minHeight = "44px";
-  wrap.style.flexDirection = "row";
-  wrap.style.alignItems = "center";
-  wrap.style.gap = "10px";
-
-  const control = input("checkbox");
-
-  control.checked = checked;
-  control.style.width = "20px";
-  control.style.minHeight = "20px";
-  control.style.height = "20px";
-  control.style.flexShrink = "0";
-
-  wrap.append(
-    control,
-    el("span", "form-label", label)
-  );
-
-  return { wrap, control };
 }
 
 function heading(title, action, label) {
@@ -279,7 +212,7 @@ export function renderCustomerScreen(
     );
 
     search.placeholder =
-      "Tìm tên, SĐT, tên tài khoản";
+      "Tên, gợi nhớ, SĐT, tài khoản";
 
     search.maxLength = 200;
 
@@ -434,10 +367,21 @@ export function renderCustomerScreen(
 
           info.append(withFaceMark(el("div", "list-item-title", customer.name), customer, true));
 
+          appendReminder(info, customer);
           if (customer.phone) info.append(el("div", "list-item-description", customer.phone));
           const visit = customer.latestVisit;
-          if (visit) info.append(el("div", "list-item-description",
-            [...visit.services, dateLabel(customer.lastVisitDate), formatMoney(visit.receivedAmount)].join(" · ")));
+          if (visit) {
+            const last = el("div", "last-visit");
+            const date = dateLabel(customer.lastVisitDate);
+            const sameYear = customer.lastVisitDate.slice(0, 4) === reference.slice(0, 4);
+            const summary = el("span", "", visit.services.join(" · "));
+            const when = el("time", "", sameYear ? date.slice(0, 5) : date);
+            when.dateTime = customer.lastVisitDate;
+            const amount = el("span", "", compactMoney(visit.receivedAmount));
+            amount.title = formatMoney(visit.receivedAmount);
+            last.append(summary, when, amount);
+            info.append(last);
+          }
 
           for (const balance of active?.get(customer.id) || []) {
             info.append(el("div", "list-item-description", balance));
@@ -556,6 +500,7 @@ export function renderCustomerScreen(
         ...customer, rank: profileRank(stats.visitCount, customer.isKnownCustomer, stats.totalSpent)
       }, true));
       profile.append(identity);
+      appendReminder(profile, customer);
       const actions = el("div", "record-actions");
       actions.append(lightAction("Sửa hồ sơ", "edit", () => showEditor(id)));
       const manual = el("input", "manual-copy");
@@ -719,125 +664,7 @@ export function renderCustomerScreen(
       const operationId = crypto.randomUUID();
       const form = el("form", "card");
 
-      const name = input(
-        "text",
-        record?.name || ""
-      );
-
-      name.required = true;
-      name.maxLength = 200;
-      name.placeholder = "Tên khách hàng";
-
-      const phone = input(
-        "tel",
-        record?.phone || ""
-      );
-
-      phone.maxLength = 40;
-      phone.placeholder = "Không bắt buộc";
-
-      const face = checkField(faceLabel, record?.faceRegistered === true);
-      const note = el("textarea");
-
-      note.value = record?.note || "";
-      note.maxLength = 5000;
-
-      note.placeholder =
-        "Thông tin nhận diện, sở thích...";
-
-      form.append(
-        field("Tên khách hàng", name),
-        field("Số điện thoại", phone),
-        face.wrap,
-        optionalField("Ghi chú chung", note)
-      );
-
-      form.append(
-        el(
-          "h3",
-          "card-title",
-          "Kênh chăm sóc"
-        ),
-
-        el(
-          "p",
-          "form-hint",
-          "Có thể chọn nhiều kênh. " +
-          "Chỉ nhập tên tài khoản nếu " +
-          "khác tên khách hàng."
-        )
-      );
-
-      const channelFields = [];
-      const chips = el("div", "channel-chips");
-      form.append(chips);
-
-      for (
-        const channel of CUSTOMER_CHANNELS
-      ) {
-        const previous =
-          (record?.channels || [])
-            .find(
-              row =>
-                row.type === channel.type
-            );
-
-        const checked = checkField(
-          channel.label,
-          Boolean(previous)
-        );
-
-        const accountName = input(
-          "text",
-          previous?.accountName || ""
-        );
-
-        accountName.maxLength = 200;
-
-        accountName.placeholder =
-          "Tên tài khoản (nếu khác)";
-
-        const accountWrap = field(
-          "Tên tài khoản " + channel.label,
-          accountName
-        );
-
-        accountName.disabled =
-          !checked.control.checked;
-
-        accountWrap.hidden =
-          !checked.control.checked;
-
-        checked.control.addEventListener(
-          "change",
-          () => {
-            accountName.disabled =
-              !checked.control.checked;
-
-            accountWrap.hidden =
-              !checked.control.checked;
-
-            accountWrap.style.display =
-              checked.control.checked
-                ? ""
-                : "none";
-          }
-        );
-
-        if (accountWrap.hidden) {
-          accountWrap.style.display =
-            "none";
-        }
-
-        channelFields.push({
-          type: channel.type,
-          checked: checked.control,
-          accountName
-        });
-
-        chips.append(checked.wrap);
-        form.append(accountWrap);
-      }
+      const fields = customerFields(form, record);
 
       const save = el(
         "button",
@@ -866,30 +693,7 @@ export function renderCustomerScreen(
 
           if (busy) return;
 
-          const data = { operationId,
-            id: record?.id,
-
-            expectedUpdatedAt:
-              record?.updatedAt,
-
-            name: name.value,
-            phone: phone.value,
-
-            faceRegistered: face.control.checked,
-
-            note: note.value,
-
-            channels: channelFields
-              .filter(
-                row => row.checked.checked
-              )
-              .map(row => ({
-                type: row.type,
-
-                accountName:
-                  row.accountName.value
-              }))
-          };
+          const data = fields.read(operationId);
 
           busy = true;
 

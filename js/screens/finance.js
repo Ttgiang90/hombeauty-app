@@ -1,3 +1,5 @@
+import { el, btn, input, field, optionalField } from "./form-fields.js";
+import { openCustomerEditor, editableCustomer, appendReminder, contactText } from "./customer-editor.js";
 import { actionDock, icon, withFaceMark, lightAction } from "../icons.js";
 import { cards } from "../services/cards.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, compactMoney } from "../money.js";
@@ -9,42 +11,16 @@ import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, compa
 import { today, formatMoney, formatDate, normalizeText } from "../utils.js";
 import { getActiveCatalog } from "../services/catalog.js";
 import { createIncome, createExpense, calculateLineTotal } from "../services/finance.js";
-import { CUSTOMER_CHANNELS, customers, serviceKey, matchesCustomer, saveCustomer } from "../services/customers.js";
+import { customers, serviceKey, matchesCustomer } from "../services/customers.js";
 import { validateMoneyTotal } from "../validation.js";
 
-export { el, btn, field, input, numeric, integer };
-
-function el(tag, cls, text) {
-  const n = document.createElement(tag);
-  if (cls) n.className = cls;
-  if (text != null) n.textContent = text;
-  return n;
-}
-
-function btn(text, style, action) {
-  const n = el("button", "btn " + style, text);
-  n.type = "button";
-  if (action) n.addEventListener("click", action);
-  return n;
-}
+export { el, btn, field, input, numeric, integer, optionalField };
 
 function routeButton(text, route, style, onRoute) {
   if (onRoute) return btn(text, style, () => onRoute(route));
   const n = btn(text, style);
   n.dataset.route = route;
   return n;
-}
-
-export function optionalField(label, control) {
-  const wrap = el("details", "entry-notes");
-  const title = el("summary", "form-label", label);
-  const update = () => { title.textContent = label + (control.value.trim() ? " · Đã nhập" : ""); };
-  update();
-  control.setAttribute("aria-label", label);
-  control.addEventListener("input", update);
-  control.addEventListener("invalid", () => { wrap.open = true; });
-  wrap.append(title, control);
-  return wrap;
 }
 
 export function noteView(value, title = "Ghi chú") {
@@ -77,19 +53,6 @@ export function quantityCounter(qty, step, label = "Số lượng") {
   minus.disabled = plus.disabled = qty.disabled;
   counter.append(minus, qty, plus);
   return counter;
-}
-
-function field(label, control) {
-  const n = el("label", "form-group");
-  n.append(el("span", "form-label", label), control);
-  return n;
-}
-
-function input(type, value = "") {
-  const n = el("input");
-  n.type = type;
-  n.value = value;
-  return n;
 }
 
 function numeric(value = "") {
@@ -141,15 +104,6 @@ export function buildCustomerPicker(
     return records.find(row => row.id === selected);
   }
 
-  function details(row) {
-    return [
-      row.phone,
-      ...(row.channels || [])
-        .filter(c => c.accountName && c.accountName !== row.name)
-        .map(c => (CUSTOMER_CHANNELS.find(item => item.type === c.type)?.label || c.type) + " · " + c.accountName)
-    ].filter(Boolean).join(" · ");
-  }
-
   function customerRow(row, action) {
     const button = el("button", "list-item");
     button.type = "button";
@@ -170,7 +124,8 @@ export function buildCustomerPicker(
       withFaceMark(el("div", "list-item-title", row.name), row, true)
     );
 
-    const subtitle = details(row);
+    appendReminder(info, row);
+    const subtitle = contactText(row);
 
     if (subtitle) {
       info.append(el(
@@ -178,8 +133,6 @@ export function buildCustomerPicker(
       ));
     }
 
-    if (row.note) info.append(el("div", "list-item-description",
-      /easy\s*salon/i.test(row.note) ? "Có ghi chú nguồn" : row.note.replace(/\s+/g, " ").slice(0, 60)));
     button.append(
       avatar,
       info,
@@ -209,33 +162,29 @@ export function buildCustomerPicker(
 
     const row = selectedRecord();
 
-    const box = el("div", compact ? "" : "card");
-
-    box.style.display = "flex";
-    box.style.alignItems = "center";
-    box.style.justifyContent = "space-between";
-    box.style.gap = "10px";
+    const box = el("div", compact ? "picked-customer" : "card picked-customer");
 
     const info = el("div");
 
     info.style.minWidth = "0";
     info.style.overflowWrap = "anywhere";
 
-    info.append(withFaceMark(el(
-      "strong", "",
-      row?.name ||
-      (selected ? "Hồ sơ không khả dụng" : "Khách lẻ")
-    ), row, true));
-
+    function refreshNote() {
+      content.querySelector(".profile-note, .source-note")?.remove();
+      if (row?.note) content.append(noteView(row.note, "Ghi chú khách"));
+    }
     if (row) {
-      const subtitle = details(row);
-
-      if (subtitle) {
-        info.append(el(
-          "div", "list-item-description", subtitle
-        ));
-      }
-    } else if (!selected && !compact) {
+      info.append(editableCustomer(row, {
+        ranked: true, onSaved: refreshNote,
+        onMissing() {
+          records.splice(records.indexOf(row), 1);
+          showSelected();
+        }
+      }));
+    } else {
+      info.append(withFaceMark(el("strong", "", selected ? "Hồ sơ không khả dụng" : "Khách lẻ")));
+    }
+    if (!row && !selected && !compact) {
       info.append(el(
         "div", "list-item-description",
         "Không gắn hồ sơ khách hàng"
@@ -252,61 +201,14 @@ export function buildCustomerPicker(
 
     box.append(info, change);
     content.append(box);
-    if (row?.note) content.append(noteView(row.note, "Ghi chú khách"));
+    refreshNote();
   }
 
   function createFromSearch(keyword) {
-    // Keep the customer form independent of the pending transaction or booking.
-    const dialog = el("dialog", "card quick-customer");
-    dialog.setAttribute("aria-label", "Tạo khách hàng mới");
-    const editor = el("form");
-    const name = input("text", keyword);
-    name.required = true;
-    name.maxLength = 200;
-    const phone = input("tel");
-    phone.maxLength = 40;
-    const note = el("textarea");
-    note.maxLength = 5000;
-    const error = el("p", "form-hint");
-    error.setAttribute("role", "alert");
-    const save = btn("Lưu và chọn khách hàng", "btn-primary btn-block");
-    save.type = "submit";
-    const cancel = btn("Hủy", "btn-text btn-block", () => dialog.close());
-    editor.append(
-      el("h3", "card-title", "Tạo khách hàng mới"),
-      field("Tên khách hàng *", name),
-      field("Số điện thoại (tùy chọn)", phone),
-      optionalField("Ghi chú (tùy chọn)", note),
-      error, save, cancel
-    );
-    dialog.append(editor);
-    form.after(dialog);
-    dialog.onclose = () => dialog.remove();
-    dialog.oncancel = event => {
-      if (editor.inert) event.preventDefault();
-    };
-    const operationId = crypto.randomUUID();
-    editor.onsubmit = async event => {
-      event.preventDefault();
-      if (editor.inert) return;
-      editor.inert = true;
-      error.textContent = "";
-      let customer;
-      try {
-        customer = await saveCustomer({ operationId,
-          name: name.value, phone: phone.value, note: note.value
-        });
-      } catch (err) {
-        editor.inert = false;
-        error.textContent = err.message || "Không thể lưu khách hàng";
-        return;
-      }
+    openCustomerEditor({ keyword, onSaved(customer) {
       records.unshift(customer);
-      dialog.close();
       choose(customer.id);
-    };
-    dialog.showModal();
-    name.focus();
+    } });
   }
 
   function showSearch(focus = false) {
@@ -314,7 +216,7 @@ export function buildCustomerPicker(
 
     const search = input("search");
 
-    search.placeholder = "Tìm tên, SĐT, Zalo, Facebook";
+    search.placeholder = "Tên, gợi nhớ, SĐT, tài khoản";
     search.maxLength = 200;
     search.autocomplete = "off";
 
@@ -332,6 +234,7 @@ export function buildCustomerPicker(
     );
 
     withFaceMark(current, selectedRecord(), true);
+    appendReminder(current, selectedRecord());
     const list = el("div", "list");
 
     list.style.maxHeight = "240px";

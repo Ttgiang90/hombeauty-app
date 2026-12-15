@@ -36,7 +36,7 @@ const columns = {
   },
   expenses: { ...date, categoryId: "ID danh mục", categoryNameSnapshot: "Danh mục chi phí", amount: "Chi phí (VND)" },
   customers: { name: "Tên khách hàng", phone: "Số điện thoại", isKnownCustomer: "Khách quen (thủ công)",
-    zalo: "Zalo", facebook: "Facebook", phoneChannel: "Kênh điện thoại", other: "Kênh khác" },
+    zalo: "Zalo", facebook: "Facebook", phoneChannel: "Kênh điện thoại", other: "Kênh khác", reminder: "Gợi nhớ" },
   cards: {
     saleTransactionId: "ID giao dịch bán thẻ", ...customer, ...service,
     purchaseDate: "Ngày mua", expiryDate: "Ngày hết hạn", purchasedSessions: "Lượt mua",
