@@ -122,6 +122,15 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
 .customer-actions .btn { padding-inline: 5px; }
 .entry-cards { margin: -8px 0 6px; }
 .entry-card-list:not(:empty) { margin-bottom: 10px; }
+.income-context .form-hint { margin: 2px 0; overflow-wrap: anywhere; }
+.income-context .btn { gap: 6px; font-size: 14px; padding: 0; min-height: 44px; }
+.income-context .icon { width: 16px; height: 16px; }
+.frequent-services { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.frequent-services .form-hint { flex-basis: 100%; }
+.frequent-services .btn {
+  min-width: 44px; max-width: 100%; min-height: 44px;
+  padding: 4px 9px; font-size: 14px; white-space: normal; overflow-wrap: anywhere;
+}
 .service-filters { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 .service-filters:has(select[hidden]) { display: block; }
 .service-filters select { padding-inline: 6px; }

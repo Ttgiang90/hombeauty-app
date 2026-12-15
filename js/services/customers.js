@@ -3,6 +3,7 @@
  * Customer Service - V0.3.1
  */
 
+import { shiftDay } from "./report-period.js";
 import { isProfileVisit, profileRank, profileAmount } from "./reports.js";
 import { guarded, openDB, writeFailure } from "../db.js";
 
@@ -171,6 +172,14 @@ export function matchesCustomer(
   return false;
 }
 
+export const serviceKey = item => JSON.stringify([item.serviceId, item.variantId ?? null]);
+
+function newerVisit(row, prev) {
+  return !prev || row.businessDate > prev.businessDate ||
+    (row.businessDate === prev.businessDate &&
+      (row.createdAt > prev.createdAt || (row.createdAt === prev.createdAt && row.id < prev.id)));
+}
+
 // Reuse a single directory snapshot while typing or changing filters.
 export function filterCustomers(rows, { keyword, channel, sortBy, knownOnly, rank }) {
   const phone = /^[+().\d\s-]+$/.test(keyword) && digits(keyword);
@@ -334,9 +343,7 @@ export function createCustomerService(
 
   /* CUSTOMER LIST */
 
-  async function listCustomers(
-    options = {}
-  ) {
+  async function readDirectory(options, income = false) {
     const keyword = validateOptionalText(
       options.keyword,
       "Từ khóa",
@@ -389,11 +396,17 @@ export function createCustomerService(
           const reference = today();
           const stats = new Map();
           const latest = new Map();
+          const ordinary = new Map();
+          const recent = new Set();
+          const start = income && shiftDay(reference, -29);
+          const frequency = new Map();
 
           for (
             const row of
             transactionReq.result
           ) {
+            const visit = isProfileVisit(row, reference);
+            if (income && visit && row.businessDate >= start) recent.add(row.id);
             if (!row.customerId || row.deletedAt || row.businessDate > reference) {
               continue;
             }
@@ -410,13 +423,11 @@ export function createCustomerService(
               stats.get(row.customerId);
 
             info.totalSpent += profileAmount(row);
-            if (!isProfileVisit(row, reference)) continue;
+            if (!visit) continue;
             info.visitCount++;
-            const prev = latest.get(row.customerId);
-            if (items && (!prev || row.businessDate > prev.businessDate ||
-              (row.businessDate === prev.businessDate &&
-                (row.createdAt > prev.createdAt || (row.createdAt === prev.createdAt && row.id < prev.id))))) {
-              latest.set(row.customerId, row);
+            if (items && newerVisit(row, latest.get(row.customerId))) latest.set(row.customerId, row);
+            if (income && !row.cardId && !row.cardUsageId && newerVisit(row, ordinary.get(row.customerId))) {
+              ordinary.set(row.customerId, row);
             }
 
             if (
@@ -445,10 +456,26 @@ export function createCustomerService(
               stats.get(id).latestVisit = visit;
               visits.set(row.id, visit);
             }
+            const repeats = new Map();
+            for (const [id, row] of ordinary) {
+              const repeat = { date: row.businessDate, lines: [] };
+              stats.get(id).repeat = repeat;
+              repeats.set(row.id, repeat.lines);
+            }
             for (const item of items.result) {
               if (item.deletedAt || item.isUpgradeSurcharge) continue;
               const name = [item.serviceNameSnapshot, item.variantNameSnapshot].filter(Boolean).join(" · ");
               if (name) visits.get(item.transactionId)?.services.push(name);
+              if (!income || !Number.isSafeInteger(item.quantity) || item.quantity < 1) continue;
+              const key = serviceKey(item);
+              if (recent.has(item.transactionId)) {
+                // Multiple quantities or price lines on one visit still count once.
+                if (!frequency.has(key)) frequency.set(key, new Set());
+                frequency.get(key).add(item.transactionId);
+              }
+              if (!item.cardUsageId) repeats.get(item.transactionId)?.push({
+                key, name, quantity: item.quantity, position: item.position ?? 0
+              });
             }
           }
 
@@ -457,7 +484,9 @@ export function createCustomerService(
             const { totalSpent, ...visits } = info;
             return { ...row, ...visits, rank: profileRank(info.visitCount, row.isKnownCustomer, totalSpent) };
           });
-          resolve(filterCustomers(rows, { keyword, channel, sortBy, knownOnly, rank: options.rank }));
+          const records = filterCustomers(rows, { keyword, channel, sortBy, knownOnly, rank: options.rank });
+          if (!income) return resolve(records);
+          resolve({ records, frequency: new Map([...frequency].map(([key, ids]) => [key, ids.size])) });
 
         } catch (error) {
           reject(error);
@@ -469,7 +498,8 @@ export function createCustomerService(
   return Object.freeze({
     saveCustomer,
     getCustomer,
-    listCustomers
+    listCustomers: (options = {}) => readDirectory(options),
+    incomeDirectory: () => readDirectory({ latestVisit: true }, true)
   });
 }
 

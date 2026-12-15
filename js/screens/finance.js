@@ -1,4 +1,4 @@
-import { actionDock, icon, withFaceMark } from "../icons.js";
+import { actionDock, icon, withFaceMark, lightAction } from "../icons.js";
 import { cards } from "../services/cards.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, compactMoney } from "../money.js";
 /**
@@ -9,7 +9,7 @@ import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, compa
 import { today, formatMoney, formatDate, normalizeText } from "../utils.js";
 import { getActiveCatalog } from "../services/catalog.js";
 import { createIncome, createExpense, calculateLineTotal } from "../services/finance.js";
-import { listCustomers, matchesCustomer, saveCustomer } from "../services/customers.js";
+import { customers, serviceKey, matchesCustomer, saveCustomer } from "../services/customers.js";
 import { validateMoneyTotal } from "../validation.js";
 
 export { el, btn, field, input, numeric, integer };
@@ -462,7 +462,7 @@ export function buildServicePicker(
   form,
   catalog,
   onSelect,
-  { single = false, initial = null, planned = false, onSetup } = {}
+  { single = false, initial = null, planned = false, onSetup, frequency } = {}
 ) {
   const choices = serviceChoices(catalog);
   const wrap = el("div", "form-group");
@@ -487,6 +487,19 @@ export function buildServicePicker(
 
   let chosen = initial;
   const browse = form.classList.contains("finance-entry");
+  const quick = el("div", "frequent-services");
+  if (frequency?.size) {
+    const count = choice => frequency.get(serviceKey(choice)) || 0;
+    for (const choice of choices.filter(count).sort((a, b) => count(b) - count(a)).slice(0, 6)) {
+      const shortcut = btn(choice.title, "btn-secondary", () => choose(choice));
+      shortcut.title = choice.label + " · " + formatMoney(choice.price);
+      quick.append(shortcut);
+    }
+    if (quick.childElementCount) {
+      quick.prepend(el("span", "form-hint", "Thường dùng"));
+      wrap.append(quick);
+    }
+  }
   const group = el("select");
   group.setAttribute("aria-label", "Nhóm dịch vụ");
   group.append(option("", "Tất cả nhóm"));
@@ -496,6 +509,7 @@ export function buildServicePicker(
   let limit = 50;
 
   function collapse() {
+    quick.hidden = false;
     group.hidden = true;
     if (single) search.hidden = Boolean(chosen);
     list.hidden = true;
@@ -505,6 +519,7 @@ export function buildServicePicker(
   }
 
   function expand() {
+    quick.hidden = true;
     group.hidden = false;
     limit = 50;
     search.hidden = false;
@@ -678,6 +693,10 @@ export function buildServicePicker(
   if (browse || planned || (single && (choices.length || initial))) {
     collapse();
   } else expand();
+  return () => {
+    search.value = group.value = "";
+    collapse();
+  };
 }
 
 /* FINANCE ENTRY */
@@ -716,12 +735,12 @@ export function renderFinanceEntry(
 
   async function load() {
     try {
-      const [catalog, records] = await Promise.all([
+      const [catalog, { records, frequency } ] = await Promise.all([
         getActiveCatalog(),
 
         income
-          ? listCustomers()
-          : Promise.resolve([])
+          ? customers.incomeDirectory()
+          : Promise.resolve({})
       ]);
 
       if (!root.isConnected) return;
@@ -750,6 +769,8 @@ export function renderFinanceEntry(
         ? buildCustomerPicker(form, records, options.initialCustomerId)
         : null;
 
+      const context = el("div", "income-context");
+      if (income) form.append(context);
       const origin = () => ({
         ...options, route: kind, initialCustomerId: getCustomerId?.(), initialDate: date.value
       });
@@ -801,7 +822,7 @@ export function renderFinanceEntry(
       // Empty catalogs have a setup shortcut. Return to the same customer and date.
       const onSetup = navigate && (route => navigate(route, { origin: origin() }));
       const collect = income
-        ? buildIncome(form, catalog, onSetup)
+        ? buildIncome(form, catalog, onSetup, frequency, { records, getCustomerId, context, date })
         : buildExpense(form, catalog, onSetup);
 
       // Group the two tablet columns without changing keyboard traversal.
@@ -944,7 +965,7 @@ export function renderFinanceEntry(
 
   /* INCOME FORM */
 
-  function buildIncome(form, catalog, onSetup) {
+  function buildIncome(form, catalog, onSetup, frequency, { records, getCustomerId, context, date }) {
     const rows = [];
     const lineList = el("div");
 
@@ -1001,7 +1022,7 @@ export function renderFinanceEntry(
       }
     }
 
-    function addLine(choice) {
+    function addLine(choice, quantity = 1) {
       const match = rows.find(row => {
         if (row.choice.serviceId !== choice.serviceId ||
             row.choice.variantId !== choice.variantId) return false;
@@ -1011,11 +1032,11 @@ export function renderFinanceEntry(
           return false;
         }
       });
-      if (match) return match.step(1);
+      if (match) return match.step(quantity);
 
       const box = el("div", "entry-line");
 
-      const qty = numeric("1");
+      const qty = numeric(quantity);
       const price = moneyInput(choice.price);
 
       const total = el(
@@ -1088,12 +1109,73 @@ export function renderFinanceEntry(
       }
     );
 
-    buildServicePicker(
-      form,
-      catalog,
-      addLine,
-      { onSetup }
-    );
+    const closePicker = buildServicePicker(form, catalog, addLine, { onSetup, frequency });
+
+    async function repeatVisit(customer, button) {
+      if (busy || button.disabled) return;
+      button.disabled = true;
+      try {
+        const current = serviceChoices(await getActiveCatalog());
+        if (busy || !button.isConnected || customer.id !== getCustomerId()) return;
+        const active = new Map(current.map(choice => [serviceKey(choice), choice]));
+        const missing = [];
+        const next = new Map();
+        for (const line of customer.repeat.lines.slice().sort((a, b) => a.position - b.position)) {
+          if (!active.has(line.key)) missing.push(line.name);
+          else next.set(line.key, (next.get(line.key) || 0) + line.quantity);
+        }
+        const warning = missing.length ? "Dịch vụ đã ngừng hoạt động: " + missing.join(", ") : "";
+        if (!next.size) return toast(warning, true);
+        // Validate the whole replacement before touching the draft.
+        validateMoneyTotal([...next].map(([key, n]) => calculateLineTotal(n, active.get(key).price)));
+        const prompt = [warning, rows.length ? "Thay thế các dịch vụ đã nhập?" :
+          missing.length ? "Chỉ thêm dịch vụ còn hoạt động?" : ""].filter(Boolean).join("\n");
+        if (prompt && !window.confirm(prompt)) return;
+        rows.length = 0;
+        lineList.replaceChildren();
+        closePicker();
+        for (const [key, n] of next) addLine(active.get(key), n);
+      } catch (error) {
+        toast(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    let lastKey;
+    function updateContext() {
+      const customerId = getCustomerId();
+      const day = date.value;
+      const key = JSON.stringify([customerId, day]);
+      if (key === lastKey) return;
+      lastKey = key;
+      context.replaceChildren();
+      const customer = records.find(row => row.id === customerId);
+      if (!customer) return;
+      const visit = customer.latestVisit;
+      const parts = visit ? ["Lần gần nhất " + formatDate(customer.lastVisitDate),
+        ...visit.services, formatMoney(visit.receivedAmount)] : [];
+      const summary = el("p", "form-hint", parts.join(" · "));
+      if (visit) context.append(summary);
+      if (customer.repeat?.lines.length) {
+        const repeat = lightAction("Lặp lại lần trước", "restore", () => repeatVisit(customer, repeat));
+        if (customer.repeat.date !== customer.lastVisitDate) repeat.append(" · " + formatDate(customer.repeat.date));
+        context.append(repeat);
+      }
+      if (!day) return;
+      cards.listCustomerCards(customerId, day).then(list => {
+        if (key !== lastKey) return;
+        const count = list.filter(card => card.effectiveStatus === "active" && card.purchaseDate <= day).length;
+        if (count) {
+          summary.textContent = [...parts, count + " gói còn hiệu lực"].join(" · ");
+          if (!visit) context.prepend(summary);
+        }
+      }).catch(() => { /* The explicit package picker reports read errors. */ });
+    }
+    form.addEventListener("change", updateContext);
+    date.addEventListener("input", updateContext);
+    date.addEventListener("change", updateContext);
+    updateContext();
 
     if (options.appointment) {
       for (const choice of plannedChoices(form, catalog, options.appointment)) {
