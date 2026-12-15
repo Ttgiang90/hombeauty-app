@@ -1,10 +1,10 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.35
+# HÔM BEAUTY – MASTER CONTEXT V1.36
 
 Ngày cập nhật: 14/12/2026 (UTC)
 
-Tham chiếu: TECHNICAL_SPEC.md V1.35 và ROADMAP.md V1.36
+Tham chiếu: TECHNICAL_SPEC.md V1.36 và ROADMAP.md V1.37
 
-**Giai đoạn hiện tại · [V0.8 – UI Refinement](ROADMAP.md#10-milestone-08--v08)**
+**Giai đoạn hiện tại · [V0.8.4 – Trợ lý Hôm Beauty](ROADMAP.md#10-milestone-08--v08)**
 
 Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety** sau khi nghiệm thu **2/2** trên [bản TEST `0.7.5.7.1-dev`](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49153910484) từ [PR #39](https://github.com/Ttgiang90/hombeauty-app/pull/39) tại `a32f6b1`.
 
@@ -23,7 +23,9 @@ Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety
 
 [V0.8.3 – Final Polish](docs/v083/README.md) đã vào main qua [PR #46](https://github.com/Ttgiang90/hombeauty-app/pull/46) tại `d5d082435d482991567cffc11558834fe2bf9208`. [TEST 49326923983](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49326923983) PASS. Nghiệm thu iPhone **HOLD**. Nút về đã đúng, vuốt cạnh từ màn con còn bỏ qua Cài đặt và bị hẫng.
 
-[V0.8.3.1 – Native Back Fix](docs/v0831/README.md) · `0.8.3.1-dev` trên `codex/v0831-native-back-fix` tách mốc lịch sử của Cài đặt và màn con. Chờ chủ sản phẩm duyệt và nghiệm thu thiết bị thật. Chưa merge, đồng bộ hay triển khai. V0.8 vẫn mở.
+[V0.8.3.1 – Native Back Fix](docs/v0831/README.md) đã vào main qua [PR #47](https://github.com/Ttgiang90/hombeauty-app/pull/47) tại `f497cf2b932526110d76357301088905a227ced8`. [TEST 49337802449](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49337802449) PASS. Chủ sản phẩm chấp nhận cảm giác hơi hẫng còn lại khi vuốt cạnh và kết thúc đợt tinh chỉnh giao diện. Chưa xác nhận nghiệm thu thiết bị 2/2.
+
+[V0.8.4 – Trợ lý Hôm Beauty](docs/v084/README.md) · `0.8.4-dev` trên `codex/v084-assistant`. Kho tin nhắn, bài viết và Admin ngoại tuyến, hai nút sao chép cho lịch chờ, nhận diện PWA từ logo gốc. Chờ chủ sản phẩm duyệt. Chưa merge, đồng bộ, triển khai hoặc nghiệm thu thiết bị.
 
 **Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -554,6 +556,15 @@ Yêu cầu toàn bộ milestone
 - Không phụ thuộc vào ChatGPT khi vận hành.
 - Không cam kết IndexedDB lưu trữ vĩnh viễn.
 
+### QT13. Trợ lý Hôm Beauty
+
+- Mở bằng biểu tượng lấp lánh cạnh Cài đặt. Khi quay lại giữ ngữ cảnh nghiệp vụ. Lần đầu vào Tin nhắn → Cá nhân, Group mở Bài viết. Nhớ riêng lựa chọn gần nhất của mỗi nhóm.
+- Cá nhân cho phép sắp xếp thủ công, chạm tên hoặc emoji để sửa, sao chép nguyên văn bằng một chạm. Nghiệp vụ chỉ có Xác nhận lịch hẹn và Nhắc lịch hẹn. Đổi biểu tượng, nội dung, chèn trường, xem minh họa hoặc đặt lại rồi Lưu.
+- Chỉ lịch chờ mới có dấu ✓ và chuông ở danh sách và chi tiết. Hai nút chỉ sao chép tin xác nhận hoặc tin nhắc theo dữ liệu đã lưu. Không gửi, đổi trạng thái hay tạo lời nhắc. Giữ nguyên sao chép Gói.
+- Group lưu một bản gốc mỗi bài. Chọn bài để sao chép theo thứ tự Admin. Có mã thì đặt mã hiện hành trước bài, cách một dòng trống. Không mã thì giữ nguyên văn. Xóa Admin không xóa bài. Giữ màn bài viết sau sao chép. Người dùng chọn ảnh, đăng và dùng Phím tắt bên ngoài ứng dụng.
+- Kho cá nhân, bài viết, Admin khởi tạo rỗng. Chủ salon tự nhập dữ liệu. Sao lưu JSON gồm Trợ lý. Khôi phục file cũ thay toàn bộ sổ, kể cả kho Trợ lý. Giữ bản dự phòng trước khi thay.
+- Nhắc việc cá nhân trên iPhone là ý tưởng cho giai đoạn sau, chưa chốt kỹ thuật.
+
 ## 6. THIẾT KẾ GIAO DIỆN
 
 ### Giao diện thẻ V0.4.2-dev đã nghiệm thu trên iPhone 12/12
@@ -636,6 +647,8 @@ Trong **Cài đặt → Giao diện**, chọn màu và chế độ độc lập.
 Màu giao diện đi theo bản sao lưu như trước. Chế độ hiển thị chỉ lưu trên trình duyệt hoặc PWA của thiết bị. Khôi phục file giữ chế độ hiển thị của nơi nhận.
 
 Nhóm **Nhận diện** cho xem trước và áp dụng ngay logo, tên hiển thị và kiểu chữ trên đầu trang. Mặc định hiện logo chính thức và Hôm Beauty, kiểu Hiện đại. Có thể chọn Thanh lịch serif hoặc Đậm, ẩn từng phần và khôi phục mặc định. Tên chỉ dùng trên đầu trang và bản xem trước. Lưu theo thiết bị. Giữ ngày hiện tại, chiều cao 48px cộng safe area.
+
+Logo trong ứng dụng dùng PNG chính thức làm mặt nạ theo sáu theme sáng/tối. Icon màn hình chính dùng màu hồng mận trên nền hồng phấn cố định. iOS có thể lưu lâu icon cũ. Giữ nguyên PWA và dữ liệu hiện có.
 
 ### 6.4. Màn hình Thu chi
 
@@ -806,9 +819,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.35
-- TECHNICAL_SPEC.md V1.35
-- ROADMAP.md V1.36
+- MASTER_CONTEXT.md V1.36
+- TECHNICAL_SPEC.md V1.36
+- ROADMAP.md V1.37
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -821,4 +834,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.35
+END OF MASTER CONTEXT V1.36

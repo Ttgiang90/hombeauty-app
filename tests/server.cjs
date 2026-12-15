@@ -15,7 +15,23 @@ function testConfig(source, name) {
 
 const sha256 = data => createHash("sha256").update(data).digest("hex");
 const buildId = fs.readFileSync("dist/sw.js", "utf8").match(/^const BUILD_ID = "([a-f0-9]{64})";/)[1];
-const currentCache = "hombeauty-app-v0.8.3.1-d3-" + buildId;
+const currentCache = "hombeauty-app-v0.8.4-d3-" + buildId;
+
+// Releases since D3 have no runnable worker in source. Rebuild the hash
+// table against that revision, substituting only the TEST database name.
+function previousWorker(base, name) {
+  const read = path => execFileSync("git", ["show", base + ":" + path]);
+  const hashes = {};
+  for (const file of JSON.parse(read("scripts/production.json"))) {
+    if (file === "sw.js") continue;
+    const body = read(file);
+    hashes[file] = sha256(file === "js/config.js" ? testConfig(body.toString(), name) : body);
+  }
+  hashes[""] = hashes["index.html"];
+  const source = read("sw.js").toString();
+  const manifest = JSON.stringify(hashes);
+  return `const BUILD_ID = "${sha256(source + manifest)}";\nconst HASHES = ${manifest};\n${source}`;
+}
 
 // Only the regression runner opts into serving HTML test pages alongside dist/.
 function testServer(name, { scope = "/", revision, offerUpdate, fault, regression = false } = {}) {
@@ -35,6 +51,7 @@ function testServer(name, { scope = "/", revision, offerUpdate, fault, regressio
       return update ? test.replace(/(APP_VERSION: "[^"]+)/, "$1+test") : test;
     }
     if (file === "js/config.js") body = config(body.toString());
+    if (base === "f497cf2" && file === "sw.js") body = previousWorker(base, name);
     if (!base && file === "sw.js") {
       // Only the TEST DB name and simulated version differ from the built shell.
       const original = fs.readFileSync("dist/js/config.js", "utf8");

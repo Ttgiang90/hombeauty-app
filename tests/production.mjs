@@ -13,13 +13,13 @@ test("dist contains only allowlisted runtime files, with no links or test tools"
   const actual = paths.filter(path => !lstatSync("dist/" + path).isDirectory());
   assert.deepEqual(actual.sort(), files);
   for (const file of files) {
-    assert.match(file, /^(?:index\.html|manifest\.json|sw\.js|css\/[\w-]+\.css|js\/(?:(?:screens|services)\/)?[\w-]+\.js|assets\/hom-beauty\.png|assets\/icons\/icon-(192|512)\.png)$/);
+    assert.match(file, /^(?:index\.html|manifest\.json|sw\.js|css\/[\w-]+\.css|js\/(?:(?:screens|services)\/)?[\w-]+\.js|assets\/hom-beauty\.png|assets\/icons\/icon-(32|180|192|512)\.png)$/);
     assert.doesNotMatch(file, /test|fixture|mock|spec/i);
     assert.ok(lstatSync("dist/" + file).isFile());
     if (file !== "sw.js") assert.deepEqual(readFileSync("dist/" + file), readFileSync(file));
   }
   assert.equal(CONFIG.DB_NAME, "HomBeautyApp");
-  assert.equal(CONFIG.APP_VERSION, "0.8.3.1-dev");
+  assert.equal(CONFIG.APP_VERSION, "0.8.4-dev");
   assert.deepEqual([CONFIG.DB_VERSION, CONFIG.FILE_DB_VERSION, CONFIG.BACKUP_VERSION], [3, 2, 1]);
 });
 
@@ -52,17 +52,20 @@ test("manifest, icons and HTML references resolve at the dedicated Pages root", 
   }
   assert.equal(manifest.display, "standalone");
   assert.match(html, /rel="manifest" href="\.\/manifest.json"/);
-  assert.match(html, /rel="apple-touch-icon"\s+href="\.\/assets\/icons\/icon-192.png"/);
+  assert.match(html, /rel="apple-touch-icon"\s+href="\.\/assets\/icons\/icon-180.png"/);
   for (const [, path] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
     assert.ok(path.startsWith("./") && files.includes(path.slice(2)), path);
+  }
+  assert.match(html, /rel="icon".*href="\.\/assets\/icons\/icon-32.png"/);
+  for (const size of [32, 180, 192, 512]) {
+    const png = readFileSync("dist/assets/icons/icon-" + size + ".png");
+    assert.equal(png.toString("hex", 0, 8), "89504e470d0a1a0a");
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size]);
   }
   for (const size of [192, 512]) {
     const icon = manifest.icons.find(i => i.sizes === `${size}x${size}`);
     assert.equal(icon.type, "image/png");
     assert.equal(icon.src, `./assets/icons/icon-${size}.png`);
-    const png = readFileSync("dist/" + icon.src);
-    assert.equal(png.toString("hex", 0, 8), "89504e470d0a1a0a");
-    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size]);
   }
 });
 

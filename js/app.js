@@ -1,3 +1,4 @@
+import { renderAssistant } from "./screens/assistant.js";
 import { mountIdentity } from "./identity.js";
 import { icon } from "./icons.js";
 import { renderCsv } from "./screens/csv-export.js";
@@ -206,6 +207,7 @@ function navigate(route, options = null) {
     options = resume?.options;
   }
   const routes = [
+    "assistant",
     "appointments", "book",
     "cards", "use-card", "card-detail", "sell-card",
     "calendar",
@@ -225,6 +227,7 @@ function navigate(route, options = null) {
   ];
 
   if (!routes.includes(route)) return;
+  if (!returning && route === "assistant" && state.route === route) return;
 
   if (
     route === "edit-finance" &&
@@ -241,17 +244,22 @@ function navigate(route, options = null) {
     menu = { scroll: window.scrollY,
       noteHeight: main.querySelector("[data-backup-status]").getBoundingClientRect().height };
   }
-  if (route === "more") {
-    if (!settingsDepth()) {
-      menu = null;
-      resume = { depth: back() ? 1 : 0, route: state.route,
-        options: leaveGuard?.context?.() ?? currentOptions,
-        editTarget: state.editTarget, scroll: window.scrollY };
-    }
+  if (returning && resume) {
+    state.editTarget = resume.editTarget;
+    menu = resume.menu;
+    resume = resume.parent;
+  } else if (route === "assistant" || (route === "more" && !settingsDepth())) {
+    // Preserve the workspace context across both header destinations, even
+    // when one is opened from inside the other. Only depth goes to history.
+    resume = { depth: workspaceDepth(), route: state.route,
+      options: leaveGuard?.context?.() ?? currentOptions,
+      editTarget: state.editTarget, scroll: window.scrollY, parent: resume, menu };
+    menu = null;
+  } else if (route === "more") {
     scroll = menu?.scroll;
+  } else if (!administration.includes(route) && !options?.origin && !options?.returnRoute) {
+    resume = null;
   }
-  if (returning) state.editTarget = resume?.editTarget;
-  if (!administration.includes(route) && !options?.origin && !options?.returnRoute) resume = null;
   currentOptions = options;
   leaveGuard = null;
 
@@ -520,6 +528,10 @@ function render(options) {
   let ready;
   switch (state.route) {
 
+    case "assistant":
+      leaveGuard = renderAssistant(main, options, navigate, toast, () => syncHistory());
+      break;
+
     case "calendar":
       ready = renderLedger(
         main,
@@ -653,9 +665,14 @@ function historyDepth(entry) {
 let position = historyDepth(history.state);
 let traversing = false;
 
+function workspaceDepth() {
+  if (state.route === "assistant") return (resume?.depth ?? 0) + (leaveGuard?.depth ?? 1);
+  return settingsDepth() || (back() ? 1 : 0);
+}
+
 function syncHistory(previous = position) {
   if (traversing) return;
-  const depth = settingsDepth() || (back() ? 1 : 0);
+  const depth = workspaceDepth();
   // A veto or a jump over a level can reuse the original forward entry.
   // Do not manufacture a new gesture-less entry inside popstate.
   const delta = Math.min(previous, depth) - position;
@@ -705,6 +722,7 @@ function onHistoryChange(event) {
 }
 
 function bindEvents() {
+  document.querySelector("header [data-route=assistant]").innerHTML = icon("sparkles");
   document.addEventListener(
     "click",
     event => {

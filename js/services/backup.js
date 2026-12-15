@@ -1,3 +1,4 @@
+import { assistantKey } from "../assistant.js";
 import { CONFIG } from "../config.js";
 import { openDB } from "../db.js";
 import { STORES } from "../migrations.js";
@@ -85,8 +86,11 @@ export async function createRescue() {
   return new File([...parts,"}}"], name, {type:"application/json"});
 }
 
-// Exclude settings (including the receipt itself) and local recovery state.
+// Preserve the exact historic input until a library exists. Preferences and
+// the receipt itself remain excluded. Only the saved content affects the hash.
 export function businessDigest({settings, ...business}) {
+  const library = settings?.find(row => row.key === assistantKey);
+  if (library) business[assistantKey] = library.value;
   return checksum({data:business});
 }
 

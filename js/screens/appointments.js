@@ -1,3 +1,5 @@
+import { copyText } from "./copy.js";
+import { savedAppointmentText } from "../services/assistant.js";
 import { CONFIG } from "../config.js";
 import { actionDock, icon } from "../icons.js";
 import { cards } from "../services/cards.js";
@@ -222,7 +224,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
         const badge = el("span", "badge", "Sắp tới");
         entries.set(row, badge);
         item.append(badge, ...summary(row, name));
-        root.append(item);
+        root.append(withCopies(item, row));
       }
       highlight();
       const timer = setInterval(() => {
@@ -230,6 +232,21 @@ export function renderAppointments(main, route, options, navigate, toast) {
         else highlight();
       }, 30000);
     });
+  }
+
+  function withCopies(content, row) {
+    if (row.status !== "pending" || row.transactionId) return content;
+    const wrapper = el("div", "appointment-actions");
+    const tools = el("div", "appointment-copy");
+    for (const [id, glyph, label] of [["confirm", "check", "Sao chép xác nhận lịch hẹn"],
+        ["remind", "bell", "Sao chép nhắc lịch hẹn"]]) {
+      const button = btn("", "btn-text", () => copyText(() => savedAppointmentText(row.id, id), toast));
+      button.innerHTML = icon(glyph);
+      button.setAttribute("aria-label", label);
+      tools.append(button);
+    }
+    wrapper.append(content, tools);
+    return wrapper;
   }
 
   function summary(row, name) {
@@ -246,7 +263,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
     heading("Chi tiết lịch hẹn", week);
     const box = el("div", "card appointment-row");
     box.append(el("span", "", formatDate(row.businessDate)), ...summary(row, name));
-    root.append(box);
+    root.append(withCopies(box, row));
     if (row.status === "completed" && row.transactionId) {
       root.append(btn("Xem giao dịch phục vụ", "btn-primary", () => {
         heading("Giao dịch phục vụ", () => detail(row, name));
