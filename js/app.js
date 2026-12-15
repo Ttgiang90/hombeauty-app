@@ -663,7 +663,7 @@ function workspaceDepth() {
     return (resume?.depth ?? 0) + main.querySelectorAll("[data-workspace-back]").length;
   }
   if (state.route === "edit-finance") {
-    return 1 + Number(currentOptions?.origin?.route === "customers") + Number(!!main.querySelector("form"));
+    return 1 + Number(currentOptions?.origin?.route === "customers") + Number(!!main.querySelector("form:not(dialog form)"));
   }
   return settingsDepth() || (back() ? 1 : 0);
 }

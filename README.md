@@ -1,4 +1,4 @@
-# Hôm Beauty · 0.9.5.1-dev
+# Hôm Beauty · 0.9.6-dev
 
 Ứng dụng cho một chủ salon. Chỉ dùng dữ liệu TEST trong đợt nghiệm thu này.
 
@@ -6,7 +6,11 @@
 - **Sao lưu** — Cuối ngày và trước khi cập nhật, vào Cài đặt → Sao lưu dữ liệu → Tạo bản sao lưu JSON. Kiểm tra tệp đã lưu ngoài ứng dụng. Giữ riêng tư vì JSON chưa mã hóa. CSV không dùng để khôi phục.
 - **Chuyển máy** — Ngừng ghi trên máy cũ, xuất JSON mới nhất. Trên máy mới mở cùng địa chỉ, dùng cùng phiên bản và sao lưu trước nếu có dữ liệu. Vào Cài đặt → Khôi phục dữ liệu → Chọn file khôi phục. Kiểm tra bản xem trước rồi xác nhận **thay toàn bộ dữ liệu**. Tải lại, so khách, tiền và lượt Gói với máy cũ. Giữ máy cũ và tệp gốc đến khi khớp.
 
-## [V0.9.5.1-dev · Customer Identity Refinement](docs/v0951/README.md)
+## [V0.9.6-dev · Customer Workflow](docs/v096/README.md) · chờ duyệt
+
+Tìm theo Gợi nhớ, tạo khách ngay khi phục vụ và dùng bút cạnh tên để cập nhật hồ sơ. Lưu hồ sơ độc lập với giao dịch, lịch và Gói.
+
+## [V0.9.5.1-dev · Customer Identity Refinement](docs/v0951/README.md) · đã nghiệm thu 4/4 ngày 15/12/2026
 
 Hồ sơ chỉ hiện biểu tượng kênh đã chọn. Dùng nút sao chép cạnh Zalo hoặc Facebook để lấy tên tài khoản, mặc định là tên khách. Trong Sao lưu dữ liệu, mở Xem thêm để xem hướng dẫn lưu vào iCloud Drive.
 

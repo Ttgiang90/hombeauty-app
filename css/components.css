@@ -682,18 +682,42 @@ body.modal-open {
 }
 
 dialog.quick-customer {
-  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  --pan: max(0px, var(--editor-inset, 0px) - var(--keyboard, 0px));
+  inset: calc(var(--safe-top) + var(--pan)) var(--safe-right)
+    calc(var(--safe-bottom) + var(--keyboard, 0px)) var(--safe-left);
+  padding: 0;
+  overflow: hidden;
   margin: auto;
   width: min(420px, calc(100% - 24px - var(--safe-left) - var(--safe-right)));
-  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px);
+  max-height: calc(100% - var(--editor-inset, 0px) - var(--safe-top) - var(--safe-bottom) - 24px);
   overscroll-behavior: contain;
   box-shadow: var(--shadow-md);
   color: var(--text);
 }
 
-dialog.quick-customer .card-title {
-  margin-bottom: var(--space-3);
+dialog.quick-customer form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--editor-inset, 0px) - var(--safe-top) - var(--safe-bottom) - 28px);
 }
+.customer-fields {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px 4px;
+  scroll-padding-block: 12px;
+}
+.customer-fields .form-group { margin-bottom: 8px; gap: 4px; }
+.customer-fields .card-title { margin-bottom: 8px; }
+.customer-fields .form-label { font-size: 14px; }
+.customer-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+}
+.customer-editor-actions .btn-primary { flex: 1; padding-inline: 5px; }
+.quick-customer [role=alert] { margin: 0; padding-inline: 16px; overflow-wrap: anywhere; }
 
 .form-hint[role="alert"]:not(:empty) {
   color: var(--danger);

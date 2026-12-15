@@ -1,3 +1,4 @@
+import { editableCustomer, appendReminder } from "./customer-editor.js";
 import { copyText } from "./copy.js";
 import { savedAppointmentText } from "../services/assistant.js";
 import { CONFIG } from "../config.js";
@@ -251,10 +252,13 @@ export function renderAppointments(main, route, options, navigate, toast) {
     return wrapper;
   }
 
-  function summary(row, name) {
+  function summary(row, name, onSaved) {
     const top = el("span", "screen-heading");
     top.append(el("strong", "", row.startTime), el("small", "", statuses[row.status]));
-    const nodes = [top, withFaceMark(el("strong", "", name), profiles.get(row.customerId))];
+    const customer = profiles.get(row.customerId);
+    const nodes = [top, customer && onSaved
+      ? editableCustomer(customer, { onSaved })
+      : withFaceMark(el("strong", "", name), customer)];
     for (const item of row.plannedServices) nodes.push(el("span", "", serviceLabel(item)));
     if (row.note) nodes.push(el("span", "text-secondary", row.note));
     return nodes;
@@ -264,7 +268,10 @@ export function renderAppointments(main, route, options, navigate, toast) {
     detailId = row.id;
     heading("Chi tiết lịch hẹn", week);
     const box = el("div", "card appointment-row");
-    box.append(el("span", "", formatDate(row.businessDate)), ...summary(row, name));
+    const refreshChoices = [];
+    box.append(el("span", "", formatDate(row.businessDate)), ...summary(row, name, () => {
+      for (const refresh of refreshChoices) refresh();
+    }));
     root.append(withCopies(box, row));
     if (row.status === "completed" && row.transactionId) {
       root.append(btn("Xem giao dịch phục vụ", "btn-primary", () => {
@@ -277,7 +284,10 @@ export function renderAppointments(main, route, options, navigate, toast) {
             }
             const owner = customers.find(c => c.id === transaction.customerId);
             root.append(el("h3", "", formatDate(transaction.businessDate)),
-              withFaceMark(el("p", "", (transaction.cardId ? "Chủ gói · " : "") + (owner?.name || "Khách lẻ")), owner));
+              owner ? editableCustomer(owner, {
+                prefix: transaction.cardId ? "Chủ gói · " : "",
+                onSaved: saved => profiles.set(saved.id, saved)
+              }) : el("p", "", transaction.customerId ? "Hồ sơ không khả dụng" : "Khách lẻ"));
             for (const item of items) root.append(el("p", "", serviceLabel(item) + " × " + item.quantity));
             root.append(el("strong", "", "Thực thu " + formatMoney(transaction.receivedAmount)));
           });
@@ -302,10 +312,16 @@ export function renderAppointments(main, route, options, navigate, toast) {
         const target = owner.id === row.customerId ? panel : shared;
         const choice = btn("", "btn-text btn-block", () =>
           navigate("use-card", { id: card.id, appointment: row, onBack, ownerId: owner.id }));
-        const label = withFaceMark(el("span", "", owner.name), owner);
-        label.append(" · " + serviceLabel(card) + " · Còn " + card.remainingSessions +
-          " lượt · Mua " + formatDate(card.purchaseDate));
-        choice.append(label);
+        function refresh() {
+          const profile = profiles.get(owner.id) ?? owner;
+          const label = withFaceMark(el("span", "", profile.name), profile);
+          appendReminder(label, profile);
+          label.append(" · " + serviceLabel(card) + " · Còn " + card.remainingSessions +
+            " lượt · Mua " + formatDate(card.purchaseDate));
+          choice.replaceChildren(label);
+        }
+        refresh();
+        if (owner.id === row.customerId) refreshChoices.push(refresh);
         target.append(choice);
       }
       if (shared.childElementCount > 1) panel.append(shared);

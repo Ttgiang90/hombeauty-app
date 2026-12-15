@@ -1,11 +1,13 @@
-# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.39
+# HÔM BEAUTY – DEVELOPMENT ROADMAP V1.40
 
 Ngày cập nhật: 15/12/2026 (UTC)
 Repository: hombeauty-app
 Mục tiêu phát hành: V1.0
 Database version: 3
 
-**Giai đoạn hiện tại · [V0.9.5.1-dev · Customer Identity Refinement](docs/v0951/README.md)**
+**Giai đoạn hiện tại · [V0.9.6-dev · Customer Workflow](docs/v096/README.md) · chờ duyệt**
+
+[V0.9.5.1-dev · Customer Identity Refinement](docs/v0951/README.md) đã nghiệm thu 4/4 ngày 15/12/2026 tại `6cda60b`.
 
 [V0.8.1.1 – Design System Foundation](docs/v0811/README.md) đã vào `main` qua [PR #41](https://github.com/Ttgiang90/hombeauty-app/pull/41) tại `3480df0`. Chủ sản phẩm xác nhận **nghiệm thu iPhone 3/3**.
 
@@ -28,8 +30,8 @@ Chủ sản phẩm đã chấp nhận V0.8 tại [PR #49](https://github.com/Ttg
 **Đã hoàn thành V0.1–V0.7.** Chủ sản phẩm chốt V0.7 sau [nghiệm thu E đạt 2/2](#e--nghiệm-thu-tổng-hợp). Xem [kế hoạch tinh chỉnh giao diện](#10-milestone-08--v08).
 
 Tài liệu tham chiếu:
-- MASTER_CONTEXT.md V1.38
-- TECHNICAL_SPEC.md V1.38
+- MASTER_CONTEXT.md V1.39
+- TECHNICAL_SPEC.md V1.39
 
 ## V0.7.5 – Kết quả kiểm toán và quyết định của chủ sản phẩm
 
@@ -829,6 +831,10 @@ Tiêu chí nghiệm thu:
 
 ## 11. MILESTONE 09 – V0.9
 
+### V0.9.6-dev · Customer Workflow
+
+Tạo khách đủ thông tin, sửa tại chỗ và tìm theo Gợi nhớ trong một PR source. Chờ chủ sản phẩm duyệt và nghiệm thu thiết bị. [Ảnh và kiểm tra TEST](docs/v096/README.md).
+
 ### V0.9.5-dev · Minimal Soft Luxury
 
 Kế thừa V0.9.4-dev đã nghiệm thu 4/4 ngày 15/12/2026 tại `0a9567d`. Phạm vi A–I và nghiệm thu J nằm trong [một bản tổng hợp](docs/v095/README.md). Quy tắc hạng hiện hành tại mục 10.5 và 13.4 của TECHNICAL_SPEC thay thế quy tắc lịch sử V0.6.4. Chờ nghiệm thu trên thiết bị thật và duyệt riêng trước khi phát hành.
@@ -985,7 +991,7 @@ Ttgiang90/hombeauty-app.
 GitHub Pages cũ giữ B3 đã nghiệm thu (0.7.5.3-dev):
 https://ttgiang90.github.io/hombeauty-app/
 
-**Giai đoạn hiện tại · [V0.9.5.1-dev · Customer Identity Refinement](docs/v0951/README.md)**
+**Giai đoạn hiện tại · [V0.9.6-dev · Customer Workflow](docs/v096/README.md) · chờ duyệt**
 
 Đích TEST riêng đang ở V0.8.4.1 (run 49456675887 PASS)
 https://hombeauty-app.github.io/
@@ -1043,4 +1049,4 @@ Các mốc phiên bản là kế hoạch phát triển,
 có thể điều chỉnh thứ tự kỹ thuật
 nếu cần bảo đảm tính toàn vẹn dữ liệu.
 
-END OF DEVELOPMENT ROADMAP V1.39
+END OF DEVELOPMENT ROADMAP V1.40

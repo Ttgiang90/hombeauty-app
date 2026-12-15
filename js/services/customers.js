@@ -80,6 +80,13 @@ export function validateChannels(value, name) {
 
 /* CUSTOMER VALIDATION */
 
+export function validateReminder(value) {
+  if (typeof value !== "string" || /[\r\n\u0085\u2028\u2029]/.test(value)) {
+    fail("Gợi nhớ chỉ được nhập một dòng");
+  }
+  return validateOptionalText(value, "Gợi nhớ", 80);
+}
+
 function buildCustomer(input, previous) {
   const timestamp = nextRevision(previous);
 
@@ -91,11 +98,12 @@ function buildCustomer(input, previous) {
 
   const phone = validatePhone(input.phone ?? previous?.phone ?? "");
 
-  const note = validateOptionalText(
-    input.note ?? previous?.note ?? "",
-    "Ghi chú chung",
-    5000
-  );
+  const reminder = validateReminder(input.reminder === undefined ? previous?.reminder ?? "" : input.reminder);
+
+  // Do not reformat an untouched imported note on an unrelated edit.
+  const rawNote = input.note ?? previous?.note ?? "";
+  const trimmedNote = validateOptionalText(rawNote, "Ghi chú chung", 5000);
+  const note = rawNote === previous?.note ? rawNote : trimmedNote;
 
   const isKnownCustomer = validateBoolean(
     input.isKnownCustomer ??
@@ -125,6 +133,7 @@ function buildCustomer(input, previous) {
     // Keep unmarked legacy profiles and their audit copies the same size.
     ...(faceRegistered || previous?.faceRegistered ? { faceRegistered } : {}),
     channels,
+    ...(reminder || previous?.reminder !== undefined ? { reminder } : {}),
     note,
 
     createdAt:
@@ -152,6 +161,7 @@ export function matchesCustomer(
   const fields = [
     customer.name,
     customer.phone,
+    customer.reminder,
 
     ...(customer.channels || [])
       .map(row => row.accountName)

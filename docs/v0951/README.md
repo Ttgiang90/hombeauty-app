@@ -1,6 +1,6 @@
 # Hôm Beauty V0.9.5.1-dev · Customer Identity Refinement
 
-Bản chờ duyệt trên source từ V0.9.5-dev `811a155`. Giữ nguyên DB, JSON, phân hạng và nghiệp vụ. Trước khi cập nhật, xuất JSON và kiểm tra tệp thực sự có trong Tệp. JSON chứa dữ liệu cá nhân chưa mã hóa. Quyền lưu trữ lâu dài không thay thế sao lưu.
+Đã nghiệm thu 4/4 ngày 15/12/2026 tại `6cda60b`. Kế thừa V0.9.5-dev `811a155`. Giữ nguyên DB, JSON, phân hạng và nghiệp vụ. Trước khi cập nhật, xuất JSON và kiểm tra tệp thực sự có trong Tệp. JSON chứa dữ liệu cá nhân chưa mã hóa. Quyền lưu trữ lâu dài không thay thế sao lưu.
 
 **Ảnh Chromium từ DB TEST** · [Khách hàng](customers.png) · [Ghi thu](income.png) · [Hồ sơ](profile.png) · [Lưu trữ](storage.png)
 

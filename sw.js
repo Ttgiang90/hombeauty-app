@@ -1,6 +1,6 @@
-// V0.9.5.1-dev. scripts/build.mjs supplies BUILD_ID and HASHES in dist/sw.js.
+// V0.9.6-dev. scripts/build.mjs supplies BUILD_ID and HASHES in dist/sw.js.
 const CACHE_PREFIX = "hombeauty-app-";
-const CACHE_NAME = CACHE_PREFIX + "v0.9.5.1-dev-d3-" + BUILD_ID;
+const CACHE_NAME = CACHE_PREFIX + "v0.9.6-dev-d3-" + BUILD_ID;
 const BASE_URL = new URL("./", self.location.href);
 const HOME_URL = new URL("./index.html", BASE_URL).href;
 const FILES = new Map(Object.entries(HASHES).map(([path, hash]) =>

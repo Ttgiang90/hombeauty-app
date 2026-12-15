@@ -548,6 +548,8 @@ export function createCardService(databaseProvider = openDB) {
               throw new ValidationError("Liên kết gói không hợp lệ");
             }
             card.ownerName = owner.result.name;
+            card.ownerPhone = owner.result.phone;
+            card.ownerReminder = owner.result.reminder;
             card.faceRegistered = owner.result.faceRegistered;
             card.channels = owner.result.channels;
             if (template) card.messageTemplate = assistantView(template.result).value.business[2].text;
