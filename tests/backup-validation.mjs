@@ -44,7 +44,7 @@ test("empty and linked backup; validation does not mutate", async()=>{
 });
 test("envelope and integrity failures",async()=>{
   await assert.rejects(validateBackupText("not JSON"));
-  for(const changes of [{appId:"other"},{backupVersion:2},{dbVersion:3},{exportedAt:"yesterday"}])
+  for(const changes of [{appVersion:"0.9.0-rc.1x"},{appId:"other"},{backupVersion:2},{dbVersion:3},{exportedAt:"yesterday"}])
     await assert.rejects(validateBackupText(await envelope(fixture(),changes)));
   const e=JSON.parse(await envelope()); e.data.expenses[0].amount++;
   await assert.rejects(validateBackupText(JSON.stringify(e)),/Checksum/);

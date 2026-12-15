@@ -1,9 +1,9 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.37
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.38
 
 Ngày: 15/12/2026 (UTC)
-Tham chiếu: MASTER_CONTEXT.md V1.37 và ROADMAP.md V1.38
+Tham chiếu: MASTER_CONTEXT.md V1.38 và ROADMAP.md V1.39
 
-**Giai đoạn hiện tại · [V0.8.4.1 – Ergonomic Refinement](ROADMAP.md#10-milestone-08--v08)**
+**Giai đoạn hiện tại · [V0.9 Release Candidate · 0.9.0-rc.1](ROADMAP.md#11-milestone-09--v09)**
 
 Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety** sau khi nghiệm thu **2/2** trên [bản TEST `0.7.5.7.1-dev`](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49153910484) từ [PR #39](https://github.com/Ttgiang90/hombeauty-app/pull/39) tại `a32f6b1`.
 
@@ -26,7 +26,7 @@ Ngày 13/12/2026, chủ sản phẩm chính thức chốt **V0.7 – Data Safety
 
 [V0.8.4 – Trợ lý Hôm Beauty](docs/v084/README.md) đã vào main qua [PR #48](https://github.com/Ttgiang90/hombeauty-app/pull/48) tại `3c4a004748a03753da8c73b88ff626da15fa840d`. [CI nguồn 49438685967](https://github.com/Ttgiang90/hombeauty-app/actions/runs/49438685967), [CI release 49439487885](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49439487885) và [TEST 49440377431](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49440377431) đều PASS. Chủ sản phẩm đã trải nghiệm trên iPhone, chưa xác nhận nghiệm thu chính thức 3/3. Icon màn hình chính iPhone vẫn chưa đổi.
 
-[V0.8.4.1 – Ergonomic Refinement](docs/v0841/README.md) · `0.8.4.1-dev` trên `codex/v0841-ergonomic-refinement`. Chờ chủ sản phẩm duyệt. Chưa merge, đồng bộ release, triển khai hoặc nghiệm thu thiết bị.
+Chủ sản phẩm đã chấp nhận V0.8 tại [PR #49](https://github.com/Ttgiang90/hombeauty-app/pull/49), `63a7812d42bc334619a8146611f89e6b87b0d078`. [TEST 49456675887](https://github.com/hombeauty-app/hombeauty-app.github.io/actions/runs/49456675887) PASS. [Hướng dẫn nhanh](README.md).
 
 **Đã hoàn thành V0.1–V0.7 trong phạm vi đã thống nhất.** Chủ sản phẩm xác nhận hoàn thành V0.5 – Appointments ngày 12/12/2026. **V0.5.4 – Refund Engine & UI** đã vào `main` qua PR #15 tại `47e949d`, chủ sản phẩm nghiệm thu iPhone 5/5. V0.5.4.1 đã vào `main` qua PR #16 tại `44e73b7`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.1 – Report Engine** đã vào `main` qua PR #17 tại `a12d35b`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.2 – Financial Reports** đã vào `main` qua PR #18 tại `64eca6d`, chủ sản phẩm nghiệm thu iPhone 3/3. **V0.6.3 – Service Reports** đã vào `main` qua PR #19 tại `dd2dc75`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.4 – Customer Reports & Customer Ranking** đã vào `main` qua PR #20 tại `a5bebb0`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5 – KPI & Report Export** đã vào `main` qua PR #21 tại `ae98769`, chủ sản phẩm nghiệm thu iPhone 2/2. **V0.6.5.1 – KPI Progress Tracking** đã vào `main` qua PR #22 tại `daabcbe`. Chủ sản phẩm nghiệm thu iPhone 2/2. **Milestone V0.6 đã hoàn thành.**
 
@@ -1289,6 +1289,8 @@ Dùng chung cho thu, chi, bán và sử dụng thẻ, chênh lệch, dịch vụ
 
 **V0.8.1.2** dùng PNG trong suốt `assets/hom-beauty.png` làm mặt nạ CSS theo `--primary` trong header 48px cộng safe area. Màu nền nhấn `--accent` và chữ `--on-accent` tách khỏi màu chữ chức năng. Giữ bảng màu tối. [Bảng màu và ảnh](docs/v0812/README.md). Build 44 file theo `scripts/production.json`, gồm cả PNG và module tiền. Cache `hombeauty-app-v0.8.1.2-d3-<BUILD_ID>`. Không đổi DB, backup hay cơ chế kiểm tra hash.
 
+**0.9.0-rc.1** dùng cache `hombeauty-app-v0.9.0-rc.1-d3-<BUILD_ID>`. Validator chấp nhận thêm đúng chuỗi phiên bản RC này. Giữ DB v3 (16 store), JSON v1/DB v2 và checksum. V0.8.4.1 không đọc được JSON mang phiên bản RC, cần giữ bản sao trước cập nhật.
+
 **V0.8.4.1** dùng `hombeauty-app-v0.8.4.1-d3-<BUILD_ID>` và 53 tệp production. Logo gốc `assets/hom-beauty.png` không đổi, dùng mask theo --primary. Xuất PNG vuông từ mặt nạ cùng tỷ lệ với màu Pink --primary (#89445f) và --primary-soft (#fbeef3). Favicon 32, apple-touch-icon 180, manifest 192 và 512. Giữ ID, scope, start_url và cơ chế cập nhật. Icon hệ điều hành không đổi theo theme.
 
 **V0.8.3.1** dùng `hombeauty-app-v0.8.3.1-d3-<BUILD_ID>`. Trường `version` của manifest khớp `CONFIG.APP_VERSION`. Giữ nguyên id, scope, start_url, danh sách 46 tệp và quy trình cập nhật.
@@ -1703,4 +1705,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.37
+END OF TECHNICAL SPECIFICATION V1.38

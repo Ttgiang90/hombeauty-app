@@ -15,7 +15,7 @@ function testConfig(source, name) {
 
 const sha256 = data => createHash("sha256").update(data).digest("hex");
 const buildId = fs.readFileSync("dist/sw.js", "utf8").match(/^const BUILD_ID = "([a-f0-9]{64})";/)[1];
-const currentCache = "hombeauty-app-v0.8.4.1-d3-" + buildId;
+const currentCache = "hombeauty-app-v0.9.0-rc.1-d3-" + buildId;
 
 // Releases since D3 have no runnable worker in source. Rebuild the hash
 // table against that revision, substituting only the TEST database name.
@@ -51,7 +51,7 @@ function testServer(name, { scope = "/", revision, offerUpdate, fault, regressio
       return update ? test.replace(/(APP_VERSION: "[^"]+)/, "$1+test") : test;
     }
     if (file === "js/config.js") body = config(body.toString());
-    if (["f497cf2", "3c4a004"].includes(base) && file === "sw.js") body = previousWorker(base, name);
+    if (["f497cf2", "3c4a004", "63a7812"].includes(base) && file === "sw.js") body = previousWorker(base, name);
     if (!base && file === "sw.js") {
       // Only the TEST DB name and simulated version differ from the built shell.
       const original = fs.readFileSync("dist/js/config.js", "utf8");
