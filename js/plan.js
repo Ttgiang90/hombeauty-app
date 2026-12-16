@@ -1,10 +1,11 @@
 import { validateMonth, validateMoney } from "./validation.js";
 
 const prefix = "businessPlan:";
-export const isPlanKey = key => typeof key === "string" && key.startsWith(prefix);
+export const sharedKey = "businessSettings";
+export const isPlanKey = key => key === sharedKey || typeof key === "string" && key.startsWith(prefix);
 
 function check(ok) {
-  if (!ok) throw Error("Dự toán không hợp lệ. Kiểm tra tháng, tên khoản chi, số tiền và tỷ lệ.");
+  if (!ok) throw Error("Dự toán không hợp lệ. Kiểm tra tên khoản chi, số tiền và tỷ lệ.");
 }
 
 export function planKey(month) {
@@ -26,6 +27,14 @@ export function validatePlan(row) {
   uuid(row.revision);
   check(typeof row.updatedAt === "string" && Number.isFinite(Date.parse(row.updatedAt)) &&
     new Date(row.updatedAt).toISOString() === row.updatedAt);
+  if (row.key === sharedKey) {
+    if (row.value !== null) {
+      check(row.value?.version === 2);
+      project(row.value);
+    }
+    return row;
+  }
+  check(row.value?.version === 1);
   project(row.value);
   check(row.key === planKey(row.value.month));
   return row;
@@ -39,10 +48,11 @@ export function parseRate(text) {
 
 // Basis points and integer đồng. Derived thresholds can exceed MAX_SAFE_INTEGER.
 export function project(plan) {
-  fields(plan, ["version", "month", "fixed", "rate", "owner", "average"]);
+  const names = ["version", "fixed", "rate", "owner", "average"];
+  fields(plan, plan?.version === 1 ? [...names, "month"] : names);
   const { version, month, fixed, rate, owner, average } = plan;
-  planKey(month);
-  check(version === 1 && Number.isInteger(rate) && rate >= 0 && rate < 10000);
+  if (version === 1) planKey(month);
+  check((version === 1 || version === 2) && Number.isInteger(rate) && rate >= 0 && rate < 10000);
   for (const amount of [owner, average]) if (amount !== null) validateMoney(amount, "Số tiền", true);
   check(Array.isArray(fixed) && fixed.length > 0);
   const ids = new Set();

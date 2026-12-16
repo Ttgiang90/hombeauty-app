@@ -165,7 +165,7 @@ async function run(page) {
   await title("Cẩm nang");
   assert.equal(await main.locator("details").nth(4).evaluate(topic => topic.open), true);
   await page.goBack();
-  await click("Thiết lập dự toán");
+  await click("Thiết lập kinh doanh");
   await main.locator(".plan-editor").waitFor();
   await shot();
   const rate = main.getByLabel(/Chi biến đổi/);
@@ -195,53 +195,64 @@ async function run(page) {
   await page.click(".health-link");
   await click("Tháng sau");
   await main.getByText("Tháng chưa diễn ra").waitFor();
-  await click("Thiết lập dự toán");
-  accept();
-  await click("Dùng dự toán tháng trước");
+  await click("Thiết lập kinh doanh");
+  await title("Thiết lập kinh doanh");
   assert.equal(await rate.inputValue(), "15");
+  assert.doesNotMatch(await main.innerText(), /Dùng dự toán tháng trước|Tháng 01\/2027/);
   assert.deepEqual(await snapshot(page), after);
-  accept();
-  await click("Hủy");
-  await main.getByText("Chưa thiết lập").waitFor();
-  await click("Thiết lập dự toán");
-  accept();
-  await click("Dùng dự toán tháng trước");
   await rate.fill("0");
   accept();
   await click("Lưu");
   assert.match(await projection.innerText(), /8\.000\.000/);
   assert.equal(await projection.locator("progress").count(), 0);
-  await click("Thiết lập dự toán");
+  await click("Thiết lập kinh doanh");
   await rate.fill("12,35");
   accept();
   await click("Lưu");
   await main.getByText("12,35%").waitFor();
-  await click("Thiết lập dự toán");
-  accept();
-  await click("Xóa dự toán");
-  await main.getByText("Chưa thiết lập").waitFor();
   await click("Tháng trước");
-  assert.match(await projection.innerText(), /9\.411\.765/);
+  await main.getByText("12,35%").waitFor();
+  await click("Thiết lập kinh doanh");
+  accept();
+  await click("Xóa thiết lập");
+  await main.getByText("Chưa thiết lập").waitFor();
   const checked = await page.evaluate(async () => {
-    const { savePlan, readPlan, planState } = await import("/js/services/plans.js");
+    const { savePlan, planState } = await import("/js/services/plans.js");
     const { createBackup } = await import("/js/services/backup.js");
-    const { updateRecord, deleteRecord } = await import("/js/db.js");
-    const row = await readPlan("2026-12");
-    const month = "2026-11";
-    const plan = { ...row.value, month };
-    const writes = await Promise.allSettled([savePlan(month, plan, null), savePlan(month, plan, null)]);
+    const { openDB, updateRecord, deleteRecord } = await import("/js/db.js");
+    const deleted = await planState();
+    if (deleted.row || !deleted.revision) throw Error("Missing delete revision");
+    // Simulate the settings store left by 0.9.8.1, with an older month edited last.
+    const tx = (await openDB()).transaction("settings", "readwrite");
+    const store = tx.objectStore("settings");
+    store.delete("businessSettings");
+    const legacy = ["2026-12", "2026-11"].map((month, i) => ({
+      key: "businessPlan:" + month, revision: crypto.randomUUID(), updatedAt: new Date(1000 + i).toISOString(),
+      value: { version: 1, month, fixed: [{ id: crypto.randomUUID(), label: "Thuê TEST", amount: 8000000 }],
+        rate: i ? 1500 : 0, owner: 7000000, average: 100000 }
+    }));
+    legacy.forEach(row => store.put(row));
+    await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onabort = reject; });
+    const { row, revision } = await planState();
+    const plan = row.value;
+    if (plan.rate !== 1500 || "month" in plan) throw Error("Migration");
+    await savePlan(null, revision);
+    const cleared = await planState();
+    if (cleared.row) throw Error("Legacy plan resurfaced");
+    const writes = await Promise.allSettled([savePlan(plan, cleared.revision), savePlan(plan, cleared.revision)]);
     if (writes.filter(r => r.status === "fulfilled").length !== 1) throw Error("Race");
     for (const op of [() => updateRecord("settings", row), () => deleteRecord("settings", row.key),
-      () => savePlan(month, null, row.revision),
-      () => savePlan("2027-01", { ...plan, month: "2027-01" }, null)]) {
+      () => savePlan(null, revision), () => savePlan(plan, null)]) {
       let rejected = false;
       try { await op(); } catch { rejected = true; }
       if (!rejected) throw Error("Bypass");
     }
-    const deleted = await planState("2027-01");
-    if (deleted.row || !deleted.revision) throw Error("Missing delete revision");
     window.full = await createBackup();
-    return JSON.parse(await full.text()).data;
+    const data = JSON.parse(await full.text()).data;
+    for (const old of legacy) {
+      if (!data.settings.some(item => JSON.stringify(item) === JSON.stringify(old))) throw Error("Lost legacy data");
+    }
+    return data;
   });
   await click("Tháng trước");
   assert.match(await projection.innerText(), /-1,6%/);
@@ -263,7 +274,7 @@ async function run(page) {
   await page.evaluate(text => window.full = new File([text], "plans.json"), full);
   assert.deepEqual(await restore("full"), [checked, old]);
   assert.deepEqual(errors, []);
-  console.log("Health TEST: monthly plans, cutoffs, cards, refunds, distinct profiles, drafts, race, snapshots and offline restore OK");
+  console.log("Health TEST: shared settings, cutoffs, cards, refunds, distinct profiles, drafts, race, snapshots and offline restore OK");
 }
 
 server.listen(0, "127.0.0.1", async () => {

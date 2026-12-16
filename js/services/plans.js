@@ -1,60 +1,44 @@
-import { guarded, openDB, getById, getAll, writeFailure } from "../db.js";
+import { guarded, openDB, getAll, writeFailure } from "../db.js";
 import { createId, now } from "../utils.js";
-import { planKey, isPlanKey, validatePlan } from "../plan.js";
+import { sharedKey, isPlanKey, validatePlan } from "../plan.js";
 
-// As for KPI, an empty form opened before a create/delete must go stale.
-const clockKey = month => ["planRevision", month];
-
-export async function planState(month) {
-  const key = planKey(month);
-  const db = await openDB();
-  const { row, clock } = await new Promise((resolve, reject) => {
-    const tx = db.transaction(["settings", "localState"]);
-    const row = tx.objectStore("settings").get(key);
-    const clock = tx.objectStore("localState").get(clockKey(month));
-    tx.onabort = () => reject(tx.error);
-    tx.oncomplete = () => resolve({ row: row.result, clock: clock.result });
-  });
-  if (row) validatePlan(row);
-  return { row, revision: row?.revision ?? clock ?? null };
+// Resolve legacy backups on read without changing their rows or backup receipts.
+// A saved null prevents deleted settings from resurfacing after restore.
+function resolvePlan(settings) {
+  const shared = settings.find(row => row.key === sharedKey);
+  if (shared) {
+    validatePlan(shared);
+    return { row: shared.value === null ? null : shared, revision: shared.revision };
+  }
+  const latest = settings.filter(row => isPlanKey(row.key)).map(validatePlan)
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt) || b.key.localeCompare(a.key))[0];
+  if (!latest) return { row: null, revision: null };
+  const { month, ...value } = latest.value;
+  const row = { ...latest, key: sharedKey, value: { ...value, version: 2 } };
+  return { row, revision: latest.revision };
 }
 
-export async function readPlan(month) {
-  const row = await getById("settings", planKey(month));
-  return row ? validatePlan(row) : null;
+export async function planState() {
+  return resolvePlan(await getAll("settings"));
 }
 
-export async function earlierPlan(month) {
-  const key = planKey(month);
-  const row = (await getAll("settings")).filter(row => isPlanKey(row.key) && row.key < key)
-    .sort((a, b) => a.key < b.key ? -1 : 1).at(-1);
-  return row ? validatePlan(row).value : null;
-}
-
-export async function savePlan(month, value, expectedRevision) {
-  const key = planKey(month);
-  const row = value === null ? null : validatePlan({ key, revision: createId(), updatedAt: now(),
+export async function savePlan(value, expectedRevision) {
+  const row = validatePlan({ key: sharedKey, revision: createId(), updatedAt: now(),
     value: structuredClone(value) });
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const tx = guarded(db, "settings", "readwrite", reject);
     const store = tx.objectStore("settings");
-    const local = tx.objectStore("localState");
-    const clock = local.get(clockKey(month));
     let failure;
     tx.oncomplete = () => resolve(row);
     tx.onabort = () => reject(failure || tx.error || Error("Không thể lưu dự toán."));
-    store.get(key).onsuccess = ({ target }) => {
+    store.getAll().onsuccess = ({ target }) => {
       try {
-        const revision = target.result ? validatePlan(target.result).revision : clock.result ?? null;
-        if (revision !== expectedRevision || (!row && !target.result)) {
-          throw Error("Dự toán đã thay đổi. Hãy ghi lại nội dung rồi mở lại tháng này.");
+        const current = resolvePlan(target.result);
+        if (current.revision !== expectedRevision || (!value && !current.row)) {
+          throw Error("Thiết lập đã thay đổi. Hãy ghi lại nội dung rồi mở lại thiết lập.");
         }
-        if (row) store.put(row);
-        else {
-          store.delete(key);
-          local.put(createId(), clockKey(month));
-        }
+        store.put(row);
       } catch (error) {
         failure = writeFailure(error);
         tx.abort();
