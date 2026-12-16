@@ -64,16 +64,16 @@ const SEED_KEY = "catalogSeedV1";
 
 /* ATOMIC CATALOG TRANSACTION */
 
-async function runCatalog(mode, action) {
+async function runCatalog(mode, action, extra = []) {
   const db = await openDB();
 
   return new Promise((resolve, reject) => {
     const names = [
-      ...CATALOG_STORES,
+      ...CATALOG_STORES, ...extra,
       "settings"
     ];
 
-    if (mode === "readwrite") {
+    if (mode === "readwrite" && !names.includes("auditLogs")) {
       names.push("auditLogs");
     }
 
@@ -81,7 +81,7 @@ async function runCatalog(mode, action) {
 
     const data = {};
 
-    let remaining = CATALOG_STORES.length + 1;
+    let remaining = CATALOG_STORES.length + extra.length + 1;
     let result;
     let failure = null;
 
@@ -111,7 +111,7 @@ async function runCatalog(mode, action) {
       }
     }
 
-    for (const name of CATALOG_STORES) {
+    for (const name of [...CATALOG_STORES, ...extra]) {
       const request = tx
         .objectStore(name)
         .getAll();
@@ -423,6 +423,11 @@ export async function saveCatalogItem(
       if (editing) {
         store.put(record);
       } else {
+        // Replaying a create after permanent deletion must not revive the ID.
+        const prior = tx.objectStore("auditLogs").index("entityId").getAll(id);
+        prior.onsuccess = () => {
+          if (prior.result.some(row => row.entityType === ENTITY_TYPES[storeName])) tx.abort();
+        };
         store.add(record);
       }
 
@@ -452,6 +457,37 @@ export function setCatalogItemActive(
     id: validateId(id),
     isActive: validateBoolean(isActive)
   });
+}
+
+// Include past versions and trash in the same guarded transaction as the delete.
+const referenceFields = {
+  serviceGroups: "groupId", services: "serviceId", serviceVariants: "variantId"
+};
+
+function references(value, field, id) {
+  if (!value || typeof value !== "object") return false;
+  return value[field] === id || Object.values(value).some(child => references(child, field, id));
+}
+
+export function deleteCatalogItem(store, id, expectedUpdatedAt) {
+  validateStoreName(store);
+  const field = referenceFields[store];
+  if (!field) throw new ValidationError("Không thể xóa danh mục này");
+  validateId(id);
+  return runCatalog("readwrite", (tx, data) => {
+    const item = data[store].find(row => row.id === id);
+    if (!item || item.updatedAt !== expectedUpdatedAt)
+      throw new ValidationError("Danh mục đã thay đổi. Hãy tải lại.");
+    if (data.services.some(row => row.groupId === id && store === "serviceGroups") ||
+        data.serviceVariants.some(row => row.serviceId === id && store === "services"))
+      throw new ValidationError("Còn mục con, kể cả mục ẩn. Hãy chuyển hoặc xử lý từng mục trước.");
+    const used = [data.transactions, data.transactionItems, data.cards, data.appointments,
+      data.cardUsages, data.auditLogs.filter(row => !Object.values(ENTITY_TYPES).includes(row.entityType))];
+    if (references(used, field, id))
+      throw new ValidationError("Mục đã có lịch sử nghiệp vụ. Chỉ có thể ẩn.");
+    tx.objectStore(store).delete(id);
+    writeAudit(tx, store, "delete", item, null);
+  }, ["transactions", "transactionItems", "cards", "appointments", "cardUsages", "auditLogs"]);
 }
 
 /* ACTIVE SERVICE OPTIONS */

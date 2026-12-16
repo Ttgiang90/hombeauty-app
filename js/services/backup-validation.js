@@ -260,6 +260,10 @@ export function validateRecords(data) {
       (before.status === "completed" && after.status === "pending");
   }
 
+  const catalogTypes = new Set(["serviceGroup", "service", "serviceVariant"]);
+  const deletedCatalog = new Set(data.auditLogs
+    .filter(row => row.action === "delete" && catalogTypes.has(row.entityType))
+    .map(row => row.entityType + "/" + row.entityId));
   const created = new Set();
   const reopened = new Map();
   each("auditLogs", row => {
@@ -268,14 +272,15 @@ export function validateRecords(data) {
     validateEnum(entityType, Object.keys(auditStores), "Loại bản ghi audit");
     const actions = ["create", "update"];
     if (entityType === "appointment") actions.push("cancel");
-    if (entityType === "monthlyGoal") actions.push("delete");
+    if (entityType === "monthlyGoal" || catalogTypes.has(entityType)) actions.push("delete");
     if (["transaction","expense","card","cardUsage"].includes(entityType)) actions.push("delete","restore");
     validateEnum(action, actions);
-    const removedGoal = entityType === "monthlyGoal" && action === "delete";
-    assert((before === null) === (action === "create") && (after === null) === removedGoal, "Sai trạng thái trước hoặc sau thao tác");
+    const hardDelete = (entityType === "monthlyGoal" || catalogTypes.has(entityType)) && action === "delete";
+    assert((before === null) === (action === "create") && (after === null) === hardDelete, "Sai trạng thái trước hoặc sau thao tác");
     const current = maps[auditStores[entityType]].get(entityId);
-    // Only KPI deletion removes the entity itself.
-    assert(current || entityType === "monthlyGoal", "Không tìm thấy bản ghi của audit");
+    const removed = deletedCatalog.has(entityType + "/" + entityId);
+    if (removed) assert(!current);
+    assert(current || removed || entityType === "monthlyGoal", "Không tìm thấy bản ghi của audit");
     if (action === "create") {
       const key = entityType + "/" + entityId;
       assert(!created.has(key), "Trùng lịch sử tạo");
@@ -290,9 +295,9 @@ export function validateRecords(data) {
       assert(plain(record) && record.id === entityId);
       time(record.createdAt); time(record.updatedAt);
       if (record.deletedAt != null) time(record.deletedAt);
-      if (action === "delete" && !removedGoal) assert(active(record) === (snapshot === before));
+      if (action === "delete" && !hardDelete) assert(active(record) === (snapshot === before));
       if (action === "restore") assert(active(record) === (snapshot === after));
-      if (action === "create" || action === "cancel" || removedGoal ||
+      if (action === "create" || action === "cancel" || hardDelete ||
           (action === "update" && entityType !== "cardUsage")) assert(active(record));
       switch (entityType) {
         case "transaction":

@@ -617,3 +617,30 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 .plan-cost { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) 44px; gap: 4px; align-items: end; }
 .plan-cost button { padding-inline: 0; }
 .plan-editor .form-group { margin: 0; }
+
+.catalog-list {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.catalog-list .catalog-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  text-align: left;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+  color: inherit;
+}
+.catalog-row span:first-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.catalog-list summary, .catalog-list p { padding: 14px; }
+.catalog-list summary { cursor: pointer; }
+.catalog-list details { background: var(--surface-secondary); }
+.btn.catalog-delete { color: var(--danger); }

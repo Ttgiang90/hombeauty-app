@@ -46,7 +46,7 @@ async function checkMenu(page) {
   assert.equal(await menu.locator("[data-route=add], [data-route=goals]").count(), 0);
   const about = menu.locator(".app-version");
   assert.deepEqual(await about.locator("strong, span:not(.brand), small").allTextContents(),
-    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.9.8-dev"]);
+    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.9.8.1-dev"]);
   assert.doesNotMatch(await about.innerText(), /Hôm Beauty/);
   assert.match(await about.locator(".brand").evaluate(n => getComputedStyle(n, "::before").maskImage), /hom-beauty.png/);
 
@@ -73,7 +73,8 @@ async function checkMenu(page) {
       });
       const back = page.locator("header [data-workspace-back]");
       await back.waitFor();
-      if (route.endsWith("catalog")) await main.getByText("Sửa", {exact:true}).first().waitFor();
+      if (route === "service-catalog") await main.locator(".catalog-row").first().waitFor();
+      if (route === "expense-catalog") await main.getByText("Sửa", {exact:true}).first().waitFor();
       assert.deepEqual(await page.evaluate(() => [history.state, navigation.currentEntry.index]),
         [{workspace: true, depth: 3}, menuIndex + 1], route);
       if (browserBack) await page.goBack();
@@ -123,21 +124,26 @@ async function checkMenu(page) {
 
   for (const route of ["service-catalog", "expense-catalog"]) {
     await page.tap("main [data-route=" + route + "]");
-    await main.getByText("Sửa", {exact: true}).first().click();
+    await main.getByText(route === "service-catalog" ? "+ Thêm nhóm dịch vụ" : "Sửa", {exact: true}).first().click();
+    const depth = route === "service-catalog" ? 4 : 3;
     const name = main.locator("form input[name=name]");
     await name.fill("TEST draft");
     page.once("dialog", dialog => dialog.dismiss());
     await page.locator("header [data-workspace-back]").click();
     assert.equal(await name.inputValue(), "TEST draft");
-    assert.equal(await page.evaluate(() => history.state.depth), 3);
+    assert.equal(await page.evaluate(() => history.state.depth), depth);
     await page.evaluate(() => { trace.length = 0; });
     page.once("dialog", dialog => dialog.dismiss());
     await page.goBack();
-    await page.waitForFunction(() => history.state?.depth === 3);
+    await page.waitForFunction(d => history.state?.depth === d, depth);
     assert.equal(await name.inputValue(), "TEST draft");
-    assert.deepEqual(await page.evaluate(() => trace), ["pop:2", "go:1", "pop:3"]);
+    assert.deepEqual(await page.evaluate(() => trace), ["pop:" + (depth - 1), "go:1", "pop:" + depth]);
     page.once("dialog", dialog => dialog.accept());
     await page.evaluate(() => history.back());
+    if (route === "service-catalog") {
+      await main.locator(".catalog-row").first().waitFor();
+      await page.goBack();
+    }
     await menu.waitFor();
     assert.equal(await page.evaluate(() => history.state.depth), 2);
   }

@@ -6,6 +6,7 @@ trap 'rm -rf "$fixtures"' EXIT
 
 node tests/appearance.cjs
 node tests/workspace.cjs
+node tests/catalog.cjs
 node tests/health.cjs
 node tests/ergonomics.cjs
 node tests/agenda.cjs

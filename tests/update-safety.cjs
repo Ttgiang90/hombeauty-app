@@ -71,7 +71,7 @@ async function rejectBrokenUpdates(page) {
   await page.reload();
   await page.locator(".month-summary").waitFor();
   assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.9.8-dev");
+    "0.9.8.1-dev");
   assert.deepEqual(await snapshot(page), before);
   console.log("C7: rejected broken, mixed and uncacheable shells, old app offline and 16 stores unchanged");
 }
@@ -142,15 +142,21 @@ async function protectDrafts(page, url) {
     await page.click("header [data-route=more]");
     assert.equal(await page.innerText(".app-version [data-update-state]"), "Đã có phiên bản mới.");
     await page.click('main [data-route="' + route + '"]');
+    if (route === "service-catalog") await page.locator(".catalog-row").first().click();
     const edit = page.getByText("Sửa", { exact: true });
     await edit.first().click();
     const name = page.locator("form input[name=name]");
     await name.fill("TEST " + route);
     await checkDraft(name, "TEST " + route);
-    await stay(() => edit.last().click());
-    await stay(() => page.getByText("Ẩn", { exact: true }).first().click());
+    if (route === "service-catalog") await stay(() => page.getByText("Hủy", {exact:true}).click());
+    else await stay(() => edit.last().click());
+    if (route === "expense-catalog") await stay(() => page.getByText("Ẩn", { exact: true }).first().click());
     await saveWhileUpdating();
-    await page.getByText("TEST " + route, { exact: true }).waitFor();
+    await page.locator("main .card").getByText("TEST " + route, { exact: true }).waitFor();
+    if (route === "service-catalog") {
+      await page.click("header [data-workspace-back]");
+      await page.locator(".catalog-row").first().waitFor();
+    }
   }
 
   await nav("calendar");
@@ -196,7 +202,7 @@ async function protectDrafts(page, url) {
   assert.equal(await goal.inputValue(), "12.345");
   assert.deepEqual(await snapshot(other), saved);
   assert.equal(await other.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.9.8-dev+test");
+    "0.9.8.1-dev+test");
   console.log("C8: KPI, filters, both catalogs, saves and update from another tab preserved drafts and stored data");
 }
 
