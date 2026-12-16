@@ -153,6 +153,10 @@ async function protectDrafts(page, url) {
     if (route === "expense-catalog") await stay(() => page.getByText("Ẩn", { exact: true }).first().click());
     await saveWhileUpdating();
     await page.locator("main .card").getByText("TEST " + route, { exact: true }).waitFor();
+    if (route === "service-catalog") {
+      await page.click("header [data-workspace-back]");
+      await page.locator(".catalog-row").first().waitFor();
+    }
   }
 
   await nav("calendar");
