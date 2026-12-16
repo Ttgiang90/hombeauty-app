@@ -27,7 +27,10 @@ function screen(main, title, back) {
     button.dataset.workspaceBack = "";
     heading.append(button);
   }
-  root.append(heading);
+  if (back) {
+    heading.firstChild.dataset.workspaceTitle = "";
+    root.append(heading);
+  }
   main.replaceChildren(root);
   return root;
 }

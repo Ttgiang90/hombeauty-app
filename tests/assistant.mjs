@@ -119,12 +119,12 @@ test("Personal messages only substitute exact name tokens in one pass", async ()
 
 test("Shortcuts URL has only an encoded name", async () => {
   const { shortcutURL } = await import("../js/screens/shortcut.js");
-  for (const name of ["Hôm đăng nhóm ✨ #1 &input=abc?", "https://example.com/?q=foo", "  Hôm  "]) {
+  for (const name of ["Hôm đăng nhóm ✨ #1 &input=abc?", "  Hôm  "]) {
     const url = new URL(shortcutURL(name));
     assert.equal(url.protocol, "shortcuts:");
     assert.equal(url.host, "run-shortcut");
     assert.deepEqual([...url.searchParams], [["name", name]]);
     assert.equal(url.href, "shortcuts://run-shortcut?name=" + encodeURIComponent(name));
   }
-  for (const name of [null, "   ", "test\n", "\ud800"]) assert.throws(() => shortcutURL(name));
+  for (const name of [null, "https://example.com/?q=foo", "   ", "test\n", "\ud800"]) assert.throws(() => shortcutURL(name));
 });

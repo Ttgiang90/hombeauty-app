@@ -82,7 +82,7 @@ export function renderBackup(main) {
   main.innerHTML = `
     <section class="screen">
       <div class="screen-heading">
-        <h2 class="screen-title">Sao lưu dữ liệu</h2>
+        <h2 data-workspace-title>Sao lưu dữ liệu</h2>
         <button class="icon-button" data-workspace-back data-route="more" aria-label="Quay lại">${icon("back")}</button>
       </div>
       <div class="card backup-panel">

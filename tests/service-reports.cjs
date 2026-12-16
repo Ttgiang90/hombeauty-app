@@ -30,7 +30,7 @@ module.exports = async function serviceReports(page) {
     await sale("2021-04-01", { serviceId: "unsafe" });
   });
   const tap = selector => page.locator(selector).tap();
-  await tap('[data-type="month"]');
+  await page.selectOption("[name=period]", "month");
   const date = day => page.fill(".reports input", day);
   await date("2021-03-05");
   if (await page.locator('[data-action="compare"]').getAttribute("aria-pressed") === "true")
@@ -84,7 +84,7 @@ module.exports = async function serviceReports(page) {
   await headings.first().evaluate(el => window.scrollBy(0, el.getBoundingClientRect().top - 84));
   await shot("compare");
   await tap('[data-action="compare"]');
-  await tap('[data-type="day"]');
+  await page.selectOption("[name=period]", "day");
   assert.doesNotMatch(await headings.first().innerText(), /%/);
   await date("2021-04-01");
   await headings.first().tap();

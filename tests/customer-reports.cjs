@@ -60,7 +60,7 @@ module.exports = async function customerReports(page) {
   await tap('[data-tab="3"]');
   const metric = key => page.locator('[data-metric="' + key + '"]');
   assert.equal(await metric("perVisit").locator("strong").innerText(), "—");
-  await tap('[data-type="month"]');
+  await page.selectOption("[name=period]", "month");
   await page.fill(".reports input", "2019-03-04");
   await tap('[data-action="compare"]');
   await tap('[data-tab="0"]');
@@ -80,7 +80,7 @@ module.exports = async function customerReports(page) {
   await shot("report");
   await tap('.bottom-nav [data-route="customers"]');
   await page.getByLabel("Tìm khách hàng").fill("Mai");
-  await page.getByText("Bộ lọc", {exact:true}).tap();
+  await page.getByRole("button", {name:"Bộ lọc"}).tap();
   await page.getByLabel("Phân hạng").selectOption("regular");
   const titles = page.locator("main .list-item-title");
   await page.getByText("Mai Lan", {exact:true}).waitFor({state:"hidden"});

@@ -17,7 +17,7 @@ export function renderRestore(main) {
   main.innerHTML = `
     <section class="screen" data-restore>
       <div class="screen-heading">
-        <h2 class="screen-title">Khôi phục dữ liệu</h2>
+        <h2 data-workspace-title>Khôi phục dữ liệu</h2>
         <button class="icon-button" data-workspace-back data-route="more" aria-label="Quay lại">${icon("back")}</button>
       </div>
       <div class="card backup-panel">

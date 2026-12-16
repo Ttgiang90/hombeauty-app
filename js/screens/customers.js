@@ -53,7 +53,8 @@ function heading(title, action, label) {
     );
   }
 
-  if (action) n.lastElementChild.dataset.workspaceBack = "";
+  n.firstChild.dataset.workspaceTitle = "";
+  n.lastElementChild.dataset.workspaceBack = "";
   return n;
 }
 
@@ -149,7 +150,7 @@ export function renderCustomerScreen(
   onIncome,
   initialCustomerId,
   navigate,
-  cardsTab, resumeList
+  cardsTab, resumeList, editing
 ) {
   const root = el("section", "screen");
 
@@ -199,13 +200,12 @@ export function renderCustomerScreen(
     };
     changeView();
 
-    const title = heading("Khách hàng");
     const add = button("Thêm khách hàng", "btn-primary", () => {
       listState.scroll = window.scrollY;
       showEditor(null);
     });
     add.insertAdjacentHTML("afterbegin", icon("plus"));
-    root.append(title, actionDock(add));
+    root.append(actionDock(add));
 
     const search = input(
       "search",
@@ -213,7 +213,7 @@ export function renderCustomerScreen(
     );
 
     search.placeholder =
-      "Tên, gợi nhớ, SĐT, tài khoản";
+      "Tìm khách…";
 
     search.maxLength = 200;
 
@@ -265,9 +265,9 @@ export function renderCustomerScreen(
 
     const list = el("div", "list");
 
-    title.append(count);
+    count.setAttribute("role", "status");
     const tools = el("div", "customer-search");
-    search.setAttribute("aria-label", "Tìm khách hàng");
+    search.setAttribute("aria-label", "Tìm khách hàng theo tên, gợi nhớ, SĐT, tài khoản");
     const toggle = button("Bộ lọc", "btn-secondary", () => {
       listState.expanded = !listState.expanded;
       syncFilters();
@@ -280,13 +280,15 @@ export function renderCustomerScreen(
     });
     function syncFilters() {
       const applied = [filters.rank, filters.channel, filters.withCards, filters.sortBy !== "recent"].filter(Boolean).length;
-      toggle.textContent = applied ? "Lọc · " + applied : "Bộ lọc";
+      toggle.innerHTML = icon("sliders");
+      toggle.setAttribute("aria-label", applied ? "Bộ lọc · " + applied : "Bộ lọc");
+      toggle.classList.toggle("active", !!applied);
       toggle.setAttribute("aria-expanded", listState.expanded);
       filterCard.hidden = !listState.expanded;
       clear.hidden = !applied;
     }
     filterCard.append(clear);
-    tools.append(search, toggle);
+    tools.append(search, count, toggle);
     root.append(tools, filterCard, list);
     let restoreScroll = listState.scroll;
 
@@ -336,7 +338,8 @@ export function renderCustomerScreen(
 
         count.textContent =
           formatNumber(records.length) +
-          " khách hàng" + (active ? "" : " · Không đọc được số lượt gói");
+          " KH" + (active ? "" : " · Không đọc được số lượt gói");
+        count.setAttribute("aria-label", records.length + " kết quả trên " + rows.length + " khách hàng");
         withCards.control.disabled = !active;
 
         list.replaceChildren();
@@ -615,6 +618,7 @@ export function renderCustomerScreen(
 
   async function showEditor(id) {
     changeView();
+    canLeave.context = () => ({ customerId: id, cardsTab: listState.cards, resumeList: true, editing: !dirty });
 
     const current = revision;
 
@@ -761,7 +765,8 @@ export function renderCustomerScreen(
     }
   }
 
-  if (initialCustomerId) showProfile(initialCustomerId, cardsTab);
+  if (editing) showEditor(initialCustomerId);
+  else if (initialCustomerId) showProfile(initialCustomerId, cardsTab);
   else showList();
 
   return canLeave;

@@ -46,7 +46,7 @@ async function run(page) {
   const main = page.locator("main");
   const click = text => main.getByText(text, { exact: true }).click();
   const nav = route => page.click("nav [data-route=" + route + "]");
-  const back = () => click("‹ Quay lại");
+  const back = () => page.click("header [data-workspace-back]");
   const edit = main.getByRole("button", { name: "Sửa hồ sơ khách hàng", exact: true });
   const modal = page.getByRole("dialog");
   const name = modal.getByLabel(/Tên khách hàng/);

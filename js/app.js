@@ -4,6 +4,7 @@ import { icon } from "./icons.js";
 import { renderCsv } from "./screens/csv-export.js";
 import { renderBackup, showBackupStatus } from "./screens/backup.js";
 import { renderRestore } from "./screens/restore.js";
+import { renderHealth } from "./screens/health.js";
 import { renderReports } from "./screens/reports.js";
 /**
  * HÔM BEAUTY APP
@@ -170,6 +171,44 @@ function updateConnection() {
 
 /* QUICK FINANCE ACTIONS */
 
+// Each screen owns a contextual heading and one actual Back control. Keep
+// the binding on its title anchor when moving that control to the shell.
+// Changing an internal view replaces the anchor, releasing the old handler.
+const bindings = new WeakMap();
+const contextBar = document.getElementById("context-bar");
+function syncContext() {
+  const anchor = main.querySelector("[data-workspace-title]");
+  if (!anchor) {
+    if (contextBar.firstChild) contextBar.replaceChildren();
+    return;
+  }
+  const group = anchor.parentElement;
+  const button = bindings.get(anchor) || group.querySelector("[data-workspace-back]");
+  if (!button) return;
+  if (!bindings.has(anchor)) {
+    bindings.set(anchor, button);
+    if (button.dataset.route) {
+      const route = button.dataset.route;
+      delete button.dataset.route;
+      button.addEventListener("click", () => navigate(route));
+    }
+    button.className = "icon-button";
+    button.setAttribute("aria-label", "Quay lại");
+    button.innerHTML = icon("back");
+    button.addEventListener("click", event => {
+      if (!anchor.isConnected || anchor.closest("[inert]") || main.querySelector("dialog[open]") || state.savingTheme) {
+        event.stopImmediatePropagation();
+      }
+    }, true);
+  }
+  if (contextBar.firstChild !== button) {
+    contextBar.replaceChildren(button, document.createElement("h2"));
+  }
+  const label = contextBar.lastChild;
+  const title = anchor.textContent.trim();
+  if (label.textContent !== title) label.textContent = label.title = title;
+}
+
 function updateHeader() {
   const date = document.getElementById("header-date");
   date.dateTime = today();
@@ -196,6 +235,7 @@ function canLeave() {
 let currentOptions;
 let resume;
 let menu;
+const healthRoutes = ["health", "plan", "guide"];
 const administration = ["more", "settings", "backup", "restore", "csv", "trash",
   "service-catalog", "expense-catalog"];
 
@@ -205,7 +245,9 @@ function navigate(route, options = null) {
     route = resume?.route || "calendar";
     options = resume?.options;
   }
+  if (route === "reports" && (options?.ledgerScroll != null || options?.tab === 1)) route = "kpi";
   const routes = [
+    "kpi", ...healthRoutes,
     "assistant",
     "appointments", "book",
     "cards", "use-card", "card-detail", "sell-card",
@@ -233,7 +275,7 @@ function navigate(route, options = null) {
   if (!canLeave()) return;
 
   let scroll = returning ? resume?.scroll : options?.scroll ?? 0;
-  if (!returning && route === "calendar" && state.route === "reports") {
+  if (!returning && route === "calendar" && state.route === "kpi") {
     scroll = currentOptions?.ledgerScroll ?? 0;
   }
   if (state.route === "more") {
@@ -243,7 +285,7 @@ function navigate(route, options = null) {
   if (returning && resume) {
     menu = resume.menu;
     resume = resume.parent;
-  } else if (route === "reports" || (route === "more" && !settingsDepth())) {
+  } else if (!returning && (route === "reports" || healthRoutes.includes(route) || (route === "more" && !settingsDepth()))) {
     // Preserve the workspace context across both header destinations, even
     // when one is opened from inside the other. Only depth goes to history.
     resume = { depth: workspaceDepth(), route: state.route,
@@ -271,6 +313,8 @@ function navigate(route, options = null) {
 }
 
 function activeTab(route, options) {
+  if (healthRoutes.includes(route)) return "reports";
+  if (route === "kpi") return "calendar";
   if (route === "book") return options?.customerId ? "customers" : "appointments";
   if (route === "appointments" || options?.appointment) return "appointments";
   if (route === "income" || route === "expense") {
@@ -377,10 +421,6 @@ function renderMore() {
   ];
   return `
     <section class="screen preferences">
-      <div class="screen-heading">
-        <h2 class="screen-title">Cài đặt</h2>
-        <button class="btn btn-text" data-workspace-back data-route="resume">‹ Quay lại</button>
-      </div>
       ${groups.map(([title, items]) => `
         <section><h3>${title}</h3><div class="list">
           ${items.map(([name, symbol, route]) => `
@@ -410,7 +450,7 @@ function renderSettings() {
 
       <div class="screen-heading">
 
-        <h2 class="screen-title">
+        <h2 data-workspace-title>
           Giao diện
         </h2>
 
@@ -548,7 +588,7 @@ function render(options) {
         }),
         options?.customerId,
         navigate,
-        options?.cardsTab, options?.resumeList
+        options?.cardsTab, options?.resumeList, options?.editing
       );
       break;
 
@@ -589,7 +629,14 @@ function render(options) {
       break;
 
     case "reports":
-      leaveGuard = renderReports(main, options);
+    case "kpi":
+      leaveGuard = renderReports(main, options, state.route === "kpi", navigate);
+      break;
+
+    case "health":
+    case "guide":
+    case "plan":
+      leaveGuard = renderHealth(main, state.route, options, navigate, toast);
       break;
 
     case "csv":
@@ -630,9 +677,10 @@ function render(options) {
   }
 
   updateNavigation();
+  syncContext();
   // These screens switch views internally without calling navigate().
-  if (["appointments", "customers", "reports", "edit-finance"].includes(state.route)) {
-    viewChanges.observe(main.firstElementChild, { childList: true, subtree: ["reports", "edit-finance"].includes(state.route) });
+  if (["appointments", "customers", "kpi", "edit-finance"].includes(state.route)) {
+    viewChanges.observe(main.firstElementChild, { childList: true, subtree: ["kpi", "edit-finance"].includes(state.route) });
   }
   if (!inSettings) syncHistory();
   return ready ?? leaveGuard?.ready;
@@ -640,8 +688,10 @@ function render(options) {
 
 /* EVENTS */
 
-const back = () => main.querySelector(".rp-kpi form [data-workspace-back]") ||
-  main.querySelector("[data-workspace-back]");
+function back() {
+  if (["more", "reports"].includes(state.route)) return document.querySelector(".header-actions .active");
+  return contextBar.firstElementChild;
+}
 
 // A catalog opened from a finance form belongs to that flow, not Settings.
 function settingsDepth() {
@@ -663,9 +713,8 @@ function workspaceDepth() {
 
 function screenDepth() {
   if (state.route === "assistant") return leaveGuard?.depth ?? 0;
-  if (state.route === "reports") {
-    return (resume?.depth ?? 0) + main.querySelectorAll("[data-workspace-back]").length;
-  }
+  if (state.route === "reports" || healthRoutes.includes(state.route)) return (resume?.depth ?? 0) + 1;
+  if (state.route === "kpi") return 1 + Number(!!main.querySelector(".rp-kpi form"));
   if (state.route === "edit-finance") {
     return 1 + Number(currentOptions?.origin?.route === "customers") + Number(!!main.querySelector("form:not(dialog form)"));
   }
@@ -673,6 +722,7 @@ function screenDepth() {
 }
 
 function syncHistory(previous = position) {
+  syncContext();
   if (traversing) return;
   const depth = workspaceDepth();
   // A veto or a jump over a level can reuse the original forward entry.
@@ -762,8 +812,9 @@ function bindEvents() {
       /* Standard navigation */
 
       if (button.dataset.route) {
-        if (button.dataset.route === "resume" && state.route === "reports" && back() !== button) {
-          back()?.click();
+        if (button.closest(".header-actions") && button.classList.contains("active")) {
+          if (state.route === button.dataset.route) navigate("resume");
+          else back()?.click();
           return;
         }
         navigate(button.dataset.route, button.dataset.kpiMonth

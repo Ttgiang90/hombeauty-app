@@ -506,6 +506,7 @@ export function renderCatalogScreen(
     ),
     back
   );
+  heading.firstChild.dataset.workspaceTitle = "";
   function draw() {
     root.replaceChildren(heading);
 

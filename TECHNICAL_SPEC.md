@@ -1,9 +1,11 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.40
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.41
 
 Ngày: 16/12/2026 (UTC)
-Tham chiếu: MASTER_CONTEXT.md V1.40 và ROADMAP.md V1.41
+Tham chiếu: MASTER_CONTEXT.md V1.41 và ROADMAP.md V1.42
 
-**Giai đoạn hiện tại · [V0.9.7-dev · Trợ lý thực dụng](docs/v097/README.md) · chờ duyệt source**
+**Giai đoạn hiện tại · [V0.9.8-dev · Không gian làm việc, KPI, dự toán và Phím tắt](docs/v098/README.md) · chờ duyệt source**
+
+[V0.9.7-dev · Trợ lý thực dụng](docs/v097/README.md) đã phát hành TEST qua Release #41 từ `7cab41e` (PR #56). Chủ sản phẩm đã thử Phím tắt trên iPhone, chưa xác nhận đủ 4/4.
 
 [V0.9.6-dev · Customer Workflow](docs/v096/README.md) đã nghiệm thu 4/4 tại `17b5527` (PR #55).
 
@@ -706,6 +708,13 @@ Ví dụ:
 - firstLaunchAt
 - installationId
 
+#### V0.9.8-dev · Dự toán và cấu hình thiết bị
+
+- Mỗi tháng có tối đa một hàng `settings` với key `businessPlan:YYYY-MM`, revision UUID v4 và updatedAt ISO UTC. Value v1 gồm month, fixed (từng dòng có id UUID v4, label, amount), rate (0–9999 điểm cơ bản), owner và average (đồng nguyên hoặc null). Xem [công thức và quy tắc đo](docs/v098/README.md#cách-tính-và-giới-hạn).
+- `savePlan` dùng transaction guarded, kiểm tra phiên và revision trong lần ghi. Xóa lưu mốc mới ở `localState` để chặn cả tình huống tạo rồi xóa trong lúc máy khác đang mở form trống. Khôi phục thay dữ liệu làm mới phiên và xóa các mốc này. Không ghi vào monthlyGoals, giao dịch hoặc audit khi lưu dự toán.
+- JSON giữ nguyên 14 nhóm. Kiểm tra cấu trúc, kiểu, số, UUID trùng và tháng khớp key cả khi ghi lẫn khi đọc file. Khi có dự toán, businessDigest thêm `businessPlans` là danh sách value theo tháng tăng dần. Không đưa metadata, lựa chọn thiết bị hoặc biên nhận vào digest. Khi không có dự toán, đầu vào băm giữ nguyên như V0.9.7.
+- `hombeauty.reports.v1` lưu tab 0/2/3, loại kỳ và ngày hợp lệ trên thiết bị. KPI tách thành route riêng ở Thu chi. `hombeauty.assistant.shortcut.v1.<Admin ID>` chứa tên và phiên dữ liệu trên máy. Ghi sau khi lưu thành công Admin. Mở bài chỉ dùng liên kết của ID hiện diện trong thư viện, đúng phiên. Đọc tên chung cũ làm gợi ý một lần. Giữ nguyên Assistant v2.
+
 #### V0.9.7-dev · Tin nhắn và Phím tắt
 
 Mẫu cá nhân vẫn là text, chỉ thay chính xác `{tên khách}` một lượt bằng hàm thay thế. Đọc khách theo ID và mẫu đã lưu trong một transaction readonly. Preview lịch dùng cùng nguồn với sao chép nhanh. Preview Gói dùng `cards.savedMessage`. Khi sao chép, đọc lại và đối chiếu ngữ cảnh cùng nội dung trước khi dùng bản tạm. Đóng hộp thoại bỏ bản tạm. Nếu clipboard bị chặn, dùng textarea chỉ đọc.
@@ -1243,7 +1252,7 @@ V0.8.3 bỏ route `add` và `goals`. Bán gói và Đặt lịch vẫn mở đư
 
 V0.8.4.1 chuyển `assistant` thành tab gốc (depth 0), chi tiết bài hoặc sắp xếp/sửa từ danh sách ở cấp 1, sửa từ bài ở cấp 2. Từ V0.9.7-dev chỉ giữ một hàng Bài viết và Tin nhắn dưới header. Thiết lập có Back ở cấp 1, sửa và sắp xếp trong đó ở cấp 2. Hộp thoại tin nhắn thêm một cấp và không đưa nội dung vào history. `hombeauty.assistant.tabs` lưu `main`, `assistant` (posts/personal), `setup` (admins/business). Khi đọc lựa chọn messages/group cũ, ưu tiên kho đang mở nếu cả hai cùng thuộc một nhóm mới. Mặc định Bài viết. Bỏ qua lựa chọn main=setup khi mở tab thông thường. Không ghi lại settings khi mở. Copy bài viết nối mã hiện hành, một LF và nội dung nguyên văn nếu có mã.
 
-Cả Báo cáo và Cài đặt lưu màn gọi, tùy chọn, vị trí cuộn và cấp cha trong `resume`. Báo cáo thêm một cấp, chỉnh mục tiêu KPI thêm một cấp nữa. Liên kết từ KPI trên lịch truyền tháng đang xem. Giữ guard khi rời màn. Không xử lý cử chỉ vuốt cạnh.
+V0.9.8-dev giữ header thương hiệu ở màn gốc. Mỗi màn con đánh dấu tiêu đề bằng `data-workspace-title`. Shell đưa chính nút `data-workspace-back` của màn vào header, giữ handler và guard. Báo cáo và Cài đặt lưu màn gọi, tùy chọn, vị trí cuộn và cấp cha trong `resume`. Chạm biểu tượng đang chọn ở gốc quay về màn gọi. Ở màn con, thao tác này chỉ lùi một cấp. Popstate dùng cùng nút, không can thiệp cử chỉ vuốt cạnh. KPI nhận tháng và vị trí cuộn từ Thu chi, editor thêm một cấp. Sức khỏe mở từ Tài chính, sau đó đến Cẩm nang hoặc thiết lập. Không đưa dữ liệu form vào history.
 
 Danh sách ngày lấy các dòng chưa xóa trong cùng transaction readonly với liên kết Gói, lịch hẹn và khoản hoàn kể cả khác tháng. Chỉ hiển thị thao tác phù hợp. Gọi `maintenance.deleteRecord(kind, id, updatedAt)` sau xác nhận, khóa trong lúc chờ, dựng lại sổ sau commit và khôi phục vị trí cuộn. Xem [ma trận quyền và kiểm thử](docs/v0841/README.md). Khoản hoàn giảm doanh thu ròng.
 
@@ -1718,4 +1727,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.40
+END OF TECHNICAL SPECIFICATION V1.41

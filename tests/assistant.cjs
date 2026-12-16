@@ -87,7 +87,7 @@ async function run(page, url) {
     await page.locator("nav [data-route=assistant]").click();
     await main.locator(".assistant-tabs").waitFor();
   };
-  const back = () => click("Quay lại");
+  const back = () => page.click("header [data-workspace-back]");
   const nav = route => page.locator("nav [data-route=" + route + "]").click();
   const names = () => main.locator(".assistant-open > span:nth-child(2)").allTextContents();
   const answer = accept => page.once("dialog", d => accept ? d.accept() : d.dismiss());
@@ -122,7 +122,7 @@ async function run(page, url) {
     ["Bài viết", "Tin nhắn", ""]);
   assert.equal(await main.locator(".assistant-tabs > button").getAttribute("aria-label"), "Thiết lập Trợ lý");
   assert.equal(await main.locator("[aria-pressed=true]").last().innerText(), "Bài viết");
-  assert.equal(await main.locator("[data-workspace-back]").count(), 0);
+  assert.equal(await page.locator("header [data-workspace-back]").count(), 0);
   await nav("appointments");
   await click("Tuần");
   await page.click("header [data-route=reports]");
@@ -218,7 +218,7 @@ async function run(page, url) {
   await main.getByLabel("Sao chép cho Nhóm Lá").waitFor();
   assert.equal(await page.evaluate(() => history.state.depth), 1);
   await page.locator("header [data-route=more]").click();
-  await main.locator("[data-route=resume]").click();
+  await page.locator("header .active").click();
   await main.getByLabel("Sao chép cho Nhóm Lá").waitFor();
   await copy(main.getByLabel("Sao chép cho Nhóm Lá"), "#TEST01\n" + example);
   const other = await page.context().newPage();
@@ -226,7 +226,7 @@ async function run(page, url) {
   await page.bringToFront();
   await other.close();
   await copy(main.getByLabel("Sao chép cho Nhóm Hoa Mai"), example);
-  assert.equal(await main.locator("h2").innerText(), "Chăm sóc tóc");
+  assert.equal(await main.locator(".assistant-title strong").innerText(), "Chăm sóc tóc");
   await click("Sửa nội dung gốc");
   await typing(page, false);
   await main.locator("textarea").fill(example);

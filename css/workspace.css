@@ -46,6 +46,7 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
 .ledger-revenue .summary-label { color: var(--primary-dark); font-weight: 600; font-size: 13px; }
 .ledger-revenue .today-net { line-height: 1.25; }
 .ledger-kpi {
+  min-width: 54px; min-height: 44px;
   position: relative;
   text-align: right;
   padding-inline: 4px 15px;
@@ -55,7 +56,7 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
   position: absolute;
   width: 15px;
   height: 15px;
-  right: -2px;
+  right: 0;
   top: calc(50% - 7px);
 }
 .ledger-kpi strong { display: block; font-size: 17px; }
@@ -89,11 +90,14 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
 }
 .short-month, .short-today { display: none; }
 @media (max-height: 610px) and (max-width: 759px) {
-  .ledger-kpi { display: none; }
   .main-content:has(.ledger) { padding-top: 0; }
   .ledger { gap: 2px; }
-  .month-summary { display: grid; grid-template-columns: minmax(0, 1fr) 158px; }
-  .ledger-revenue { padding: 0 6px; border-radius: var(--radius-md); }
+  .month-summary { display: grid; grid-template-columns: minmax(0, 1fr) 150px; margin-inline: -6px; }
+  .ledger-kpi { padding: 0; flex: 0 0 54px; }
+  .ledger-kpi .icon { display: none; }
+  .ledger-kpi strong { font-size: 14px; }
+  .ledger-revenue .summary-label { font-size: 12px; }
+  .ledger-revenue { gap: 2px; padding: 0 2px; border-radius: var(--radius-md); }
   .month-navigation { gap: 0; padding: 0; }
   .short-month, .short-today { display: block; }
   .short-month { font-size: 15px; }
@@ -101,7 +105,7 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
   .summary-grid { grid-column: 1 / -1; padding-block: 1px; }
   .calendar-day-number { height: 20px; width: 20px; }
   .calendar-day { padding: 0; }
-  .ledger-revenue .today-net { font-size: 20px; }
+  .ledger-revenue .today-net { font-size: 18px; }
   .calendar-day { min-height: var(--touch); }
 }
 @media (max-width: 359px) {
@@ -259,7 +263,7 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
   flex: 1 1 0;
   padding: 0;
   white-space: nowrap;
-  font-size: clamp(12px, 3.8vw, 18px);
+  font-size: clamp(14px, 4vw, 17px);
   letter-spacing: -.2px;
 }
 .kpi-month label {
@@ -277,7 +281,6 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
 .kpi-month [data-action=now] { flex: 0 0 auto; padding-inline: 10px; }
 .rp-kpi .required strong { font-size: 17px; }
 .rp-kpi .required { align-items: center; }
-.rp-filter button[data-type] { font-size: clamp(14px, 4vw, 16px); }
 .rp-filter .rp-row:has(b) b:not(:empty) { display: block; }
 .rp-filter .compact-day input { width: 100%; }
 .rp-summary:has([data-metric=revenue]) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 10px; }
@@ -558,3 +561,59 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 .channel-chips .icon { display: block; width: 16px; height: 16px; }
 .channel-chips label.form-group { gap: 5px; padding-inline: 8px; }
 .channel-chips .form-label { font-size: 14px; }
+
+/* The anchor stays with its view. Only the live control is mounted in the shell. */
+[data-workspace-title], #context-bar:empty,
+.app-header:has(#context-bar:not(:empty)) > :is(.brand, time),
+:is(.screen-heading, .assistant-title):has(> [data-workspace-title]:only-child) { display: none; }
+#context-bar { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 0; }
+#context-bar button { flex: none; background: transparent; }
+#context-bar h2 { font-size: 18px; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.entry-screen .screen-heading { justify-content: flex-end; }
+.customer-search { grid-template-columns: minmax(0,1fr) auto 44px; align-items: center; }
+.customer-search p { max-width: 25vw; font-size: 14px; }
+.customer-search button { padding: 0; width: 44px; height: 44px; }
+.customer-search .active { background: var(--primary); color: var(--on-primary); }
+
+.rp-period select[name] { flex: none; width: 104px; min-height: 44px; padding-inline: 6px; font-size: 16px; }
+.rp-period > div { flex: 1; min-width: 0; }
+.rp-period .entry-day { white-space: normal; line-height: 1.2; }
+.rp-tools { display: flex; align-items: center; gap: 4px; position: relative; }
+.rp-tools > small { text-align: left; margin-right: auto; }
+.rp-tools button { flex: none; width: 44px; display: grid; place-items: center; }
+.rp-tools .rp-copy { flex: none; }
+.rp-copy [role=status]:not(:empty) { padding: 8px; background: var(--surface); border-radius: 12px; }
+.rp-tools:has([role=status]:not(:empty)) { flex-wrap: wrap; }
+.rp-tools:has([role=status]:not(:empty)) > small { max-width: calc(100% - 144px); }
+.rp-copy:has([role=status]:not(:empty)) { display: contents; }
+.rp-copy [role=status]:not(:empty) { flex-basis: 100%; }
+.health-link, .health .card { padding: 14px; border-radius: var(--radius-lg); background: var(--surface); }
+.reports .health-link {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 4px 8px;
+  text-align: left;
+  position: relative;
+  padding-right: 36px;
+  color: var(--primary-dark);
+}
+.health-link > :where(span, small:not(:first-of-type), progress) { grid-column: 1 / -1; }
+@media (max-width: 359px) {
+  .reports .health-link { grid-template-columns: minmax(0,1fr); }
+}
+.health-link .icon { position: absolute; right: 10px; top: calc(50% - 10px); }
+.health-link span { font-size: 14px; }
+.health-link progress, .health progress { display: block; width: 100%; height: 8px; accent-color: var(--primary); }
+.health, .health-link { overflow-wrap: anywhere; }
+.health-body, .plan-editor, .fixed-costs { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; }
+.health small { display: block; margin-block: 5px; }
+.health-metric { display: flex; justify-content: space-between; gap: 4px 8px; flex-wrap: wrap; padding-block: 6px; }
+.health-metric strong { color: var(--primary-dark); margin-left: auto; }
+.health .projection { background: var(--primary-soft); }
+.health .projection > strong { font-size: 22px; color: var(--primary-dark); }
+.health summary { cursor: pointer; font-weight: 600; padding-block: 10px; min-height: 44px; }
+.health details.card { padding-block: 3px; }
+.health details p { padding-bottom: 10px; }
+.plan-cost { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) 44px; gap: 4px; align-items: end; }
+.plan-cost button { padding-inline: 0; }
+.plan-editor .form-group { margin: 0; }

@@ -1,10 +1,12 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.40
+# HÔM BEAUTY – MASTER CONTEXT V1.41
 
 Ngày cập nhật: 16/12/2026 (UTC)
 
-Tham chiếu: TECHNICAL_SPEC.md V1.40 và ROADMAP.md V1.41
+Tham chiếu: TECHNICAL_SPEC.md V1.41 và ROADMAP.md V1.42
 
-**Giai đoạn hiện tại · [V0.9.7-dev · Trợ lý thực dụng](docs/v097/README.md) · chờ duyệt source**
+**Giai đoạn hiện tại · [V0.9.8-dev · Không gian làm việc, KPI, dự toán và Phím tắt](docs/v098/README.md) · chờ duyệt source**
+
+[V0.9.7-dev · Trợ lý thực dụng](docs/v097/README.md) đã phát hành TEST qua Release #41 từ `7cab41e` (PR #56). Chủ sản phẩm đã thử Phím tắt trên iPhone, chưa xác nhận đủ 4/4.
 
 [V0.9.6-dev · Customer Workflow](docs/v096/README.md) đã nghiệm thu 4/4 tại `17b5527` (PR #55).
 
@@ -827,9 +829,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.40
-- TECHNICAL_SPEC.md V1.40
-- ROADMAP.md V1.41
+- MASTER_CONTEXT.md V1.41
+- TECHNICAL_SPEC.md V1.41
+- ROADMAP.md V1.42
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -842,4 +844,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.40
+END OF MASTER CONTEXT V1.41

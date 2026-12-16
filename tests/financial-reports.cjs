@@ -25,7 +25,7 @@ module.exports = async function financialReports(page) {
     container.remove();
   });
   const tap = selector => page.locator(selector).tap();
-  const type = key => tap('[data-type="' + key + '"]');
+  const type = key => page.selectOption("[name=period]", key);
   const action = key => tap('[data-action="' + key + '"]');
   const bars = page.locator(".rp-chart button");
   const days = async n => {
@@ -57,7 +57,7 @@ module.exports = async function financialReports(page) {
   await page.fill('[name=end]', "2022-03-03");
   await days(3);
   await action("compare");
-  for (const tab of [1, 2, 3, 0]) await tap("[data-tab='" + tab + "']");
+  for (const tab of [2, 3, 0]) await tap("[data-tab='" + tab + "']");
   await days(3);
   assert.match(await page.locator(".rp-filter small").innerText(), /26.02.2022.*28.02.2022/);
   for (const [key, pattern] of Object.entries({
@@ -107,8 +107,11 @@ module.exports = async function financialReports(page) {
   assert.equal(await bars.count(), 0);
   assert.equal(await page.locator(".rp-copy").count(), 0);
   await page.evaluate(() => {
-    for (const key of ["year", "month", "week", "day"])
-      document.querySelector('[data-type="' + key + '"]').click();
+    for (const key of ["year", "month", "week", "day"]) {
+      const select = document.querySelector("[name=period]");
+      select.value = key;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    }
   });
   await days(1);
   await page.fill(".reports input", "2099-01-01");

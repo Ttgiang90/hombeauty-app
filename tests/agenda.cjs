@@ -118,7 +118,7 @@ server.listen(0, "127.0.0.1", async () => {
     assert.equal(await range.count(), 0);
     await book.click();
     assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), "2026-12-14");
-    await click("‹ Quay lại");
+    await page.click("header [data-workspace-back]");
     assert.equal(await main.locator(".appointment-day").count(), 7);
     assert.equal(await main.locator(".appointment-day[aria-pressed=true]").innerText().then(t => t.endsWith("14")), true);
     assert.equal(await main.locator(".appointment-row .badge:visible").innerText(), "Sắp tới");
@@ -131,7 +131,7 @@ server.listen(0, "127.0.0.1", async () => {
     await main.locator(".appointment-row").nth(1).click();
     await click("Ghi thu");
     assert.equal(await main.locator("[type=date]").inputValue(), "2026-12-14");
-    await click("‹ Quay lại");
+    await page.click("header [data-workspace-back]");
     assert.equal(await main.getByText("Tuần", { exact: true }).getAttribute("aria-pressed"), "true");
     await click("Đặt lịch");
     assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), "2026-12-16");
@@ -161,15 +161,15 @@ server.listen(0, "127.0.0.1", async () => {
       assert.equal(await titles.count(), expected);
     }
     await search.fill("Lan");
-    await click("Bộ lọc");
+    await page.click('.customer-search [aria-label^="Bộ lọc"]');
     await main.getByLabel("Kênh liên hệ").selectOption("zalo");
     await click("Mai Lan");
     await click("Gói");
     await click("Đặt lịch");
     await main.getByText("Mai Lan", { exact: true }).waitFor();
-    await click("‹ Quay lại");
+    await page.click("header [data-workspace-back]");
     assert.equal(await main.getByText("Gói", { exact: true }).getAttribute("aria-pressed"), "true");
-    await click("‹ Quay lại");
+    await page.click("header [data-workspace-back]");
     await titles.first().waitFor();
     assert.equal(await search.inputValue(), "Lan");
     assert.equal(await main.getByLabel("Kênh liên hệ").inputValue(), "zalo");
@@ -195,7 +195,7 @@ server.listen(0, "127.0.0.1", async () => {
     assert.ok(position > 0);
     await titles.last().click();
     await main.locator(".profile-history").waitFor();
-    await click("‹ Quay lại");
+    await page.click("header [data-workspace-back]");
     await titles.nth(4).waitFor();
     assert.equal(await page.evaluate(() => window.scrollY), position);
     await nav("appointments");
@@ -207,7 +207,7 @@ server.listen(0, "127.0.0.1", async () => {
     assert.equal(await range.count(), 0);
     await book.click();
     assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), "2027-01-01");
-    await click("‹ Quay lại");
+    await page.click("header [data-workspace-back]");
     for (const [day, count] of [["2027-02-10", 28], ["2028-02-10", 29], ["2026-11-10", 30], ["2026-08-10", 31]]) {
       await page.clock.setFixedTime(new Date(day + "T04:00Z"));
       await nav("appointments");
@@ -225,7 +225,7 @@ server.listen(0, "127.0.0.1", async () => {
       assert.equal(await main.getByText("Tuần", { exact: true }).getAttribute("aria-pressed"), "true");
       await main.locator(".action-dock button").click();
       assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), day.slice(0, 8) + count);
-      await click("‹ Quay lại");
+      await page.click("header [data-workspace-back]");
     }
     console.log("Customer search, filters, profile tab, weekly context and overlapping appointments OK");
   } finally {

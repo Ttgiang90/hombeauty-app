@@ -2,6 +2,10 @@ import { CUSTOMER_CHANNELS } from "./services/customers.js";
 
 // Fixed internal paths only. The surrounding button supplies the accessible name.
 const paths = {
+  send: "M3 10L21 3l-7 18-3-8-8-3ZM11 13L21 3",
+  guide: "M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14",
+  compare: "M4 18V9m6 9V4m6 14v-5m5 7H2",
+  current: "M12 2v4m0 12v4M2 12h4m12 0h4M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM13 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0",
   zalo: "M12 2a10 9 0 1 1-5 17L3 21l1-5A10 9 0 0 1 12 2ZM9 8h6l-6 6h6",
   facebook: "M10 22v-9H7V9h3V7q0-5 5-5h3v4h-2q-2 0-2 2v1h4l-1 4h-3v9Z",
   phone: "M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q0 2-3 1Q5 18 3 6q-.5-3 1-3Z",

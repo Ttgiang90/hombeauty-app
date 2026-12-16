@@ -57,6 +57,22 @@ async function run(page) {
     if (process.env.SHOT) await page.screenshot({ path: "docs/v0841/" + name + ".png" });
   };
   await counts("4 thu · 1 hoàn · 1 chi");
+  for (const [name, title] of [["Khăn mặt", "Sửa khoản chi"], ["Hoàn tiền", "Sửa khoản hoàn"]]) {
+    await row(name).getByText("Chi tiết").click();
+    await main.getByRole("button", { name: "Sửa", exact: true }).click();
+    await main.locator("form [data-money]").waitFor();
+    await header("reports");
+    await main.locator(".rp-summary").waitFor();
+    await header("reports");
+    await main.locator("form [data-money]").waitFor();
+    assert.equal(await page.innerText("#context-bar h2"), title);
+    await page.waitForFunction(() => history.state?.depth === 2);
+    await page.goBack();
+    await main.locator(".transaction-view").waitFor();
+    assert.equal(await page.innerText("#context-bar h2"), "Chi tiết giao dịch");
+    await page.goBack();
+    await counts("4 thu · 1 hoàn · 1 chi");
+  }
   assert.match(await main.locator(".today-net").innerText(), /620\.000/);
   assert.equal(await main.locator(".ledger-kpi strong").innerText(), "62,0%");
   assert.deepEqual(await actions("Khách lẻ"), ["Chi tiết", "Xóa"]);
@@ -101,9 +117,9 @@ async function run(page) {
   await header("reports");
   await main.locator(".rp-summary").waitFor();
   await shot("reports");
-  await header("reports");
   assert.equal(await page.evaluate(() => history.state.depth), 1);
-  await main.locator("[data-workspace-back]").click();
+  await header("reports");
+  await page.waitForFunction(() => !history.state?.workspace);
   await counts("4 thu · 1 hoàn · 1 chi");
   assert.equal(await page.evaluate(() => scrollY), scroll);
   await page.click('[data-date="2026-12-11"]');

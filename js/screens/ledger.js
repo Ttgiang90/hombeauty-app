@@ -1,6 +1,6 @@
 import { editableCustomer } from "./customer-editor.js";
 import { monthlyKpi } from "../services/reports.js";
-import { percentage } from "./reports.js";
+import { percentage } from "../report-format.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, calendarMoney } from "../money.js";
 import { icon, withFaceMark, lightAction as action } from "../icons.js";
 import { cards, validateRefundUsage, sameServiceSnapshot } from "../services/cards.js";
@@ -52,6 +52,7 @@ function heading(title, backRoute) {
     routeButton("‹ Quay lại", backRoute)
   );
 
+  n.firstChild.dataset.workspaceTitle = "";
   n.lastElementChild.dataset.workspaceBack = "";
   return n;
 }
@@ -555,21 +556,19 @@ export async function renderLedger(
     hero.append(summaryItem("Doanh thu ròng hôm nay", revenue, "today-net"));
     hero.querySelector(".summary-label").classList.add("full-today");
     hero.firstChild.prepend(el("span", "summary-label short-today", "Ròng hôm nay"));
+    const progress = el("button", "ledger-kpi");
+    progress.type = "button";
+    progress.dataset.route = "kpi";
+    progress.dataset.kpiMonth = monthKey;
+    let status = "Đặt mục tiêu";
     if (data.target != null) {
-      // Reuse the report period (including its cutoff for future entries).
       const events = data.transactions.map(row => ({ row, revenue: signedAmount("income", row) }));
       const kpi = monthlyKpi(events, monthKey + "-01", currentDay, data.target, {});
-      if (kpi.actual && kpi.completion) {
-        const progress = el("button", "ledger-kpi");
-        progress.type = "button";
-        progress.dataset.route = "reports";
-        progress.dataset.kpiMonth = monthKey;
-        progress.append(el("span", "summary-label", "KPI T" + month),
-          el("strong", "", percentage(kpi.completion)));
-        progress.insertAdjacentHTML("beforeend", icon("next"));
-        hero.append(progress);
-      }
+      status = kpi.actual && kpi.completion ? percentage(kpi.completion) : "Chưa đến kỳ";
     }
+    progress.append(el("span", "summary-label", "KPI T" + month), el("strong", "", status));
+    progress.insertAdjacentHTML("beforeend", icon("next"));
+    hero.append(progress);
 
     const summary = el("div", "month-summary");
     const summaryGrid = el("div", "summary-grid");
@@ -768,8 +767,10 @@ export async function renderLedger(
 /* EDIT TRANSACTION */
 
 export function renderLedgerEditor(
-  main, target, toast, onSaved, navigate
+  main, options, toast, onSaved, navigate
 ) {
+  const { resumeEditor, ...target } = options;
+  let editor;
   const root = el("section", "screen");
 
   main.replaceChildren(root);
@@ -803,6 +804,12 @@ export function renderLedgerEditor(
   function showRefunds({ transaction, refunds }, panel, actions, allowed) {
     const { source, items, history, version, refunded } = refunds;
     const editing = transaction.type === "refund";
+    let reopen;
+    function refundAction(label, glyph, old) {
+      const show = () => openForm(old);
+      if (resumeEditor?.refundId === (old?.id ?? null)) reopen = show;
+      return action(label, glyph, show);
+    }
     const remaining = source.receivedAmount - refunded;
     if (editing) {
       panel.append(el("h3", "card-title", "Hoàn tiền · " + formatMoney(-transaction.receivedAmount)));
@@ -831,11 +838,10 @@ export function renderLedgerEditor(
       const entry = el("div", "usage-row", dateLabel(row.businessDate) + " · " +
         formatMoney(-row.receivedAmount) + (row.deletedAt ? " · Đã xóa" : ""));
       if (row.note) entry.append(noteView(row.note));
-      if (!editing && !row.deletedAt && allowed.detail) entry.append(action("Sửa / Xóa khoản hoàn", "edit",
-        () => openForm(row)));
+      if (!editing && !row.deletedAt && allowed.detail) entry.append(refundAction("Sửa / Xóa khoản hoàn", "edit", row));
       panel.append(entry);
     }
-    if (editing) actions.append(action("Sửa", "edit", () => openForm(transaction)));
+    if (editing) actions.append(refundAction("Sửa", "edit", transaction));
     else if (!source.receivedAmount) {
       panel.append(el("p", "text-secondary", "Không có thực thu nên không có số tiền để hoàn."));
     } else if (!remaining) {
@@ -843,15 +849,16 @@ export function renderLedgerEditor(
     } else if (source.businessDate > today()) {
       panel.append(el("p", "text-secondary", "Chưa thể hoàn tiền trước ngày giao dịch."));
     } else if (remaining > 0) {
-      actions.append(action("Hoàn tiền", "restore", () => openForm(null)));
+      actions.append(refundAction("Hoàn tiền", "restore", null));
     }
-
+    return reopen;
 
     function openForm(old) {
       if (busy || ((dirty || hasMoneyChanges(root)) && !window.confirm("Bỏ thay đổi chưa lưu?"))) return;
       dirty = false;
       root.replaceChildren(root.firstElementChild, panel);
       panel.querySelectorAll("button").forEach(node => node.remove());
+      editor = { refundId: old?.id ?? null };
       editingTitle(old ? "Sửa khoản hoàn" : "Hoàn tiền");
       const form = el("form", "card");
       const amount = moneyInput(old?.receivedAmount ?? null);
@@ -932,6 +939,7 @@ export function renderLedgerEditor(
 
       if (!allowed?.detail) throw Error("Liên kết giao dịch không hợp lệ.");
       loading.remove();
+      let reopenRefund;
       const panel = el("section", "card transaction-view");
       const actions = el("div", "record-actions");
       panel.append(el("p", "text-secondary", dateLabel(record.businessDate)));
@@ -939,7 +947,7 @@ export function renderLedgerEditor(
         panel.append(customer && !customer.deletedAt
           ? editableCustomer(customer, { heading: true })
           : el("h3", "card-title", record.customerId ? "Hồ sơ không khả dụng" : "Khách lẻ"));
-        showRefunds(data, panel, actions, allowed);
+        reopenRefund = showRefunds(data, panel, actions, allowed);
         if (allowed.usage && navigate) actions.prepend(action("Sửa lượt", "edit", () =>
           navigate("use-card", { ...allowed.card, transactionId: record.id, origin: target.origin,
             onBack: () => navigate("edit-finance", target),
@@ -959,6 +967,9 @@ export function renderLedgerEditor(
       }
       if (actions.childElementCount) panel.append(actions);
       root.append(panel);
+      // Only reopen actions still offered for the freshly read transaction.
+      if (resumeEditor?.edit && allowed.remove && record.type !== "refund") return edit(data, panel);
+      reopenRefund?.();
     } catch (error) {
       loading.textContent = error.message || "Không thể tải giao dịch";
       root.append(loading);
@@ -1092,6 +1103,7 @@ export function renderLedgerEditor(
         }
       });
 
+      editor = { edit: true };
       editingTitle(income ? "Sửa khoản thu" : "Sửa khoản chi");
       root.replaceChildren(title, form);
     } catch (error) {
@@ -1345,9 +1357,11 @@ export function renderLedgerEditor(
     });
   }
 
-  load();
+  canLeave.context = () => ({ ...target, resumeEditor: dirty || hasMoneyChanges(root) ? null : editor });
+  canLeave.ready = load();
+  return canLeave;
 
-  return function canLeave() {
+  function canLeave() {
     if (busy) {
       toast("Đang lưu giao dịch", true);
       return false;
@@ -1356,7 +1370,7 @@ export function renderLedgerEditor(
     return !(dirty || hasMoneyChanges(root)) || window.confirm(
       "Rời màn hình và bỏ thay đổi chưa lưu?"
     );
-  };
+  }
 }
 
 /* TRASH */

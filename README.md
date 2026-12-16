@@ -1,4 +1,4 @@
-# Hôm Beauty · 0.9.7-dev
+# Hôm Beauty · 0.9.8-dev
 
 Ứng dụng cho một chủ salon. Chỉ dùng dữ liệu TEST trong đợt nghiệm thu này.
 
@@ -6,9 +6,13 @@
 - **Sao lưu** — Cuối ngày và trước khi cập nhật, vào Cài đặt → Sao lưu dữ liệu → Tạo bản sao lưu JSON. Kiểm tra tệp đã lưu ngoài ứng dụng. Giữ riêng tư vì JSON chưa mã hóa. CSV không dùng để khôi phục.
 - **Chuyển máy** — Ngừng ghi trên máy cũ, xuất JSON mới nhất. Trên máy mới mở cùng địa chỉ, dùng cùng phiên bản và sao lưu trước nếu có dữ liệu. Vào Cài đặt → Khôi phục dữ liệu → Chọn file khôi phục. Kiểm tra bản xem trước rồi xác nhận **thay toàn bộ dữ liệu**. Tải lại, so khách, tiền và lượt Gói với máy cũ. Giữ máy cũ và tệp gốc đến khi khớp.
 
-## [V0.9.7-dev · Trợ lý thực dụng](docs/v097/README.md) · chờ duyệt source
+## [V0.9.8-dev · Không gian làm việc, KPI, dự toán và Phím tắt](docs/v098/README.md) · chờ duyệt source
 
-Trong Trợ lý, chạm biểu tượng thanh trượt để quản lý Admin, mẫu nghiệp vụ và Phím tắt đăng bài trên iPhone. Sau khi sao chép bài theo Admin, chạm **Mở phím tắt đăng bài**. Tên Phím tắt chỉ lưu trên máy này.
+- Ở màn con, chạm mũi tên trên cùng để quay lại. Ở gốc Báo cáo hoặc Cài đặt, chạm lại biểu tượng đang sáng để về nơi vừa mở.
+- Tại **Thu chi**, chạm KPI cạnh doanh thu để đặt mục tiêu cho tháng đang xem. Trong **Báo cáo → Tài chính**, chạm **Sức khỏe kinh doanh** để lập dự toán theo tháng. Chạm biểu tượng sách để xem cách tính.
+- Trong **Trợ lý → Thiết lập → Admin**, nhập đúng tên Phím tắt iPhone cho từng Admin. Mở bài viết, sao chép theo Admin rồi chạm máy bay giấy cùng hàng. Cấu hình chỉ nằm trên máy, cần gán lại sau khi đổi máy hoặc khôi phục thay dữ liệu.
+
+## [V0.9.7-dev · Trợ lý thực dụng](docs/v097/README.md) · đã phát hành TEST qua Release #41, chờ nghiệm thu đầy đủ
 
 Chọn **Tin nhắn** trong hồ sơ, lịch chờ hoặc chi tiết Gói để xem trước. Mẫu cá nhân có `{tên khách}` sẽ hỏi khách khi sao chép từ Trợ lý. **Bản cũ có thể sao chép nguyên chữ `{tên khách}`**. Luôn đọc lại trước khi gửi.
 

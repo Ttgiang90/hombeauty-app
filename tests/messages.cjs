@@ -77,6 +77,11 @@ async function run(page) {
     await modal.waitFor({ state: "detached" });
   };
   const shot = async name => {
+    if (process.env.SHOTS_098 && ["admin","detail"].includes(name)) {
+      await page.locator(".toast").last().waitFor({ state: "hidden" });
+      await page.evaluate(() => document.activeElement.blur());
+      await page.screenshot({ path: "docs/v098/" + name + ".png" });
+    }
     if (!process.env.MESSAGE_SHOTS) return;
     await page.locator(".toast").last().waitFor({ state: "hidden" });
     await page.evaluate(() => document.activeElement.blur());
@@ -91,7 +96,7 @@ async function run(page) {
           for (const n of document.querySelectorAll("html, dialog, .customer-fields, .shortcut-settings, .record-actions")) {
             if (n.scrollWidth > n.clientWidth + 1) throw Error(n.className + " overflow " + innerWidth);
           }
-          for (const n of document.querySelectorAll("dialog button, .assistant-tabs button, .shortcut-settings label, .record-actions button")) {
+          for (const n of document.querySelectorAll("dialog button, .assistant-tabs button, .shortcut-settings button, .record-actions button")) {
             if (n.offsetHeight && (n.offsetWidth < 44 || n.offsetHeight < 44)) throw Error("Small " + n.className);
           }
         }
@@ -101,10 +106,15 @@ async function run(page) {
 
   const setup = "Thiết lập Trợ lý";
   const launch = "Mở phím tắt đăng bài";
-  const name = "Đăng nhóm Hôm ✨ & #1";
-  const toggle = main.getByRole("switch");
-  const input = main.getByLabel("Tên Phím tắt");
-  const start = await snapshot(page);
+  const names = ["🍑 Đăng nhóm & #1", "  Hôm + Mây  ", "✨ Chăm sóc ?2/3"];
+  const input = main.getByLabel("Tên Phím tắt iPhone");
+  const back = () => page.click("header [data-workspace-back]");
+  const admin = i => main.locator(".assistant-open").nth(i).click();
+  const links = () => page.evaluate(() => Object.keys(localStorage)
+    .filter(k => k.startsWith("hombeauty.assistant.shortcut.v1.")).sort().map(k => [k.split(".").at(-1), JSON.parse(localStorage[k]).name]));
+  const accept = () => page.once("dialog", d => d.accept());
+  await page.evaluate(() => localStorage.setItem("hombeauty.assistant.shortcut",
+    JSON.stringify({ name: "Cũ TEST", enabled: true })));
   await nav("assistant");
   await button(setup).waitFor();
   assert.equal(await button("Bài viết").getAttribute("aria-pressed"), "true");
@@ -112,65 +122,97 @@ async function run(page) {
   await click(setup);
   await layout();
   await shot("setup");
-  assert.equal(await toggle.isChecked(), false);
-  assert.equal(await toggle.isDisabled(), true);
-  await input.fill(name);
-  await toggle.check();
-  await click("Nghiệp vụ");
-  await shot("shortcut");
+  assert.equal(await main.getByRole("switch").count(), 0);
+  await admin(0);
+  assert.equal(await input.inputValue(), "");
+  assert.equal(await button("Chạy thử").isDisabled(), true);
+  await input.fill(names[0]);
   await click("Chạy thử");
   await page.getByText(/Hãy mở Phím tắt trên iPhone/).waitFor();
-  await page.goBack();
-  await button(launch).waitFor();
-  await shot("posts");
-  await click(launch);
   assert.equal(await page.evaluate(() => window.copied), "TEST");
-  await click(value.posts[0].name);
-  await copy("#TEST01\n" + value.posts[0].text, "Sao chép cho Nhóm Cư dân");
-  await click(launch);
-  assert.equal(await page.evaluate(() => window.copied), "#TEST01\n" + value.posts[0].text);
-  assert.equal(await page.evaluate(() => history.state.depth), 1);
-  await copy(value.posts[0].text, "Sao chép cho Nhóm Làm đẹp");
-  await shot("detail");
-  // Capture the synchronous request at the device boundary without
-  // dispatching an external scheme to the Chromium test machine.
-  const request = await page.evaluate(async () => {
-    const { shortcutActions } = await import("/js/screens/shortcut.js");
-    const urls = [];
-    const [open] = shortcutActions(() => {}, {
-      navigator: { userAgent: "iPhone TEST" },
-      location: { assign: url => urls.push(url) }
-    });
-    open.click();
-    return [...urls];
-  });
-  assert.deepEqual(request, ["shortcuts://run-shortcut?name=" + encodeURIComponent(name)]);
-  assert.equal(await page.evaluate(() => window.copied), value.posts[0].text);
+  accept();
+  await back();
+  assert.deepEqual(await links(), []);
+  for (let i = 0; i < names.length; i++) {
+    if (i < 2) await admin(i);
+    else {
+      await click("Thêm Admin");
+      await main.getByLabel("Tên Admin").fill("Mây TEST");
+      await main.getByLabel(/Mã quảng cáo/).fill("#TEST03");
+    }
+    await input.fill(names[i]);
+    await layout();
+    if (!i) await shot("admin");
+    await click("Lưu");
+    await button("Admin").waitFor();
+    assert.equal((await links()).length, i + 1);
+  }
+  await admin(0);
+  await main.getByLabel("Tên Admin").fill("Cư dân TEST");
+  await click("Lưu");
+  await click("Sắp xếp");
+  await click("Đưa xuống Cư dân TEST");
+  await click("Lưu thứ tự");
+  await button("Admin").waitFor();
   await page.reload();
   await nav("assistant");
-  await button(launch).waitFor();
-  await click("Tin nhắn");
   assert.equal(await button(launch).count(), 0);
-  await shot("messages");
+  await shot("posts");
+  await click(value.posts[0].name);
+  await main.getByLabel("Sao chép cho Mây TEST").waitFor();
+  assert.equal(await button(launch).count(), 0);
+  await shot("detail");
+  const admins = await page.evaluate(async () => (await (await import("/js/services/assistant.js")).loadAssistant()).value.admins);
+  assert.deepEqual(admins.map(a => a.name), ["Nhóm Làm đẹp", "Cư dân TEST", "Mây TEST"]);
+  for (const [i, item] of admins.entries()) {
+    const text = (item.code ? item.code + "\n" : "") + value.posts[0].text;
+    await copy(text, "Sao chép cho " + item.name);
+    await click("Mở Phím tắt của " + item.name);
+    assert.equal(await page.evaluate(() => window.copied), text);
+    const request = await page.evaluate(async admin => {
+      const { shortcutAction } = await import("/js/screens/shortcut.js");
+      const urls = [];
+      const open = shortcutAction(admin, () => {}, {
+        navigator: { userAgent: "iPhone TEST" },
+        location: { assign: url => urls.push(url) }
+      });
+      open();
+      return [...urls];
+    }, item);
+    assert.deepEqual(request, ["shortcuts://run-shortcut?name=" + encodeURIComponent(names[[1,0,2][i]])]);
+  }
+  assert.equal(await page.evaluate(() => history.state.depth), 1);
+  await back();
   await click(setup);
-  assert.equal(await input.inputValue(), name);
-  await toggle.uncheck();
-  assert.equal(await button("Chạy thử").isDisabled(), true);
+  await admin(0);
+  assert.equal(await input.inputValue(), names[1]);
   await input.fill("");
-  assert.equal(await toggle.isDisabled(), true);
+  assert.equal(await button("Chạy thử").isDisabled(), true);
+  await click("Lưu");
+  await admin(2);
+  accept();
+  await click("Xóa");
+  await button("Admin").waitFor();
+  assert.deepEqual(await links(), [[value.admins[0].id, names[0]]]);
+  await admin(1);
   await page.evaluate(() => {
     const set = Storage.prototype.setItem;
     Storage.prototype.setItem = function(key, value) {
-      if (key === "hombeauty.assistant.shortcut") throw Error("quota");
+      if (key.startsWith("hombeauty.assistant.shortcut.v1.")) throw Error("quota");
       set.call(this, key, value);
     };
   });
   await input.fill("TEST");
-  await main.getByText(/Không lưu được Phím tắt/).waitFor();
-  await click("Quay lại");
-  await click("Bài viết");
-  assert.equal(await button(launch).count(), 0);
+  await click("Lưu");
+  await page.getByText(/Đã lưu Admin nhưng không lưu được Phím tắt/).waitFor();
+  await back();
+  await click(value.posts[0].name);
+  assert.equal(await main.getByLabel(/Mở Phím tắt của/).count(), 0);
+  await back();
+  const start = await snapshot(page);
   await click("Tin nhắn");
+  assert.equal(await button(launch).count(), 0);
+  await shot("messages");
   await copy(value.personal[0].text, "Sao chép Địa chỉ salon");
   await click("Sao chép Cảm ơn khách hàng");
   const search = modal.getByLabel("Tìm khách hàng");
@@ -221,7 +263,7 @@ async function run(page) {
   await click("Nhắc lịch hẹn");
   await copy("Hẹn Linh TEST lúc 14:00");
   await close();
-  await main.locator("[data-workspace-back]").click();
+  await page.locator("header [data-workspace-back]").click();
   await main.locator("button.appointment-row.pending").first().click();
   await main.getByText("Sử dụng gói", { exact: true }).waitFor();
   await shot("appointment-detail");

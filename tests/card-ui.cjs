@@ -92,7 +92,7 @@ async function cardUI(browser, url) {
   const label = text => main.getByLabel(text, { exact: true });
   const rows = main.locator(".service-card");
   const detail = main.locator(".card-detail");
-  const back = () => click("‹ Quay lại");
+  const back = () => page.click("header [data-workspace-back]");
   const list = async () => {
     await nav("cards");
     await main.locator(".card-results").waitFor();
@@ -224,7 +224,7 @@ async function cardUI(browser, url) {
   await nav("customers");
   await main.getByText("TEST Đào").waitFor();
   await widths();
-  await click("Bộ lọc");
+  await page.click('.customer-search [aria-label^="Bộ lọc"]');
   await label("Còn gói").check();
   await main.getByText("TEST An").waitFor({ state: "hidden" });
   assert.match(await main.innerText(), /Gội TEST · Dài · còn 6 lượt/);
