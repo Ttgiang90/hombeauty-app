@@ -1,4 +1,4 @@
-# Hôm Beauty · 0.9.6-dev
+# Hôm Beauty · 0.9.7-dev
 
 Ứng dụng cho một chủ salon. Chỉ dùng dữ liệu TEST trong đợt nghiệm thu này.
 
@@ -6,7 +6,13 @@
 - **Sao lưu** — Cuối ngày và trước khi cập nhật, vào Cài đặt → Sao lưu dữ liệu → Tạo bản sao lưu JSON. Kiểm tra tệp đã lưu ngoài ứng dụng. Giữ riêng tư vì JSON chưa mã hóa. CSV không dùng để khôi phục.
 - **Chuyển máy** — Ngừng ghi trên máy cũ, xuất JSON mới nhất. Trên máy mới mở cùng địa chỉ, dùng cùng phiên bản và sao lưu trước nếu có dữ liệu. Vào Cài đặt → Khôi phục dữ liệu → Chọn file khôi phục. Kiểm tra bản xem trước rồi xác nhận **thay toàn bộ dữ liệu**. Tải lại, so khách, tiền và lượt Gói với máy cũ. Giữ máy cũ và tệp gốc đến khi khớp.
 
-## [V0.9.6-dev · Customer Workflow](docs/v096/README.md) · chờ duyệt
+## [V0.9.7-dev · Trợ lý thực dụng](docs/v097/README.md) · chờ duyệt source
+
+Trong Trợ lý, chạm biểu tượng thanh trượt để quản lý Admin, mẫu nghiệp vụ và Phím tắt đăng bài trên iPhone. Sau khi sao chép bài theo Admin, chạm **Mở phím tắt đăng bài**. Tên Phím tắt chỉ lưu trên máy này.
+
+Chọn **Tin nhắn** trong hồ sơ, lịch chờ hoặc chi tiết Gói để xem trước. Mẫu cá nhân có `{tên khách}` sẽ hỏi khách khi sao chép từ Trợ lý. **Bản cũ có thể sao chép nguyên chữ `{tên khách}`**. Luôn đọc lại trước khi gửi.
+
+## [V0.9.6-dev · Customer Workflow](docs/v096/README.md) · đã nghiệm thu 4/4
 
 Tìm theo Gợi nhớ, tạo khách ngay khi phục vụ và dùng bút cạnh tên để cập nhật hồ sơ. Lưu hồ sơ độc lập với giao dịch, lịch và Gói.
 

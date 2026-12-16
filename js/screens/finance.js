@@ -87,7 +87,7 @@ function option(value, text) {
 /* DIRECT CUSTOMER PICKER */
 
 export function buildCustomerPicker(
-  form, records, initialId = null, { required = false, namedGuest = false } = {}
+  form, records, initialId = null, { required = false, namedGuest = false, onPickExisting } = {}
 ) {
   const compact = form.classList.contains("finance-entry");
   let selected = initialId || null;
@@ -145,6 +145,7 @@ export function buildCustomerPicker(
   }
 
   function choose(id) {
+    if (onPickExisting) return onPickExisting(id);
     const changed = selected !== id;
     selected = id;
 
@@ -303,7 +304,9 @@ export function buildCustomerPicker(
       }
     });
 
-    if (required) {
+    if (onPickExisting) {
+      content.append(search, list);
+    } else if (required) {
       if (selected) content.append(current);
       content.append(search, list, create);
       if (selected && namedGuest) content.append(btn("Nhập tên khách", "btn-secondary", () => {

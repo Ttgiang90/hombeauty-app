@@ -5,8 +5,9 @@ import { formatDate } from "./utils.js";
 
 export const assistantKey = "assistant";
 export const limits = { name: 120, text: 100000, code: 500, icon: 32 };
+export const customerToken = "{tên khách}";
 export const fields = [
-  ["Tên khách", "{tên khách}"], ["Ngày hẹn", "{ngày}"],
+  ["Tên khách", customerToken], ["Ngày hẹn", "{ngày}"],
   ["Giờ hẹn", "{giờ}"], ["Dịch vụ dự kiến", "{dịch vụ}"]
 ];
 
@@ -170,4 +171,10 @@ export function appointmentText(text, row, name) {
 
 export function postText(post, admin) {
   return admin.code.trim() ? admin.code + "\n" + post.text : post.text;
+}
+
+export function personalText(text, name) {
+  if (!text.includes(customerToken)) return text;
+  check(name?.trim(), "Hãy chọn khách trước khi sao chép.");
+  return text.replaceAll(customerToken, () => name);
 }

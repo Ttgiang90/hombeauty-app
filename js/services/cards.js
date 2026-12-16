@@ -552,7 +552,10 @@ export function createCardService(databaseProvider = openDB) {
             card.ownerReminder = owner.result.reminder;
             card.faceRegistered = owner.result.faceRegistered;
             card.channels = owner.result.channels;
-            if (template) card.messageTemplate = assistantView(template.result).value.business[2].text;
+            if (template) {
+              card.messageTemplate = assistantView(template.result).value.business[2].text;
+              card.ownerUpdatedAt = owner.result.updatedAt;
+            }
             card.salePrice = validateMoney(transaction.subtotal, "Giá bán", true);
             card.receivedAmount = validateMoney(transaction.receivedAmount, "Thực thu", true);
             card.hasActiveUsage = card.usedSessions > 0;
@@ -597,10 +600,13 @@ export function createCardService(databaseProvider = openDB) {
       const rows = await readCards({ saleId: validateId(saleId, "Giao dịch") }, date);
       return rows[0] ?? null;
     },
-    async savedMessage(id, ownerId) {
+    async savedMessage(id, ownerId, { preview = false } = {}) {
       const [card] = await readCards({ id: validateId(id, "Gói"), message: true });
       if (!card || card.customerId !== ownerId) throw Error("Gói đã thay đổi. Hãy mở lại.");
-      return cardMessage(card, card.messageTemplate);
+      const text = cardMessage(card, card.messageTemplate);
+      if (!preview) return text;
+      return { text, name: card.ownerName, context: [card.updatedAt, card.ownerUpdatedAt, card.messageTemplate,
+        card.effectiveStatus, card.remainingSessions, card.usages.map(row => [row.id, row.updatedAt])] };
     },
     async getCard(id, date) {
       const rows = await readCards({ id: validateId(id, "Gói") }, date);

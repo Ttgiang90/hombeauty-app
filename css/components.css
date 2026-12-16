@@ -681,7 +681,7 @@ body.modal-open {
   }
 }
 
-dialog.quick-customer {
+dialog.message-dialog, dialog.quick-customer {
   --pan: max(0px, var(--editor-inset, 0px) - var(--keyboard, 0px));
   inset: calc(var(--safe-top) + var(--pan)) var(--safe-right)
     calc(var(--safe-bottom) + var(--keyboard, 0px)) var(--safe-left);
@@ -695,7 +695,7 @@ dialog.quick-customer {
   color: var(--text);
 }
 
-dialog.quick-customer form {
+dialog.message-dialog > section, dialog.quick-customer form {
   display: flex;
   flex-direction: column;
   max-height: calc(100dvh - var(--editor-inset, 0px) - var(--safe-top) - var(--safe-bottom) - 28px);
@@ -724,7 +724,7 @@ dialog.quick-customer form {
   margin-bottom: var(--space-2);
 }
 
-dialog.quick-customer::backdrop {
+dialog.message-dialog::backdrop, dialog.quick-customer::backdrop {
   background: var(--scrim);
 }
 

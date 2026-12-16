@@ -1,3 +1,4 @@
+import { profileMessages } from "./messages.js";
 import { copyText } from "./copy.js";
 import { el, btn as button, field, input, checkField } from "./form-fields.js";
 import { customerFields, appendReminder } from "./customer-editor.js";
@@ -528,6 +529,7 @@ export function renderCustomerScreen(
         profile.append(el("strong", "text-secondary", customer.phone));
         actions.append(copyButton("Sao chép SĐT", customer.phone));
       }
+      actions.append(lightAction("Tin nhắn", "message", () => profileMessages(id)));
       profile.append(actions);
       const income = button("Ghi thu", "btn-primary", () => onIncome(id));
       const book = button("Đặt lịch", "btn-secondary", () => navigate("book", { customerId: id }));

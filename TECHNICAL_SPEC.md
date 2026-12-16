@@ -1,9 +1,11 @@
-# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.39
+# HÔM BEAUTY – TECHNICAL SPECIFICATION V1.40
 
-Ngày: 15/12/2026 (UTC)
-Tham chiếu: MASTER_CONTEXT.md V1.39 và ROADMAP.md V1.40
+Ngày: 16/12/2026 (UTC)
+Tham chiếu: MASTER_CONTEXT.md V1.40 và ROADMAP.md V1.41
 
-**Giai đoạn hiện tại · [V0.9.6-dev · Customer Workflow](docs/v096/README.md) · chờ duyệt**
+**Giai đoạn hiện tại · [V0.9.7-dev · Trợ lý thực dụng](docs/v097/README.md) · chờ duyệt source**
+
+[V0.9.6-dev · Customer Workflow](docs/v096/README.md) đã nghiệm thu 4/4 tại `17b5527` (PR #55).
 
 [V0.9.5.1-dev · Customer Identity Refinement](docs/v0951/README.md) đã nghiệm thu 4/4 ngày 15/12/2026 tại `6cda60b`.
 
@@ -704,6 +706,12 @@ Ví dụ:
 - firstLaunchAt
 - installationId
 
+#### V0.9.7-dev · Tin nhắn và Phím tắt
+
+Mẫu cá nhân vẫn là text, chỉ thay chính xác `{tên khách}` một lượt bằng hàm thay thế. Đọc khách theo ID và mẫu đã lưu trong một transaction readonly. Preview lịch dùng cùng nguồn với sao chép nhanh. Preview Gói dùng `cards.savedMessage`. Khi sao chép, đọc lại và đối chiếu ngữ cảnh cùng nội dung trước khi dùng bản tạm. Đóng hộp thoại bỏ bản tạm. Nếu clipboard bị chặn, dùng textarea chỉ đọc.
+
+`hombeauty.assistant.shortcut` trong localStorage chứa tên và cờ bật, mặc định tắt, ngoài backup. Chỉ gọi `shortcuts://run-shortcut?name=` nối tên qua `encodeURIComponent` trong lượt chạm trên iOS. Không gọi API Facebook, truyền nội dung hay tự ghi clipboard.
+
 #### V0.9.5-dev · Kho Trợ lý
 
 `settings` có thể có một hàng `{key: "assistant", revision, updatedAt, value}`. `revision` là UUID v4 mới cho mỗi lần ghi, `updatedAt` là ISO UTC. `value` gồm `version` (1 hoặc 2) và bốn mảng. Vị trí trong mảng là thứ tự duy nhất. Không có khóa thì đọc mặc định trong bộ nhớ, không ghi khi mở. Mảng rỗng đã lưu được giữ nguyên.
@@ -1233,7 +1241,7 @@ Trợ lý – Lịch hẹn – Thu chi (mặc định) – Khách hàng – Gói
 
 V0.8.3 bỏ route `add` và `goals`. Bán gói và Đặt lịch vẫn mở được từ Gói, Lịch hẹn và hồ sơ tương ứng. Nút trên Thu chi lấy `selectedDate`. Luồng từ hồ sơ, lịch hẹn và thẻ giữ `origin`, `returnRoute` hoặc callback về đúng ngữ cảnh. Trạng thái tab theo luồng đang mở. Khi lưu từ lịch hẹn, quay lại tuần của lịch. Từ hồ sơ, mở hồ sơ khách thực tế hoặc về Thu chi nếu là khách lẻ.
 
-V0.8.4.1 chuyển `assistant` thành tab gốc (depth 0), chi tiết bài hoặc sắp xếp/sửa từ danh sách ở cấp 1, sửa từ bài ở cấp 2. Hai tầng tab sticky dưới header và cảnh báo. `hombeauty.assistant.tabs` lưu `main`, `assistant` (posts/personal), `setup` (admins/business). Khi đọc lựa chọn messages/group cũ, ưu tiên kho đang mở nếu cả hai cùng thuộc một nhóm mới. Mặc định Bài viết. Không ghi lại settings khi mở. Copy bài viết nối mã hiện hành, một LF và nội dung nguyên văn nếu có mã.
+V0.8.4.1 chuyển `assistant` thành tab gốc (depth 0), chi tiết bài hoặc sắp xếp/sửa từ danh sách ở cấp 1, sửa từ bài ở cấp 2. Từ V0.9.7-dev chỉ giữ một hàng Bài viết và Tin nhắn dưới header. Thiết lập có Back ở cấp 1, sửa và sắp xếp trong đó ở cấp 2. Hộp thoại tin nhắn thêm một cấp và không đưa nội dung vào history. `hombeauty.assistant.tabs` lưu `main`, `assistant` (posts/personal), `setup` (admins/business). Khi đọc lựa chọn messages/group cũ, ưu tiên kho đang mở nếu cả hai cùng thuộc một nhóm mới. Mặc định Bài viết. Bỏ qua lựa chọn main=setup khi mở tab thông thường. Không ghi lại settings khi mở. Copy bài viết nối mã hiện hành, một LF và nội dung nguyên văn nếu có mã.
 
 Cả Báo cáo và Cài đặt lưu màn gọi, tùy chọn, vị trí cuộn và cấp cha trong `resume`. Báo cáo thêm một cấp, chỉnh mục tiêu KPI thêm một cấp nữa. Liên kết từ KPI trên lịch truyền tháng đang xem. Giữ guard khi rời màn. Không xử lý cử chỉ vuốt cạnh.
 
@@ -1710,4 +1718,4 @@ hoặc xác nhận trước khi phát hành.
 
 Không mặc định là đã được chủ dự án duyệt.
 
-END OF TECHNICAL SPECIFICATION V1.39
+END OF TECHNICAL SPECIFICATION V1.40
