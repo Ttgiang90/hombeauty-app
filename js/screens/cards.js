@@ -1,3 +1,4 @@
+import { cardPreview } from "./messages.js";
 import { editableCustomer, appendReminder } from "./customer-editor.js";
 import { actionDock, lightAction, withFaceMark } from "../icons.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges } from "../money.js";
@@ -417,6 +418,7 @@ function showDetail(root, options, navigate, toast, origin) {
     const actions = el("div", "record-actions");
     box.append(actions);
     copyControl(box, actions, card, toast);
+    actions.append(lightAction("Tin nhắn", "message", () => cardPreview(card)));
     for (const [label, value] of [
       ["Lượt mua và tặng", card.purchasedSessions + " mua + " + card.bonusSessions + " tặng"],
       ["Ngày mua", formatDate(card.purchaseDate)],

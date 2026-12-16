@@ -23,37 +23,42 @@
   right: 6px;
 }
 .appointment-copy .btn, .assistant .assistant-tool { width: 44px; height: 44px; padding: 0; flex: none; }
+.appointment-row > .appointment-copy {
+  position: static;
+  transform: none;
+  align-items: center;
+  border-top: 1px solid var(--border);
+}
+.appointment-row > .appointment-copy .btn:first-child {
+  width: auto;
+  margin-right: auto;
+  font-size: 14px;
+}
 .appointment-copy .icon { stroke-width: 1.6; }
 
 .main-content:has(.assistant-tabs) { padding-top: 0; }
 .assistant { gap: 0; overflow-wrap: anywhere; }
 .assistant-tabs {
+  display: flex;
+  gap: 6px;
+  align-items: center;
   position: sticky;
   top: calc(var(--header-height) + var(--safe-top) + var(--status-height, 0px));
   z-index: 10;
   background: var(--background);
   padding: 4px 0 8px;
 }
-.assistant-primary { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
-.assistant-primary .btn {
-  border-radius: 0;
-  padding-inline: 2px;
-  color: var(--text-secondary);
-  font-size: 16px;
-}
-.assistant-primary .btn[aria-pressed=true] {
-  box-shadow: inset 0 -2px var(--primary);
-  color: var(--primary);
-}
+.assistant .assistant-settings { color: var(--text-secondary); }
+.assistant-settings .icon { width: 20px; height: 20px; }
 .assistant-secondary {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  margin-top: 10px;
+  flex: 1;
   padding: 3px;
   border-radius: 18px;
   background: var(--primary-soft);
 }
-.assistant-secondary .btn { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+.assistant-secondary .btn { padding-inline: 4px; font-size: 14px; font-weight: 500; color: var(--text-secondary); }
 .assistant-secondary [aria-pressed=true] {
   color: var(--primary);
   font-weight: 600;
@@ -127,3 +132,38 @@ button.assistant-open { min-height: 56px; }
   overflow-y: auto;
   overflow-anchor: none;
 }
+
+.shortcut-open { align-self: center; margin-top: 12px; }
+.assistant .shortcut-settings { padding: 8px 14px 14px; margin-bottom: 10px; }
+.shortcut-settings > label { justify-content: space-between; }
+.shortcut-settings > div { display: flex; align-items: end; gap: 6px; margin-top: 8px; }
+.shortcut-settings .form-group { flex: 1; margin: 0; }
+.shortcut-settings .btn { padding-inline: 6px; }
+.shortcut-settings input[role=switch] {
+  appearance: none;
+  width: 46px;
+  height: 28px;
+  border-radius: 16px;
+  padding: 2px;
+  background: var(--text-secondary);
+}
+.shortcut-settings input[role=switch]::before {
+  content: "";
+  display: block;
+  background: var(--surface);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+}
+.shortcut-settings input[role=switch]:checked { background: var(--primary); }
+.shortcut-settings input[role=switch]:checked::before { transform: translateX(18px); }
+
+.message-dialog { overflow-wrap: anywhere; }
+.message-dialog .customer-fields { padding-bottom: 12px; }
+.message-dialog .btn-block { white-space: normal; margin-top: 6px; }
+.message-dialog .message-template { justify-content: start; text-align: left; }
+.message-dialog textarea { display: block; margin-block: 8px; height: clamp(128px, 30svh, 320px); }
+.message-dialog [role=status]:not(:empty) { margin: 4px 16px 8px; color: var(--primary); }
+.message-dialog [role=status].text-danger { color: var(--danger); }
+.message-dialog .customer-editor-actions { justify-content: end; }

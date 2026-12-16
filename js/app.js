@@ -658,6 +658,10 @@ let position = historyDepth(history.state);
 let traversing = false;
 
 function workspaceDepth() {
+  return screenDepth() + Number(!!main.querySelector("dialog.message-dialog[open]"));
+}
+
+function screenDepth() {
   if (state.route === "assistant") return leaveGuard?.depth ?? 0;
   if (state.route === "reports") {
     return (resume?.depth ?? 0) + main.querySelectorAll("[data-workspace-back]").length;
@@ -711,8 +715,11 @@ function onHistoryChange(event) {
   // Suppress intermediate syncs until the button has committed or declined.
   traversing = true;
   try {
-    if (position < previous && !document.getElementById("app").inert &&
-        !main.querySelector("dialog[open]")) back()?.click();
+    if (position < previous && !document.getElementById("app").inert) {
+      const dialog = main.querySelector("dialog[open]");
+      if (dialog?.matches(".message-dialog")) dialog.close();
+      else if (!dialog) back()?.click();
+    }
   } finally {
     traversing = false;
     syncHistory(previous);
@@ -823,6 +830,11 @@ function bindEvents() {
   document.addEventListener("visibilitychange", checkDay);
   setInterval(checkDay, 60000);
 
+  // A message dialog is a single Back boundary, including over a draft.
+  new MutationObserver(changes => {
+    if (changes.some(change => [...change.addedNodes, ...change.removedNodes]
+      .some(node => node.matches?.(".message-dialog")))) syncHistory();
+  }).observe(main, { childList: true });
   history.scrollRestoration = "manual";
   window.addEventListener("popstate", onHistoryChange);
 

@@ -1,8 +1,8 @@
 import { editableCustomer, appendReminder } from "./customer-editor.js";
-import { copyText } from "./copy.js";
+import { appointmentPreview, copyWithFallback } from "./messages.js";
 import { savedAppointmentText } from "../services/assistant.js";
 import { CONFIG } from "../config.js";
-import { actionDock, icon, withFaceMark } from "../icons.js";
+import { actionDock, icon, lightAction, withFaceMark } from "../icons.js";
 import { cards } from "../services/cards.js";
 import { maintenance } from "../services/finance-maintenance.js";
 import { today, formatDate, formatMoney } from "../utils.js";
@@ -237,17 +237,22 @@ export function renderAppointments(main, route, options, navigate, toast) {
     });
   }
 
-  function withCopies(content, row) {
+  function withCopies(content, row, detail = false) {
     if (row.status !== "pending" || row.transactionId) return content;
-    const wrapper = el("div", "appointment-actions");
     const tools = el("div", "appointment-copy");
+    if (detail) tools.append(lightAction("Tin nhắn", "message", () => appointmentPreview(row)));
     for (const [id, glyph, label] of [["confirm", "check", "Sao chép xác nhận lịch hẹn"],
         ["remind", "bell", "Sao chép nhắc lịch hẹn"]]) {
-      const button = btn("", "btn-text", () => copyText(() => savedAppointmentText(row.id, id), toast));
+      const button = btn("", "btn-text", () => copyWithFallback(() => savedAppointmentText(row.id, id), toast));
       button.innerHTML = icon(glyph);
       button.setAttribute("aria-label", label);
       tools.append(button);
     }
+    if (detail) {
+      content.append(tools);
+      return content;
+    }
+    const wrapper = el("div", "appointment-actions");
     wrapper.append(content, tools);
     return wrapper;
   }
@@ -272,7 +277,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
     box.append(el("span", "", formatDate(row.businessDate)), ...summary(row, name, () => {
       for (const refresh of refreshChoices) refresh();
     }));
-    root.append(withCopies(box, row));
+    root.append(withCopies(box, row, true));
     if (row.status === "completed" && row.transactionId) {
       root.append(btn("Xem giao dịch phục vụ", "btn-primary", () => {
         heading("Giao dịch phục vụ", () => detail(row, name));

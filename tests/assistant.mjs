@@ -102,3 +102,29 @@ test("Reading v1 preserves the receipt and both templates. New messages affect t
   assert.equal(cardText(expanded.value.business[2].text, { "tên gói": "{tên khách}", "lượt tặng": 0 }, true),
     "🍃 {tên khách} Chưa rõ 0\nTrạng thái: Đã khóa");
 });
+
+test("Personal messages only substitute exact name tokens in one pass", async () => {
+  const { personalText } = await import("../js/assistant.js");
+  const name = "Mây $& {tên khách} {giờ}";
+  const plain = "  {Tên khách} {tên khách } {giờ} <b>✨</b>\n";
+  assert.equal(personalText(plain), plain);
+  assert.throws(() => personalText("{tên khách}"));
+  assert.equal(personalText(plain + "{tên khách}\n{tên khách}", name), plain + name + "\n" + name);
+  const data = fixture();
+  const before = await businessDigest(data);
+  data.settings[0].value.personal[0].text = plain + "{tên khách}";
+  validateRecords(data);
+  assert.notEqual(await businessDigest(data), before);
+});
+
+test("Shortcuts URL has only an encoded name", async () => {
+  const { shortcutURL } = await import("../js/screens/shortcut.js");
+  for (const name of ["Hôm đăng nhóm ✨ #1 &input=abc?", "https://example.com/?q=foo", "  Hôm  "]) {
+    const url = new URL(shortcutURL(name));
+    assert.equal(url.protocol, "shortcuts:");
+    assert.equal(url.host, "run-shortcut");
+    assert.deepEqual([...url.searchParams], [["name", name]]);
+    assert.equal(url.href, "shortcuts://run-shortcut?name=" + encodeURIComponent(name));
+  }
+  for (const name of [null, "   ", "test\n", "\ud800"]) assert.throws(() => shortcutURL(name));
+});

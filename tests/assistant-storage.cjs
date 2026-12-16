@@ -67,7 +67,7 @@ async function run(browser, url) {
   await second.goto(url);
   await second.evaluate(setup);
   const attempts = await Promise.allSettled([page, second].map(p => p.evaluate(async value => {
-    const item = name => ({ id: crypto.randomUUID(), name, text: "Gốc ❤️\n  tiếng Việt", icon: "🦋" });
+    const item = name => ({ id: crypto.randomUUID(), name, text: "Gốc ❤️\n  tiếng Việt" + (name.endsWith("25") ? " {tên khách}" : ""), icon: "🦋" });
     value.personal.push(item("<img src=x onerror=alert(1)>"));
     for (let i = 1; i <= 25; i++) value.personal.push(item("Tin nhắn TEST " + i));
     value.posts.push(item("TEST"));
@@ -97,6 +97,27 @@ async function run(browser, url) {
   assert.equal(await page.locator(".assistant-row img").count(), 0);
   assert.match(await page.locator(".assistant-row").first().innerText(), /<img/);
   await geometry(page);
+  const scroll = await page.getByLabel("Thiết lập Trợ lý").evaluate(button => {
+    scrollTo(0, 420);
+    const y = scrollY;
+    button.click();
+    return y;
+  });
+  assert.ok(scroll > 0);
+  await page.getByLabel("Thêm Admin").click();
+  assert.equal(await page.evaluate(() => history.state.depth), 2);
+  await page.getByLabel("Tên Admin").fill("Nháp");
+  page.once("dialog", dialog => dialog.dismiss());
+  await page.goBack();
+  await page.waitForFunction(() => history.state?.depth === 2);
+  assert.equal(await page.getByLabel("Tên Admin").inputValue(), "Nháp");
+  page.once("dialog", dialog => dialog.accept());
+  await page.goBack();
+  await page.getByLabel("Thêm Admin").waitFor();
+  await page.goBack();
+  await page.getByLabel("Thiết lập Trợ lý").waitFor();
+  assert.equal(await page.evaluate(() => scrollY), scroll);
+  assert.equal(await page.innerText(".assistant-secondary [aria-pressed=true]"), "Tin nhắn");
   await page.locator(".assistant-open").first().click();
   await page.locator("textarea").fill("Bản nháp");
   await page.evaluate(() => {

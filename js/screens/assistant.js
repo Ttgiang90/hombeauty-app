@@ -1,10 +1,11 @@
 import { cardMessage } from "../services/cards.js";
 import { actionDock, icon } from "../icons.js";
 import { createId } from "../utils.js";
-import { appointmentText, defaults, fields, cardFields, limits } from "../assistant.js";
+import { appointmentText, defaults, fields, cardFields, customerToken, limits } from "../assistant.js";
 import { loadAssistant, saveAssistant, savedText } from "../services/assistant.js";
 import { el, btn, field, input } from "./finance.js";
-import { copyText } from "./copy.js";
+import { copyWithFallback, pickRecipient } from "./messages.js";
+import { shortcutActions, shortcutSettings } from "./shortcut.js";
 
 const groups = {
   assistant: [["posts", "Bài viết"], ["personal", "Tin nhắn"]],
@@ -24,11 +25,9 @@ try {
     for (const key of [saved.main === "group" ? "messages" : "group", saved.main]) {
       const section = saved[key];
       if (!legacy[key].includes(section)) continue;
-      tabs.main = ["posts", "personal"].includes(section) ? "assistant" : "setup";
-      tabs[tabs.main] = section;
+      tabs[["posts", "personal"].includes(section) ? "assistant" : "setup"] = section;
     }
   } else {
-    if (saved?.main === "setup") tabs.main = "setup";
     for (const [key, options] of Object.entries(groups)) {
       if (options.some(([id]) => id === saved?.[key])) tabs[key] = saved[key];
     }
@@ -54,9 +53,8 @@ function heading(title, action) {
   return bar;
 }
 
-function tab(label, selected, action, glyph) {
+function tab(label, selected, action) {
   const button = btn(label, "btn-text", action);
-  if (glyph) button.insertAdjacentHTML("afterbegin", icon(glyph));
   button.setAttribute("aria-pressed", selected);
   return button;
 }
@@ -107,14 +105,16 @@ export function renderAssistant(main, options, toast, sync) {
   root.setAttribute("aria-label", "Trợ lý");
   main.replaceChildren(root);
   let library;
-  let key = tabs[tabs.main];
+  let setup = !!options?.setup;
+  let mainScroll = options?.mainScroll ?? 0;
+  let key = setup ? tabs.setup : tabs.assistant;
   let postId = options?.postId;
   let listScroll = options?.listScroll ?? 0;
   let saving = false;
   let dirty = () => false;
   const guard = () => !saving && (!dirty() || confirm("Bỏ thay đổi chưa lưu?"));
-  guard.context = () => ({ postId, listScroll });
-  guard.depth = postId ? 1 : 0;
+  guard.context = () => ({ postId, listScroll, setup, mainScroll });
+  guard.depth = postId || setup ? 1 : 0;
 
   function show(depth, scroll, ...nodes) {
     dirty = () => false;
@@ -124,25 +124,34 @@ export function renderAssistant(main, options, toast, sync) {
     window.scrollTo(0, scroll);
   }
 
-  function select(mainTab, group) {
-    tabs.main = mainTab;
-    tabs[mainTab] = key = group || tabs[mainTab];
+  function select(id) {
+    tabs[setup ? "setup" : "assistant"] = key = id;
     try { localStorage.setItem(pref, JSON.stringify(tabs)); } catch { /* Session only. */ }
     listScroll = 0;
     list();
   }
 
+  function leaveSetup() {
+    setup = false;
+    key = tabs.assistant;
+    listScroll = mainScroll;
+    list();
+  }
+
   function navigation() {
     const bar = el("div", "assistant-tabs");
-    const primary = el("div", "assistant-primary");
-    primary.append(
-      tab("Trợ lý", tabs.main === "assistant", () => select("assistant"), "sparkles"),
-      tab("Thiết lập", tabs.main === "setup", () => select("setup"), "sliders"));
     const secondary = el("div", "assistant-secondary");
-    for (const [id, label] of groups[tabs.main]) {
-      secondary.append(tab(label, key === id, () => select(tabs.main, id)));
+    for (const [id, label] of setup ? groups.setup : groups.assistant) {
+      secondary.append(tab(label, key === id, () => select(id)));
     }
-    bar.append(primary, secondary);
+    bar.append(secondary);
+    if (!setup) bar.append(tool("Thiết lập Trợ lý", "sliders", () => {
+      mainScroll = window.scrollY;
+      setup = true;
+      key = tabs.setup;
+      listScroll = 0;
+      list();
+    }, "assistant-settings"));
     return bar;
   }
 
@@ -175,14 +184,19 @@ export function renderAssistant(main, options, toast, sync) {
         } else edit(item);
       }, key === "admins" ? item.code || "Không mã" : null);
       if (key === "personal") {
-        row.append(open, tool("Sao chép " + item.name, "copy", () => copyText(() => savedText(item.id), toast)));
+        row.append(open, tool("Sao chép " + item.name, "copy", () =>
+          item.text.includes(customerToken) ? pickRecipient(item) : copyWithFallback(() => savedText(item.id), toast)));
       } else {
         open.insertAdjacentHTML("beforeend", icon("next"));
         row.append(open);
       }
       rows.append(row);
     }
-    show(0, listScroll, navigation(), tools, rows);
+    if (setup) {
+      show(1, listScroll, heading("Thiết lập Trợ lý", leaveSetup), shortcutSettings(toast), navigation(), tools, rows);
+    } else {
+      show(0, listScroll, navigation(), tools, rows, ...(key === "posts" ? shortcutActions(toast) : []));
+    }
   }
 
   function detail(scroll = 0) {
@@ -194,12 +208,12 @@ export function renderAssistant(main, options, toast, sync) {
     for (const admin of library.value.admins) {
       const row = el("div", "assistant-row");
       row.append(identity(admin, null, admin.code || "Không mã"), tool("Sao chép cho " + admin.name, "copy",
-        () => copyText(() => savedText(post.id, admin.id), toast)));
+        () => copyWithFallback(() => savedText(post.id, admin.id), toast)));
       rows.append(row);
     }
     if (!rows.childElementCount) rows.append(el("p", "assistant-empty text-secondary",
       "Chưa có Admin. Vào Thiết lập → Admin và chạm + để thêm."));
-    show(1, scroll, title, rows);
+    show(1, scroll, title, rows, ...shortcutActions(toast));
   }
 
   async function commit(items, done) {
@@ -240,7 +254,7 @@ export function renderAssistant(main, options, toast, sync) {
     }
     draw();
     const save = btn("Lưu thứ tự", "btn-primary", () => commit(order, list));
-    show(1, 0, heading("Sắp xếp " + labels[key], () => guard() && list()), rows, actionDock(save));
+    show(setup ? 2 : 1, 0, heading("Sắp xếp " + labels[key], () => guard() && list()), rows, actionDock(save));
     dirty = () => items.some((item, i) => item !== order[i]);
   }
 
@@ -268,9 +282,21 @@ export function renderAssistant(main, options, toast, sync) {
     body.maxLength = limits[prop];
     form.append(top, field(admin ? "Mã quảng cáo (tùy chọn)" : key === "posts" ? "Nội dung gốc" : "Nội dung", body));
     const actions = el("div", "assistant-tools");
+    function fieldChips(options, update) {
+      const chips = el("div", "assistant-fields");
+      for (const [label, token] of options) {
+        const insert = btn(label, "btn-secondary", () => {
+          body.setRangeText(token, body.selectionStart, body.selectionEnd, "end");
+          body.focus();
+          update?.();
+        });
+        insert.onmousedown = event => event.preventDefault();
+        chips.append(insert);
+      }
+      return chips;
+    }
     if (business) {
       const packageNotice = item.id === "card";
-      const chips = el("div", "assistant-fields");
       const preview = el("p", "assistant-preview");
       preview.setAttribute("aria-live", "polite");
       function update() {
@@ -287,15 +313,7 @@ export function renderAssistant(main, options, toast, sync) {
       }
       body.oninput = update;
       update();
-      for (const [label, token] of packageNotice ? cardFields : fields) {
-        const insert = btn(label, "btn-secondary", () => {
-          body.setRangeText(token, body.selectionStart, body.selectionEnd, "end");
-          body.focus();
-          update();
-        });
-        insert.onmousedown = event => event.preventDefault();
-        chips.append(insert);
-      }
+      const chips = fieldChips(packageNotice ? cardFields : fields, update);
       form.append(el("strong", "form-label", "Chèn trường"), chips,
         el("small", "text-secondary", packageNotice ? "Gói bị khóa luôn có thông báo khóa." : "Đặt dịch vụ trên dòng riêng. Lịch chưa có dịch vụ sẽ bỏ dòng này."),
         el("strong", "form-label", "Xem trước · Dữ liệu minh họa"), preview);
@@ -307,10 +325,15 @@ export function renderAssistant(main, options, toast, sync) {
         update();
       }));
     } else {
-      if (key === "personal") actions.append(btn("Sao chép", "btn-secondary", () => {
-        if (!body.value.trim()) return toast("Chưa có nội dung để sao chép.", true);
-        copyText(() => body.value, toast);
-      }));
+      if (key === "personal") {
+        form.append(fieldChips([fields[0]]));
+        actions.append(btn("Sao chép", "btn-secondary", () => {
+          if (!body.value.trim()) return toast("Chưa có nội dung để sao chép.", true);
+          if (!body.value.includes(customerToken)) return copyWithFallback(() => body.value, toast);
+          if (body.value !== item?.text) return toast("Hãy lưu mẫu trước khi chọn khách.", true);
+          pickRecipient(item);
+        }));
+      }
       if (item) actions.append(btn("Xóa", "btn-text assistant-delete", () => {
         if (confirm("Xóa " + item.name + " và bỏ các thay đổi chưa lưu?")) {
           commit(library.value[key].filter(entry => entry.id !== item.id), list);
@@ -327,11 +350,13 @@ export function renderAssistant(main, options, toast, sync) {
       const items = library.value[key];
       commit(item ? items.map(entry => entry.id === item.id ? next : entry) : [...items, next], done);
     };
-    show(postId ? 2 : 1, 0, title, form);
+    show(postId || setup ? 2 : 1, 0, title, form);
     dirty = () => name.value !== source.name || picker.value() !== source.icon || body.value !== (source[prop] || "");
   }
 
-  if (postId) root.append(heading("Trợ lý", () => {
+  if (postId || setup) root.append(heading("Trợ lý", () => {
+    setup = false;
+    key = tabs.assistant;
     postId = null;
     guard.depth = 0;
     root.replaceChildren();

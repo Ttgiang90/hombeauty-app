@@ -1,10 +1,12 @@
-# HÔM BEAUTY – MASTER CONTEXT V1.39
+# HÔM BEAUTY – MASTER CONTEXT V1.40
 
-Ngày cập nhật: 15/12/2026 (UTC)
+Ngày cập nhật: 16/12/2026 (UTC)
 
-Tham chiếu: TECHNICAL_SPEC.md V1.39 và ROADMAP.md V1.40
+Tham chiếu: TECHNICAL_SPEC.md V1.40 và ROADMAP.md V1.41
 
-**Giai đoạn hiện tại · [V0.9.6-dev · Customer Workflow](docs/v096/README.md) · chờ duyệt**
+**Giai đoạn hiện tại · [V0.9.7-dev · Trợ lý thực dụng](docs/v097/README.md) · chờ duyệt source**
+
+[V0.9.6-dev · Customer Workflow](docs/v096/README.md) đã nghiệm thu 4/4 tại `17b5527` (PR #55).
 
 [V0.9.5.1-dev · Customer Identity Refinement](docs/v0951/README.md) đã nghiệm thu 4/4 ngày 15/12/2026 tại `6cda60b`.
 
@@ -563,10 +565,10 @@ Yêu cầu toàn bộ milestone
 
 ### QT13. Trợ lý Hôm Beauty
 
-- Trợ lý là tab chính. Lần đầu mở Trợ lý → Bài viết. Có thể chuyển sang Tin nhắn hoặc Thiết lập → Admin, Nghiệp vụ. Nhớ nhóm và lựa chọn gần nhất từng nhóm trên thiết bị.
-- Cá nhân cho phép sắp xếp thủ công, chạm tên hoặc emoji để sửa, sao chép nguyên văn bằng một chạm. Nghiệp vụ chỉ có Xác nhận lịch hẹn và Nhắc lịch hẹn. Đổi biểu tượng, nội dung, chèn trường, xem minh họa hoặc đặt lại rồi Lưu.
-- Chỉ lịch chờ mới có dấu ✓ và chuông ở danh sách và chi tiết. Hai nút chỉ sao chép tin xác nhận hoặc tin nhắc theo dữ liệu đã lưu. Không gửi, đổi trạng thái hay tạo lời nhắc. Giữ nguyên sao chép Gói.
-- Bài viết lưu một bản gốc mỗi bài. Chọn bài để sao chép theo thứ tự Admin. Có mã thì đặt mã hiện hành trước bài, ngăn bằng đúng một ký tự xuống dòng, giữ nguyên toàn bộ nội dung gốc. Không mã thì giữ nguyên văn. Xóa Admin không xóa bài. Giữ màn bài viết sau sao chép. Người dùng chọn ảnh, đăng và dùng Phím tắt bên ngoài ứng dụng.
+- Trợ lý là tab chính. Lần đầu mở Trợ lý → Bài viết. Nhớ Bài viết hoặc Tin nhắn gần nhất. Nút thanh trượt mở Thiết lập Trợ lý riêng gồm Admin, Nghiệp vụ và Phím tắt đăng bài.
+- Cá nhân cho phép sắp xếp thủ công, chạm tên hoặc emoji để sửa, sao chép nguyên văn bằng một chạm với mẫu thường. Mẫu có `{tên khách}` mở bộ chọn khách. Hồ sơ cho chọn mẫu và sửa tạm trước khi sao chép. Nghiệp vụ gồm Xác nhận lịch hẹn, Nhắc lịch hẹn và Thông báo Gói. Đổi biểu tượng, nội dung, chèn trường, xem minh họa hoặc đặt lại rồi Lưu.
+- Chỉ lịch chờ mới có dấu ✓ và chuông ở danh sách và chi tiết. Hai nút chỉ sao chép tin xác nhận hoặc tin nhắc theo dữ liệu đã lưu. Không gửi, đổi trạng thái hay tạo lời nhắc. Chi tiết lịch chờ và Gói cho xem trước bên cạnh các nút sao chép nhanh.
+- Bài viết lưu một bản gốc mỗi bài. Chọn bài để sao chép theo thứ tự Admin. Có mã thì đặt mã hiện hành trước bài, ngăn bằng đúng một ký tự xuống dòng, giữ nguyên toàn bộ nội dung gốc. Không mã thì giữ nguyên văn. Xóa Admin không xóa bài. Giữ màn bài viết sau sao chép. Nếu bật Phím tắt trên máy, người dùng có thể mở theo tên đã cấu hình rồi tự đăng. Thao tác mở giữ nguyên clipboard.
 - Kho cá nhân, bài viết, Admin khởi tạo rỗng. Chủ salon tự nhập dữ liệu. Sao lưu JSON gồm Trợ lý. Khôi phục file cũ thay toàn bộ sổ, kể cả kho Trợ lý. Giữ bản dự phòng trước khi thay.
 - Nhắc việc cá nhân trên iPhone là ý tưởng cho giai đoạn sau, chưa chốt kỹ thuật.
 
@@ -825,9 +827,9 @@ Repository chính thức:
 hombeauty-app
 
 Tài liệu nền tảng:
-- MASTER_CONTEXT.md V1.39
-- TECHNICAL_SPEC.md V1.39
-- ROADMAP.md V1.40
+- MASTER_CONTEXT.md V1.40
+- TECHNICAL_SPEC.md V1.40
+- ROADMAP.md V1.41
 
 Thứ tự ưu tiên:
 1. Quyết định mới nhất của chủ dự án.
@@ -840,4 +842,4 @@ Mục tiêu cuối cùng:
 Một ứng dụng thực sự sử dụng được, đơn giản,
 ổn định, an toàn dữ liệu và có thể duy trì lâu dài.
 
-END OF MASTER CONTEXT V1.39
+END OF MASTER CONTEXT V1.40

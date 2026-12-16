@@ -134,7 +134,7 @@ async function run(page) {
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
   assert.match(await clipboard(), /Khách thân thiết · 3 lượt · 75,0%.*Khách lẻ · 1 lượt · 25,0%/s);
   await nav("assistant");
-  await click("Thiết lập");
+  await main.getByRole("button", { name: "Thiết lập Trợ lý", exact: true }).click();
   await click("Nghiệp vụ");
   await click("Thông báo Gói");
   const body = main.locator("textarea");
@@ -160,6 +160,7 @@ async function run(page) {
   assert.equal(await clipboard(), "🌿 An Nhiên TEST · Gội dưỡng sinh\n3/11\nTrạng thái: Đã khóa\n7/12, 10/12 (×2)");
   const file = await page.evaluate(async () => (await (await import("/js/services/backup.js")).createBackup()).text());
   await nav("assistant");
+  await main.getByRole("button", { name: "Thiết lập Trợ lý", exact: true }).click();
   await click("Thông báo Gói");
   page.once("dialog", dialog => dialog.accept());
   await click("Khôi phục mặc định");

@@ -119,7 +119,8 @@ async function run(page, url) {
   await open();
   assert.deepEqual(await names(), []);
   assert.deepEqual(await main.locator(".assistant-tabs button").allInnerTexts(),
-    ["Trợ lý", "Thiết lập", "Bài viết", "Tin nhắn"]);
+    ["Bài viết", "Tin nhắn", ""]);
+  assert.equal(await main.locator(".assistant-tabs > button").getAttribute("aria-label"), "Thiết lập Trợ lý");
   assert.equal(await main.locator("[aria-pressed=true]").last().innerText(), "Bài viết");
   assert.equal(await main.locator("[data-workspace-back]").count(), 0);
   await nav("appointments");
@@ -176,7 +177,7 @@ async function run(page, url) {
   answer(true);
   await click("Xóa");
   await main.locator(".assistant-tabs").waitFor();
-  await click("Thiết lập");
+  await click("Thiết lập Trợ lý");
   assert.deepEqual(await main.locator(".assistant-secondary button").allTextContents(), ["Admin", "Nghiệp vụ"]);
   await click("Nghiệp vụ");
   assert.deepEqual(await names(), ["Xác nhận lịch hẹn", "Nhắc lịch hẹn", "Thông báo Gói"]);
@@ -194,20 +195,20 @@ async function run(page, url) {
   assert.match(await main.locator(".assistant-preview").innerText(), /Chào An/);
   await text.fill("Chào {tên khách} lúc {giờ}\n✂️ {dịch vụ}");
   await save();
-  await click("Trợ lý");
+  await back();
   await click("Bài viết");
   await add("bài viết", "Chăm sóc tóc", example, "🌿");
   await add("bài viết", "Lịch trống trong tuần", example, "📅");
   await sort();
   await add("bài viết", "Bộ sưu tập mới", example, "📸");
   await shot("posts");
-  await click("Thiết lập");
+  await click("Thiết lập Trợ lý");
   await click("Admin");
   for (const [name, code, glyph] of [["Nhóm Hoa Mai", "", "🌸"], ["Nhóm Lá", "#TEST01", "🍀"], ["Nhóm Sao", "#TEST02", "⭐"]])
     await add("Admin", name, code, glyph);
   await sort();
   await shot("admins");
-  await click("Trợ lý");
+  await back();
   await click("Chăm sóc tóc");
   await shot("versions");
   await page.click("header [data-route=reports]");
@@ -232,31 +233,31 @@ async function run(page, url) {
   await main.getByLabel("Tên bài viết").fill("Bài gốc");
   await save();
   await back();
-  await click("Thiết lập");
+  await click("Thiết lập Trợ lý");
   await click("Admin");
   await main.locator(".assistant-open").first().click();
   await main.getByLabel(/Mã quảng cáo/).fill("#TEST03");
   await save();
-  await click("Trợ lý");
+  await back();
   for (const name of ["Bài gốc", "Bộ sưu tập mới"]) {
     await click(name);
     await copy(main.getByLabel("Sao chép cho Nhóm Lá"), "#TEST03\n" + example);
     await back();
   }
-  await click("Thiết lập");
+  await click("Thiết lập Trợ lý");
   await click("Admin");
   await main.locator(".assistant-open").first().click();
   answer(true);
   await click("Xóa");
   await main.locator(".assistant-tabs").waitFor();
-  await click("Trợ lý");
+  await back();
   assert.equal((await names()).length, 3);
   await click("Bộ sưu tập mới");
   await click("Sửa nội dung gốc");
   answer(true);
   await click("Xóa");
   await main.locator(".assistant-tabs").waitFor();
-  await click("Thiết lập");
+  await click("Thiết lập Trợ lý");
   await click("Admin");
   await click("Nghiệp vụ");
   assert.equal((await names()).length, 3);
@@ -280,6 +281,7 @@ async function run(page, url) {
   assert.equal(await page.evaluate(() => window.copied), null);
   await copy(tools.first().getByLabel(/xác nhận/), "Chào Mai Anh lúc 11:45\n✂️ Gội đầu, Chăm sóc tóc");
   await open();
+  await click("Thiết lập Trợ lý");
   await click("Xác nhận lịch hẹn");
   answer(true);
   await click("Khôi phục mặc định");
@@ -289,11 +291,13 @@ async function run(page, url) {
   await page.reload();
   await page.locator(".month-summary").waitFor();
   await open();
+  assert.equal(await main.locator("[aria-pressed=true]").last().innerText(), "Bài viết");
+  await click("Thiết lập Trợ lý");
   assert.equal(await main.locator("[aria-pressed=true]").last().innerText(), "Nghiệp vụ");
   await click("Admin");
   assert.equal(await main.locator("[aria-pressed=true]").last().innerText(), "Admin");
   assert.equal((await names()).length, 2);
-  await click("Trợ lý");
+  await back();
   await click("Tin nhắn");
   assert.equal((await names()).length, 4);
   await page.evaluate(() => navigator.clipboard.write = async () => { throw Error("denied"); });
