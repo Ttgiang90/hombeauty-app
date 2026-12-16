@@ -71,3 +71,26 @@ test("Plan digest is canonical, compatible with old receipts and excludes device
   row.value.rate++;
   assert.notEqual(await businessDigest(data), digest);
 });
+
+test("Shared settings and explicit deletion survive backup validation and affect receipts", async () => {
+  const data = Object.fromEntries(backupStores.map(key => [key, []]));
+  const legacy = fixture();
+  data.settings.push(legacy);
+  const original = await businessDigest(data);
+  const { month, ...value } = legacy.value;
+  const shared = { ...fixture(), key: "businessSettings", value: { ...value, version: 2 } };
+  data.settings.push(shared);
+  validateRecords(data);
+  assert.deepEqual(project(shared.value), project(legacy.value));
+  const saved = await businessDigest(data);
+  assert.notEqual(saved, original);
+  shared.value.rate++;
+  assert.notEqual(await businessDigest(data), saved);
+  shared.value.month = month;
+  assert.throws(() => validateRecords(data), /settings/);
+  shared.value = null;
+  validateRecords(data);
+  const cleared = await businessDigest(data);
+  assert.notEqual(cleared, saved);
+  assert.notEqual(cleared, original);
+});

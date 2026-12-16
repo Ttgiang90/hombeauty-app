@@ -1,4 +1,4 @@
-import { isPlanKey, validatePlan } from "../plan.js";
+import { sharedKey, isPlanKey, validatePlan } from "../plan.js";
 import { assistantKey } from "../assistant.js";
 import { CONFIG } from "../config.js";
 import { openDB } from "../db.js";
@@ -92,7 +92,9 @@ export async function createRescue() {
 export function businessDigest({settings, ...business}) {
   const library = settings?.find(row => row.key === assistantKey);
   if (library) business[assistantKey] = library.value;
-  const plans = settings?.filter(row => isPlanKey(row.key)).map(row => validatePlan(row).value);
+  const shared = settings?.find(row => row.key === sharedKey);
+  if (shared) business[sharedKey] = validatePlan(shared).value;
+  const plans = settings?.filter(row => row.key !== sharedKey && isPlanKey(row.key)).map(row => validatePlan(row).value);
   if (plans?.length) business.businessPlans = plans.sort((a, b) => a.month < b.month ? -1 : 1);
   return checksum({data:business});
 }

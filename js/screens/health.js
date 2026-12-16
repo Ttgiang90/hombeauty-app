@@ -2,7 +2,7 @@ import { actionDock, icon } from "../icons.js";
 import { moneyInput, parseMoney } from "../money.js";
 import { project, parseRate } from "../plan.js";
 import { percentage, value } from "../report-format.js";
-import { earlierPlan, readPlan, planState, savePlan } from "../services/plans.js";
+import { planState, savePlan } from "../services/plans.js";
 import { readReport } from "../services/reports.js";
 import { reportPeriod, shiftDay } from "../services/report-period.js";
 import { createId, formatDate, formatMoney, formatNumber } from "../utils.js";
@@ -29,7 +29,7 @@ export async function healthLink(month, report, navigate) {
   link.insertAdjacentHTML("beforeend", icon("next"));
   if (report) {
     try {
-      const plan = await readPlan(month);
+      const plan = (await planState()).row;
       if (plan) {
         const { breakEven } = project(plan.value);
         link.append(el("span", "", "Hòa vốn vận hành dự kiến · " + formatMoney(breakEven)));
@@ -49,7 +49,7 @@ function metric(parent, label, text) {
 function summary(parent, row, report) {
   const plan = el("section", "card projection");
   if (!row) {
-    plan.append(el("strong", "", "Chưa thiết lập"), hint("Chạm biểu tượng thanh trượt để lập dự toán tháng này."));
+    plan.append(el("strong", "", "Chưa thiết lập"), hint("Chạm biểu tượng thanh trượt để thiết lập kinh doanh."));
   } else {
     const { total, margin, breakEven, target, breakVisits, targetVisits } = project(row.value);
     plan.append(el("h3", "", "Hòa vốn vận hành dự kiến"), el("strong", "", formatMoney(breakEven)));
@@ -107,7 +107,7 @@ function guide(root) {
   root.append(sources);
 }
 
-function editor(root, month, { row, revision }, previous, guard, navigate, toast) {
+function editor(root, { row, revision }, guard, navigate, toast) {
   const form = el("form", "card plan-editor");
   const costs = el("div", "fixed-costs");
   const sum = el("strong");
@@ -156,15 +156,6 @@ function editor(root, month, { row, revision }, previous, guard, navigate, toast
     average.value = plan?.average != null ? formatNumber(plan.average) : "";
     total();
   }
-  form.append(el("h3", "", monthLabel(month)));
-  if (previous) form.append(btn("Dùng dự toán tháng trước", "btn-secondary", () => {
-    const preview = [monthLabel(previous.month), ...previous.fixed.map(i => i.label + " · " + formatMoney(i.amount)),
-      "Chi biến đổi · " + pct(previous.rate), "Công chủ · " + value(previous.owner),
-      "Bình quân · " + value(previous.average), "Thay bản nháp? Chỉ ghi khi bấm Lưu."];
-    if (!confirm(preview.join("\n"))) return;
-    fill(previous);
-    guard.dirty = true;
-  }));
   form.append(el("strong", "", "Chi cố định mỗi tháng"), costs,
     btn("+ Thêm khoản chi", "btn-text", () => { guard.dirty = true; add().focus(); total(); }), sum,
     hint("Quy đổi khoản định kỳ về tháng. Nếu không có chi cố định, ghi rõ tên và nhập 0."),
@@ -181,7 +172,7 @@ function editor(root, month, { row, revision }, previous, guard, navigate, toast
     if (guard.busy) return;
     guard.busy = form.inert = true;
     try {
-      await savePlan(month, plan, revision);
+      await savePlan(plan, revision);
     } catch (e) {
       error.textContent = e.message;
       error.scrollIntoView({ block: "center" });
@@ -189,10 +180,10 @@ function editor(root, month, { row, revision }, previous, guard, navigate, toast
     } finally { guard.busy = form.inert = false; }
     guard.dirty = false;
     navigate("resume");
-    toast(plan ? "Đã lưu dự toán" : "Đã xóa dự toán");
+    toast(plan ? "Đã lưu thiết lập" : "Đã xóa thiết lập");
   }
-  if (row) form.append(btn("Xóa dự toán", "btn-text text-danger", () => {
-    if (confirm("Xóa dự toán " + monthLabel(month) + " và bỏ bản nháp?")) commit(null);
+  if (row) form.append(btn("Xóa thiết lập", "btn-text text-danger", () => {
+    if (confirm("Xóa thiết lập cho mọi tháng và bỏ bản nháp?")) commit(null);
   }));
   const save = btn("Lưu", "btn-primary");
   save.type = "submit";
@@ -204,10 +195,10 @@ function editor(root, month, { row, revision }, previous, guard, navigate, toast
         id: line.dataset.id, label: line.querySelector("input").value.trim(),
         amount: parseMoney(line.querySelector("[data-money]").value)
       }));
-      const plan = { version: 1, month, fixed, rate: parseRate(rate.value),
+      const plan = { version: 2, fixed, rate: parseRate(rate.value),
         owner: parseMoney(owner.value), average: parseMoney(average.value) };
       const { total } = project(plan);
-      if ((row || !total || !plan.rate) && !confirm("Lưu dự toán " + monthLabel(month) +
+      if ((row || !total || !plan.rate) && !confirm("Lưu thiết lập cho mọi tháng" +
         "?\nChi cố định " + formatMoney(total) + " · Chi biến đổi " + pct(plan.rate))) return;
       commit(plan);
     } catch (e) { error.textContent = e.message; error.scrollIntoView({ block: "center" }); }
@@ -218,7 +209,7 @@ function editor(root, month, { row, revision }, previous, guard, navigate, toast
 export function renderHealth(main, route, options, navigate, toast) {
   let { month } = options;
   const root = el("section", "screen health");
-  const titles = { health: "Sức khỏe kinh doanh", guide: "Cẩm nang", plan: "Thiết lập dự toán" };
+  const titles = { health: "Sức khỏe kinh doanh", guide: "Cẩm nang", plan: "Thiết lập kinh doanh" };
   const heading = el("div", "screen-heading");
   const title = el("h2", "", titles[route]);
   title.dataset.workspaceTitle = "";
@@ -227,7 +218,7 @@ export function renderHealth(main, route, options, navigate, toast) {
   heading.append(title, back);
   root.append(heading);
   main.replaceChildren(root);
-  const guard = () => !guard.busy && (!guard.dirty || confirm("Bỏ thay đổi dự toán chưa lưu?"));
+  const guard = () => !guard.busy && (!guard.dirty || confirm("Bỏ thay đổi thiết lập chưa lưu?"));
   guard.context = () => ({ month });
   const content = el("div", "health-body");
   let request = 0;
@@ -235,11 +226,11 @@ export function renderHealth(main, route, options, navigate, toast) {
     const token = ++request;
     content.textContent = "Đang tải…";
     try {
-      const [plan, data] = await Promise.all([planState(month), route === "plan" ? earlierPlan(month)
+      const [plan, data] = await Promise.all([planState(), route === "plan" ? null
         : readReport({ date: month + "-01", health: true })]);
       if (!root.isConnected || token !== request) return;
       content.replaceChildren();
-      if (route === "plan") editor(content, month, plan, data, guard, navigate, toast);
+      if (route === "plan") editor(content, plan, guard, navigate, toast);
       else summary(content, plan.row, data);
     } catch { content.textContent = "Không đọc được dữ liệu tháng này. Hãy mở lại."; }
   }
@@ -262,7 +253,7 @@ export function renderHealth(main, route, options, navigate, toast) {
     const picker = input("month", month);
     picker.min = "1000-01";
     picker.max = "9998-12";
-    picker.setAttribute("aria-label", "Tháng dự toán");
+    picker.setAttribute("aria-label", "Tháng báo cáo");
     const label = el("label");
     function select(next) {
       if (next >= picker.min && next <= picker.max && /^\d{4}-(0[1-9]|1[0-2])$/.test(next)) month = next;
@@ -280,7 +271,7 @@ export function renderHealth(main, route, options, navigate, toast) {
     const prev = tool("Tháng trước", "back", () => shift(-1));
     const after = tool("Tháng sau", "next", () => shift(1));
     bar.append(prev, label, after, tool("Cẩm nang", "guide", () => navigate("guide", { month })),
-      tool("Thiết lập dự toán", "sliders", () => navigate("plan", { month })));
+      tool("Thiết lập kinh doanh", "sliders", () => navigate("plan", { month })));
     controls.append(bar);
     root.append(controls, content);
     select(month);
