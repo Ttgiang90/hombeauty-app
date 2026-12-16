@@ -679,7 +679,7 @@ function render(options) {
   updateNavigation();
   syncContext();
   // These screens switch views internally without calling navigate().
-  if (["appointments", "customers", "kpi", "edit-finance"].includes(state.route)) {
+  if (["appointments", "customers", "kpi", "edit-finance", "service-catalog"].includes(state.route)) {
     viewChanges.observe(main.firstElementChild, { childList: true, subtree: ["kpi", "edit-finance"].includes(state.route) });
   }
   if (!inSettings) syncHistory();
@@ -718,6 +718,7 @@ function screenDepth() {
   if (state.route === "edit-finance") {
     return 1 + Number(currentOptions?.origin?.route === "customers") + Number(!!main.querySelector("form:not(dialog form)"));
   }
+  if (state.route === "service-catalog") return (settingsDepth() || 1) + (leaveGuard?.depth ?? 0);
   return settingsDepth() || (back() ? 1 : 0);
 }
 

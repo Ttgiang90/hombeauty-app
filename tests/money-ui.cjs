@@ -104,20 +104,22 @@ async function run(browser) {
 
   await page.click("header [data-route=more]");
   await page.click("[data-route=service-catalog]");
+  await page.locator(".catalog-row").first().click();
   await page.getByText("+ Thêm dịch vụ", {exact:true}).first().click();
   await page.locator("form [name=name]").fill("Gội TEST");
   const price = page.locator("form [name=price]");
   await price.fill("1250000");
   assert.equal(await price.inputValue(), "1.250.000");
   await click("Lưu");
-  const service = page.getByText("Gội TEST", {exact:true}).locator("..");
+  const service = page.locator("main").getByText("Gội TEST", {exact:true}).locator("..");
   await service.getByText(/1,25M/).waitFor();
-  await service.getByText("Sửa").click();
+  await service.click();
+  await click("Sửa");
   await price.fill("01250000");
   assert.equal(await price.inputValue(), "1.250.000");
   assert.equal(await page.locator("form [name=order][data-money]").count(), 0);
   await click("Hủy"); // An equivalent VND value must not trigger a discard prompt.
-  await service.waitFor();
+  await page.locator("main .list-item-title").filter({hasText:"Gội TEST"}).waitFor();
   await nav("calendar");
   await quick("income");
   await page.getByLabel("Tìm dịch vụ").click();
