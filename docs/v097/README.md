@@ -1,6 +1,6 @@
 # Hôm Beauty V0.9.7-dev · Trợ lý thực dụng
 
-**Chờ chủ sản phẩm duyệt source.** Nền V0.9.6-dev `17b5527` đã nghiệm thu 4/4. Chỉ dùng DB TEST và dữ liệu giả. Chưa phát hành hay triển khai.
+**Đã phát hành TEST qua Release #41** từ [PR #56](https://github.com/Ttgiang90/hombeauty-app/pull/56) tại `7cab41e`. Chủ sản phẩm đã thử Phím tắt trên iPhone, chưa xác nhận đủ 4/4. Nền V0.9.6-dev `17b5527` đã nghiệm thu 4/4. Chỉ dùng DB TEST và dữ liệu giả.
 
 ## Đăng bài bằng Phím tắt iPhone
 

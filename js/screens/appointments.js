@@ -36,7 +36,8 @@ export function renderAppointments(main, route, options, navigate, toast) {
   let profiles = new Map();
   let detailId;
   let resumeId = options?.detailId;
-  canLeave.context = () => ({ ...options, date, weekly, month, detailId });
+  let subview;
+  canLeave.context = () => ({ ...options, date, weekly, month, detailId, subview: dirty ? null : subview });
   let weekly = options?.weekly ?? false;
   let dirty = false;
   let saving = false;
@@ -53,6 +54,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
 
   function heading(title, back) {
     generation++;
+    subview = null;
     dirty = false;
     const bar = el("div", "screen-heading");
     bar.append(el("h2", "screen-title", title));
@@ -61,7 +63,8 @@ export function renderAppointments(main, route, options, navigate, toast) {
       button.dataset.workspaceBack = "";
       bar.append(button);
     }
-    root.replaceChildren(bar);
+    if (back) bar.firstChild.dataset.workspaceTitle = "";
+    root.replaceChildren(...(back ? [bar] : []));
     window.scrollTo(0, 0);
   }
 
@@ -209,7 +212,9 @@ export function renderAppointments(main, route, options, navigate, toast) {
         const resume = selected.find(row => row.id === resumeId);
         resumeId = null;
         if (!resume) return week();
-        return detail(resume, resume.guestName || names.get(resume.customerId) || "Hồ sơ không khả dụng");
+        detailId = resume.id;
+        if (options.subview === "edit" && resume.status === "pending" && !resume.transactionId) return editor(resume, week);
+        return detail(resume, resume.guestName || names.get(resume.customerId) || "Hồ sơ không khả dụng", options.subview);
       }
       const entries = new Map();
       function highlight() {
@@ -269,7 +274,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
     return nodes;
   }
 
-  function detail(row, name) {
+  function detail(row, name, resumeView) {
     detailId = row.id;
     heading("Chi tiết lịch hẹn", week);
     const box = el("div", "card appointment-row");
@@ -279,8 +284,9 @@ export function renderAppointments(main, route, options, navigate, toast) {
     }));
     root.append(withCopies(box, row, true));
     if (row.status === "completed" && row.transactionId) {
-      root.append(btn("Xem giao dịch phục vụ", "btn-primary", () => {
+      const transactionView = () => {
         heading("Giao dịch phục vụ", () => detail(row, name));
+        subview = "transaction";
         load(Promise.all([maintenance.getRecord("income", row.transactionId), listCustomers()]),
           ({ transaction, items }, customers) => {
             if (transaction.deletedAt || transaction.appointmentId !== row.id || transaction.type !== "service") {
@@ -296,7 +302,9 @@ export function renderAppointments(main, route, options, navigate, toast) {
             for (const item of items) root.append(el("p", "", serviceLabel(item) + " × " + item.quantity));
             root.append(el("strong", "", "Thực thu " + formatMoney(transaction.receivedAmount)));
           });
-      }));
+      };
+      if (resumeView === "transaction") return transactionView();
+      root.append(btn("Xem giao dịch phục vụ", "btn-primary", transactionView));
     }
     if (row.status !== "pending" || row.transactionId) return;
     const onBack = () => navigate("appointments", { ...options, date, weekly });
@@ -346,6 +354,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
     heading(row ? "Sửa lịch hẹn" : "Đặt lịch", () => {
       if (route === "book" || canLeave()) back();
     });
+    subview = "edit";
     load(Promise.all([listCustomers(), getActiveCatalog()]), (customers, catalog) => {
       const operationId = crypto.randomUUID();
       const form = el("form", "card");

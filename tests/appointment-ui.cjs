@@ -70,7 +70,7 @@ async function appointmentUI(browser, url) {
   const day = label("Ngày hẹn");
   const time = label("Giờ hẹn");
   const guest = main.getByLabel(/Hoặc nhập/);
-  const back = () => click("‹ Quay lại");
+  const back = () => page.click("header [data-workspace-back]");
   const rows = main.locator("button.appointment-row");
   const dots = main.locator(".has-booking");
   const save = () => click("Lưu lịch hẹn");

@@ -133,31 +133,10 @@ button.assistant-open { min-height: 56px; }
   overflow-anchor: none;
 }
 
-.shortcut-open { align-self: center; margin-top: 12px; }
-.assistant .shortcut-settings { padding: 8px 14px 14px; margin-bottom: 10px; }
-.shortcut-settings > label { justify-content: space-between; }
-.shortcut-settings > div { display: flex; align-items: end; gap: 6px; margin-top: 8px; }
-.shortcut-settings .form-group { flex: 1; margin: 0; }
+.shortcut-settings { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; align-items: end; }
+.shortcut-settings small { grid-column: 1/-1; }
 .shortcut-settings .btn { padding-inline: 6px; }
-.shortcut-settings input[role=switch] {
-  appearance: none;
-  width: 46px;
-  height: 28px;
-  border-radius: 16px;
-  padding: 2px;
-  background: var(--text-secondary);
-}
-.shortcut-settings input[role=switch]::before {
-  content: "";
-  display: block;
-  background: var(--surface);
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  box-shadow: var(--shadow-sm);
-}
-.shortcut-settings input[role=switch]:checked { background: var(--primary); }
-.shortcut-settings input[role=switch]:checked::before { transform: translateX(18px); }
+.assistant-title strong { flex: 1; overflow-wrap: anywhere; }
 
 .message-dialog { overflow-wrap: anywhere; }
 .message-dialog .customer-fields { padding-bottom: 12px; }

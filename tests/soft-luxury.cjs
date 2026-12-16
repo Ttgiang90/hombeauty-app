@@ -105,7 +105,7 @@ async function run(page) {
   await page.waitForFunction(() => history.state.depth === 3);
   assert.equal(await main.getByLabel("Số lượng", {exact:true}).inputValue(), "3");
   page.once("dialog", dialog => dialog.accept());
-  await click("‹ Quay lại");
+  await page.click("header [data-workspace-back]");
   await main.locator(".transaction-view").waitFor();
   await page.goBack();
   await main.locator(".profile-history").waitFor();
@@ -116,7 +116,7 @@ async function run(page) {
   assert.match(await history.last().innerText(), /07\/12.*Còn 10 lượt/s);
   assert.equal(await main.locator(".card-detail .identity-marks > span").count(), 5);
   await shot("package");
-  await click("‹ Quay lại");
+  await page.click("header [data-workspace-back]");
   await main.locator(".profile-history").waitFor();
   await nav("appointments");
   await main.locator(".has-booking").waitFor();
@@ -178,7 +178,7 @@ async function run(page) {
   await main.locator(".profile-link").filter({hasText:"10/12/2026"}).click();
   await click("Sửa lượt");
   await main.getByLabel("Số lượt sử dụng").waitFor();
-  await click("‹ Quay lại");
+  await page.click("header [data-workspace-back]");
   await main.locator(".transaction-view").waitFor();
   await click("Sửa lượt");
   page.once("dialog", dialog => dialog.accept());

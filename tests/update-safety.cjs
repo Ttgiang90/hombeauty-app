@@ -71,7 +71,7 @@ async function rejectBrokenUpdates(page) {
   await page.reload();
   await page.locator(".month-summary").waitFor();
   assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.9.7-dev");
+    "0.9.8-dev");
   assert.deepEqual(await snapshot(page), before);
   console.log("C7: rejected broken, mixed and uncacheable shells, old app offline and 16 stores unchanged");
 }
@@ -109,12 +109,13 @@ async function protectDrafts(page, url) {
     assert.equal(asked, false);
   }
   await page.click("header [data-route=reports]");
-  await page.click("[data-tab='1']");
+  await nav("calendar");
+  await page.click(".ledger-kpi");
   await page.click(".rp-kpi > button");
   const goal = page.locator(".rp-kpi input");
   await goal.fill("67890");
   await checkDraft(goal, "67.890");
-  await stay(() => page.click("[data-tab='2']"));
+  await stay(() => page.click("header [data-route=reports]"));
   await stay(() => page.click("[data-action=next]"));
   const date = page.locator(".rp-filter input");
   const initialDate = await date.inputValue();
@@ -180,7 +181,8 @@ async function protectDrafts(page, url) {
   }
 
   await page.click("header [data-route=reports]");
-  await page.click("[data-tab='1']");
+  await nav("calendar");
+  await page.click(".ledger-kpi");
   await page.click(".rp-kpi > button");
   assert.equal(await goal.inputValue(), "67.890");
   await goal.fill("12345");
@@ -194,7 +196,7 @@ async function protectDrafts(page, url) {
   assert.equal(await goal.inputValue(), "12.345");
   assert.deepEqual(await snapshot(other), saved);
   assert.equal(await other.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.9.7-dev+test");
+    "0.9.8-dev+test");
   console.log("C8: KPI, filters, both catalogs, saves and update from another tab preserved drafts and stored data");
 }
 

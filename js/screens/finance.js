@@ -696,6 +696,7 @@ export function renderFinanceEntry(
     "Đang tải danh mục..."
   );
 
+  heading.firstChild.dataset.workspaceTitle = "";
   heading.lastElementChild.dataset.workspaceBack = "";
   root.append(heading, loading);
 
@@ -740,6 +741,7 @@ export function renderFinanceEntry(
       const origin = () => ({
         ...options, route: kind, initialCustomerId: getCustomerId?.(), initialDate: date.value
       });
+      canLeave.context = origin;
       if (income && navigate) {
         const actions = el("div", "entry-cards");
         const list = el("div", "entry-card-list");
@@ -1192,8 +1194,9 @@ export function renderFinanceEntry(
   }
 
   load();
+  return canLeave;
 
-  return function canLeave() {
+  function canLeave() {
     if (busy) {
       toast("Đang lưu giao dịch", true);
       return false;

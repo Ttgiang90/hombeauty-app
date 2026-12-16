@@ -59,10 +59,10 @@ async function run(browser) {
   await main.locator("summary").click();
   await main.locator("textarea").fill("Chưa lưu");
   page.once("dialog", d => d.dismiss());
-  await click("‹ Quay lại");
+  await page.click("header [data-workspace-back]");
   assert.equal(await main.locator("textarea").inputValue(), "Chưa lưu");
   page.once("dialog", d => d.accept());
-  await click("‹ Quay lại");
+  await page.click("header [data-workspace-back]");
   await main.locator(".profile-history").waitFor();
   assert.equal(await main.locator("h2.card-title > span").first().innerText(), "TEST An");
 
@@ -176,7 +176,7 @@ async function run(browser) {
   for (const kind of ["income", "expense"]) {
     await page.click('[data-quick-finance="' + kind + '"]');
     assert.equal(await date.inputValue(), "2025-04-09");
-    await click("‹ Quay lại");
+    await page.click("header [data-workspace-back]");
   }
   await page.reload();
   await page.click("[data-quick-finance=income]");

@@ -33,7 +33,7 @@ async function geometry(page) {
       for (const theme of ["olive", "pink", "lavender", "blue", "caramel", "teal"]) {
         for (const mode of ["light", "dark"]) {
           Object.assign(doc.dataset, { theme, mode });
-          const header = [...document.querySelector("header").children].map(el => el.getBoundingClientRect());
+          const header = [...document.querySelector("header").children].filter(el => el.offsetWidth).map(el => el.getBoundingClientRect());
           if (header.some((r, i) => i && r.left < header[i-1].right) || doc.scrollWidth > innerWidth ||
               rect("header").height !== 48 + top) throw Error("Header " + innerWidth);
           if ([...document.querySelectorAll("button")].some(el => el.offsetHeight &&
@@ -141,6 +141,27 @@ async function run(browser, url) {
   await page.goBack();
   await page.locator(".assistant-tabs").waitFor();
   assert.match(await page.evaluate(() => statusText()), /đã thay đổi/);
+  const linkKey = await page.evaluate(async () => {
+    const { saveShortcut } = await import("/js/screens/shortcut.js");
+    const { id } = (await loadAssistant()).value.admins[0];
+    if (!saveShortcut(id, "Phím cũ TEST")) throw Error("Missing mapping");
+    return "hombeauty.assistant.shortcut.v1." + id;
+  });
+  await page.getByLabel("Thiết lập Trợ lý").click();
+  await page.locator(".assistant-open").first().click();
+  const link = page.getByLabel("Tên Phím tắt iPhone");
+  assert.equal(await link.inputValue(), "Phím cũ TEST");
+  await link.fill("Link stale TEST");
+  for (const button of [".action-dock button", ".assistant-delete"]) {
+    if (button === ".assistant-delete") page.once("dialog", d => d.accept());
+    await page.locator("main " + button).click();
+    await page.waitForFunction(() => !document.querySelector("main [inert]"));
+    await page.getByText(/Kho Trợ lý đã thay đổi/).waitFor();
+    assert.equal(await page.evaluate(k => JSON.parse(localStorage[k]).name, linkKey), "Phím cũ TEST");
+    assert.equal(await link.inputValue(), "Link stale TEST");
+  }
+  page.once("dialog", d => d.accept());
+  await page.click("header [data-workspace-back]");
   const before = await snapshot(page);
   await page.evaluate(text => { window.fullFile = new File([text], "TEST.json"); }, saved.text);
   await assert.rejects(page.evaluate(async () => {
@@ -160,6 +181,7 @@ async function run(browser, url) {
     finally { IDBObjectStore.prototype.add = original; }
   }), /không khớp/);
   assert.deepEqual(await snapshot(page), before);
+  assert.equal(await second.evaluate(k => JSON.parse(localStorage[k]).name, linkKey), "Phím cũ TEST");
   const prior = await page.evaluate(async () => {
     const file = await createBackup();
     const result = await (await prepareRestore(window.fullFile)).apply();
@@ -167,6 +189,7 @@ async function run(browser, url) {
     const recovery = JSON.parse(await (await createRecoveryBackup()).text());
     return [recovery.data, JSON.parse(await file.text()).data, await loadAssistant()];
   });
+  assert.equal(await second.evaluate(k => localStorage.getItem(k), linkKey), null);
   assert.deepEqual(prior[0], prior[1]);
   assert.deepEqual(prior[2], saved.library);
   await assert.rejects(second.evaluate(async () => {
@@ -175,6 +198,10 @@ async function run(browser, url) {
   }), /hết hiệu lực/);
   await page.reload();
   await page.evaluate(setup);
+  assert.equal(await page.evaluate(async () => {
+    const { shortcutAction } = await import("/js/screens/shortcut.js");
+    return shortcutAction((await loadAssistant()).value.admins[0], () => {});
+  }), null);
   const restored = await page.evaluate(async old => {
     await (await prepareRestore(new File([old], "old.json"))).apply();
     return loadAssistant();

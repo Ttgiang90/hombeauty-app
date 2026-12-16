@@ -4,8 +4,15 @@ const fs = require("node:fs");
 module.exports = async function kpi(page) {
   const tap = selector => page.locator(selector).tap();
   const panel = page.locator(".rp-kpi");
-  const finance = () => tap('[data-tab="0"]');
-  const track = () => tap('[data-tab="1"]');
+  const finance = async () => {
+    await tap("header [data-workspace-back]");
+    await tap("header [data-route=reports]");
+    await tap('[data-tab="0"]');
+  };
+  const track = async () => {
+    await tap("nav [data-route=calendar]");
+    await tap(".ledger-kpi");
+  };
   const copy = async () => {
     await tap(".rp-copy button");
     await page.getByText("Đã sao chép báo cáo.").waitFor();
@@ -25,7 +32,7 @@ module.exports = async function kpi(page) {
   await edit(1000000);
   const title = await panel.locator("h3").innerText();
   await finance();
-  await tap('[data-type="day"]');
+  await page.selectOption("[name=period]", "day");
   await page.fill(".rp-filter input", "2018-01-01");
   assert.equal(await panel.count(), 0);
   const empty = await copy();
@@ -35,7 +42,7 @@ module.exports = async function kpi(page) {
   assert.match(empty, /DỊCH VỤ\nDoanh thu dịch vụ sau hoàn tiền · 0\s₫/);
   assert.match(empty, /KHÁCH HÀNG\nTổng lượt phục vụ · 0 lượt/);
   assert.match(empty, /bình quân \/ lượt phục vụ · —/i);
-  await tap('[data-type="month"]');
+  await page.selectOption("[name=period]", "month");
   await tap('[data-action="now"]');
   await track();
   assert.equal(await panel.locator("h3").innerText(), title);
@@ -113,12 +120,12 @@ module.exports = async function kpi(page) {
   await finance();
   const planned = await copy();
   assert.equal(planned.replace(/\u00a0/g, " "), future + "\n\nKPI tháng 01/2099\nMục tiêu dự kiến · 100 ₫");
-  await tap('[data-type="day"]');
+  await page.selectOption("[name=period]", "day");
   const futureDay = await copy();
   assert(futureDay.includes(title));
   assert.match(futureDay, /Mục tiêu tháng hiện tại · 1.000.000\s₫/);
   assert.doesNotMatch(futureDay, /dự kiến|Hoàn thành|TÀI CHÍNH|DỊCH VỤ|KHÁCH HÀNG/);
-  await tap('[data-type="month"]');
+  await page.selectOption("[name=period]", "month");
   await date("2022-03-01");
   await track();
   await date("2022-03");
@@ -144,6 +151,7 @@ module.exports = async function kpi(page) {
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw Error("denied"); } } });
   });
   await finance();
+  await date("2022-03-01");
   await tap(".rp-copy button");
   assert.match(await page.locator(".rp-copy textarea").inputValue(), /90.000/);
   assert.doesNotMatch(await page.locator(".rp-copy").innerText(), /Đã sao chép/);

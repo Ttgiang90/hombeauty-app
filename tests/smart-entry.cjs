@@ -86,7 +86,7 @@ async function run(browser) {
   await main.getByText("Mở khóa thẻ").waitFor();
   assert.equal(await main.getByText("Sử dụng gói").count(), 0);
   await checkScreen("locked");
-  await click("‹ Quay lại");
+  await page.click("header [data-workspace-back]");
   await click("Ngừng / Hết (1)");
   await checkScreen("inactive");
   await click("Thu Hà TEST");

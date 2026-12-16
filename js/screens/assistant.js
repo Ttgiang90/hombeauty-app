@@ -5,7 +5,7 @@ import { appointmentText, defaults, fields, cardFields, customerToken, limits } 
 import { loadAssistant, saveAssistant, savedText } from "../services/assistant.js";
 import { el, btn, field, input } from "./finance.js";
 import { copyWithFallback, pickRecipient } from "./messages.js";
-import { shortcutActions, shortcutSettings } from "./shortcut.js";
+import { shortcutAction, shortcutField, saveShortcut } from "./shortcut.js";
 
 const groups = {
   assistant: [["posts", "Bài viết"], ["personal", "Tin nhắn"]],
@@ -50,6 +50,7 @@ function backButton(action) {
 function heading(title, action) {
   const bar = el("div", "assistant-title");
   bar.append(backButton(action), el("h2", "screen-title", title));
+  bar.lastChild.dataset.workspaceTitle = "";
   return bar;
 }
 
@@ -113,11 +114,13 @@ export function renderAssistant(main, options, toast, sync) {
   let saving = false;
   let dirty = () => false;
   const guard = () => !saving && (!dirty() || confirm("Bỏ thay đổi chưa lưu?"));
-  guard.context = () => ({ postId, listScroll, setup, mainScroll });
+  let subview;
+  guard.context = () => ({ postId, listScroll, setup, mainScroll, subview: dirty() ? null : subview });
   guard.depth = postId || setup ? 1 : 0;
 
   function show(depth, scroll, ...nodes) {
     dirty = () => false;
+    subview = null;
     guard.depth = depth;
     root.replaceChildren(...nodes);
     sync();
@@ -193,30 +196,33 @@ export function renderAssistant(main, options, toast, sync) {
       rows.append(row);
     }
     if (setup) {
-      show(1, listScroll, heading("Thiết lập Trợ lý", leaveSetup), shortcutSettings(toast), navigation(), tools, rows);
+      show(1, listScroll, heading("Thiết lập Trợ lý", leaveSetup), navigation(), tools, rows);
     } else {
-      show(0, listScroll, navigation(), tools, rows, ...(key === "posts" ? shortcutActions(toast) : []));
+      show(0, listScroll, navigation(), tools, rows);
     }
   }
 
   function detail(scroll = 0) {
     const post = library.value.posts.find(item => item.id === postId);
     if (!post) return list();
-    const title = heading(post.name, list);
+    const title = heading("Chi tiết bài viết", list);
+    title.append(el("strong", "", post.name));
     title.append(tool("Sửa nội dung gốc", "edit", () => edit(post)));
     const rows = el("div", "assistant-list");
     for (const admin of library.value.admins) {
       const row = el("div", "assistant-row");
       row.append(identity(admin, null, admin.code || "Không mã"), tool("Sao chép cho " + admin.name, "copy",
         () => copyWithFallback(() => savedText(post.id, admin.id), toast)));
+      const open = shortcutAction(admin, toast);
+      if (open) row.append(tool("Mở Phím tắt của " + admin.name, "send", open));
       rows.append(row);
     }
     if (!rows.childElementCount) rows.append(el("p", "assistant-empty text-secondary",
       "Chưa có Admin. Vào Thiết lập → Admin và chạm + để thêm."));
-    show(1, scroll, title, rows, ...shortcutActions(toast));
+    show(1, scroll, title, rows);
   }
 
-  async function commit(items, done) {
+  async function commit(items, done, link) {
     if (saving) return;
     saving = root.inert = true;
     try {
@@ -227,8 +233,11 @@ export function renderAssistant(main, options, toast, sync) {
     } finally {
       root.inert = saving = false;
     }
+    const linked = !link || saveShortcut(link.id, link.name);
     done();
-    toast("Đã lưu");
+    if (linked) toast("Đã lưu");
+    else toast(link.deleted ? "Đã xóa Admin. Không dọn được liên kết trên máy."
+      : "Đã lưu Admin nhưng không lưu được Phím tắt. Đã tắt tạm thời, hãy mở Admin và lưu lại.", true);
   }
 
   function reorder(items) {
@@ -255,6 +264,7 @@ export function renderAssistant(main, options, toast, sync) {
     draw();
     const save = btn("Lưu thứ tự", "btn-primary", () => commit(order, list));
     show(setup ? 2 : 1, 0, heading("Sắp xếp " + labels[key], () => guard() && list()), rows, actionDock(save));
+    subview = { sort: true };
     dirty = () => items.some((item, i) => item !== order[i]);
   }
 
@@ -281,6 +291,8 @@ export function renderAssistant(main, options, toast, sync) {
     body.required = !admin;
     body.maxLength = limits[prop];
     form.append(top, field(admin ? "Mã quảng cáo (tùy chọn)" : key === "posts" ? "Nội dung gốc" : "Nội dung", body));
+    const shortcut = admin && shortcutField(item?.id, toast);
+    if (shortcut) form.append(shortcut.group);
     const actions = el("div", "assistant-tools");
     function fieldChips(options, update) {
       const chips = el("div", "assistant-fields");
@@ -336,7 +348,7 @@ export function renderAssistant(main, options, toast, sync) {
       }
       if (item) actions.append(btn("Xóa", "btn-text assistant-delete", () => {
         if (confirm("Xóa " + item.name + " và bỏ các thay đổi chưa lưu?")) {
-          commit(library.value[key].filter(entry => entry.id !== item.id), list);
+          commit(library.value[key].filter(entry => entry.id !== item.id), list, admin && { id: item.id, deleted: true });
         }
       }));
     }
@@ -348,13 +360,16 @@ export function renderAssistant(main, options, toast, sync) {
       const next = { id: source.id, name: name.value.trim(), icon: picker.value(),
         [prop]: admin ? body.value.trim() : body.value };
       const items = library.value[key];
-      commit(item ? items.map(entry => entry.id === item.id ? next : entry) : [...items, next], done);
+      commit(item ? items.map(entry => entry.id === item.id ? next : entry) : [...items, next], done,
+        shortcut && shortcut.changed() && { id: next.id, name: shortcut.value() });
     };
     show(postId || setup ? 2 : 1, 0, title, form);
-    dirty = () => name.value !== source.name || picker.value() !== source.icon || body.value !== (source[prop] || "");
+    subview = { id: item?.id };
+    dirty = () => (shortcut && shortcut.changed()) || name.value !== source.name || picker.value() !== source.icon || body.value !== (source[prop] || "");
   }
 
-  if (postId || setup) root.append(heading("Trợ lý", () => {
+  if (options?.subview) guard.depth++;
+  if (guard.depth) root.append(heading("Trợ lý", () => {
     setup = false;
     key = tabs.assistant;
     postId = null;
@@ -365,6 +380,14 @@ export function renderAssistant(main, options, toast, sync) {
   guard.ready = loadAssistant().then(data => {
     if (!root.isConnected) return;
     library = data;
+    // Re-read committed data and permissions. Only reopen a clean form.
+    if (options?.subview && guard.depth) {
+      const { sort, id } = options.subview;
+      const items = library.value[key];
+      if (sort) return reorder(items);
+      const item = items.find(entry => entry.id === id);
+      if (item || !id) return edit(item);
+    }
     if (postId && key === "posts") detail();
     else list();
   }).catch(() => {

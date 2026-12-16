@@ -1,3 +1,4 @@
+import { isPlanKey } from "./plan.js";
 import { assistantKey } from "./assistant.js";
 /**
  * HÔM BEAUTY APP
@@ -18,6 +19,8 @@ let databasePromise = null;
 
 // Pinned before the screen is mounted. Reopening a connection cannot renew it.
 const sessions = new Map();
+// Device-only links must not cross a restore, even for identical Admin IDs.
+export const deviceSession = () => sessions.get(CONFIG.DB_NAME);
 const expired = "Phiên dữ liệu đã hết hiệu lực. Hãy sao chép nội dung chưa lưu và tải lại ứng dụng.";
 
 export function pinSession(db) {
@@ -86,10 +89,13 @@ function sessionWriter(db, reject, restoring) {
 export const goalRevisionKey = month => ["goalRevision", month];
 
 export function rotateSession(tx) {
+  // Notify device-only preferences only after replacement and readback commit.
+  tx.addEventListener("complete", () => globalThis.dispatchEvent?.(new Event("data-replaced")));
   const local = tx.objectStore("localState");
   local.put(crypto.randomUUID(), "session");
   local.delete(capacityKey);
-  // A changed restore starts a new revision history. Only clear KPI keys.
+  // A changed restore starts a new revision history. Clear per-month clocks.
+  local.delete(IDBKeyRange.bound(["planRevision", ""], ["planRevision", "\uffff"]));
   local.delete(IDBKeyRange.bound(goalRevisionKey(""), goalRevisionKey("\uffff")));
 }
 
@@ -259,6 +265,7 @@ export function addRecord(
   storeName,
   record
 ) {
+  if (storeName === "settings" && isPlanKey(record?.key)) throw Error("Hãy dùng chức năng lưu dự toán.");
   if (storeName === "settings" && record?.key === assistantKey) throw Error("Hãy dùng chức năng lưu Trợ lý.");
   return execute(
     storeName,
@@ -273,6 +280,7 @@ export function updateRecord(
   storeName,
   record
 ) {
+  if (storeName === "settings" && isPlanKey(record?.key)) throw Error("Hãy dùng chức năng lưu dự toán.");
   if (storeName === "settings" && record?.key === assistantKey) throw Error("Hãy dùng chức năng lưu Trợ lý.");
   if (storeName !== "settings") throw new Error("Hãy dùng chức năng sửa có kiểm tra phiên bản.");
   return execute(
@@ -288,6 +296,7 @@ export function deleteRecord(
   storeName,
   id
 ) {
+  if (storeName === "settings" && isPlanKey(id)) throw Error("Hãy dùng chức năng lưu dự toán.");
   if (storeName === "settings" && id === assistantKey) throw Error("Hãy dùng chức năng lưu Trợ lý.");
   if (storeName !== "settings") throw new Error("Không thể xóa trực tiếp.");
   return execute(

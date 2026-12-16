@@ -193,7 +193,8 @@ async function run(browser) {
     await page.click("header [data-route=reports]");
     await page.locator(".rp-summary").waitFor();
     await layout(page, "reports " + scheme);
-    await page.click("[data-tab='1']");
+    await nav("calendar");
+    await page.click(".ledger-kpi");
     await page.locator(".rp-kpi").waitFor();
     await layout(page, "KPI " + scheme);
     await page.click("header [data-route=more]");

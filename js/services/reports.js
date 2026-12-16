@@ -404,6 +404,18 @@ export function buildReport(data, options = {}) {
   alignVariants(current, previous);
   const changes = previous && Object.fromEntries(["revenue", "expenses", "balance"].map(key =>
     [key, compareMetric(current.finance[key], previous.finance[key])]));
+  // The committed ledger already applies isProfileVisit, deletion and cutoff.
+  // Count profiles once, independently of the category of each visit.
+  if (options.health && period.actual) {
+    const earlier = new Set(), seen = new Set();
+    for (const { row, category } of ledger.events) {
+      if (!category || !row.customerId || row.businessDate > period.actual.end) continue;
+      (row.businessDate < period.selected.start ? earlier : seen).add(row.customerId);
+    }
+    current.customers.recordedReturn = {
+      total: seen.size, returning: [...seen].filter(id => earlier.has(id)).length
+    };
+  }
   return { period, current, previous, changes, profiles: ledger.profiles,
     kpi: monthlyKpi(ledger.events, kpiDate, period.reference, target, options) };
 }

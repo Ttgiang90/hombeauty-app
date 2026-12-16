@@ -46,7 +46,7 @@ async function checkMenu(page) {
   assert.equal(await menu.locator("[data-route=add], [data-route=goals]").count(), 0);
   const about = menu.locator(".app-version");
   assert.deepEqual(await about.locator("strong, span:not(.brand), small").allTextContents(),
-    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.9.7-dev"]);
+    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.9.8-dev"]);
   assert.doesNotMatch(await about.innerText(), /Hôm Beauty/);
   assert.match(await about.locator(".brand").evaluate(n => getComputedStyle(n, "::before").maskImage), /hom-beauty.png/);
 
@@ -71,7 +71,7 @@ async function checkMenu(page) {
         scrollTo(0, 165);
         button.click();
       });
-      const back = main.locator("[data-workspace-back]");
+      const back = page.locator("header [data-workspace-back]");
       await back.waitFor();
       if (route.endsWith("catalog")) await main.getByText("Sửa", {exact:true}).first().waitFor();
       assert.deepEqual(await page.evaluate(() => [history.state, navigation.currentEntry.index]),
@@ -89,7 +89,7 @@ async function checkMenu(page) {
         browserBack ? ["pushState", "pop:2"] : ["pushState", "go:-1", "pop:2"]], route);
 
       if (browserBack) await page.goBack();
-      else await back.click();
+      else await page.click("header [data-route=more].active");
       await main.locator(".rp-services").waitFor();
       await page.waitForFunction(() => history.state?.depth === 1);
       assert.deepEqual(await page.evaluate(() => [navigation.currentEntry.index, trace]),
@@ -103,7 +103,7 @@ async function checkMenu(page) {
     trace.length = 0;
     for (let i = 0; i < 8; i++) {
       document.querySelector("main [data-route=service-catalog]").click();
-      document.querySelector("main [data-workspace-back]").click();
+      document.querySelector("header [data-workspace-back]").click();
     }
   });
   await menu.locator("[data-backup-status]:not(:empty)").waitFor();
@@ -127,7 +127,7 @@ async function checkMenu(page) {
     const name = main.locator("form input[name=name]");
     await name.fill("TEST draft");
     page.once("dialog", dialog => dialog.dismiss());
-    await main.locator("[data-workspace-back]").click();
+    await page.locator("header [data-workspace-back]").click();
     assert.equal(await name.inputValue(), "TEST draft");
     assert.equal(await page.evaluate(() => history.state.depth), 3);
     await page.evaluate(() => { trace.length = 0; });
@@ -157,7 +157,7 @@ async function run(browser) {
     .evaluateAll(nodes => nodes.map(n => n.dataset.route)), [key]);
   const click = text => main.getByText(text, {exact: true}).click();
   const date = main.getByLabel("Ngày giao dịch");
-  const back = () => click("‹ Quay lại");
+  const back = () => page.click("header [data-workspace-back]");
   const setSize = async ([width, height, top, bottom]) => {
     await page.setViewportSize({width, height});
     await page.evaluate(([top, bottom]) => {
@@ -214,7 +214,7 @@ async function run(browser) {
   }
   await setSize(sizes[3]);
   await page.click(".ledger-kpi");
-  await active("reports");
+  await active("calendar");
   assert.equal(await page.inputValue("[name=kpiMonth]"), "2026-11");
   await main.locator(".rp-kpi").waitFor();
   // Preserve a business boundary below the two Settings entries.
@@ -237,23 +237,24 @@ async function run(browser) {
   await page.click("[data-action=next]");
   assert.equal(await page.inputValue("[name=kpiMonth]"), "2026-01");
   await page.click("[data-action=back]");
-  await page.click("[data-tab='0']");
-  await page.click("[data-type=week]");
+  await page.click("header [data-route=reports]");
+  await page.selectOption("[name=period]", "week");
   await page.click("[data-action=compare]");
-  await page.click("[data-tab='1']");
+  await page.click("header [data-route=more]");
+  await page.click("header [data-route=more]");
+  assert.equal(await page.inputValue("[name=period]"), "week");
+  await main.locator("[data-action=compare][aria-pressed=true]").waitFor();
+  await page.click("header [data-route=reports]");
   assert.equal(await page.inputValue("[name=kpiMonth]"), "2025-12");
   await page.click("[data-action=now]");
   assert.equal(await page.inputValue("[name=kpiMonth]"), "2026-11");
-  await page.click("[data-tab='0']");
-  await main.locator("[data-type=week][aria-pressed=true]").waitFor();
-  await main.locator("[data-action=compare][aria-pressed=true]").waitFor();
-  await page.click("main [data-workspace-back]");
+  await back();
   await page.waitForSelector('.selected[data-date="2025-12-23"]');
   await page.waitForFunction(() => !history.state?.workspace);
   for (let i = 0; i < 10; i++) await page.click('[data-month="1"]');
   await page.click('[data-date="2026-10-12"]');
   assert.match(await page.innerText(".today-net"), /-12\.345/);
-  assert.equal(await page.locator(".ledger-kpi").count(), 0);
+  assert.equal(await page.innerText(".ledger-kpi strong"), "Đặt mục tiêu");
   await quick("expense");
   assert.equal(await date.inputValue(), "2026-10-12");
   assert.deepEqual(await main.locator(".finance-entry .form-label").allTextContents(),
@@ -372,8 +373,11 @@ async function run(browser) {
   await active("reports");
   await main.locator(".rp-summary").waitFor();
   assert.equal(await main.locator(".rp-kpi").count(), 0);
-  assert.deepEqual(await main.locator("[data-tab]").allTextContents(), ["Tài chính", "KPI", "Dịch vụ", "Khách hàng"]);
-  await main.locator("[data-tab='1']").click();
+  assert.deepEqual(await main.locator("[data-tab]").allTextContents(), ["Tài chính", "Dịch vụ", "Khách hàng"]);
+  await page.selectOption("[name=period]", "month");
+  await nav("calendar");
+  await page.click("[data-month='1']");
+  await page.click(".ledger-kpi");
   const points = await main.locator(".cumulative polyline").getAttribute("points");
   assert.equal(points.split(" ").length, 19);
   assert.equal(Number(points.split(" ").at(-1).split(",")[0]), 180);
@@ -386,6 +390,8 @@ async function run(browser) {
   page.once("dialog", dialog => dialog.accept());
   await page.goBack();
   await main.locator(".rp-kpi > button").waitFor();
+  await back();
+  await page.click("header [data-route=reports]");
   await main.locator("[data-tab='2']").click();
   await main.locator(".rp-services").waitFor();
   await page.click("header [data-route=more]");
@@ -404,7 +410,7 @@ async function run(browser) {
   await page.tap("main [data-route=csv]");
   await page.goBack();
   await main.locator(".preferences").waitFor();
-  await page.click("main [data-route=resume]");
+  await page.click("header .active");
   await main.locator(".rp-chart button").first().waitFor();
   await page.waitForFunction(() => scrollY === 440 && history.state?.depth === 1);
   await page.touchscreen.tap(gearBox.x + 22, gearBox.y + 22);
@@ -445,7 +451,7 @@ async function run(browser) {
   assert.equal(await page.innerText("header .brand-name"), "Hôm Beauty");
   await page.evaluate(() => { Storage.prototype.setItem = () => { throw Error("TEST"); }; });
   await page.selectOption("#display-font", "bold");
-  await page.waitForSelector('header [data-font=bold]');
+  await page.waitForSelector('header [data-font=bold]', {state:'attached'});
   await main.getByText(/Không thể lưu nhận diện/).waitFor();
   assert.deepEqual(await snapshot(page), baseline);
   await page.addInitScript(() => { Storage.prototype.getItem = () => { throw Error("TEST"); }; });
@@ -493,7 +499,7 @@ async function run(browser) {
       page.once("dialog", d => d.accept());
     }
     await click("Thiết lập danh mục " + (kind === "income" ? "dịch vụ" : "chi phí"));
-    await main.locator(".screen-heading h2").filter({hasText: "Danh mục"}).waitFor();
+    await page.locator("#context-bar h2").filter({hasText: "Danh mục"}).waitFor();
     await active("calendar");
     await back();
     assert.equal(await date.inputValue(), "2026-11-08");
