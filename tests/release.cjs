@@ -35,7 +35,7 @@ async function installed(page, url) {
   await page.goto(url + "index.html");
   await page.locator("main .month-summary").waitFor();
   assert.equal(await page.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
-    "0.9.8.2-dev");
+    "0.9.8.3-dev");
   assert.equal(await page.evaluate(() => Array.from(document.styleSheets).filter(s => s.cssRules.length).length),
     files.filter(file => file.endsWith(".css")).length);
   assert.equal(await page.locator(".bottom-nav svg:visible").count(), 5);
@@ -125,7 +125,7 @@ async function migrate(page, file, original) {
     const { createBackup } = await import("./js/services/backup.js");
     return JSON.parse(await (await createBackup()).text());
   });
-  assert.equal(exported.appVersion, "0.9.8.2-dev");
+  assert.equal(exported.appVersion, "0.9.8.3-dev");
   assert.deepEqual(exported.data, data);
   await page.evaluate(async () => {
     const { saveCustomer } = await import("./js/services/customers.js");
@@ -181,14 +181,14 @@ async function fresh(browser, url, oldUrl) {
     assert.equal(await page.evaluate(() => window.sawUpdate), false, "offline reopen advertised an update");
     offerUpdate = true;
     await browser.setOffline(false);
-    await acceptUpdate(window, "0.9.8.2-dev", page);
+    await acceptUpdate(window, "0.9.8.3-dev", page);
     await page.locator("#update-banner").waitFor({ state: "hidden" });
     assert.equal(await page.evaluate(() => performance.timeOrigin), otherTabStart);
     console.log("No install prompt, real waiting worker shown, stale prompt cleared without reloading other tab");
     await browser.setOffline(true);
     await window.reload();
     assert.equal(await window.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
-      "0.9.8.2-dev+test");
+      "0.9.8.3-dev+test");
     assert.deepEqual(await snapshot(window), migrated);
     await old.reload();
     assert.deepEqual(await snapshot(old), original);
@@ -425,7 +425,7 @@ server.listen(0, "127.0.0.1", async () => {
       return saveCustomer({ id: c.id, expectedUpdatedAt: c.updatedAt, name: "Lan TEST 2" });
     });
     assert.equal(edited.reminder, "Bạn anh Hưng");
-    console.log("0.9.5.1-dev restored 0.9.8.2-dev TEST file, retained reminder on name edit");
+    console.log("0.9.5.1-dev restored 0.9.8.3-dev TEST file, retained reminder on name edit");
     await context.close();
     context = await chromium.launchPersistentContext("", options);
     await upgrade(context, url, "f6aebea", "0.9.1-dev");

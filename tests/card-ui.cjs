@@ -260,7 +260,9 @@ async function cardUI(browser, url) {
   await detail.waitFor();
   await back();
   await rows.nth(2).waitFor();
-  assert.deepEqual((await rows.allInnerTexts()).map(s => s.split("\n")[0]), ["TEST Đào", "TEST An", "TEST Đào"]);
+  assert.deepEqual(await rows.locator(".customer-name > span:first-child").allTextContents(),
+    ["TEST Đào", "TEST An", "TEST Đào"]);
+  assert.deepEqual(await rows.locator(".rank-tag").allTextContents(), Array(3).fill("Chưa phân hạng"));
   await widths();
   assert.equal(await main.locator(".action-dock").count(), 0);
   await label("Tìm gói").fill("0901245678");

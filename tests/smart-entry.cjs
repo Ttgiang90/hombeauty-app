@@ -100,7 +100,7 @@ async function run(browser) {
   await checkScreen("edit");
   await click("Lưu hồ sơ");
   await mark.waitFor();
-  assert.equal(await main.locator(".badge").first().innerText(), "Khách quen");
+  assert.equal(await main.locator(".rank-tag").first().innerText(), "Quay lại");
   assert.equal(await main.locator(".customer-stat-value").first().innerText(), "1.040.000 ₫");
   await checkScreen("profile");
   const file = await page.evaluate(async () => (await (await import("/js/services/backup.js")).createBackup()).text());
@@ -130,9 +130,11 @@ async function run(browser) {
   await mark.waitFor();
   await click("Đổi khách");
   await main.locator(".list-item .face-mark").waitFor();
+  assert.equal(await main.locator(".list-item:has(.face-mark) .rank-tag").innerText(), "Quay lại");
   await checkScreen("picker");
   await click("Mai Anh TEST");
   await main.getByText(/1 gói còn hiệu lực/).waitFor();
+  assert.equal(await main.locator(".picked-customer .rank-tag").innerText(), "Quay lại");
   const context = main.locator(".income-context");
   assert.match(await context.innerText(), /Sấy.*30.000/);
   const quick = main.locator(".frequent-services button");

@@ -221,7 +221,7 @@ export function renderCustomerScreen(
 
     const rank = el("select");
     rank.append(option("", "Tất cả"));
-    for (const [key, label] of Object.entries(ranks)) rank.append(option(key, label));
+    for (const [key, label] of Object.entries(ranks)) rank.append(option(key, key === "regular" ? "Quen trở lên" : label));
     rank.value = filters.rank;
     const withCards = checkField("Còn gói", filters.withCards);
     const channel = el("select");
@@ -369,7 +369,7 @@ export function renderCustomerScreen(
             "list-item-content"
           );
 
-          info.append(withFaceMark(el("div", "list-item-title", customer.name), customer, true));
+          info.append(withFaceMark(el("div", "list-item-title", customer.name), customer));
 
           appendReminder(info, customer);
           if (customer.phone) info.append(el("div", "list-item-description", customer.phone));
@@ -495,14 +495,14 @@ export function renderCustomerScreen(
         );
       }
 
-      const { customer, stats, history } = result;
+      const { stats, history } = result;
+      const customer = { ...result.customer,
+        rank: profileRank(stats.visitCount, result.customer.isKnownCustomer, stats.totalSpent) };
       content.remove();
 
       const profile = el("div", "card profile-identity");
       const identity = el("div", "profile-entry-header");
-      identity.append(withFaceMark(el("h2", "card-title", customer.name), {
-        ...customer, rank: profileRank(stats.visitCount, customer.isKnownCustomer, stats.totalSpent)
-      }, true));
+      identity.append(withFaceMark(el("h2", "card-title", customer.name), customer));
       profile.append(identity);
       appendReminder(profile, customer);
       const actions = el("div", "record-actions");

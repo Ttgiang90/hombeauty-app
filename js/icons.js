@@ -1,3 +1,5 @@
+import { ranks } from "./services/ranks.js";
+export { ranks };
 import { CUSTOMER_CHANNELS } from "./services/customers.js";
 
 // Fixed internal paths only. The surrounding button supplies the accessible name.
@@ -70,12 +72,15 @@ export function lightAction(label, glyph, callback) {
 
 export const faceLabel = "Đã đăng ký nhận diện khuôn mặt";
 
-export const ranks = {
-  new: "Khách mới", returning: "Khách quay lại", regular: "Khách quen",
-  loyal: "Khách thân thiết", unranked: "Chưa phân hạng"
-};
+export function rankBadge(rank) {
+  const badge = document.createElement("span");
+  badge.className = "rank-tag";
+  badge.dataset.rank = rank ?? "unranked";
+  badge.textContent = ranks[badge.dataset.rank];
+  return badge;
+}
 
-export function withFaceMark(name, customer, ranked = false) {
+export function withFaceMark(name, customer) {
   name.classList.add("customer-name");
   const text = document.createElement("span");
   text.textContent = name.textContent;
@@ -95,12 +100,6 @@ export function withFaceMark(name, customer, ranked = false) {
     if (customer?.channels?.some(channel => channel.type === type)) addMark(type, label);
   }
   if (group.childElementCount) name.append(group);
-  if (ranked && customer) {
-    const badge = document.createElement("span");
-    badge.className = "badge rank-tag";
-    badge.dataset.rank = customer.rank ?? "unranked";
-    badge.textContent = ranks[badge.dataset.rank];
-    name.append(badge);
-  }
+  if (customer && !customer.deletedAt) name.append(rankBadge(customer.rank));
   return name;
 }

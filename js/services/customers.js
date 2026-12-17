@@ -4,7 +4,7 @@
  */
 
 import { shiftDay } from "./report-period.js";
-import { isProfileVisit, profileRank, profileAmount } from "./reports.js";
+import { isProfileVisit, profileRank, addProfileTransaction } from "./ranks.js";
 import { guarded, openDB, writeFailure } from "../db.js";
 
 import {
@@ -196,9 +196,11 @@ function newerVisit(row, prev) {
 // Reuse a single directory snapshot while typing or changing filters.
 export function filterCustomers(rows, { keyword, channel, sortBy, knownOnly, rank }) {
   const phone = /^[+().\d\s-]+$/.test(keyword) && digits(keyword);
+  const regularGroup = knownOnly || rank === "regular";
+  const exactRank = rank === "regular" ? null : rank;
   return rows.filter(row =>
-    (!knownOnly || row.rank === "regular" || row.rank === "loyal") &&
-    (!rank || (row.rank ?? "unranked") === rank) &&
+    (!regularGroup || ["regular", "loyal", "vip"].includes(row.rank)) &&
+    (!exactRank || (row.rank ?? "unranked") === exactRank) &&
     (!channel || row.channels?.some(item => item.type === channel)) &&
     matchesCustomer(row, keyword)
   ).sort((a, b) => {
@@ -420,45 +422,11 @@ export function createCustomerService(
           ) {
             const visit = isProfileVisit(row, reference);
             if (income && visit && row.businessDate >= start) recent.add(row.id);
-            if (!row.customerId || row.deletedAt || row.businessDate > reference) {
-              continue;
-            }
-
-            if (!stats.has(row.customerId)) {
-              stats.set(row.customerId, {
-                visitCount: 0, totalSpent: 0n,
-                firstVisitDate: null,
-                lastVisitDate: null
-              });
-            }
-
-            const info =
-              stats.get(row.customerId);
-
-            info.totalSpent += profileAmount(row);
-            if (!visit) continue;
-            info.visitCount++;
+            addProfileTransaction(stats, row, reference);
+            if (!row.customerId || !visit) continue;
             if (items && newerVisit(row, latest.get(row.customerId))) latest.set(row.customerId, row);
             if (income && !row.cardId && !row.cardUsageId && newerVisit(row, ordinary.get(row.customerId))) {
               ordinary.set(row.customerId, row);
-            }
-
-            if (
-              !info.firstVisitDate ||
-              row.businessDate <
-                info.firstVisitDate
-            ) {
-              info.firstVisitDate =
-                row.businessDate;
-            }
-
-            if (
-              !info.lastVisitDate ||
-              row.businessDate >
-                info.lastVisitDate
-            ) {
-              info.lastVisitDate =
-                row.businessDate;
             }
           }
 
