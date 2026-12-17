@@ -121,7 +121,7 @@ export function buildCustomerPicker(
     const info = el("div", "list-item-content");
 
     info.append(
-      withFaceMark(el("div", "list-item-title", row.name), row, true)
+      withFaceMark(el("div", "list-item-title", row.name), row)
     );
 
     appendReminder(info, row);
@@ -176,7 +176,7 @@ export function buildCustomerPicker(
     }
     if (row) {
       info.append(editableCustomer(row, {
-        ranked: true, onSaved: refreshNote,
+        onSaved: refreshNote,
         onMissing() {
           records.splice(records.indexOf(row), 1);
           showSelected();
@@ -234,7 +234,7 @@ export function buildCustomerPicker(
       )
     );
 
-    withFaceMark(current, selectedRecord(), true);
+    withFaceMark(current, selectedRecord());
     appendReminder(current, selectedRecord());
     const list = el("div", "list");
 

@@ -100,7 +100,7 @@ test("card sale, usage, surcharge, free and warranty, offsetting refund", () => 
   assert.equal(finance.zeroDays, 1);
   assert.deepEqual([services.groups[0].revenue, finance.revenue, services.performed], [120n, 120n, 5n]);
   assert.deepEqual(customers.perVisit, fraction(20n, 4n));
-  assert.deepEqual(customers.categories, { new: 1, returning: 2, regular: 0, loyal: 0, walkIn: 1 });
+  assert.deepEqual(customers.categories, { new: 1, potential: 0, returning: 2, regular: 0, loyal: 0, vip: 0, walkIn: 1 });
 });
 
 test("recompute historical and current ranks on edit, delete, restore, star and unlink", () => {
@@ -108,15 +108,20 @@ test("recompute historical and current ranks on edit, delete, restore, star and 
     [null, "new", "returning", "returning", "regular", "regular"]);
   for (const flag of [true, false]) {
     for (const [visits, spent, expected] of [
-      [0, 999999n, null], [1, 0n, "new"], [2, 0n, "returning"],
-      [0, 1000000n, "regular"], [5, 0n, "regular"], [9, 1999999n, "regular"],
-      [0, 2000000n, "loyal"], [5, 2000000n, "loyal"], [10, 0n, "loyal"]
+      [0, 5000000n, null], [1, 999999n, "new"], [1, 1000000n, "potential"],
+      [1, 9000000n, "potential"], [2, 0n, "returning"], [4, 1999999n, "returning"],
+      [2, 2000000n, "regular"], [5, 0n, "regular"], [9, 2999999n, "regular"],
+      [2, 3000000n, "loyal"], [10, 0n, "loyal"], [19, 3999999n, "loyal"],
+      [2, 4000000n, "vip"], [20, 0n, "vip"], [10, 4000000n, "vip"]
     ]) assert.equal(profileRank(visits, flag, spent), expected);
   }
   const data = empty();
   for (let i = 6; i; i--) sale(data, String(i), i > 4 ? reference : "2024-02-01", [0]);
   const report = () => buildReport(data, options);
-  const counts = () => Object.values(report().current.customers.categories);
+  const counts = () => {
+    const { new: first, returning, regular, loyal, walkIn } = report().current.customers.categories;
+    return [first, returning, regular, loyal, walkIn];
+  };
   assert.deepEqual(counts(), [0, 0, 2, 0, 0]);
   data.customers[0].isKnownCustomer = true;
   assert.deepEqual(counts(), [0, 0, 2, 0, 0]);
@@ -136,13 +141,13 @@ test("rank on net receipts through reference day, including packages only once",
   const data = empty();
   const rank = () => buildReport(data, options).profiles.get("TEST").rank;
   sale(data, "package", "2024-03-01", [1000000], { type: "card_sale", isVisit: false });
-  assert.equal(rank(), "regular");
+  assert.equal(rank(), null);
   sale(data, "usage", "2024-03-02", [0], { cardUsageId: "u" });
   data.transactionItems.at(-1).cardUsageId = "u";
-  assert.equal(rank(), "regular");
+  assert.equal(rank(), "potential");
   data.transactions[0].receivedAmount = data.transactionItems[0].allocatedRevenue = 900000;
   assert.equal(rank(), "new");
-  const ordinary = sale(data, "ordinary", reference, [100000]);
+  const ordinary = sale(data, "ordinary", reference, [1100000]);
   assert.equal(rank(), "regular");
   refund(data, ordinary, "partial", reference, [1]);
   sale(data, "future", "2024-03-04", [1000000]);
@@ -190,7 +195,8 @@ test("large ledger remains exact beyond Number.MAX_SAFE_INTEGER", () => {
   const { finance, customers, services } = buildReport(data, options).current;
   assert.equal(finance.revenue, 90071992547409910000n);
   assert.equal(services.groups[0].revenue, finance.revenue);
-  assert.equal(customers.categories.loyal, 10000);
+  assert.equal(customers.categories.potential, 1);
+  assert.equal(customers.categories.vip, 9999);
 });
 
 test("group by historical IDs, retain snapshots and switch sorting", () => {

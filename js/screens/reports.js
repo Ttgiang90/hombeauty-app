@@ -2,7 +2,7 @@ import { rounded, value, percentage } from "../report-format.js";
 export { percentage };
 import { healthLink } from "./health.js";
 import { moneyInput, parseMoney, moneyChanged } from "../money.js";
-import { icon } from "../icons.js";
+import { icon, rankBadge } from "../icons.js";
 import { inclusiveDays, reportPeriod, shiftDay } from "../services/report-period.js";
 import { readReport, compareMetric, saveMonthlyGoal } from "../services/reports.js";
 import { formatMoney, formatDate, today } from "../utils.js";
@@ -166,12 +166,13 @@ function customerReport({ current, previous }) {
   <section class="rp-customers"><h3>Cơ cấu lượt khách</h3>
     <details><summary>Cách tính và phân hạng</summary>
       <small>Tính tại từng lượt, trừ tiền hoàn ở lượt gốc. Bán gói chỉ tính tiền, dùng gói tính lượt và thu thêm.
-      Thân thiết từ 10 lượt hoặc 2.000.000 ₫ chi ròng. Quen từ 5 lượt hoặc 1.000.000 ₫. Nếu chưa đạt, từ 2 lượt là quay lại, 1 lượt là mới. Khách lẻ không gắn hồ sơ.</small>
+      Chưa có lượt thì chưa phân hạng. Lượt đầu là Mới nếu dưới 1 triệu đồng, từ 1 triệu là Tiềm năng.
+      Từ lượt thứ hai, xét chi ròng tích lũy và số lượt theo thứ tự VIP (20 lượt hoặc 4 triệu),
+      Thân thiết (10 lượt hoặc 3 triệu), Quen (5 lượt hoặc 2 triệu), còn lại là Quay lại.
+      Khách lẻ không gắn hồ sơ.</small>
     </details>
-    ${metric("new", "Khách mới")}
-    ${metric("returning", "Khách quay lại")}
-    ${metric("regular", "Khách quen")}
-    ${metric("loyal", "Khách thân thiết")}
+    ${Object.keys(current.customers.categories).filter(key => key !== "walkIn")
+      .map(key => metric(key, rankBadge(key).outerHTML)).join("")}
     ${metric("walkIn", "Khách lẻ")}
   </section>`;
 }

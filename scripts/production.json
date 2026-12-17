@@ -53,6 +53,7 @@
   "js/services/finance-maintenance.js",
   "js/services/finance.js",
   "js/services/plans.js",
+  "js/services/ranks.js",
   "js/services/report-period.js",
   "js/services/reports.js",
   "js/services/restore.js",

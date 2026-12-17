@@ -482,18 +482,20 @@ Nguyên tắc:
 - Không quản lý địa chỉ, giới tính và ngày sinh riêng.
 - Thông tin nhận diện bổ sung lưu trong ghi chú.
 
-#### Phân hạng hồ sơ V0.9.5-dev
+#### Phân hạng hồ sơ tự động
 
 | Xét từ trên xuống | Hạng hiện tại |
 | --- | --- |
-| ≥ 10 lượt hoặc ≥ 2.000.000 đ chi tiêu ròng | Khách thân thiết |
-| ≥ 5 lượt hoặc ≥ 1.000.000 đ chi tiêu ròng | Khách quen |
-| ≥ 2 lượt | Khách quay lại |
-| 1 lượt | Khách mới |
-| 0 lượt | Chưa phân hạng |
+| 0 lượt, bất kể chi tiêu | Chưa phân hạng |
+| 1 lượt, dưới 1 triệu đồng | Mới |
+| 1 lượt, từ 1 triệu đồng | Tiềm năng |
+| ≥ 20 lượt hoặc chi ròng ≥ 4 triệu đồng | VIP |
+| ≥ 10 lượt hoặc chi ròng ≥ 3 triệu đồng | Thân thiết |
+| ≥ 5 lượt hoặc chi ròng ≥ 2 triệu đồng | Quen |
+| Các trường hợp còn lại từ 2 lượt | Quay lại |
 
-- Ngưỡng tiền áp dụng cả khi chưa có lượt. Bán Gói chỉ cộng tiền, sử dụng Gói chỉ cộng phần thực thu thêm. Trừ hoàn tiền, bỏ giao dịch đã xóa và giao dịch tương lai. Giữ `isKnownCustomer` để đọc, kiểm tra, sao lưu và đối chiếu lịch sử. Cờ cũ không ảnh hưởng hạng hay bộ lọc.
-- Hiển thị hạng trong danh sách, chi tiết hồ sơ và bộ lọc khách hàng. Tính từ toàn bộ lịch sử hợp lệ, không lưu bộ đếm độc lập. Tự tính lại cho mọi hồ sơ bị ảnh hưởng khi thêm, sửa, xóa, khôi phục hoặc đổi liên kết giao dịch.
+- Chỉ xét VIP, Thân thiết và Quen từ lượt thứ hai. Bộ lọc Quen trở lên gồm cả ba hạng. Bán Gói chỉ cộng tiền, sử dụng Gói chỉ cộng phần thực thu thêm. Trừ hoàn tiền, bỏ giao dịch đã xóa và giao dịch tương lai. Giữ `isKnownCustomer` để đọc, kiểm tra, sao lưu và đối chiếu lịch sử. Cờ cũ không ảnh hưởng hạng hay bộ lọc.
+- Hiển thị hạng cạnh tên khách trong Thu chi, Lịch hẹn, Gói, danh sách, hồ sơ và khi chọn khách. Không kèm hạng trong tin nhắn gửi khách. Tính từ toàn bộ lịch sử hợp lệ, không lưu bộ đếm độc lập. Tự tính lại cho mọi hồ sơ bị ảnh hưởng khi thêm, sửa, xóa, khôi phục hoặc đổi liên kết giao dịch.
 - Khách lẻ là lượt phục vụ không gắn hồ sơ. Hồ sơ chưa phân hạng không tạo thêm nhóm lượt khách.
 
 ### QT11. Báo cáo kinh doanh
@@ -529,7 +531,7 @@ Tab Dịch vụ giữ kỳ và trạng thái so sánh khi chuyển tab. Chạm n
 
 Tab Khách hàng giữ kỳ và trạng thái so sánh. Hiển thị kỳ trước và chênh lệch khi xác định được, chỉ tính tăng trưởng nếu kỳ trước dương. Danh sách và hồ sơ dùng hạng đến hết hôm nay.
 
-- Trước khi lọc kỳ, xét hạng tại mỗi lượt theo lịch sử hợp lệ và chi ròng lũy kế tới lượt đó, quy khoản hoàn về lượt gốc. Tính lại khi thay đổi lịch sử. Lượt không gắn hồ sơ là khách lẻ. Tổng năm nhóm bằng tổng lượt phục vụ.
+- Trước khi lọc kỳ, xét hạng tại mỗi lượt theo lịch sử hợp lệ và chi ròng lũy kế tới lượt đó, quy khoản hoàn về lượt gốc. Tính lại khi thay đổi lịch sử. Lượt không gắn hồ sơ là khách lẻ. Tổng bảy nhóm bằng tổng lượt phục vụ.
 - Thực thu bình quân/lượt bằng thực thu từ giao dịch phục vụ sau khi trừ hoàn tiền tương ứng chia tổng lượt phục vụ. Loại bán thẻ đơn thuần khỏi cả hai vế. Mẫu số gồm cả lượt dùng thẻ và phục vụ miễn phí. Không có lượt thì hiển thị **—**. Gắn toàn bộ khoản hoàn hợp lệ với lần phục vụ ban đầu khi tính bình quân, kể cả hoàn khác kỳ. Báo cáo tài chính và dịch vụ ghi giảm theo ngày hoàn thực tế.
 
 #### V0.6.5 – KPI & Report Export

@@ -75,11 +75,11 @@ export function customerFields(parent, record, keyword = "") {
 
 // Update only the profile portion of the local directory row. Visit statistics,
 // rank and repeat-service hints belong to the surrounding screen.
-export function editableCustomer(row, { ranked = false, heading = false, prefix = "", onSaved, onMissing } = {}) {
+export function editableCustomer(row, { heading = false, prefix = "", onSaved, onMissing } = {}) {
   const box = el("div", "serving-customer");
   function render() {
     const title = el(heading ? "h3" : "strong", heading ? "card-title" : "", prefix + row.name);
-    withFaceMark(title, row, ranked);
+    withFaceMark(title, row);
     box.replaceChildren(title);
     appendReminder(box, row);
     const contact = contactText(row);

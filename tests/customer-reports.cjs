@@ -68,7 +68,7 @@ module.exports = async function customerReports(page) {
   assert.match(await metric("visits").innerText(), /5 lượt[\s\S]*2 lượt[\s\S]*3 lượt.*150,0%/);
   assert.match(await metric("perDay").innerText(), /0,16 lượt/);
   assert.match(await metric("perVisit").innerText(), /50.000/);
-  for (const [key, n] of Object.entries({ new: 0, returning: 2, regular: 2, loyal: 0, walkIn: 1 })) {
+  for (const [key, n] of Object.entries({ new: 0, potential: 0, returning: 2, regular: 2, loyal: 0, vip: 0, walkIn: 1 })) {
     assert.equal(await metric(key).locator("strong").innerText(), n + " lượt");
     if (key === "returning") assert.match(await metric(key).innerText(), /100,0%/);
     assert.equal(await metric(key).locator(".rp-share").innerText(), n * 20 + ",0%");
@@ -94,7 +94,7 @@ module.exports = async function customerReports(page) {
   await page.getByLabel("Còn gói").uncheck();
   await page.getByText("Mai Anh", { exact: true }).tap();
   await page.locator(".profile-history").waitFor();
-  assert.equal(await page.locator("main .badge").first().innerText(), "Khách quen");
+  assert.equal(await page.locator("main .rank-tag").first().innerText(), "Quen");
   await themes();
   await shot("profile");
   console.log("Customer reports, ranks, combined filters and offline themes OK");

@@ -434,9 +434,19 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 [data-mode=dark] .face-mark .icon { color: #7cdbcd; }
 [data-rank=new] { --tag-bg: #e1effc; --tag: #25547c; --bar: #699bc6; }
 [data-rank=returning] { --tag-bg: #deeee2; --tag: #315d45; --bar: #6b9f7d; }
-[data-rank=regular] { --tag-bg: #fbe4e9; --tag: #81364e; --bar: #c57890; }
-[data-rank=loyal] { --tag-bg: #faedce; --tag: #704b10; --bar: #ba903e; }
-.badge.rank-tag {
+[data-rank=vip] { --tag-bg: #fbe4e9; --tag: #81364e; --bar: #c57890; }
+[data-rank=regular] { --tag-bg: #faedce; --tag: #704b10; --bar: #ba903e; }
+[data-rank=potential] { --tag-bg: #ffe7ce; --tag: #934008; --bar: #d87829; }
+[data-rank=loyal] { --tag-bg: #eee4ff; --tag: #62389a; --bar: #9869ce; }
+[data-mode=dark] [data-rank=new] { --tag-bg: #183953; --tag: #acd8ff; }
+[data-mode=dark] [data-rank=potential] { --tag-bg: #512f18; --tag: #ffc18c; }
+[data-mode=dark] [data-rank=returning] { --tag-bg: #193f32; --tag: #a6e5bc; }
+[data-mode=dark] [data-rank=regular] { --tag-bg: #493b14; --tag: #ffe285; }
+[data-mode=dark] [data-rank=loyal] { --tag-bg: #3d2958; --tag: #debcff; }
+[data-mode=dark] [data-rank=vip] { --tag-bg: #552334; --tag: #ffb6cc; }
+[data-mode=dark] [data-rank=unranked] { --tag-bg: #34363d; --tag: #dedfe6; }
+.rp-customers .rank-tag { justify-self: start; margin: 0; }
+.rank-tag {
   display: inline-block;
   vertical-align: middle;
   padding: 3px 7px;
@@ -447,7 +457,8 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
   font-weight: 600;
   background: var(--tag-bg, #ececef);
   color: var(--tag, #52535c);
-  white-space: nowrap;
+  max-width: 100%;
+  white-space: normal;
 }
 .profile-view .customer-stat:first-child { grid-column: auto; padding: 8px; text-align: center; }
 .profile-view .customer-stat { overflow-wrap: anywhere; }

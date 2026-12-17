@@ -154,7 +154,7 @@ function copyControl(box, actions, card, toast) {
 
 function cardOwner(card) {
   return editableCustomer({
-    id: card.customerId, name: card.ownerName, faceRegistered: card.faceRegistered,
+    id: card.customerId, name: card.ownerName, rank: card.ownerRank, faceRegistered: card.faceRegistered,
     channels: card.channels, phone: card.ownerPhone, reminder: card.ownerReminder
   }, { heading: true, onSaved: owner => { card.ownerName = owner.name; } });
 }

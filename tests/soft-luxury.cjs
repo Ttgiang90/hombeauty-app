@@ -20,7 +20,7 @@ async function seed() {
   const { card } = await cards.sellCard({ customerId, serviceId, purchasedSessions: 10, bonusSessions: 1,
     salePrice: 2000000, businessDate: "2026-12-01" });
   const { listCustomers } = await import("/js/services/customers.js");
-  const [client] = await listCustomers({ rank: "loyal" });
+  const [client] = await listCustomers({ rank: "unranked", keyword: "An Nhiên" });
   if (client.visitCount !== 0 || client.id !== customerId) throw Error("Package at zero visits");
   await cards.useCard({ cardId: card.id, businessDate: "2026-12-10", sessionsUsed: 2 });
   await cards.useCard({ cardId: card.id, businessDate: "2026-12-07" });
@@ -68,6 +68,12 @@ async function run(page) {
   };
   await main.locator(".daily-record").first().waitFor();
   await main.locator(".daily-record .identity-marks").waitFor();
+  const checkRank = async selector => {
+    const badge = main.locator(selector + " .rank-tag");
+    assert.equal(await badge.innerText(), "Quen");
+    assert.equal(await badge.getAttribute("data-rank"), "regular");
+  };
+  await checkRank(".daily-record");
   await shot("ledger");
   await page.setViewportSize({ width: 320, height: 640 });
   await main.locator(".daily-record:has(.identity-marks)").first().evaluate(card => {
@@ -83,15 +89,17 @@ async function run(page) {
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await nav("customers");
-  await main.locator('[data-rank="loyal"]').waitFor();
+  await main.locator('[data-rank="regular"]').waitFor();
   await shot("names");
   assert.equal(await main.locator('[data-rank="unranked"]').count(), 1);
   await click("An Nhiên TEST");
+  await checkRank(".profile-identity");
   await main.locator(".profile-link").first().click();
   await main.locator(".transaction-view").waitFor();
   assert.equal(await main.locator("form").count(), 0);
   assert.equal(await main.locator(".source-note p").isVisible(), false);
   assert.equal(await main.locator(".transaction-view .identity-marks > span").count(), 5);
+  await checkRank(".transaction-view");
   await shot("transaction");
   await main.locator(".source-note summary").click();
   assert.match(await main.innerText(), /EasySalon TEST/);
@@ -115,12 +123,17 @@ async function run(page) {
   assert.match(await history.first().innerText(), /10\/12.*Còn 8 lượt/s);
   assert.match(await history.last().innerText(), /07\/12.*Còn 10 lượt/s);
   assert.equal(await main.locator(".card-detail .identity-marks > span").count(), 5);
+  await checkRank(".card-detail");
   await shot("package");
   await page.click("header [data-workspace-back]");
   await main.locator(".profile-history").waitFor();
   await nav("appointments");
   await main.locator(".has-booking").waitFor();
   await main.locator(".identity-marks .zalo-mark").first().waitFor();
+  await checkRank(".appointment-row");
+  await click("An Nhiên TEST");
+  await checkRank(".appointment-row .serving-customer");
+  await page.click("header [data-workspace-back]");
   await click("Đặt lịch");
   await main.getByLabel("Giờ hẹn").fill("14:30");
   await shot("booking");
@@ -128,11 +141,12 @@ async function run(page) {
   await page.click("header [data-route=reports]");
   await main.locator('[data-tab="3"]').click();
   await main.locator('[data-metric="loyal"]').waitFor();
+  await checkRank('[data-metric="regular"]');
   await shot("report");
   await main.locator(".rp-copy button").click();
   await main.getByText("Đã sao chép báo cáo.").waitFor();
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
-  assert.match(await clipboard(), /Khách thân thiết · 3 lượt · 75,0%.*Khách lẻ · 1 lượt · 25,0%/s);
+  assert.match(await clipboard(), /Tiềm năng · 1 lượt · 25,0%.*Quen · 2 lượt · 50,0%.*Khách lẻ · 1 lượt · 25,0%/s);
   await nav("assistant");
   await main.getByRole("button", { name: "Thiết lập Trợ lý", exact: true }).click();
   await click("Nghiệp vụ");
@@ -147,6 +161,7 @@ async function run(page) {
   await main.locator(".assistant-tabs").waitFor();
   const before = await snapshot(page);
   await nav("cards");
+  await checkRank(".service-card");
   await click("An Nhiên TEST");
   await main.locator(".card-detail").waitFor();
   // Lock from another view after detail was rendered. Copy must see the new lock.
@@ -185,6 +200,43 @@ async function run(page) {
   await click("Xóa giao dịch");
   await main.locator(".profile-history").waitFor();
   assert.equal(await main.locator(".profile-link").filter({hasText:"10/12/2026"}).count(), 0);
+  await page.evaluate(async () => {
+    const { saveCustomer, listCustomers } = await import("/js/services/customers.js");
+    const { createIncome } = await import("/js/services/finance.js");
+    const { maintenance } = await import("/js/services/finance-maintenance.js");
+    const { getCatalog } = await import("/js/services/catalog.js");
+    const { getById } = await import("/js/db.js");
+    const { readReport } = await import("/js/services/reports.js");
+    const name = "Ngưỡng TEST";
+    const { id: customerId } = await saveCustomer({ name });
+    const businessDate = "2026-12-15";
+    const serviceId = (await getCatalog()).services[0].id;
+    const add = unitPrice => createIncome({ customerId, businessDate, items: [{ serviceId, unitPrice }] });
+    async function check(rank, visits) {
+      const [profile] = await listCustomers({ keyword: name });
+      const report = await readReport({ date: businessDate, type: "month" });
+      if (profile.rank !== rank || profile.visitCount !== visits ||
+          report.profiles.get(customerId).rank !== rank) throw Error("Expected " + rank);
+    }
+    const first = await add(4000000);
+    await check("potential", 1);
+    const second = await add(0);
+    await check("vip", 2);
+    for (const filter of [{ knownOnly: true }, { rank: "regular" }, { rank: "vip" }]) {
+      if (!(await listCustomers({ ...filter, keyword: name })).length) throw Error("Missing VIP");
+    }
+    const { transaction } = await maintenance.editIncome(first.transaction.id, {
+      businessDate, expectedUpdatedAt: first.transaction.updatedAt, receivedAmount: 3000000,
+      items: first.items
+    });
+    await check("loyal", 2);
+    const { refunds } = await maintenance.getRecord("income", transaction.id);
+    await maintenance.saveRefund(transaction.id, { version: refunds.version, businessDate, receivedAmount: 1 });
+    await check("regular", 2);
+    await maintenance.deleteRecord("income", second.transaction.id, second.transaction.updatedAt);
+    await check("potential", 1);
+    if ("rank" in await getById("customers", customerId)) throw Error("Persisted rank");
+  });
   assert.deepEqual(errors, []);
   console.log("TEST offline: profile navigation, balances, rank shares, card template, fresh copy and JSON OK");
 }

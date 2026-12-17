@@ -1,3 +1,4 @@
+import { customerRanks } from "./ranks.js";
 import { assistantKey, assistantView, cardText, defaults } from "../assistant.js";
 import { syncAppointment } from "./appointment-link.js";
 import { openDB } from "../db.js";
@@ -492,7 +493,7 @@ export function createCardService(databaseProvider = openDB) {
       else if (detail) stores.push("transactionItems");
       const tx = db.transaction(stores);
       const template = filter.message && tx.objectStore("settings").get(assistantKey);
-      let owner, sale;
+      let owner, sale, history;
       const cards = tx.objectStore("cards");
       const usages = tx.objectStore("cardUsages");
       const request = filter.saleId
@@ -507,6 +508,9 @@ export function createCardService(databaseProvider = openDB) {
         if (detail && request.result.length === 1) {
           const [card] = request.result;
           if (card.customerId) owner = tx.objectStore("customers").get(card.customerId);
+          if (card.customerId && !filter.message) {
+            history = tx.objectStore("transactions").index("customerId").getAll(card.customerId);
+          }
           if (card.saleTransactionId) sale = tx.objectStore("transactions").get(card.saleTransactionId);
         }
         if (detail || filter.customerId) {
@@ -547,6 +551,7 @@ export function createCardService(databaseProvider = openDB) {
                 transaction.customerId !== card.customerId || transaction.businessDate !== card.purchaseDate) {
               throw new ValidationError("Liên kết gói không hợp lệ");
             }
+            if (history) card.ownerRank = customerRanks(history.result, today()).get(card.customerId) ?? null;
             card.ownerName = owner.result.name;
             card.ownerPhone = owner.result.phone;
             card.ownerReminder = owner.result.reminder;

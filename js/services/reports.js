@@ -1,5 +1,7 @@
+import { isProfileVisit, profileRank } from "./ranks.js";
+export { isProfileVisit, profileRank, profileAmount } from "./ranks.js";
 import { goalRevisionKey, guarded, openDB, writeFailure } from "../db.js";
-import { validateMonth, validateBoolean, validateDate, validateId, validateMoney, validateQuantity, ValidationError } from "../validation.js";
+import { validateMonth, validateDate, validateId, validateMoney, validateQuantity, ValidationError } from "../validation.js";
 import { validateRevenue } from "./finance.js";
 import { refundBasis } from "./finance-maintenance.js";
 import { reportPeriod, shiftDay } from "./report-period.js";
@@ -104,24 +106,6 @@ export function compareMetric(current, previous) {
     difference: fractional ? ratio(delta, b * d) : delta,
     growth: percent(delta, b * c)
   };
-}
-
-export function isProfileVisit(row, reference) {
-  return !row.deletedAt && row.type === "service" && row.isVisit === true &&
-    row.businessDate <= reference;
-}
-
-export function profileRank(count, starred = false, totalSpent = 0n) {
-  validateQuantity(count, "Số lượt", true);
-  validateBoolean(starred); // Legacy flag remains part of the input contract only.
-  if (count >= 10 || totalSpent >= 2000000n) return "loyal";
-  if (count >= 5 || totalSpent >= 1000000n) return "regular";
-  return count >= 2 ? "returning" : count ? "new" : null;
-}
-
-export function profileAmount(row) {
-  const paid = BigInt(validateMoney(row.receivedAmount, "Thực thu", true));
-  return row.type === "refund" ? -paid : paid;
 }
 
 function active(row) {
@@ -265,7 +249,7 @@ function summarize({ events, expenses }, range, sort) {
   const daily = new Map();
   for (let i = 0; i < (range?.days ?? 0); i++) daily.set(shiftDay(range.start, i), 0n);
   const groups = new Map();
-  const categories = { new: 0, returning: 0, regular: 0, loyal: 0, walkIn: 0 };
+  const categories = { new: 0, potential: 0, returning: 0, regular: 0, loyal: 0, vip: 0, walkIn: 0 };
   let hasData = false;
   let visits = 0, receipts = 0n, costs = 0n, performed = 0n;
   for (const e of expenses) {

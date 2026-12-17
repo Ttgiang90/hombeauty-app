@@ -1,3 +1,4 @@
+import { customerRanks } from "../services/ranks.js";
 import { editableCustomer } from "./customer-editor.js";
 import { monthlyKpi } from "../services/reports.js";
 import { percentage } from "../report-format.js";
@@ -9,7 +10,7 @@ import { cards, validateRefundUsage, sameServiceSnapshot } from "../services/car
  * Ledger, Editor and Trash - V0.3.3.4
  */
 
-import { openDB, getAll } from "../db.js";
+import { openDB } from "../db.js";
 import { today, formatMoney, sameJson } from "../utils.js";
 import { getActiveCatalog } from "../services/catalog.js";
 import { maintenance, refundBasis, validateRefundAllocations } from "../services/finance-maintenance.js";
@@ -192,14 +193,14 @@ async function readMonth(month, currentDay, selected) {
       .index("businessDate")
       .getAll(range);
 
-    // Refunds, their sources and reverse links can fall outside this month.
+    // Lifetime ranks, refunds and reverse links can span multiple months.
     // Read one consistent snapshot only when there are income actions to show.
     const links = {};
     income.onsuccess = () => {
       const visible = income.result.filter(row => !row.deletedAt && row.businessDate === selected);
       if (!visible.length) return;
       const store = tx.objectStore("transactions");
-      const full = visible.some(row => row.type === "refund" || row.cardUsageId);
+      const full = visible.some(row => row.customerId || row.type === "refund" || row.cardUsageId);
       const records = full ? store.getAll() : store.index("relatedTransactionId").getAll();
       records.onsuccess = () => {
         links.transactions = full ? records.result : [...visible, ...records.result];
@@ -466,8 +467,11 @@ export async function renderLedger(
 
     loading.remove();
 
+    const visibleIds = new Set(data.transactions.filter(row => row.businessDate === selected && row.customerId)
+      .map(row => row.customerId));
+    const ranks = customerRanks(data.links.transactions ?? [], currentDay, visibleIds);
     const customerMap = new Map(
-      data.customers.map(row => [row.id, row])
+      data.customers.map(row => [row.id, { ...row, rank: ranks.get(row.id) ?? null }])
     );
 
     const daily = new Map();
@@ -926,7 +930,9 @@ export function renderLedgerEditor(
           items.get(row.transactionId).push(row);
         }
         for (const rows of items.values()) rows.sort((a, b) => a.position - b.position);
-        return { data, customer: customers.get(record.customerId),
+        const customer = customers.get(record.customerId);
+        const rank = customer && customerRanks(links.transactions, today(), new Set([customer.id])).get(customer.id);
+        return { data, customer: customer && { ...customer, rank },
           allowed: dailyPermissions(links, items, customers)({ kind: target.kind, record }) };
       });
       if (!root.isConnected) return;
@@ -1405,7 +1411,7 @@ export function renderTrash(main, toast) {
       const [rows, customers] =
         await Promise.all([
           maintenance.listTrash(),
-          getAll("customers")
+          listCustomers()
         ]);
 
       if (!root.isConnected) return;
