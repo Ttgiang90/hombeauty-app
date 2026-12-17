@@ -2,7 +2,7 @@ import { el, btn, input, field, checkField } from "./form-fields.js";
 import { icon, rankBadge } from "../icons.js";
 import { moneyInput, readMoney } from "../money.js";
 import { formatMoney } from "../utils.js";
-import { criteriaKeys, rankKeys, rankColors, rankIcons } from "../services/ranks.js";
+import { criteriaKeys, upperRanks, rankKeys, rankColors, rankIcons } from "../services/ranks.js";
 import { loadRankSettings, saveRankSettings } from "../services/rank-settings.js";
 
 const hint = text => el("p", "form-hint", text);
@@ -10,17 +10,18 @@ const symbols = ["Không dùng", "Ngôi sao", "Trái tim", "Bông hoa", "Lấp l
 
 function describe(key, tiers, groups) {
   if (key === "new") return "1 lượt, chưa đạt " + tiers.potential.name;
-  if (key === "returning") return "Từ 2 lượt, chưa đạt hạng cao hơn";
+  if (key === "returning") return "Từ 2 lượt, chưa đạt hạng trên";
   const tier = tiers[key];
   const tests = [];
-  if (tier.visits !== null) tests.push("từ " + tier.visits + " lượt");
-  if (tier.spent !== null) tests.push("chi từ " + formatMoney(tier.spent));
+  if (tier.visits !== null) tests.push("≥ " + tier.visits + " lượt");
+  if (tier.spent !== null) tests.push("≥ " + formatMoney(tier.spent));
   if (tier.groupIds) {
     const names = tier.groupIds.map(id => groups.find(g => g.id === id)?.name ?? "Nhóm đã xóa");
-    tests.push("đã dùng " + names.join(", "));
+    tests.push("đã dùng " + names.join(" / "));
   }
   const gate = key === "potential" ? "Đúng 1 lượt" : "Tối thiểu " + tier.minimum + " lượt";
-  return gate + " · " + tests.join(tier.mode === "all" ? " VÀ " : " HOẶC ");
+  const mode = tier.mode === "all" ? " VÀ " : " HOẶC ";
+  return gate + "\n" + tests.join(mode);
 }
 
 function numberInput(value, label) {
@@ -65,9 +66,9 @@ function criteria(body, key, draft, groups) {
   const gate = numberInput(draft.minimum, "Số lượt tối thiểu");
   const section = el("section", "rank-gate");
   if (first) section.append(el("strong", "", "Chỉ xét đúng 1 lượt phục vụ"));
-  else section.append(field("Số lượt tối thiểu", gate), hint("Bắt buộc từ 2 lượt trở lên, áp dụng trước VÀ hoặc HOẶC."));
+  else section.append(field("Số lượt tối thiểu", gate), hint("Bắt buộc từ 2 lượt, xét trước các tiêu chí dưới đây."));
   body.append(section, el("strong", "form-label", "Kết hợp tiêu chí"),
-    choices("Kết hợp tiêu chí", [["all", "VÀ · Tất cả"], ["any", "HOẶC · Ít nhất một"]],
+    choices("Kết hợp tiêu chí", [["any", "Đạt bất kỳ"], ["all", "Đạt tất cả"]],
       draft.mode, mode => { draft.mode = mode; }, "rank-mode"));
 
   function toggle(label, active, content) {
@@ -88,7 +89,7 @@ function criteria(body, key, draft, groups) {
   if (first) visits.readOnly = true;
   const useVisits = toggle("Số lượt phục vụ", draft.visits !== null, visits);
   if (first) {
-    const note = hint("Với HOẶC, bật số lượt sẽ chọn mọi khách đã đến đúng 1 lần.");
+    const note = hint("Mọi khách đến lần đầu đều đạt khi bật số lượt ở chế độ “Đạt bất kỳ”.");
     const sync = () => { note.hidden = !useVisits.checked || draft.mode !== "any"; };
     body.append(note);
     body.querySelector(".rank-mode").addEventListener("click", sync);
@@ -99,6 +100,10 @@ function criteria(body, key, draft, groups) {
   money.setAttribute("aria-label", "Ngưỡng chi tiêu (₫)");
   const useMoney = toggle("Tổng chi tiêu tích lũy", draft.spent !== null, money);
   const list = el("div", "rank-groups");
+  const missing = draft.groupIds?.filter(id => !groups.some(group => group.id === id));
+  if (missing?.length) {
+    list.append(hint(missing.length + " nhóm đã bị xóa. Chọn nhóm còn lại hoặc tắt tiêu chí này. Khi lưu, hạng này sẽ bỏ nhóm đã xóa."));
+  }
   const checks = groups.map(group => {
     const { control, wrap } = checkField(group.name + (group.isActive ? "" : " (đã ẩn)"),
       draft.groupIds?.includes(group.id) ?? false);
@@ -167,7 +172,7 @@ export async function openRankSettings(root, onSaved) {
     error.textContent = "";
     const { tiers } = state.rules;
     heading.replaceChildren(el("h2", "card-title", title));
-    body.replaceChildren(hint("Chưa có lượt thì chưa phân hạng. Chạm từng hạng để chỉnh sửa."));
+    body.replaceChildren(hint("Chưa có lượt thì chưa phân hạng. Chạm để chỉnh sửa."));
     for (const key of rankKeys) {
       const row = btn("", "rank-row", () => edit(key));
       row.dataset.tier = key;
@@ -176,7 +181,7 @@ export async function openRankSettings(root, onSaved) {
       body.append(row);
     }
     body.append(hint("Từ lượt thứ hai, xét lần lượt " +
-      [tiers.vip.name, tiers.loyal.name, tiers.regular.name].join(" → ") + ". Chi tiêu đã trừ hoàn tiền."));
+      [...upperRanks].reverse().map(key => tiers[key].name).join(" → ") + ". Chi tiêu đã trừ hoàn tiền."));
     const reset = btn("Khôi phục mặc định", "btn-text", () => {
       if (confirm("Khôi phục tên, màu, biểu tượng và điều kiện mặc định của cả 6 hạng?")) {
         commit(state.defaults);

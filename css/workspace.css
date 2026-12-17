@@ -671,7 +671,9 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 .rank-preview { max-width: 48%; }
 .rank-settings .rank-row {
   display: grid;
-  grid-template-columns: minmax(0, 30%) minmax(0, 1fr) 16px;
+  grid-template-columns: minmax(0, 28%) minmax(0, 1fr) 16px;
+  column-gap: 8px;
+  align-items: center;
   width: 100%;
   padding: 12px 0;
   text-align: left;
@@ -682,6 +684,7 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
   color: var(--text);
   background: transparent;
 }
+.rank-row > span:not(.rank-tag) { white-space: pre-line; line-height: 1.4; }
 .rank-row .rank-tag { justify-self: start; font-weight: 600; }
 .rank-row .icon { color: var(--text-secondary); width: 16px; }
 .rank-options { display: grid; grid-template-columns: repeat(6,minmax(44px,1fr)); margin: 3px 0 10px; }
@@ -705,5 +708,6 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 .rank-criterion input { accent-color: var(--primary); min-width: 0; }
 .rank-criterion:has(.rank-groups) { display: block; }
 .rank-groups { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; margin-top: 6px; }
+.rank-groups .form-hint { grid-column: 1 / -1; margin: 0; }
 .rank-groups .form-group { background: var(--surface-secondary); border-radius: 10px; padding: 6px; }
 .rank-groups .form-group:has(:checked) { background: var(--primary-soft); }

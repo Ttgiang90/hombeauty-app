@@ -16,6 +16,15 @@ export const rankColors = {
 export const rankIcons = ["", "★", "♥", "✿", "✦", "♛"];
 const colors = { new: "blue", potential: "orange", returning: "green", regular: "gold", loyal: "purple", vip: "rose" };
 
+// Recover the original seed slot even after a rename or reorder.
+export function defaultRankGroup(group, seed, logs) {
+  if (!seed?.value || group.createdAt > seed.updatedAt) return false;
+  const original = group.updatedAt === group.createdAt ? group :
+    logs?.find(log => log.entityId === group.id && log.entityType === "serviceGroup" &&
+      log.action === "create")?.after;
+  return [3, 4, 5].includes(original?.sortOrder);
+}
+
 export function defaultRules(groupIds = []) {
   const tiers = {};
   for (const key of rankKeys) tiers[key] = { name: ranks[key], color: colors[key], icon: "" };
