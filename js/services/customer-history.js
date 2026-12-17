@@ -1,10 +1,11 @@
+import { rankStores, requestRankState } from "./rank-settings.js";
 /**
  * HÔM BEAUTY APP
  * Customer History - V0.3.4
  */
 
 import { today } from "../utils.js";
-import { isProfileVisit, profileAmount } from "./reports.js";
+import { isProfileVisit, profileAmount, profileRank, potentialVisits } from "./ranks.js";
 import { openDB } from "../db.js";
 
 import {
@@ -29,9 +30,10 @@ export function createCustomerHistoryService(
       const tx = db.transaction([
         "customers",
         "transactions",
-        "transactionItems"
+        "transactionItems", ...rankStores
       ], "readonly");
 
+      const readRanks = requestRankState(tx);
       const customerReq = tx
         .objectStore("customers")
         .get(customerId);
@@ -169,7 +171,11 @@ export function createCustomerHistoryService(
             )
           );
 
+          const { rules } = readRanks();
+          const matched = visitCount === 1 && history.some(entry => entry.isVisit &&
+            potentialVisits(entry.items, rules).has(entry.transaction.id));
           resolve({
+            rank: profileRank(visitCount, customer.isKnownCustomer, totalSpent, rules, matched),
             customer,
 
             stats: {

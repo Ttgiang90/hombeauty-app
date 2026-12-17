@@ -4,6 +4,7 @@ import { CUSTOMER_CHANNELS } from "./services/customers.js";
 
 // Fixed internal paths only. The surrounding button supplies the accessible name.
 const paths = {
+  info: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7v.2",
   send: "M3 10L21 3l-7 18-3-8-8-3ZM11 13L21 3",
   guide: "M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14",
   compare: "M4 18V9m6 9V4m6 14v-5m5 7H2",

@@ -1,3 +1,4 @@
+import { rankKey, validateRankRow } from "./ranks.js";
 import { isPlanKey, validatePlan } from "../plan.js";
 import { assistantKey, validateAssistant } from "../assistant.js";
 // Read-only validation of v1 JSON backup envelopes. Never opens IndexedDB.
@@ -126,6 +127,7 @@ export function validateRecords(data) {
   });
   each("settings", row => {
     assert(own(row,"value"));
+    if (row.key === rankKey) validateRankRow(row);
     if (isPlanKey(row.key)) validatePlan(row);
     if (row.key === assistantKey) validateAssistant(row);
     if (row.key === "theme") validateEnum(row.value, ["olive","pink","lavender","blue","caramel","teal"]);

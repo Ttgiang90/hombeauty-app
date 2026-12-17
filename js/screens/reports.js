@@ -166,9 +166,8 @@ function customerReport({ current, previous }) {
   <section class="rp-customers"><h3>Cơ cấu lượt khách</h3>
     <details><summary>Cách tính và phân hạng</summary>
       <small>Tính tại từng lượt, trừ tiền hoàn ở lượt gốc. Bán gói chỉ tính tiền, dùng gói tính lượt và thu thêm.
-      Chưa có lượt thì chưa phân hạng. Lượt đầu là Mới nếu dưới 1 triệu đồng, từ 1 triệu là Tiềm năng.
-      Từ lượt thứ hai, xét chi ròng tích lũy và số lượt theo thứ tự VIP (20 lượt hoặc 4 triệu),
-      Thân thiết (10 lượt hoặc 3 triệu), Quen (5 lượt hoặc 2 triệu), còn lại là Quay lại.
+      Lượt đầu là Mới hoặc Tiềm năng. Từ lượt thứ hai, xét VIP, Thân thiết, Quen rồi Quay lại.
+      Xem ngưỡng và nhóm dịch vụ tại Khách hàng → Phân hạng khách hàng.
       Khách lẻ không gắn hồ sơ.</small>
     </details>
     ${Object.keys(current.customers.categories).filter(key => key !== "walkIn")
