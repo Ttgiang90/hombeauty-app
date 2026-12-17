@@ -73,11 +73,16 @@ export function lightAction(label, glyph, callback) {
 
 export const faceLabel = "Đã đăng ký nhận diện khuôn mặt";
 
-export function rankBadge(rank) {
+export function rankLabel(tier) {
+  return tier.icon ? tier.icon + " " + tier.name : tier.name;
+}
+
+export function rankBadge(rank, tier) {
   const badge = document.createElement("span");
   badge.className = "rank-tag";
   badge.dataset.rank = rank ?? "unranked";
-  badge.textContent = ranks[badge.dataset.rank];
+  badge.dataset.color = tier?.color ?? "unranked";
+  badge.textContent = tier ? rankLabel(tier) : ranks[badge.dataset.rank];
   return badge;
 }
 
@@ -101,6 +106,6 @@ export function withFaceMark(name, customer) {
     if (customer?.channels?.some(channel => channel.type === type)) addMark(type, label);
   }
   if (group.childElementCount) name.append(group);
-  if (customer && !customer.deletedAt) name.append(rankBadge(customer.rank));
+  if (customer && !customer.deletedAt) name.append(rankBadge(customer.rank, customer.rankStyle));
   return name;
 }

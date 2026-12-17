@@ -5,7 +5,7 @@ import { rankStores, requestRankState } from "./rank-settings.js";
  */
 
 import { shiftDay } from "./report-period.js";
-import { isProfileVisit, profileRank, potentialVisits, addProfileTransaction } from "./ranks.js";
+import { isProfileVisit, profileRank, serviceMatches, addProfileTransaction } from "./ranks.js";
 import { guarded, openDB, writeFailure } from "../db.js";
 
 import {
@@ -411,7 +411,7 @@ export function createCustomerService(
       tx.oncomplete = () => {
         try {
           const { rules } = readRanks();
-          const matches = potentialVisits(items.result, rules);
+          const matches = serviceMatches(items.result, rules);
           const reference = today();
           const stats = new Map();
           const latest = new Map();
@@ -468,9 +468,11 @@ export function createCustomerService(
           const rows = customerReq.result.filter(row => !row.deletedAt).map(row => {
             const info = stats.get(row.id) || { visitCount: 0, firstVisitDate: null, lastVisitDate: null };
             const { totalSpent, matched, ...visits } = info;
-            return { ...row, ...visits, rank: profileRank(info.visitCount, row.isKnownCustomer, totalSpent, rules, matched) };
+            const rank = profileRank(info.visitCount, row.isKnownCustomer, totalSpent, rules, matched);
+            return { ...row, ...visits, rank, rankStyle: rules.tiers[rank] };
           });
           const records = filterCustomers(rows, { keyword, channel, sortBy, knownOnly, rank: options.rank });
+          if (options.withRanks) return resolve({ records, tiers: rules.tiers });
           if (!income) return resolve(records);
           resolve({ records, frequency: new Map([...frequency].map(([key, ids]) => [key, ids.size])) });
 

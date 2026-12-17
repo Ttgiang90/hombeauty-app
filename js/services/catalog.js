@@ -4,6 +4,7 @@
  * Version 0.2
  */
 
+import { criteriaKeys, currentRules, defaultRankGroup, rankKey, validateRankRow } from "./ranks.js";
 import { guarded, openDB, writeFailure } from "../db.js";
 
 import {
@@ -64,7 +65,7 @@ const SEED_KEY = "catalogSeedV1";
 
 /* ATOMIC CATALOG TRANSACTION */
 
-async function runCatalog(mode, action, extra = []) {
+async function runCatalog(mode, action, extra = [], checkRanks = false) {
   const db = await openDB();
 
   return new Promise((resolve, reject) => {
@@ -81,7 +82,7 @@ async function runCatalog(mode, action, extra = []) {
 
     const data = {};
 
-    let remaining = CATALOG_STORES.length + extra.length + 1;
+    let remaining = CATALOG_STORES.length + extra.length + 1 + Number(checkRanks);
     let result;
     let failure = null;
 
@@ -119,6 +120,11 @@ async function runCatalog(mode, action, extra = []) {
       request.onsuccess = () => {
         receive(name, request.result);
       };
+    }
+
+    if (checkRanks) {
+      const request = tx.objectStore("settings").get(rankKey);
+      request.onsuccess = () => receive("rankRow", request.result);
     }
 
     const seedRequest = tx
@@ -481,13 +487,19 @@ export function deleteCatalogItem(store, id, expectedUpdatedAt) {
     if (data.services.some(row => row.groupId === id && store === "serviceGroups") ||
         data.serviceVariants.some(row => row.serviceId === id && store === "services"))
       throw new ValidationError("Còn mục con, kể cả mục ẩn. Hãy chuyển hoặc xử lý từng mục trước.");
+    if (store === "serviceGroups") {
+      const rules = data.rankRow && currentRules(validateRankRow(data.rankRow).value);
+      const required = rules ? criteriaKeys.some(key => rules.tiers[key].groupIds?.includes(id))
+        : defaultRankGroup(item, data.seed, data.auditLogs);
+      if (required) throw new ValidationError("Nhóm đang dùng để phân hạng khách hàng. Hãy bỏ chọn nhóm trong phân hạng trước khi xóa.");
+    }
     const used = [data.transactions, data.transactionItems, data.cards, data.appointments,
       data.cardUsages, data.auditLogs.filter(row => !Object.values(ENTITY_TYPES).includes(row.entityType))];
     if (references(used, field, id))
       throw new ValidationError("Mục đã có lịch sử nghiệp vụ. Chỉ có thể ẩn.");
     tx.objectStore(store).delete(id);
     writeAudit(tx, store, "delete", item, null);
-  }, ["transactions", "transactionItems", "cards", "appointments", "cardUsages", "auditLogs"]);
+  }, ["transactions", "transactionItems", "cards", "appointments", "cardUsages", "auditLogs"], store === "serviceGroups");
 }
 
 /* ACTIVE SERVICE OPTIONS */

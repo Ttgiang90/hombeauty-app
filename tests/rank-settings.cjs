@@ -16,6 +16,10 @@ async function seed() {
   const { today } = await import("/js/utils.js");
   const businessDate = today();
   const groups = (await getCatalog()).serviceGroups;
+  const { deleteCatalogItem } = await import("/js/services/catalog.js");
+  const perm = groups[2];
+  try { await deleteCatalogItem("serviceGroups", perm.id, perm.updatedAt); throw Error("Deleted default group"); }
+  catch (e) { if (!/phân hạng/.test(e.message)) throw e; }
   const service = async (index, defaultPrice) => (await saveCatalogItem("services", {
     name: "Dịch vụ " + index, groupId: groups[index].id, defaultPrice
   })).id;
@@ -80,29 +84,58 @@ async function testRanks(page) {
   await check("potential");
   const before = await snapshot(page);
   await open();
-  await dialog.locator("table").waitFor();
+  const edit = key => dialog.locator('[data-tier="' + key + '"]').click();
+  await dialog.locator("[data-tier=vip]").getByText("Tri kỷ").waitFor();
+  assert.equal(await dialog.locator(".rank-row").count(), 6);
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/rank-table.png" });
   assert.match(await dialog.innerText(), /Tên mới TEST/);
-  await click("Chỉnh sửa");
+  await edit("potential");
+  await dialog.getByLabel("Tên phân hạng").fill("Ưu tiên");
+  await click("Tím");
+  await click("Ngôi sao");
+  const preview = dialog.locator(".rank-preview [data-color=purple]");
+  assert.equal(await preview.innerText(), "★ Ưu tiên");
+  const light = await preview.evaluate(node => getComputedStyle(node).backgroundColor);
+  await page.evaluate(() => { document.documentElement.dataset.mode = "dark"; });
+  assert.notEqual(await preview.evaluate(node => getComputedStyle(node).backgroundColor), light);
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/rank-edit.png" });
-  assert.equal(await dialog.getByLabel("Chi tiêu Tiềm năng").inputValue(), "1.000.000");
+  await page.evaluate(() => { document.documentElement.dataset.mode = "light"; });
+  await click("Không dùng");
+  assert.equal(await preview.innerText(), "Ưu tiên");
+  await click("Ngôi sao");
+  const amount = dialog.getByLabel("Ngưỡng chi tiêu (₫)");
+  assert.equal(await amount.inputValue(), "1.000.000");
   await dialog.getByLabel("Tên mới TEST").uncheck();
   await dialog.getByLabel("Gội thư giãn").check();
-  await dialog.getByLabel("Số lượt Quen").fill("1");
   await click("Lưu");
-  await dialog.getByText(/lớn hơn/).waitFor();
-  await dialog.getByLabel("Số lượt Quen").fill("2");
-  await dialog.getByLabel("Chi tiêu Quen").fill("1000000");
+  await edit("regular");
+  const minimum = dialog.getByLabel("Số lượt tối thiểu");
+  await minimum.fill("1");
   await click("Lưu");
-  await dialog.getByText(/cao hơn/).waitFor();
-  await dialog.getByLabel("Chi tiêu Quen").fill("1800000");
+  await dialog.getByText(/tối thiểu không hợp lệ/).waitFor();
+  await minimum.fill("2");
+  await dialog.getByLabel("Số lượt phục vụ").uncheck();
+  await dialog.getByLabel("Tổng chi tiêu tích lũy").uncheck();
+  assert(await amount.isHidden());
+  assert(await dialog.getByLabel("Ngưỡng số lượt").isHidden());
+  await click("Lưu");
+  await dialog.getByText(/bật ít nhất/).waitFor();
+  await dialog.getByLabel("Số lượt phục vụ").check();
+  await dialog.getByLabel("Tổng chi tiêu tích lũy").check();
+  await dialog.getByLabel("Ngưỡng số lượt").fill("2");
+  await amount.fill("1000000");
+  await click("Lưu");
+  await dialog.getByText(/chi tiêu phải tăng/).waitFor();
+  await amount.fill("1800000");
   for (const width of [320, 390, 430]) {
     await page.setViewportSize({ width, height: 680 });
     assert(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth &&
       d.querySelector(".customer-fields").scrollWidth <= d.querySelector(".customer-fields").clientWidth));
   }
   await click("Lưu");
+  await click("Đóng");
   await rank("An TEST", "new");
+  assert.equal(await page.locator('option[value=potential]').textContent(), "★ Ưu tiên");
   await rank("Dung TEST", "potential");
   await rank("Em TEST", "regular");
   await check("new");
@@ -123,15 +156,15 @@ async function testRanks(page) {
   const file = await page.evaluate(async () =>
     (await (await import("/js/services/backup.js")).createBackup()).text());
   await open();
-  await click("Chỉnh sửa");
+  page.once("dialog", d => d.dismiss());
   await click("Khôi phục mặc định");
-  await click("Hủy");
   await click("Đóng");
   await check("new");
   await open();
-  await click("Chỉnh sửa");
+  page.once("dialog", d => d.accept());
   await click("Khôi phục mặc định");
-  await click("Lưu");
+  await dialog.locator("[data-tier=potential] .rank-tag").filter({ hasText: "Tiềm năng" }).waitFor();
+  await click("Đóng");
   await rank("An TEST", "potential");
   await rank("Dung TEST", "new");
   await check("potential");
@@ -140,6 +173,70 @@ async function testRanks(page) {
     await (await prepareRestore(new File([text], "rank.json"))).apply();
   }, file);
   await page.reload();
+  await check("new");
+  // An empty group has no child services or history to prevent deletion.
+  await page.evaluate(async () => {
+    const { saveCatalogItem, deleteCatalogItem } = await import("/js/services/catalog.js");
+    const { loadRankSettings, saveRankSettings } = await import("/js/services/rank-settings.js");
+    const { openDB, guarded } = await import("/js/db.js");
+    const { rankKey } = await import("/js/services/ranks.js");
+    const group = await saveCatalogItem("serviceGroups", { name: "Nhóm riêng TEST" });
+    const remove = () => deleteCatalogItem("serviceGroups", group.id, group.updatedAt);
+    const db = await openDB();
+    const putFixture = value => new Promise((resolve, reject) => {
+      const tx = guarded(db, ["settings"], "readwrite", reject);
+      tx.oncomplete = resolve;
+      tx.onabort = () => reject(tx.error);
+      tx.objectStore("settings").put({ key: rankKey, value, updatedAt: new Date().toISOString() });
+    });
+    const { tiers } = (await loadRankSettings()).rules;
+    const limits = ({ visits, spent }) => ({ visits, spent });
+    await putFixture({ version: 1, groupIds: [...tiers.potential.groupIds, group.id],
+      potential: tiers.potential.spent, regular: limits(tiers.regular),
+      loyal: limits(tiers.loyal), vip: limits(tiers.vip) });
+    try { await remove(); throw Error("Deleted legacy group"); }
+    catch (e) { if (!/phân hạng/.test(e.message)) throw e; }
+    const { rules, revision } = await loadRankSettings();
+    rules.tiers.potential.groupIds = tiers.potential.groupIds;
+    rules.tiers.vip.groupIds = [group.id];
+    const next = await saveRankSettings(rules, revision);
+    try { await remove(); throw Error("Deleted referenced group"); }
+    catch (e) { if (!/phân hạng/.test(e.message)) throw e; }
+    rules.tiers.vip.groupIds = null;
+    const saved = await saveRankSettings(rules, next);
+    await remove();
+    rules.tiers.vip.groupIds = [group.id];
+    try { await saveRankSettings(rules, saved); throw Error("Saved missing group"); }
+    catch (e) { if (!/Danh mục đã thay đổi/.test(e.message)) throw e; }
+
+    // Simulate a pre-fix database with two independent stale references.
+    rules.tiers.loyal.groupIds = [group.id];
+    await putFixture(rules);
+  });
+  await nav("customers");
+  await open();
+  await edit("new");
+  await dialog.getByLabel("Tên phân hạng").fill("Lần đầu");
+  await click("Lưu");
+  await dialog.locator("[data-tier=new]").getByText("Lần đầu").waitFor();
+  assert.equal(await dialog.locator(".rank-row").filter({ hasText: "Nhóm đã xóa" }).count(), 2);
+  await edit("vip");
+  await dialog.getByText(/1 nhóm đã bị xóa/).waitFor();
+  await click("Đạt tất cả");
+  await click("Lưu");
+  await dialog.getByText(/Chọn ít nhất một nhóm/).waitFor();
+  await dialog.getByLabel("Gội thư giãn").check();
+  await click("Lưu");
+  await dialog.locator("[data-tier=vip]").filter({ hasText: /VÀ.*Gội thư giãn/ }).waitFor();
+  assert.equal(await dialog.locator(".rank-row").filter({ hasText: "Nhóm đã xóa" }).count(), 1);
+  await edit("loyal");
+  await dialog.getByLabel("Đã dùng dịch vụ thuộc một trong các nhóm").uncheck();
+  assert(await dialog.locator(".rank-groups").isHidden());
+  await click("Đạt bất kỳ");
+  await click("Lưu");
+  await dialog.locator("[data-tier=loyal]").filter({ hasText: "HOẶC" }).waitFor();
+  assert.equal(await dialog.locator(".rank-row").filter({ hasText: "Nhóm đã xóa" }).count(), 0);
+  await click("Đóng");
   await check("new");
   assert.deepEqual(errors, []);
   console.log("Rank settings: first visits, original IDs, edits, validation, reset, offline restore OK");

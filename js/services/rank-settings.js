@@ -1,7 +1,7 @@
 import { guarded, openDB, writeFailure } from "../db.js";
 import { nextRevision } from "../utils.js";
 import { initCatalog } from "./catalog.js";
-import { rankKey, defaultRules, validateRankRow } from "./ranks.js";
+import { rankKey, criteriaKeys, currentRules, defaultRankGroup, defaultRules, validateRankRow } from "./ranks.js";
 
 export const rankStores = ["settings", "serviceGroups", "auditLogs"];
 
@@ -26,18 +26,11 @@ export function requestRankState(tx, editor = false) {
   };
   return () => {
     const groups = (catalog?.result ?? []).sort((a, b) => a.sortOrder - b.sortOrder);
-    const ids = groups.filter(group => {
-      // catalogSeedV1 assigned slots 3, 4, 5 to Uốn, Duỗi and Nhuộm.
-      // Use the original slot only to recover the UUID on legacy installs.
-      if (!seed.result?.value || group.createdAt > seed.result.updatedAt) return false;
-      const original = group.updatedAt === group.createdAt ? group :
-        origins.get(group.id)?.result.find(log => log.entityType === "serviceGroup" &&
-          log.action === "create")?.after;
-      return [3, 4, 5].includes(original?.sortOrder);
-    }).map(group => group.id);
+    const ids = groups.filter(group => defaultRankGroup(group, seed.result,
+      origins.get(group.id)?.result)).map(group => group.id);
     const defaults = defaultRules(ids);
     const row = saved.result && validateRankRow(saved.result);
-    return { groups, defaults, rules: row?.value ?? defaults, revision: row?.updatedAt ?? null };
+    return { groups, defaults, rules: row ? currentRules(row.value) : defaults, revision: row?.updatedAt ?? null };
   };
 }
 
@@ -60,8 +53,8 @@ export async function saveRankSettings(value, revision) {
     const tx = guarded(db, rankStores, "readwrite", reject);
     const store = tx.objectStore("settings");
     const groups = tx.objectStore("serviceGroups").getAll();
-    let failure;
-    tx.oncomplete = () => resolve();
+    let failure, revisionSaved;
+    tx.oncomplete = () => resolve(revisionSaved);
     tx.onabort = () => reject(failure || tx.error || Error("Không thể lưu phân hạng."));
     store.get(rankKey).onsuccess = ({ target }) => {
       try {
@@ -69,7 +62,16 @@ export async function saveRankSettings(value, revision) {
         if ((current?.updatedAt ?? null) !== revision) throw Error("Thiết lập đã thay đổi. Hãy mở lại.");
         const row = validateRankRow({ key: rankKey, updatedAt: nextRevision(current), value });
         const available = new Set(groups.result.map(group => group.id));
-        if (value.groupIds.some(id => !available.has(id))) throw Error("Danh mục đã thay đổi. Hãy mở lại.");
+        // An old backup may reference a deleted group. Never introduce a missing
+        // ID, but let the user repair one tier without rewriting the others.
+        const previous = current && currentRules(validateRankRow(current).value);
+        for (const key of criteriaKeys) {
+          const prior = previous?.tiers[key].groupIds;
+          if (value.tiers[key].groupIds?.some(id => !available.has(id) && !prior?.includes(id))) {
+            throw Error("Danh mục đã thay đổi. Hãy mở lại.");
+          }
+        }
+        revisionSaved = row.updatedAt;
         store.put(row);
       } catch (error) {
         failure = writeFailure(error);

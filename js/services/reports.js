@@ -1,5 +1,5 @@
 import { rankStores, requestRankState } from "./rank-settings.js";
-import { isProfileVisit, profileRank, potentialVisits, defaultRules } from "./ranks.js";
+import { isProfileVisit, profileRank, serviceMatches, includeVisit, defaultRules, currentRules } from "./ranks.js";
 export { isProfileVisit, profileRank, profileAmount } from "./ranks.js";
 import { goalRevisionKey, guarded, openDB, writeFailure } from "../db.js";
 import { validateMonth, validateDate, validateId, validateMoney, validateQuantity, ValidationError } from "../validation.js";
@@ -132,8 +132,8 @@ const chronological = (a, b) => order(a.businessDate, b.businessDate) ||
 
 // Keep derived fields on local events, never on IndexedDB records.
 function history(data, reference) {
-  const rules = data.rules ?? defaultRules();
-  const matches = potentialVisits(data.transactionItems, rules);
+  const rules = data.rules ? currentRules(data.rules) : defaultRules();
+  const matches = serviceMatches(data.transactionItems, rules);
   const profiles = new Map();
   for (const c of index(data.customers).values()) {
     if (!active(c)) continue;
@@ -213,7 +213,7 @@ function history(data, reference) {
   }
   // Each visit keeps its historical category. Attribute refunds to the source
   // visit as in perVisit. Package usage contributes only actual extra receipts.
-  const served = new Set();
+  const served = new Map();
   for (const event of sources.values()) {
     const profile = profiles.get(event.row.customerId);
     const visit = isProfileVisit(event.row, reference);
@@ -221,9 +221,9 @@ function history(data, reference) {
       profile.totalSpent += event.visitNet;
       if (visit) {
         profile.count++;
-        if (matches.has(event.row.id)) served.add(event.row.customerId);
+        served.set(profile, includeVisit(served.get(profile), matches, event.row.id));
       }
-      profile.rank = profileRank(profile.count, false, profile.totalSpent, rules, served.has(event.row.customerId));
+      profile.rank = profileRank(profile.count, false, profile.totalSpent, rules, served.get(profile));
     }
     if (visit) event.category = profile?.rank ?? "walkIn";
   }
@@ -232,7 +232,7 @@ function history(data, reference) {
     if (!active(row) || validateDate(row.businessDate) > reference) continue;
     expenses.push({ businessDate: row.businessDate, amount: BigInt(validateMoney(row.amount)) });
   }
-  return { events, profiles, expenses };
+  return { events, profiles, expenses, tiers: rules.tiers };
 }
 
 function addLine(groups, item, amount, performed) {
@@ -409,6 +409,6 @@ export function buildReport(data, options = {}) {
       total: seen.size, returning: [...seen].filter(id => earlier.has(id)).length
     };
   }
-  return { period, current, previous, changes, profiles: ledger.profiles,
+  return { period, current, previous, changes, profiles: ledger.profiles, tiers: ledger.tiers,
     kpi: monthlyKpi(ledger.events, kpiDate, period.reference, target, options) };
 }

@@ -134,7 +134,7 @@ function shareBar(amount, total) {
   })}"></progress>`;
 }
 
-function customerReport({ current, previous }) {
+function customerReport({ current, previous, tiers }) {
   const flatten = ({ customers }) => ({ ...customers, ...customers.categories });
   const now = flatten(current);
   const before = previous && flatten(previous);
@@ -155,7 +155,7 @@ function customerReport({ current, previous }) {
       numerator: BigInt(now[key]) * 100n, denominator: BigInt(now.visits)
     }) : "—";
     const share = category ? `<span class="rp-share">${ratio}</span>${shareBar(now[key], now.visits)}` : "";
-    return `<div class="rp-metric" data-metric="${key}" data-rank="${key}">${label}<strong>${format(now[key])}</strong>${share}${comparison}</div>`;
+    return `<div class="rp-metric" data-metric="${key}" data-rank="${key}" data-color="${tiers[key]?.color ?? ""}">${label}<strong>${format(now[key])}</strong>${share}${comparison}</div>`;
   }
   return `<section class="rp-summary">
     ${metric("visits", "Tổng lượt phục vụ")}
@@ -166,12 +166,12 @@ function customerReport({ current, previous }) {
   <section class="rp-customers"><h3>Cơ cấu lượt khách</h3>
     <details><summary>Cách tính và phân hạng</summary>
       <small>Tính tại từng lượt, trừ tiền hoàn ở lượt gốc. Bán gói chỉ tính tiền, dùng gói tính lượt và thu thêm.
-      Lượt đầu là Mới hoặc Tiềm năng. Từ lượt thứ hai, xét VIP, Thân thiết, Quen rồi Quay lại.
+      Lượt đầu chỉ xét hai hạng đầu. Từ lượt thứ hai, xét các hạng cao theo thứ tự ưu tiên.
       Xem ngưỡng và nhóm dịch vụ tại Khách hàng → Phân hạng khách hàng.
       Khách lẻ không gắn hồ sơ.</small>
     </details>
     ${Object.keys(current.customers.categories).filter(key => key !== "walkIn")
-      .map(key => metric(key, rankBadge(key).outerHTML)).join("")}
+      .map(key => metric(key, rankBadge(key, tiers[key]).outerHTML)).join("")}
     ${metric("walkIn", "Khách lẻ")}
   </section>`;
 }
