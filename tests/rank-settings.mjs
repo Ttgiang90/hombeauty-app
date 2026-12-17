@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { customerRanks, defaultRules, profileRank, rankKey, validateRankRow } from "../js/services/ranks.js";
+import { currentRules, customerRanks, defaultRules, profileRank, rankKey, validateRankRow } from "../js/services/ranks.js";
 import { validateRecords } from "../js/services/backup-validation.js";
 import { backupStores } from "../js/services/backup-capacity.js";
 import { businessDigest } from "../js/services/backup.js";
@@ -58,5 +58,65 @@ test("Strict rank validation and backup receipts cover all thresholds and groups
     mutate(bad.value);
     assert.throws(() => validateRankRow(bad));
     assert.throws(() => validateRecords({ ...data, settings: [bad] }), /settings/);
+  }
+});
+
+test("Legacy settings retain thresholds, group IDs and the stored receipt", async () => {
+  const row = fixture();
+  row.value.groupIds.push("straight");
+  const original = structuredClone(row);
+  const rules = currentRules(validateRankRow(row).value);
+  validateRankRow({ ...row, value: rules });
+  assert.equal(rules.tiers.vip.name, "Tri kỷ");
+  assert.equal(rules.tiers.potential.spent, row.value.potential);
+  assert.deepEqual(rules.tiers.potential.groupIds, ["straight"]);
+  for (const key of ["regular", "loyal", "vip"]) {
+    const { visits, spent, mode } = rules.tiers[key];
+    assert.deepEqual({ visits, spent }, row.value[key]);
+    assert.equal(mode, "any");
+  }
+  rules.tiers.potential.groupIds.push("extra");
+  assert.deepEqual(row, original);
+  const data = Object.fromEntries(backupStores.map(key => [key, []]));
+  data.settings.push({ ...row, value: rules });
+  const saved = await businessDigest(data);
+  rules.tiers.vip.name = "Bạn thân";
+  assert.notEqual(await businessDigest(data), saved);
+});
+
+test("Mandatory gate precedes OR and AND, including historical services and refunds", () => {
+  const rules = defaultRules(["dye"]);
+  Object.assign(rules.tiers.vip, { minimum: 3, visits: null, spent: 4000000, groupIds: ["dye"] });
+  const date = "2026-01-01";
+  const rows = [];
+  const add = (id, receivedAmount, type = "service") => rows.push({ id, receivedAmount, type,
+    isVisit: type === "service", customerId: "a", businessDate: date });
+  const lines = [{ transactionId: "one", groupId: "dye" }];
+  const rank = () => customerRanks(rows, date, null, lines, rules).get("a");
+  add("one", 4000000);
+  assert.equal(rank(), "potential");
+  add("two", 0);
+  assert.equal(rank(), "loyal");
+  add("three", 0);
+  rules.tiers.vip.mode = "all";
+  assert.equal(rank(), "vip");
+  add("refund", 1, "refund");
+  assert.equal(rank(), "loyal");
+  rules.tiers.vip.mode = "any";
+  assert.equal(rank(), "vip");
+  lines[0].deletedAt = date;
+  assert.equal(rank(), "loyal");
+});
+
+test("Reject invalid identities, fallback criteria, empty rules and invalid gates", () => {
+  for (const change of [
+    t => t.new.name = "quen", t => t.new.name = "", t => t.vip.color = "pink",
+    t => t.loyal.icon = "invalid", t => t.returning.minimum = 1, t => t.vip.minimum = 1,
+    t => t.regular.mode = "none", t => t.potential.visits = 2, t => t.vip.groupIds = [],
+    t => t.potential.spent = null, t => t.regular.visits = 10
+  ]) {
+    const value = defaultRules();
+    change(value.tiers);
+    assert.throws(() => validateRankRow({ ...fixture(), value }));
   }
 });

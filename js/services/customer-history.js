@@ -5,7 +5,7 @@ import { rankStores, requestRankState } from "./rank-settings.js";
  */
 
 import { today } from "../utils.js";
-import { isProfileVisit, profileAmount, profileRank, potentialVisits } from "./ranks.js";
+import { isProfileVisit, profileAmount, profileRank, serviceMatches, includeVisit } from "./ranks.js";
 import { openDB } from "../db.js";
 
 import {
@@ -172,10 +172,14 @@ export function createCustomerHistoryService(
           );
 
           const { rules } = readRanks();
-          const matched = visitCount === 1 && history.some(entry => entry.isVisit &&
-            potentialVisits(entry.items, rules).has(entry.transaction.id));
+          const matches = serviceMatches(history.flatMap(entry => entry.isVisit ? entry.items : []), rules);
+          let matched;
+          for (const entry of history) {
+            if (entry.isVisit) matched = includeVisit(matched, matches, entry.transaction.id);
+          }
+          const rank = profileRank(visitCount, customer.isKnownCustomer, totalSpent, rules, matched);
           resolve({
-            rank: profileRank(visitCount, customer.isKnownCustomer, totalSpent, rules, matched),
+            rank, rankStyle: rules.tiers[rank],
             customer,
 
             stats: {

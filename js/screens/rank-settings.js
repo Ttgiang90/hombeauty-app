@@ -1,9 +1,118 @@
 import { el, btn, input, field, checkField } from "./form-fields.js";
-import { rankBadge } from "../icons.js";
+import { icon, rankBadge } from "../icons.js";
 import { moneyInput, readMoney } from "../money.js";
 import { formatMoney } from "../utils.js";
-import { ranks, upperRanks } from "../services/ranks.js";
+import { criteriaKeys, rankKeys, rankColors, rankIcons } from "../services/ranks.js";
 import { loadRankSettings, saveRankSettings } from "../services/rank-settings.js";
+
+const hint = text => el("p", "form-hint", text);
+const symbols = ["Không dùng", "Ngôi sao", "Trái tim", "Bông hoa", "Lấp lánh", "Vương miện"];
+
+function describe(key, tiers, groups) {
+  if (key === "new") return "1 lượt, chưa đạt " + tiers.potential.name;
+  if (key === "returning") return "Từ 2 lượt, chưa đạt hạng cao hơn";
+  const tier = tiers[key];
+  const tests = [];
+  if (tier.visits !== null) tests.push("từ " + tier.visits + " lượt");
+  if (tier.spent !== null) tests.push("chi từ " + formatMoney(tier.spent));
+  if (tier.groupIds) {
+    const names = tier.groupIds.map(id => groups.find(g => g.id === id)?.name ?? "Nhóm đã xóa");
+    tests.push("đã dùng " + names.join(", "));
+  }
+  const gate = key === "potential" ? "Đúng 1 lượt" : "Tối thiểu " + tier.minimum + " lượt";
+  return gate + " · " + tests.join(tier.mode === "all" ? " VÀ " : " HOẶC ");
+}
+
+function numberInput(value, label) {
+  const control = input("text", value);
+  control.required = true;
+  control.inputMode = "numeric";
+  control.pattern = "[0-9]+";
+  control.setAttribute("aria-label", label);
+  return control;
+}
+
+function choices(label, options, value, onChange, style) {
+  const box = el("div", "rank-options " + style);
+  box.setAttribute("role", "group");
+  box.setAttribute("aria-label", label);
+  function sync() {
+    for (const button of box.children) {
+      button.setAttribute("aria-pressed", String(button.value === value));
+    }
+  }
+  for (const [id, name] of options) {
+    const button = btn("", "btn-text", () => {
+      value = id;
+      sync();
+      onChange(id);
+    });
+    button.value = id;
+    button.setAttribute("aria-label", name);
+    button.title = name;
+    if (style === "rank-colors") {
+      button.dataset.color = id;
+      button.innerHTML = icon("check");
+    } else button.textContent = style === "rank-symbols" ? id || "∅" : name;
+    box.append(button);
+  }
+  sync();
+  return box;
+}
+
+function criteria(body, key, draft, groups) {
+  const first = key === "potential";
+  const gate = numberInput(draft.minimum, "Số lượt tối thiểu");
+  const section = el("section", "rank-gate");
+  if (first) section.append(el("strong", "", "Chỉ xét đúng 1 lượt phục vụ"));
+  else section.append(field("Số lượt tối thiểu", gate), hint("Bắt buộc từ 2 lượt trở lên, áp dụng trước VÀ hoặc HOẶC."));
+  body.append(section, el("strong", "form-label", "Kết hợp tiêu chí"),
+    choices("Kết hợp tiêu chí", [["all", "VÀ · Tất cả"], ["any", "HOẶC · Ít nhất một"]],
+      draft.mode, mode => { draft.mode = mode; }, "rank-mode"));
+
+  function toggle(label, active, content) {
+    const { wrap, control } = checkField(label, active);
+    const line = el("div", "rank-criterion");
+    const sync = () => {
+      content.hidden = !control.checked;
+      if (content.tagName === "INPUT") content.disabled = !control.checked;
+    };
+    control.onchange = sync;
+    sync();
+    line.append(wrap, content);
+    body.append(line);
+    return control;
+  }
+
+  const visits = numberInput(draft.visits ?? draft.minimum, "Ngưỡng số lượt");
+  if (first) visits.readOnly = true;
+  const useVisits = toggle("Số lượt phục vụ", draft.visits !== null, visits);
+  if (first) {
+    const note = hint("Với HOẶC, bật số lượt sẽ chọn mọi khách đã đến đúng 1 lần.");
+    const sync = () => { note.hidden = !useVisits.checked || draft.mode !== "any"; };
+    body.append(note);
+    body.querySelector(".rank-mode").addEventListener("click", sync);
+    useVisits.addEventListener("change", sync);
+    sync();
+  }
+  const money = moneyInput(draft.spent);
+  money.setAttribute("aria-label", "Ngưỡng chi tiêu (₫)");
+  const useMoney = toggle("Tổng chi tiêu tích lũy", draft.spent !== null, money);
+  const list = el("div", "rank-groups");
+  const checks = groups.map(group => {
+    const { control, wrap } = checkField(group.name + (group.isActive ? "" : " (đã ẩn)"),
+      draft.groupIds?.includes(group.id) ?? false);
+    list.append(wrap);
+    return { control, id: group.id };
+  });
+  const useGroups = toggle("Đã dùng dịch vụ thuộc một trong các nhóm", !!draft.groupIds, list);
+  return () => {
+    draft.minimum = first ? 1 : Number(gate.value);
+    draft.visits = useVisits.checked ? Number(visits.value) : null;
+    draft.spent = useMoney.checked ? readMoney(money, "Chi tiêu") : null;
+    draft.groupIds = useGroups.checked ? checks.filter(c => c.control.checked).map(c => c.id) : null;
+  };
+}
 
 export async function openRankSettings(root, onSaved) {
   if (root.querySelector("dialog[open]")) return;
@@ -11,110 +120,106 @@ export async function openRankSettings(root, onSaved) {
   const dialog = el("dialog", "card quick-customer rank-settings");
   dialog.setAttribute("aria-label", title);
   const form = el("form");
+  const heading = el("div", "rank-heading");
   const body = el("div", "customer-fields");
   const error = el("p", "form-hint");
   error.setAttribute("role", "alert");
   const actions = el("div", "customer-editor-actions");
   const close = btn("Đóng", "btn-text", () => dialog.close());
-  const heading = el("h2", "card-title", title);
-  body.append(heading, el("p", "", "Đang tải…"));
+  heading.append(el("h2", "card-title", title));
+  body.append(hint("Đang tải…"));
   actions.append(close);
-  form.append(body, error, actions);
+  form.append(heading, body, error, actions);
   dialog.append(form);
   root.append(dialog);
   dialog.onclose = () => dialog.remove();
-  dialog.oncancel = event => { if (form.inert) event.preventDefault(); };
+  dialog.oncancel = event => {
+    if (form.inert || editing) event.preventDefault();
+    if (!form.inert && editing) showList();
+  };
+  let editing = false;
   dialog.showModal();
 
   let state;
   try { state = await loadRankSettings(); }
   catch (e) {
-    body.replaceChildren(heading);
+    body.replaceChildren();
     error.textContent = e.message;
     return;
   }
   if (!dialog.open || !dialog.isConnected) return;
-  const { rules, groups, defaults, revision } = state;
-  const hint = text => el("p", "form-hint", text);
 
-  function explain() {
+  async function commit(rules) {
+    if (form.inert) return;
+    form.inert = true;
+    try {
+      state.revision = await saveRankSettings(rules, state.revision);
+      state.rules = rules;
+      showList();
+      if (root.isConnected) onSaved();
+    } catch (e) { error.textContent = e.message; }
+    finally { form.inert = false; }
+  }
+
+  function showList() {
+    editing = false;
     form.onsubmit = null;
     error.textContent = "";
-    const names = groups.filter(group => rules.groupIds.includes(group.id)).map(group => group.name);
-    const table = el("table");
-    function row(key, text) {
-      const tr = el("tr");
-      const th = el("th");
-      th.scope = "row";
-      th.append(rankBadge(key));
-      tr.append(th, el("td", "", text));
-      table.append(tr);
+    const { tiers } = state.rules;
+    heading.replaceChildren(el("h2", "card-title", title));
+    body.replaceChildren(hint("Chưa có lượt thì chưa phân hạng. Chạm từng hạng để chỉnh sửa."));
+    for (const key of rankKeys) {
+      const row = btn("", "rank-row", () => edit(key));
+      row.dataset.tier = key;
+      row.append(rankBadge(key, tiers[key]), el("span", "", describe(key, tiers, state.groups)));
+      row.insertAdjacentHTML("beforeend", icon("next"));
+      body.append(row);
     }
-    row("unranked", "Chưa có lượt phục vụ");
-    row("new", "1 lượt, chưa đạt Tiềm năng");
-    row("potential", "1 lượt, chi từ " + formatMoney(rules.potential) +
-      (names.length ? " hoặc đã làm dịch vụ thuộc nhóm " + names.join(", ") : ""));
-    row("returning", "Từ 2 lượt, chưa đạt hạng cao hơn");
-    for (const key of upperRanks) {
-      const { visits, spent } = rules[key];
-      row(key, visits + " lượt hoặc " + formatMoney(spent));
-    }
-    body.replaceChildren(heading, table, hint("Từ lượt thứ hai mới xét VIP, Thân thiết và Quen, theo thứ tự đó. Chi tiêu tích lũy đã trừ hoàn tiền."));
-    actions.replaceChildren(close, btn("Chỉnh sửa", "btn-primary", () => edit(rules)));
+    body.append(hint("Từ lượt thứ hai, xét lần lượt " +
+      [tiers.vip.name, tiers.loyal.name, tiers.regular.name].join(" → ") + ". Chi tiêu đã trừ hoàn tiền."));
+    const reset = btn("Khôi phục mặc định", "btn-text", () => {
+      if (confirm("Khôi phục tên, màu, biểu tượng và điều kiện mặc định của cả 6 hạng?")) {
+        commit(state.defaults);
+      }
+    });
+    actions.replaceChildren(reset, close);
     body.scrollTop = 0;
   }
 
-  function edit(draft) {
+  function edit(key) {
+    editing = true;
     error.textContent = "";
-    const amount = moneyInput(draft.potential);
-    const checks = groups.map(group => {
-      const { control, wrap } = checkField(group.name + (group.isActive ? "" : " (đã ẩn)"),
-        draft.groupIds.includes(group.id));
-      return { control, wrap, id: group.id };
-    });
-    const choices = el("div", "rank-groups");
-    choices.append(...checks.map(item => item.wrap));
-    body.replaceChildren(heading, rankBadge("potential"), hint("Chỉ áp dụng khi có đúng 1 lượt phục vụ."),
-      field("Chi tiêu Tiềm năng (₫)", amount),
-      el("strong", "form-label", "Hoặc đã làm dịch vụ thuộc một trong các nhóm"), choices,
-      hint("Từ 2 lượt, đạt số lượt hoặc chi tiêu là đủ. Các ngưỡng phải tăng dần."));
-    const inputs = {};
-    for (const key of upperRanks) {
-      const visits = input("text", draft[key].visits);
-      visits.inputMode = "numeric";
-      visits.required = true;
-      visits.pattern = "[0-9]+";
-      visits.setAttribute("aria-label", "Số lượt " + ranks[key]);
-      const spent = moneyInput(draft[key].spent);
-      spent.setAttribute("aria-label", "Chi tiêu " + ranks[key]);
-      inputs[key] = { visits, spent };
-      const line = el("div", "rank-limits");
-      line.append(field("Số lượt", visits), field("Chi tiêu (₫)", spent));
-      body.append(rankBadge(key), line);
+    const rules = structuredClone(state.rules);
+    const draft = rules.tiers[key];
+    const name = input("text", draft.name);
+    name.required = true;
+    name.maxLength = 32;
+    const preview = el("div", "rank-preview");
+    preview.setAttribute("aria-live", "polite");
+    function paint() {
+      draft.name = name.value.trim();
+      preview.replaceChildren(rankBadge(key, { ...draft, name: draft.name || "Tên hạng" }));
     }
-    body.append(btn("Khôi phục mặc định", "btn-text btn-block", () => edit(defaults)));
+    name.oninput = paint;
+    paint();
+    heading.replaceChildren(el("h2", "card-title", "Chỉnh sửa hạng"), preview);
+    body.replaceChildren(field("Tên phân hạng", name), el("strong", "form-label", "Màu nhận diện"),
+      choices("Màu nhận diện", Object.entries(rankColors), draft.color,
+        color => { draft.color = color; paint(); }, "rank-colors"),
+      el("strong", "form-label", "Biểu tượng"),
+      choices("Biểu tượng", rankIcons.map((id, index) => [id, symbols[index]]), draft.icon,
+        symbol => { draft.icon = symbol; paint(); }, "rank-symbols"));
+    const read = criteriaKeys.includes(key) ? criteria(body, key, draft, state.groups) : null;
+    if (!read) body.append(hint("Hạng dự phòng · " + describe(key, rules.tiers, state.groups)));
     const save = btn("Lưu", "btn-primary");
     save.type = "submit";
-    actions.replaceChildren(btn("Hủy", "btn-text", explain), save);
+    actions.replaceChildren(btn("Hủy", "btn-text", showList), save);
     body.scrollTop = 0;
-    form.onsubmit = async event => {
+    form.onsubmit = event => {
       event.preventDefault();
-      if (form.inert) return;
-      try {
-        const value = { version: 1, potential: readMoney(amount, "Chi tiêu Tiềm năng"),
-          groupIds: checks.filter(item => item.control.checked).map(item => item.id) };
-        for (const key of upperRanks) {
-          const { visits, spent } = inputs[key];
-          value[key] = { visits: Number(visits.value), spent: readMoney(spent, "Chi tiêu " + ranks[key]) };
-        }
-        form.inert = true;
-        await saveRankSettings(value, revision);
-        dialog.close();
-        if (root.isConnected) onSaved();
-      } catch (e) {
-        error.textContent = e.message;
-      } finally { form.inert = false; }
+      try { read?.(); commit(rules); }
+      catch (e) { error.textContent = e.message; }
     };
   }
-  explain();
+  showList();
 }

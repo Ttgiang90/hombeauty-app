@@ -4,7 +4,7 @@ import { el, btn as button, field, input, checkField } from "./form-fields.js";
 import { customerFields, appendReminder } from "./customer-editor.js";
 import { compactMoney } from "../money.js";
 import { noteView } from "./finance.js";
-import { actionDock, icon, lightAction, withFaceMark, ranks } from "../icons.js";
+import { actionDock, icon, lightAction, withFaceMark, ranks, rankLabel } from "../icons.js";
 /**
  * HÔM BEAUTY APP
  * Customer Screens - V0.3.4
@@ -221,7 +221,16 @@ export function renderCustomerScreen(
 
     const rank = el("select");
     rank.append(option("", "Tất cả"));
-    for (const [key, label] of Object.entries(ranks)) rank.append(option(key, key === "regular" ? "Quen trở lên" : label));
+    for (const [key, label] of Object.entries(ranks)) rank.append(option(key, label));
+    function syncRankOptions(tiers) {
+      for (const item of rank.options) {
+        const tier = tiers[item.value];
+        if (!tier) continue;
+        item.textContent = rankLabel(tier) + (item.value === "regular" ? " trở lên" : "");
+        item.dataset.color = tier.color;
+      }
+      rank.dataset.color = tiers[rank.value]?.color ?? "";
+    }
     rank.value = filters.rank;
     const withCards = checkField("Còn gói", filters.withCards);
     const channel = el("select");
@@ -327,12 +336,13 @@ export function renderCustomerScreen(
       try {
         filters.withCards = withCards.control.checked;
         syncFilters();
-        directory ??= listCustomers({ latestVisit: true }).catch(error => {
+        directory ??= listCustomers({ latestVisit: true, withRanks: true }).catch(error => {
           directory = null;
           throw error;
         });
-        const [rows, active] = await Promise.all([directory, balances]);
+        const [{ records: rows, tiers }, active] = await Promise.all([directory, balances]);
         if (request !== requestNumber) return;
+        syncRankOptions(tiers);
         const customers = filterCustomers(rows, filters);
         const records = active && filters.withCards
           ? customers.filter(customer => active.has(customer.id))
@@ -504,7 +514,7 @@ export function renderCustomerScreen(
       }
 
       const { stats, history } = result;
-      const customer = { ...result.customer, rank: result.rank };
+      const customer = { ...result.customer, rank: result.rank, rankStyle: result.rankStyle };
       content.remove();
 
       const profile = el("div", "card profile-identity");

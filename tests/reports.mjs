@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildReport, profileRank, compareMetric } from "../js/services/reports.js";
+import { defaultRules } from "../js/services/ranks.js";
 import { reportPeriod } from "../js/services/report-period.js";
 
 const reference = "2024-03-03";
@@ -383,4 +384,17 @@ test("pace, refund timing, custom limits and absent targets", () => {
   assert.deepEqual(progress(310, range).stages[0].completion, fraction(-465000n, 620n));
   assert.throws(() => progress(310, { ...range, end: "2024-04-01" }));
   assert.throws(() => progress(310, { ...range, end: "2024-03-01" }));
+});
+
+test("Reports carry group eligibility forward only from the qualifying visit", () => {
+  const data = empty();
+  data.rules = defaultRules();
+  Object.assign(data.rules.tiers.vip, { visits: null, spent: null, groupIds: ["dye"] });
+  for (const id of ["1", "2", "3", "4"]) {
+    sale(data, id, reference, [100000]);
+    if (id === "3") data.transactionItems.at(-1).groupId = "dye";
+  }
+  const { categories } = buildReport(data, options).current.customers;
+  assert.equal(categories.returning, 1);
+  assert.equal(categories.vip, 2);
 });

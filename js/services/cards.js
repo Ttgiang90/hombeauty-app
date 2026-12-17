@@ -496,7 +496,7 @@ export function createCardService(databaseProvider = openDB) {
       const template = filter.message && tx.objectStore("settings").get(assistantKey);
       const readRanks = detail && !filter.message && requestRankState(tx);
       const reference = today();
-      let owner, sale, history, firstItems;
+      let owner, sale, history, rankItems;
       const cards = tx.objectStore("cards");
       const usages = tx.objectStore("cardUsages");
       const request = filter.saleId
@@ -515,8 +515,9 @@ export function createCardService(databaseProvider = openDB) {
             history = tx.objectStore("transactions").index("customerId").getAll(card.customerId);
             history.onsuccess = () => {
               const visits = history.result.filter(row => isProfileVisit(row, reference));
-              if (visits.length === 1) {
-                firstItems = tx.objectStore("transactionItems").index("transactionId").getAll(visits[0].id);
+              if (visits.length) {
+                const lines = tx.objectStore("transactionItems");
+                rankItems = visits.length === 1 ? lines.index("transactionId").getAll(visits[0].id) : lines.getAll();
               }
             };
           }
@@ -560,8 +561,12 @@ export function createCardService(databaseProvider = openDB) {
                 transaction.customerId !== card.customerId || transaction.businessDate !== card.purchaseDate) {
               throw new ValidationError("Liên kết gói không hợp lệ");
             }
-            if (history) card.ownerRank = customerRanks(history.result, reference, null,
-              firstItems?.result ?? [], readRanks().rules).get(card.customerId) ?? null;
+            if (history) {
+              const { rules } = readRanks();
+              card.ownerRank = customerRanks(history.result, reference, null,
+                rankItems?.result ?? [], rules).get(card.customerId) ?? null;
+              card.ownerRankStyle = rules.tiers[card.ownerRank];
+            }
             card.ownerName = owner.result.name;
             card.ownerPhone = owner.result.phone;
             card.ownerReminder = owner.result.reminder;

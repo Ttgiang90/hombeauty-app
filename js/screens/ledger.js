@@ -472,9 +472,13 @@ export async function renderLedger(
 
     const visibleIds = new Set(data.transactions.filter(row => row.businessDate === selected && row.customerId)
       .map(row => row.customerId));
-    const ranks = customerRanks(data.links.transactions ?? [], currentDay, visibleIds, data.items, data.readRanks().rules);
+    const { rules } = data.readRanks();
+    const ranks = customerRanks(data.links.transactions ?? [], currentDay, visibleIds, data.items, rules);
     const customerMap = new Map(
-      data.customers.map(row => [row.id, { ...row, rank: ranks.get(row.id) ?? null }])
+      data.customers.map(row => {
+        const rank = ranks.get(row.id) ?? null;
+        return [row.id, { ...row, rank, rankStyle: rules.tiers[rank] }];
+      })
     );
 
     const daily = new Map();
@@ -936,7 +940,7 @@ export function renderLedgerEditor(
         const customer = customers.get(record.customerId);
         const rank = customer && customerRanks(links.transactions, today(), new Set([customer.id]),
           links.transactionItems, links.rules).get(customer.id);
-        return { data, customer: customer && { ...customer, rank },
+        return { data, customer: customer && { ...customer, rank, rankStyle: links.rules.tiers[rank] },
           allowed: dailyPermissions(links, items, customers)({ kind: target.kind, record }) };
       });
       if (!root.isConnected) return;

@@ -1,7 +1,7 @@
 import { guarded, openDB, writeFailure } from "../db.js";
 import { nextRevision } from "../utils.js";
 import { initCatalog } from "./catalog.js";
-import { rankKey, defaultRules, validateRankRow } from "./ranks.js";
+import { rankKey, criteriaKeys, currentRules, defaultRules, validateRankRow } from "./ranks.js";
 
 export const rankStores = ["settings", "serviceGroups", "auditLogs"];
 
@@ -37,7 +37,7 @@ export function requestRankState(tx, editor = false) {
     }).map(group => group.id);
     const defaults = defaultRules(ids);
     const row = saved.result && validateRankRow(saved.result);
-    return { groups, defaults, rules: row?.value ?? defaults, revision: row?.updatedAt ?? null };
+    return { groups, defaults, rules: row ? currentRules(row.value) : defaults, revision: row?.updatedAt ?? null };
   };
 }
 
@@ -60,8 +60,8 @@ export async function saveRankSettings(value, revision) {
     const tx = guarded(db, rankStores, "readwrite", reject);
     const store = tx.objectStore("settings");
     const groups = tx.objectStore("serviceGroups").getAll();
-    let failure;
-    tx.oncomplete = () => resolve();
+    let failure, revisionSaved;
+    tx.oncomplete = () => resolve(revisionSaved);
     tx.onabort = () => reject(failure || tx.error || Error("Không thể lưu phân hạng."));
     store.get(rankKey).onsuccess = ({ target }) => {
       try {
@@ -69,7 +69,10 @@ export async function saveRankSettings(value, revision) {
         if ((current?.updatedAt ?? null) !== revision) throw Error("Thiết lập đã thay đổi. Hãy mở lại.");
         const row = validateRankRow({ key: rankKey, updatedAt: nextRevision(current), value });
         const available = new Set(groups.result.map(group => group.id));
-        if (value.groupIds.some(id => !available.has(id))) throw Error("Danh mục đã thay đổi. Hãy mở lại.");
+        for (const key of criteriaKeys) {
+          if (value.tiers[key].groupIds?.some(id => !available.has(id))) throw Error("Danh mục đã thay đổi. Hãy mở lại.");
+        }
+        revisionSaved = row.updatedAt;
         store.put(row);
       } catch (error) {
         failure = writeFailure(error);
