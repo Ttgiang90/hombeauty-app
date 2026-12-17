@@ -1,3 +1,4 @@
+import { requestRankState } from "./rank-settings.js";
 import { validateRefundUsage } from "./cards.js";
 import { syncAppointment } from "./appointment-link.js";
 /**
@@ -83,11 +84,12 @@ export function createMaintenanceService(
 ) {
   /* ATOMIC OPERATIONS */
 
-  async function run(mode, action) {
+  async function run(mode, action, project) {
     const db = await databaseProvider();
 
     return new Promise((resolve, reject) => {
       const names = [...STORES];
+      if (project) names.push("settings", "auditLogs");
 
       if (mode === "readwrite") {
         names.push("auditLogs");
@@ -95,12 +97,16 @@ export function createMaintenanceService(
 
       const tx = guarded(db, names, mode, reject);
       const data = {};
+      const readRanks = project && requestRankState(tx);
 
       let remaining = STORES.length;
       let result;
       let failure;
 
-      tx.oncomplete = () => resolve(result);
+      tx.oncomplete = () => {
+        try { resolve(project ? project(result, { ...data, rules: readRanks().rules }) : result); }
+        catch (error) { reject(error); }
+      };
 
       tx.onabort = () => reject(
         failure ||
@@ -335,8 +341,8 @@ export function createMaintenanceService(
       const result = snapshot(data, kind, record);
       if (kind === "income") result.refunds = refundState(data, record);
       // Detail permissions must describe the same snapshot as the displayed amounts.
-      return project ? project(result, data) : result;
-    });
+      return result;
+    }, project);
   }
 
   /* READ TRASH */

@@ -180,7 +180,8 @@ async function run(browser) {
     let reads = 0, write;
     const provider = () => ({
       transaction(names, mode) {
-        check(mode === "readonly" && names.length === 6 && names.includes("localState") && names.includes("monthlyGoals"), "single snapshot");
+        check(mode === "readonly" && names.length === 9 &&
+          ["localState", "monthlyGoals", "settings", "serviceGroups", "auditLogs"].every(name => names.includes(name)), "single snapshot");
         reads++;
         const tx = db.transaction(names, mode);
         write = window.putFixture("customers", { ...reportCustomer, isKnownCustomer: true });

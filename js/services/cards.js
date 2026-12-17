@@ -1,4 +1,5 @@
-import { customerRanks } from "./ranks.js";
+import { rankStores, requestRankState } from "./rank-settings.js";
+import { customerRanks, isProfileVisit } from "./ranks.js";
 import { assistantKey, assistantView, cardText, defaults } from "../assistant.js";
 import { syncAppointment } from "./appointment-link.js";
 import { openDB } from "../db.js";
@@ -490,10 +491,12 @@ export function createCardService(databaseProvider = openDB) {
       const stores = ["cards", "cardUsages"];
       if (detail) stores.push("transactions", "customers");
       if (filter.message) stores.push("settings");
-      else if (detail) stores.push("transactionItems");
+      else if (detail) stores.push("transactionItems", ...rankStores);
       const tx = db.transaction(stores);
       const template = filter.message && tx.objectStore("settings").get(assistantKey);
-      let owner, sale, history;
+      const readRanks = detail && !filter.message && requestRankState(tx);
+      const reference = today();
+      let owner, sale, history, firstItems;
       const cards = tx.objectStore("cards");
       const usages = tx.objectStore("cardUsages");
       const request = filter.saleId
@@ -510,6 +513,12 @@ export function createCardService(databaseProvider = openDB) {
           if (card.customerId) owner = tx.objectStore("customers").get(card.customerId);
           if (card.customerId && !filter.message) {
             history = tx.objectStore("transactions").index("customerId").getAll(card.customerId);
+            history.onsuccess = () => {
+              const visits = history.result.filter(row => isProfileVisit(row, reference));
+              if (visits.length === 1) {
+                firstItems = tx.objectStore("transactionItems").index("transactionId").getAll(visits[0].id);
+              }
+            };
           }
           if (card.saleTransactionId) sale = tx.objectStore("transactions").get(card.saleTransactionId);
         }
@@ -551,7 +560,8 @@ export function createCardService(databaseProvider = openDB) {
                 transaction.customerId !== card.customerId || transaction.businessDate !== card.purchaseDate) {
               throw new ValidationError("Liên kết gói không hợp lệ");
             }
-            if (history) card.ownerRank = customerRanks(history.result, today()).get(card.customerId) ?? null;
+            if (history) card.ownerRank = customerRanks(history.result, reference, null,
+              firstItems?.result ?? [], readRanks().rules).get(card.customerId) ?? null;
             card.ownerName = owner.result.name;
             card.ownerPhone = owner.result.phone;
             card.ownerReminder = owner.result.reminder;

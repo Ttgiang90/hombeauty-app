@@ -1,4 +1,5 @@
-import { isProfileVisit, profileRank } from "./ranks.js";
+import { rankStores, requestRankState } from "./rank-settings.js";
+import { isProfileVisit, profileRank, potentialVisits, defaultRules } from "./ranks.js";
 export { isProfileVisit, profileRank, profileAmount } from "./ranks.js";
 import { goalRevisionKey, guarded, openDB, writeFailure } from "../db.js";
 import { validateMonth, validateDate, validateId, validateMoney, validateQuantity, ValidationError } from "../validation.js";
@@ -64,14 +65,16 @@ export async function readReport(options = {}, provider = openDB) {
   const db = await provider();
   const snapshot = await new Promise((resolve, reject) => {
     const month = kpiDate.slice(0, 7);
-    const tx = db.transaction([...stores, "monthlyGoals", "localState"], "readonly");
+    const tx = db.transaction([...stores, "monthlyGoals", "localState", ...rankStores], "readonly");
+    const readRanks = requestRankState(tx);
     const requests = stores.map(name => [name, tx.objectStore(name).getAll()]);
     requests.push(["goal", tx.objectStore("monthlyGoals").index("month").get(month)]);
     requests.push(["lastChange", tx.objectStore("localState").get(goalRevisionKey(month))]);
     tx.onabort = () => reject(tx.error || new Error("Không đọc được dữ liệu báo cáo"));
-    tx.oncomplete = () => resolve(Object.fromEntries(requests.map(([k, r]) => [k, r.result])));
+    tx.oncomplete = () => resolve({ readRanks, ...Object.fromEntries(requests.map(([k, r]) => [k, r.result])) });
   });
   if (snapshot.goal) validateMoney(snapshot.goal.targetAmount, "Mục tiêu");
+  snapshot.rules = snapshot.readRanks().rules;
   const report = buildReport(snapshot, { ...options, reference, kpiDate, target: options.target ?? snapshot.goal?.targetAmount });
   return { ...report, goalRevision: goalRevision(snapshot.goal, snapshot.lastChange) };
 }
@@ -129,6 +132,8 @@ const chronological = (a, b) => order(a.businessDate, b.businessDate) ||
 
 // Keep derived fields on local events, never on IndexedDB records.
 function history(data, reference) {
+  const rules = data.rules ?? defaultRules();
+  const matches = potentialVisits(data.transactionItems, rules);
   const profiles = new Map();
   for (const c of index(data.customers).values()) {
     if (!active(c)) continue;
@@ -208,13 +213,17 @@ function history(data, reference) {
   }
   // Each visit keeps its historical category. Attribute refunds to the source
   // visit as in perVisit. Package usage contributes only actual extra receipts.
+  const served = new Set();
   for (const event of sources.values()) {
     const profile = profiles.get(event.row.customerId);
     const visit = isProfileVisit(event.row, reference);
     if (profile) {
       profile.totalSpent += event.visitNet;
-      if (visit) profile.count++;
-      profile.rank = profileRank(profile.count, false, profile.totalSpent);
+      if (visit) {
+        profile.count++;
+        if (matches.has(event.row.id)) served.add(event.row.customerId);
+      }
+      profile.rank = profileRank(profile.count, false, profile.totalSpent, rules, served.has(event.row.customerId));
     }
     if (visit) event.category = profile?.rank ?? "walkIn";
   }

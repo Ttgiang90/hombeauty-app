@@ -484,16 +484,18 @@ Nguyên tắc:
 
 #### Phân hạng hồ sơ tự động
 
-| Xét từ trên xuống | Hạng hiện tại |
+| Điều kiện mặc định | Hạng |
 | --- | --- |
 | 0 lượt, bất kể chi tiêu | Chưa phân hạng |
-| 1 lượt, dưới 1 triệu đồng | Mới |
-| 1 lượt, từ 1 triệu đồng | Tiềm năng |
+| 1 lượt, chưa đạt Tiềm năng | Mới |
+| 1 lượt, chi từ 1 triệu đồng hoặc đã làm Uốn, Duỗi hay Nhuộm | Tiềm năng |
 | ≥ 20 lượt hoặc chi ròng ≥ 4 triệu đồng | VIP |
 | ≥ 10 lượt hoặc chi ròng ≥ 3 triệu đồng | Thân thiết |
 | ≥ 5 lượt hoặc chi ròng ≥ 2 triệu đồng | Quen |
 | Các trường hợp còn lại từ 2 lượt | Quay lại |
 
+- Biểu tượng thông tin cạnh bộ lọc Khách hàng mở bảng phân hạng và biểu mẫu chỉnh sửa. Ngưỡng tiền và lượt tăng dần. Khôi phục mặc định chỉ thay đổi bản nháp cho đến khi bấm Lưu.
+- Thiết lập chung nằm trong `settings` với khóa `customerRankRules`, được sao lưu và khôi phục cùng dữ liệu. Đối chiếu mã nhóm đã chọn với `groupId` trên dòng dịch vụ của lượt hợp lệ. Loại lịch hẹn chưa phục vụ, dòng đã xóa và phụ thu nâng cấp.
 - Chỉ xét VIP, Thân thiết và Quen từ lượt thứ hai. Bộ lọc Quen trở lên gồm cả ba hạng. Bán Gói chỉ cộng tiền, sử dụng Gói chỉ cộng phần thực thu thêm. Trừ hoàn tiền, bỏ giao dịch đã xóa và giao dịch tương lai. Giữ `isKnownCustomer` để đọc, kiểm tra, sao lưu và đối chiếu lịch sử. Cờ cũ không ảnh hưởng hạng hay bộ lọc.
 - Hiển thị hạng cạnh tên khách trong Thu chi, Lịch hẹn, Gói, danh sách, hồ sơ và khi chọn khách. Không kèm hạng trong tin nhắn gửi khách. Tính từ toàn bộ lịch sử hợp lệ, không lưu bộ đếm độc lập. Tự tính lại cho mọi hồ sơ bị ảnh hưởng khi thêm, sửa, xóa, khôi phục hoặc đổi liên kết giao dịch.
 - Khách lẻ là lượt phục vụ không gắn hồ sơ. Hồ sơ chưa phân hạng không tạo thêm nhóm lượt khách.

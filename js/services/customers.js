@@ -1,10 +1,11 @@
+import { rankStores, requestRankState } from "./rank-settings.js";
 /**
  * HÔM BEAUTY APP
  * Customer Service - V0.3.1
  */
 
 import { shiftDay } from "./report-period.js";
-import { isProfileVisit, profileRank, addProfileTransaction } from "./ranks.js";
+import { isProfileVisit, profileRank, potentialVisits, addProfileTransaction } from "./ranks.js";
 import { guarded, openDB, writeFailure } from "../db.js";
 
 import {
@@ -388,7 +389,7 @@ export function createCustomerService(
 
     return new Promise((resolve, reject) => {
       const tx = db.transaction(
-        ["customers", "transactions", ...(options.latestVisit ? ["transactionItems"] : [])],
+        ["customers", "transactions", "transactionItems", ...rankStores],
         "readonly"
       );
 
@@ -396,7 +397,8 @@ export function createCustomerService(
         .objectStore("customers")
         .getAll();
 
-      const items = options.latestVisit ? tx.objectStore("transactionItems").getAll() : null;
+      const readRanks = requestRankState(tx);
+      const items = tx.objectStore("transactionItems").getAll();
       const transactionReq = tx
         .objectStore("transactions")
         .getAll();
@@ -408,6 +410,8 @@ export function createCustomerService(
 
       tx.oncomplete = () => {
         try {
+          const { rules } = readRanks();
+          const matches = potentialVisits(items.result, rules);
           const reference = today();
           const stats = new Map();
           const latest = new Map();
@@ -422,15 +426,15 @@ export function createCustomerService(
           ) {
             const visit = isProfileVisit(row, reference);
             if (income && visit && row.businessDate >= start) recent.add(row.id);
-            addProfileTransaction(stats, row, reference);
+            addProfileTransaction(stats, row, reference, matches);
             if (!row.customerId || !visit) continue;
-            if (items && newerVisit(row, latest.get(row.customerId))) latest.set(row.customerId, row);
+            if (options.latestVisit && newerVisit(row, latest.get(row.customerId))) latest.set(row.customerId, row);
             if (income && !row.cardId && !row.cardUsageId && newerVisit(row, ordinary.get(row.customerId))) {
               ordinary.set(row.customerId, row);
             }
           }
 
-          if (items) {
+          if (options.latestVisit) {
             const visits = new Map();
             for (const [id, row] of latest) {
               const visit = { receivedAmount: row.receivedAmount, services: [] };
@@ -463,8 +467,8 @@ export function createCustomerService(
 
           const rows = customerReq.result.filter(row => !row.deletedAt).map(row => {
             const info = stats.get(row.id) || { visitCount: 0, firstVisitDate: null, lastVisitDate: null };
-            const { totalSpent, ...visits } = info;
-            return { ...row, ...visits, rank: profileRank(info.visitCount, row.isKnownCustomer, totalSpent) };
+            const { totalSpent, matched, ...visits } = info;
+            return { ...row, ...visits, rank: profileRank(info.visitCount, row.isKnownCustomer, totalSpent, rules, matched) };
           });
           const records = filterCustomers(rows, { keyword, channel, sortBy, knownOnly, rank: options.rank });
           if (!income) return resolve(records);

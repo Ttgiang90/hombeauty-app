@@ -10,7 +10,7 @@ import { actionDock, icon, lightAction, withFaceMark, ranks } from "../icons.js"
  * Customer Screens - V0.3.4
  */
 
-import { profileRank } from "../services/reports.js";
+import { openRankSettings } from "./rank-settings.js";
 import {
   CUSTOMER_CHANNELS,
   listCustomers,
@@ -288,7 +288,15 @@ export function renderCustomerScreen(
       clear.hidden = !applied;
     }
     filterCard.append(clear);
-    tools.append(search, count, toggle);
+    const info = button("", "btn-text", () => openRankSettings(root, () => {
+      directory = null;
+      refresh();
+      toast("Đã lưu phân hạng khách hàng");
+    }));
+    info.innerHTML = icon("info");
+    info.setAttribute("aria-label", "Phân hạng khách hàng");
+    info.setAttribute("aria-haspopup", "dialog");
+    tools.append(search, count, toggle, info);
     root.append(tools, filterCard, list);
     let restoreScroll = listState.scroll;
 
@@ -496,8 +504,7 @@ export function renderCustomerScreen(
       }
 
       const { stats, history } = result;
-      const customer = { ...result.customer,
-        rank: profileRank(stats.visitCount, result.customer.isKnownCustomer, stats.totalSpent) };
+      const customer = { ...result.customer, rank: result.rank };
       content.remove();
 
       const profile = el("div", "card profile-identity");

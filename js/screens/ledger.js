@@ -1,3 +1,4 @@
+import { rankStores, requestRankState } from "../services/rank-settings.js";
 import { customerRanks } from "../services/ranks.js";
 import { editableCustomer } from "./customer-editor.js";
 import { monthlyKpi } from "../services/reports.js";
@@ -180,8 +181,9 @@ async function readMonth(month, currentDay, selected) {
       "expenses",
       "monthlyGoals",
       "cards", "cardUsages", "appointments",
-      "customers"
+      "customers", ...rankStores
     ], "readonly");
+    const readRanks = requestRankState(tx);
 
     const range = IDBKeyRange.bound(
       month + "-01",
@@ -229,6 +231,7 @@ async function readMonth(month, currentDay, selected) {
       .getAll();
 
     tx.oncomplete = () => resolve({
+      readRanks,
       todayIncome: current?.result.filter(row => !row.deletedAt),
       target: goal.result?.targetAmount,
       transactions: income.result.filter(
@@ -469,7 +472,7 @@ export async function renderLedger(
 
     const visibleIds = new Set(data.transactions.filter(row => row.businessDate === selected && row.customerId)
       .map(row => row.customerId));
-    const ranks = customerRanks(data.links.transactions ?? [], currentDay, visibleIds);
+    const ranks = customerRanks(data.links.transactions ?? [], currentDay, visibleIds, data.items, data.readRanks().rules);
     const customerMap = new Map(
       data.customers.map(row => [row.id, { ...row, rank: ranks.get(row.id) ?? null }])
     );
@@ -931,7 +934,8 @@ export function renderLedgerEditor(
         }
         for (const rows of items.values()) rows.sort((a, b) => a.position - b.position);
         const customer = customers.get(record.customerId);
-        const rank = customer && customerRanks(links.transactions, today(), new Set([customer.id])).get(customer.id);
+        const rank = customer && customerRanks(links.transactions, today(), new Set([customer.id]),
+          links.transactionItems, links.rules).get(customer.id);
         return { data, customer: customer && { ...customer, rank },
           allowed: dailyPermissions(links, items, customers)({ kind: target.kind, record }) };
       });

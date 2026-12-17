@@ -1,3 +1,4 @@
+import { rankKey } from "./services/ranks.js";
 import { isPlanKey } from "./plan.js";
 import { assistantKey } from "./assistant.js";
 /**
@@ -266,6 +267,7 @@ export function addRecord(
   record
 ) {
   if (storeName === "settings" && isPlanKey(record?.key)) throw Error("Hãy dùng chức năng lưu dự toán.");
+  if (storeName === "settings" && record?.key === rankKey) throw Error("Hãy dùng thiết lập phân hạng.");
   if (storeName === "settings" && record?.key === assistantKey) throw Error("Hãy dùng chức năng lưu Trợ lý.");
   return execute(
     storeName,
@@ -281,6 +283,7 @@ export function updateRecord(
   record
 ) {
   if (storeName === "settings" && isPlanKey(record?.key)) throw Error("Hãy dùng chức năng lưu dự toán.");
+  if (storeName === "settings" && record?.key === rankKey) throw Error("Hãy dùng thiết lập phân hạng.");
   if (storeName === "settings" && record?.key === assistantKey) throw Error("Hãy dùng chức năng lưu Trợ lý.");
   if (storeName !== "settings") throw new Error("Hãy dùng chức năng sửa có kiểm tra phiên bản.");
   return execute(
@@ -297,6 +300,7 @@ export function deleteRecord(
   id
 ) {
   if (storeName === "settings" && isPlanKey(id)) throw Error("Hãy dùng chức năng lưu dự toán.");
+  if (storeName === "settings" && id === rankKey) throw Error("Hãy dùng thiết lập phân hạng.");
   if (storeName === "settings" && id === assistantKey) throw Error("Hãy dùng chức năng lưu Trợ lý.");
   if (storeName !== "settings") throw new Error("Không thể xóa trực tiếp.");
   return execute(

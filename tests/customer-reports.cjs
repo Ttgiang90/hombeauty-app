@@ -81,7 +81,7 @@ module.exports = async function customerReports(page) {
   await tap('.bottom-nav [data-route="customers"]');
   await page.getByLabel("Tìm khách hàng").fill("Mai");
   await page.getByRole("button", {name:"Bộ lọc"}).tap();
-  await page.getByLabel("Phân hạng").selectOption("regular");
+  await page.getByRole("combobox", { name: "Phân hạng" }).selectOption("regular");
   const titles = page.locator("main .list-item-title");
   await page.getByText("Mai Lan", {exact:true}).waitFor({state:"hidden"});
   assert.equal(await titles.count(), 1);
