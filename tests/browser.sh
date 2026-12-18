@@ -12,6 +12,7 @@ node tests/ergonomics.cjs
 node tests/agenda.cjs
 node tests/assistant.cjs
 node tests/assistant-storage.cjs
+node tests/technical.cjs
 node tests/messages.cjs
 node tests/money-ui.cjs
 node tests/card-ui.cjs

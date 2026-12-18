@@ -15,7 +15,7 @@ function testConfig(source, name) {
 
 const sha256 = data => createHash("sha256").update(data).digest("hex");
 const buildId = fs.readFileSync("dist/sw.js", "utf8").match(/^const BUILD_ID = "([a-f0-9]{64})";/)[1];
-const currentCache = "hombeauty-app-v0.9.8.5-dev-d3-" + buildId;
+const currentCache = "hombeauty-app-v0.9.9-dev-d3-" + buildId;
 
 // Releases since D3 have no runnable worker in source. Rebuild the hash
 // table against that revision, substituting only the TEST database name.

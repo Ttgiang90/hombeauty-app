@@ -146,3 +146,24 @@ button.assistant-open { min-height: 56px; }
 .message-dialog [role=status]:not(:empty) { margin: 4px 16px 8px; color: var(--primary); }
 .message-dialog [role=status].text-danger { color: var(--danger); }
 .message-dialog .customer-editor-actions { justify-content: end; }
+
+.assistant-secondary:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.assistant-tools input[type=search] { min-width: 0; flex: 1; }
+.technical, .technical-grid { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.technical-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 6px; }
+.technical .btn:is(.technical-folder, .technical-note) {
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+  font-size: 14px;
+  padding: 12px;
+  gap: 8px;
+}
+.technical-folder .icon { color: var(--primary); flex: none; }
+.technical .technical-note { display: grid; grid-template-columns: minmax(0, 1fr); color: inherit; }
+.technical-note span, .technical-note strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.technical-note span { font-weight: 400; }
+.technical-body { white-space: pre-wrap; line-height: 1.6; }
