@@ -370,7 +370,7 @@ export function renderAssistant(main, options, toast, sync) {
     dirty = () => (shortcut && shortcut.changed()) || name.value !== source.name || picker.value() !== source.icon || body.value !== (source[prop] || "");
   }
 
-  const technical = technicalScreen({ navigation, heading, tool, show, guard, commit,
+  const technical = technicalScreen({ toast, navigation, heading, tool, show, guard, commit,
     data: () => library.value.technical, protect: check => { dirty = check; } });
   guard.dirty = () => saving || dirty();
   if (options?.subview) guard.depth++;

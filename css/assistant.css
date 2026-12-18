@@ -167,3 +167,4 @@ button.assistant-open { min-height: 56px; }
 .technical-note span, .technical-note strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .technical-note span { font-weight: 400; }
 .technical-body { white-space: pre-wrap; line-height: 1.6; }
+.technical-filter { margin-bottom: 10px; }
