@@ -119,7 +119,7 @@ async function run(page, url) {
   await open();
   assert.deepEqual(await names(), []);
   assert.deepEqual(await main.locator(".assistant-tabs button").allInnerTexts(),
-    ["Bài viết", "Tin nhắn", ""]);
+    ["Bài viết", "Tin nhắn", "Kỹ thuật", ""]);
   assert.equal(await main.locator(".assistant-tabs > button").getAttribute("aria-label"), "Thiết lập Trợ lý");
   assert.equal(await main.locator("[aria-pressed=true]").last().innerText(), "Bài viết");
   assert.equal(await page.locator("header [data-workspace-back]").count(), 0);

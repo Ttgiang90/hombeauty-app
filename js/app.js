@@ -62,6 +62,12 @@ const state = {
 };
 
 let leaveGuard = null;
+window.addEventListener("beforeunload", event => {
+  if (state.route === "assistant" && leaveGuard?.dirty?.()) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+});
 
 /* THEME */
 

@@ -1,3 +1,4 @@
+import { technicalScreen } from "./technical.js";
 import { cardMessage } from "../services/cards.js";
 import { actionDock, icon } from "../icons.js";
 import { createId } from "../utils.js";
@@ -8,7 +9,7 @@ import { copyWithFallback, pickRecipient } from "./messages.js";
 import { shortcutAction, shortcutField, saveShortcut } from "./shortcut.js";
 
 const groups = {
-  assistant: [["posts", "Bài viết"], ["personal", "Tin nhắn"]],
+  assistant: [["posts", "Bài viết"], ["personal", "Tin nhắn"], ["technical", "Kỹ thuật"]],
   setup: [["admins", "Admin"], ["business", "Nghiệp vụ"]]
 };
 const labels = { personal: "tin nhắn", business: "mẫu", posts: "bài viết", admins: "Admin" };
@@ -159,6 +160,7 @@ export function renderAssistant(main, options, toast, sync) {
   }
 
   function list() {
+    if (key === "technical") return technical.open();
     postId = null;
     const items = library.value[key];
     const tools = el("div", "assistant-tools");
@@ -368,6 +370,9 @@ export function renderAssistant(main, options, toast, sync) {
     dirty = () => (shortcut && shortcut.changed()) || name.value !== source.name || picker.value() !== source.icon || body.value !== (source[prop] || "");
   }
 
+  const technical = technicalScreen({ toast, navigation, heading, tool, show, guard, commit,
+    data: () => library.value.technical, protect: check => { dirty = check; } });
+  guard.dirty = () => saving || dirty();
   if (options?.subview) guard.depth++;
   if (guard.depth) root.append(heading("Trợ lý", () => {
     setup = false;

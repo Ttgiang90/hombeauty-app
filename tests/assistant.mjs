@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assistantView, cardText, defaults, validateAssistant, appointmentText, postText } from "../js/assistant.js";
+import { emptyTechnical, assistantView, cardText, defaults, validateAssistant, appointmentText, postText } from "../js/assistant.js";
 import { validateRecords } from "../js/services/backup-validation.js";
 import { backupStores, capacityOf, checkCapacity } from "../js/services/backup-capacity.js";
 import { businessDigest, checksum } from "../js/services/backup.js";
@@ -127,4 +127,27 @@ test("Shortcuts URL has only an encoded name", async () => {
     assert.equal(url.href, "shortcuts://run-shortcut?name=" + encodeURIComponent(name));
   }
   for (const name of [null, "https://example.com/?q=foo", "   ", "test\n", "\ud800"]) assert.throws(() => shortcutURL(name));
+});
+
+test("Technical backups affect backup status and reject broken references", async () => {
+  const data = fixture();
+  const prior = await businessDigest(data);
+  const library = data.settings[0].value.technical = emptyTechnical();
+  const date = new Date().toISOString();
+  library.notes.push({ id: crypto.randomUUID(), title: "Đỏ", body: "Màu", type: "Công thức",
+    status: "Tham khảo", folder: library.folders[0].id, keywords: "", source: "",
+    createdAt: date, updatedAt: date, pinned: false });
+  validateRecords(data);
+  assert.notEqual(await businessDigest(data), prior);
+  for (const mutate of [
+    ({ folders }) => { folders[0].parent = folders[1].id; folders[1].parent = folders[0].id; },
+    ({ folders }) => folders.push(folders[0]),
+    ({ notes }) => notes.push(notes[0]),
+    ({ notes }) => notes[0].folder = "missing",
+    ({ notes }) => notes[0].status = "invalid"
+  ]) {
+    const bad = structuredClone(data);
+    mutate(bad.settings[0].value.technical);
+    assert.throws(() => validateRecords(bad));
+  }
 });

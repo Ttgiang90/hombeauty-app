@@ -40,6 +40,7 @@
   "js/screens/reports.js",
   "js/screens/restore.js",
   "js/screens/shortcut.js",
+  "js/screens/technical.js",
   "js/services/appointment-link.js",
   "js/services/appointments.js",
   "js/services/assistant.js",

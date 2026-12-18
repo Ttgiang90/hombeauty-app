@@ -82,7 +82,9 @@ export function validateAssistant(row) {
     new Date(row.updatedAt).toISOString() === row.updatedAt);
   const value = row.value;
   const groups = ["personal", "business", "posts", "admins"];
-  shape(value, ["version", ...groups]);
+  const technical = Object.hasOwn(value ?? {}, "technical");
+  shape(value, ["version", ...groups, ...(technical ? ["technical"] : [])]);
+  if (technical) validateTechnical(value.technical);
   check(value.version === 1 || value.version === 2);
   const fixed = defaults().business.slice(0, value.version === 1 ? 2 : 3);
   const ids = new Set();
@@ -177,4 +179,52 @@ export function personalText(text, name) {
   if (!text.includes(customerToken)) return text;
   check(name?.trim(), "Hãy chọn khách trước khi sao chép.");
   return text.replaceAll(customerToken, () => name);
+}
+
+export const noteTypes = ["Kiến thức", "Công thức", "Thực nghiệm"];
+export const noteStates = ["Tham khảo", "Đang nghiên cứu", "Đang thử nghiệm", "Đã kiểm chứng", "Không phù hợp"];
+
+export function emptyTechnical() {
+  return { notes: [], folders: ["Nhuộm màu", "Uốn tóc", "Duỗi tóc", "Chăm sóc & phục hồi",
+    "Cắt & tạo kiểu", "Sản phẩm & thuốc"].map((name, i) => ({ id: "category-" + i, parent: "", name })) };
+}
+
+function validateTechnical(data) {
+  shape(data, ["folders", "notes"]);
+  const { folders, notes } = data;
+  check(Array.isArray(folders) && Array.isArray(notes));
+  const parents = new Map();
+  const validId = id => typeof id === "string" && uuid.test(id);
+  for (const folder of folders) {
+    shape(folder, ["id", "parent", "name"]);
+    const { id, parent, name } = folder;
+    check((validId(id) || (typeof id === "string" && /^category-[0-5]$/.test(id))) && !parents.has(id));
+    string(name, "name", "Tên thư mục");
+    parents.set(id, parent);
+  }
+  // Resolve each path once, rejecting missing parents and cycles on import.
+  const resolved = new Set([""]);
+  for (let id of parents.keys()) {
+    const path = new Set();
+    while (!resolved.has(id)) {
+      check(parents.has(id) && !path.has(id));
+      path.add(id);
+      id = parents.get(id);
+    }
+    for (const part of path) resolved.add(part);
+  }
+  const ids = new Set(parents.keys());
+  for (const note of notes) {
+    shape(note, ["id", "title", "body", "type", "status", "folder", "keywords", "source", "pinned", "createdAt", "updatedAt"]);
+    check(validId(note.id) && !ids.has(note.id) && resolved.has(note.folder));
+    ids.add(note.id);
+    string(note.title, "name", "Tiêu đề");
+    string(note.body, "text", "Nội dung");
+    string(note.keywords, "code", "Từ khóa");
+    string(note.source, "code", "Nguồn tham khảo");
+    check(noteTypes.includes(note.type) && noteStates.includes(note.status) && typeof note.pinned === "boolean");
+    for (const date of [note.createdAt, note.updatedAt]) {
+      check(typeof date === "string" && Number.isFinite(Date.parse(date)) && new Date(date).toISOString() === date);
+    }
+  }
 }
