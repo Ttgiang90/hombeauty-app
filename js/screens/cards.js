@@ -302,7 +302,10 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
     if (appointment) {
       const planned = plannedChoices(form, catalog, appointment);
       const coveredIndex = planned.findIndex(c => c && sameService(c, card));
-      if (coveredIndex >= 0) {
+      if (appointment.plannedCardId === card.id) {
+        for (const choice of planned) if (choice) addExtra(choice);
+        extra.open = rows.length > 0;
+      } else if (coveredIndex >= 0) {
         planned.splice(coveredIndex, 1);
         for (const choice of planned) if (choice) addExtra(choice);
         extra.open = rows.length > 0;

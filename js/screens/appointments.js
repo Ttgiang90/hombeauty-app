@@ -308,13 +308,21 @@ export function renderAppointments(main, route, options, navigate, toast) {
     }
     if (row.status !== "pending" || row.transactionId) return;
     const onBack = () => navigate("appointments", { ...options, date, weekly });
-    root.append(btn("Ghi thu", "btn-primary", () => navigate("income", {
+    root.append(btn(row.plannedCardId ? "Ghi thu không dùng gói" : "Ghi thu", "btn-primary", () => navigate("income", {
       appointment: row, returnRoute: "appointments", initialDate: row.businessDate, initialCustomerId: row.customerId, onBack
     })));
     load(Promise.all([cards.listCards(row.businessDate), listCustomers()]), (list, customers) => {
       const owners = new Map(customers.map(c => [c.id, c]));
       const choices = list.filter(card => card.effectiveStatus === "active" &&
         card.purchaseDate <= row.businessDate && owners.has(card.customerId));
+      const preferred = choices.find(c => c.id === row.plannedCardId && c.customerId === row.customerId);
+      if (preferred) {
+        box.after(btn("Dùng gói đã đặt · " + serviceLabel(preferred) + " · Còn " +
+          preferred.remainingSessions + " lượt", "btn-primary btn-block", () =>
+          navigate("use-card", { id: preferred.id, appointment: row, onBack, ownerId: row.customerId })));
+      } else if (row.plannedCardId) {
+        box.after(el("p", "text-primary", "Gói đã đặt không còn khả dụng."));
+      }
       if (!choices.length) return;
       const panel = el("details");
       panel.append(el("summary", "btn-secondary", "Sử dụng gói"));
@@ -399,6 +407,38 @@ export function renderAppointments(main, route, options, navigate, toast) {
       const when = el("div", "booking-time");
       when.append(dayField("Ngày hẹn", day), field("Giờ hẹn", time));
       form.append(guestField, when, warning, chosen);
+      const packageSelect = el("select");
+      const packageField = field("Sử dụng gói · Chọn thêm dịch vụ ngoài gói bên dưới", packageSelect);
+      chosen.before(packageField);
+      let generation = 0;
+      let selectedPackage = row?.plannedCardId || "";
+      packageSelect.onchange = () => { selectedPackage = packageSelect.value; };
+      async function packages() {
+        const preselect = selectedPackage;
+        const request = ++generation;
+        packageField.hidden = true;
+        packageSelect.replaceChildren(new Option("Không dùng gói", ""));
+        if (!customer() || !day.value) return;
+        try {
+          const list = await cards.listCustomerCards(customer(), day.value);
+          if (request !== generation) return;
+          for (const card of list) {
+            if (card.customerId === customer() && card.purchaseDate <= day.value && card.effectiveStatus === "active") {
+              packageSelect.add(new Option(serviceLabel(card) + " · Còn " + card.remainingSessions + " lượt", card.id));
+            }
+          }
+          if (preselect && !Array.from(packageSelect.options).some(o => o.value === preselect)) {
+            packageSelect.add(new Option("Gói không khả dụng · Vui lòng chọn lại", preselect));
+          }
+          packageSelect.value = preselect || "";
+          packageField.hidden = packageSelect.length === 1;
+        } catch {
+          if (request === generation) toast("Không tải được gói dịch vụ", true);
+        }
+      }
+      form.addEventListener("change", e => { if (e.target === form) { selectedPackage = ""; packages(); } });
+      day.addEventListener("change", () => packages());
+      packages();
       const services = [...(row?.plannedServices || [])];
       function refresh() {
         chosen.replaceChildren();
@@ -427,7 +467,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
       form.oninput = form.onchange = () => { dirty = true; };
       form.onsubmit = event => {
         event.preventDefault();
-        const values = { operationId,
+        const values = { operationId, plannedCardId: selectedPackage || null,
           customerId: customer(), guestName: customer() ? null : guest.value,
           businessDate: day.value, startTime: time.value, note: note.value,
           plannedServices: services.map(({ serviceId, variantId }) => ({ serviceId, variantId }))

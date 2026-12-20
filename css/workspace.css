@@ -711,3 +711,24 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 .rank-groups .form-hint { grid-column: 1 / -1; margin: 0; }
 .rank-groups .form-group { background: var(--surface-secondary); border-radius: 10px; padding: 6px; }
 .rank-groups .form-group:has(:checked) { background: var(--primary-soft); }
+
+.customer-inline { display:grid; grid-template-columns:minmax(0,1fr) 44px; gap:6px; min-width:0; }
+.customer-inline .btn { width:44px; height:44px; padding:0; margin:0; }
+.customer-inline input { min-width:0; }
+#income-entry .customer-actions .btn { grid-column:1/-1; }
+select.space-picker { width: 114px; flex: none; padding-inline: 8px; color:var(--primary-dark); background-color:var(--primary-soft); font-weight:600; }
+.personal .card { display:grid; gap:12px; overflow-wrap:anywhere; min-width:0; }
+.personal .card > * { min-width:0; margin:0; }
+.fund-actions,.fund-line { display:flex; align-items:center; gap:6px; justify-content:space-between; }
+.fund-actions > :is(.btn,label) { flex:1 1 auto; min-width:0; padding-inline:4px; }
+.fund-actions label { max-width: 60%; }
+.fund-line { flex-wrap:wrap; }
+.fund-hero { background:var(--primary-soft); }
+.fund-hero > strong { color:var(--primary-dark); font-size:clamp(22px,7vw,32px); }
+.personal input[type=checkbox] { width:24px; height:24px; }
+#ledger-actions > button { padding-inline:3px; }
+@media (max-width: 375px) {
+  #ledger-actions .icon { display:none; }
+  #ledger-actions { gap:4px; }
+  #ledger-actions .space-picker { width:104px; padding-inline:4px; }
+}

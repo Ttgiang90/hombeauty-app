@@ -66,6 +66,14 @@ server.listen(0, "127.0.0.1", async () => {
             for (const mode of ["light", "dark"]) {
               Object.assign(doc.dataset, { theme, mode });
               const docks = document.querySelectorAll(".action-dock:not([hidden])");
+              const bar = document.querySelector(".customer-search .customer-inline");
+              if (bar) {
+                const [search, add] = bar.children;
+                if (docks.length || doc.scrollWidth > innerWidth || add.offsetWidth < 44 || add.offsetHeight < 44 ||
+                    add.getBoundingClientRect().left < search.getBoundingClientRect().right)
+                  throw Error("Customer search layout");
+                continue;
+              }
               if (docks.length !== 1 || doc.scrollWidth > innerWidth)
                 throw Error("Layout " + theme + " " + mode);
               const dock = docks[0];

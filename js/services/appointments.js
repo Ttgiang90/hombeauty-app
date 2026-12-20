@@ -1,3 +1,4 @@
+import { calculateCardSummary } from "./cards.js";
 import { openDB } from "../db.js";
 import { operationKey, now } from "../utils.js";
 import {
@@ -42,7 +43,16 @@ export function createAppointmentService(databaseProvider = openDB) {
       });
     }
     const merged = { ...old, ...input };
+    const plannedCardId = validateId(merged.plannedCardId, "Gói dự kiến", true);
+    if (plannedCardId) {
+      const card = data.cards.find(c => c.id === plannedCardId && !c.deletedAt);
+      if (!card || card.customerId !== customerId || card.purchaseDate > merged.businessDate ||
+          calculateCardSummary(card, data.cardUsages, merged.businessDate).effectiveStatus !== "active") {
+        throw new ValidationError("Gói không còn khả dụng cho lịch hẹn này");
+      }
+    }
     return {
+      ...(plannedCardId && { plannedCardId }),
       customerId, guestName: customerId ? null : validateRequiredText(guest, "Tên khách"),
       businessDate: validateDate(merged.businessDate),
       startTime: validateTime(merged.startTime),
@@ -52,6 +62,7 @@ export function createAppointmentService(databaseProvider = openDB) {
 
   function write(action, id, input) {
     const stores = ["appointments"];
+    if (input.plannedCardId || action === "update") stores.push("cards", "cardUsages");
     if (action !== "create") stores.push("transactions");
     if (action !== "cancel") stores.push("customers", "services", "serviceGroups", "serviceVariants");
     return atomic(stores, ["appointments"], (tx, data) => {

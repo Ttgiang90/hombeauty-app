@@ -1,6 +1,7 @@
 import { profileMessages } from "./messages.js";
 import { copyText } from "./copy.js";
 import { el, btn as button, field, input, checkField } from "./form-fields.js";
+import { customerSearch } from "./finance.js";
 import { customerFields, appendReminder } from "./customer-editor.js";
 import { compactMoney } from "../money.js";
 import { noteView } from "./finance.js";
@@ -204,8 +205,7 @@ export function renderCustomerScreen(
       listState.scroll = window.scrollY;
       showEditor(null);
     });
-    add.insertAdjacentHTML("afterbegin", icon("plus"));
-    root.append(actionDock(add));
+
 
     const search = input(
       "search",
@@ -305,7 +305,7 @@ export function renderCustomerScreen(
     info.innerHTML = icon("info");
     info.setAttribute("aria-label", "Phân hạng khách hàng");
     info.setAttribute("aria-haspopup", "dialog");
-    tools.append(search, count, toggle, info);
+    tools.append(customerSearch(search, add), count, toggle, info);
     root.append(tools, filterCard, list);
     let restoreScroll = listState.scroll;
 
@@ -347,6 +347,8 @@ export function renderCustomerScreen(
         const records = active && filters.withCards
           ? customers.filter(customer => active.has(customer.id))
           : customers;
+        add.classList.toggle("btn-primary", !records.length);
+        add.classList.toggle("btn-secondary", !!records.length);
 
         if (
           !alive() ||
@@ -687,7 +689,7 @@ export function renderCustomerScreen(
       const operationId = crypto.randomUUID();
       const form = el("form", "card");
 
-      const fields = customerFields(form, record);
+      const fields = customerFields(form, record, id ? "" : filters.keyword);
 
       const save = el(
         "button",

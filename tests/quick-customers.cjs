@@ -39,13 +39,13 @@ module.exports = async function quickCustomers(page) {
     const before = await all("customers");
     const keyword = route === "income" ? "TEST Quick" : "TEST An";
     await search.fill(keyword);
-    await click(route === "income" ? "Khách mới" : "Tạo khách hàng mới");
+    await main.getByRole("button", {name:route === "income" ? "Khách mới" : "Tạo khách hàng mới"}).click();
     assert.equal(await name.inputValue(), keyword);
     if (route === "income") {
       await dialog.getByText("Hủy", { exact: true }).click();
       assert.equal(await search.inputValue(), keyword);
       assert.equal((await all("customers")).length, before.length);
-      await click("Khách mới");
+      await page.getByRole("button", {name:"Khách mới", exact:true}).click();
       for (const theme of ["olive", "pink", "lavender", "blue", "caramel", "teal"]) {
         assert.ok(await dialog.evaluate((d, theme) => {
           document.documentElement.dataset.theme = theme;
@@ -93,7 +93,7 @@ module.exports = async function quickCustomers(page) {
     await search.fill(created.name);
     assert.equal(await main.locator("button.list-item").filter({ hasText: created.name }).count(),
       after.filter(c => c.name === created.name).length);
-    await search.locator("..").getByText("Thu gọn", { exact: true }).click();
+    await main.locator(".form-group").filter({has:page.locator(".customer-inline")}).getByText("Thu gọn", { exact: true }).click();
     if (route.endsWith("book")) {
       if (route === "book") await main.getByLabel("Giờ hẹn").fill("12:30");
       await click("Lưu lịch hẹn");

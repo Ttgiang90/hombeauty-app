@@ -1,3 +1,4 @@
+import { personalKey, validatePersonal } from "./personal.js";
 import { rankKey, validateRankRow } from "./ranks.js";
 import { isPlanKey, validatePlan } from "../plan.js";
 import { assistantKey, validateAssistant } from "../assistant.js";
@@ -127,6 +128,7 @@ export function validateRecords(data) {
   });
   each("settings", row => {
     assert(own(row,"value"));
+    if (row.key === personalKey) validatePersonal(row);
     if (row.key === rankKey) validateRankRow(row);
     if (isPlanKey(row.key)) validatePlan(row);
     if (row.key === assistantKey) validateAssistant(row);
@@ -436,6 +438,7 @@ export function validateRecords(data) {
   });
   need(used.size === visits.size, "cardUsages", "Thiếu lịch sử dùng gói");
   each("appointments", row => {
+    if (row.plannedCardId != null) link("cards", row.plannedCardId);
     appointmentFields(row); optional(row.note);
     if (active(row)) link("customers",row.customerId,true,true);
     if (row.status === "completed" && active(row)) {

@@ -307,16 +307,26 @@ export function createCustomerService(
         }
       }
 
-      if (id) {
-        const req = store.get(id);
-
-        req.onsuccess = () => {
-          save(req.result);
+      function checkPhone(previous) {
+        const key = value => digits(value).replace(/^84(?=\d{9,10}$)/, "0");
+        const phone = key(input.phone);
+        if (!phone || phone === key(previous?.phone)) return save(previous);
+        // Historic phones retain their formatting. Compare index keys under
+        // the write lock and only read profiles with matching digits.
+        const request = store.index("phone").openKeyCursor();
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) return save(previous);
+          if (cursor.primaryKey === id || key(cursor.key) !== phone) return cursor.continue();
+          store.get(cursor.primaryKey).onsuccess = ({ target }) => {
+            if (target.result.deletedAt) return cursor.continue();
+            failure = new ValidationError("Số điện thoại đã có trong hồ sơ khác. Vui lòng kiểm tra lại.");
+            tx.abort();
+          };
         };
-
-      } else {
-        save(null);
       }
+      if (id) store.get(id).onsuccess = ({ target }) => checkPhone(target.result);
+      else checkPhone(null);
     });
   }
 

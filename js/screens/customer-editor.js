@@ -19,11 +19,14 @@ export function contactText(row) {
 }
 
 export function customerFields(parent, record, keyword = "") {
-  const name = input("text", record?.name ?? keyword);
+  const query = keyword.trim();
+  const number = /^[+().\d\s-]+$/.test(query);
+  const valid = /^(?:0|84)(?:[35789]\d{8}|2\d{9})$/.test(query.replace(/\D/g, ""));
+  const name = input("text", record?.name ?? (number ? "" : query));
   name.required = true;
   name.maxLength = 200;
   name.placeholder = "Tên khách hàng";
-  const phone = input("tel", record?.phone);
+  const phone = input("tel", record?.phone ?? (number && valid ? query : ""));
   phone.maxLength = 40;
   phone.placeholder = "Không bắt buộc";
   const reminder = input("text", record?.reminder);

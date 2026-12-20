@@ -35,7 +35,7 @@ async function installed(page, url) {
   await page.goto(url + "index.html");
   await page.locator("main .month-summary").waitFor();
   assert.equal(await page.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
-    "0.9.9-dev");
+    "0.9.10-dev");
   assert.equal(await page.evaluate(() => Array.from(document.styleSheets).filter(s => s.cssRules.length).length),
     files.filter(file => file.endsWith(".css")).length);
   assert.equal(await page.locator(".bottom-nav svg:visible").count(), 5);
@@ -125,7 +125,7 @@ async function migrate(page, file, original) {
     const { createBackup } = await import("./js/services/backup.js");
     return JSON.parse(await (await createBackup()).text());
   });
-  assert.equal(exported.appVersion, "0.9.9-dev");
+  assert.equal(exported.appVersion, "0.9.10-dev");
   assert.deepEqual(exported.data, data);
   await page.evaluate(async () => {
     const { saveCustomer } = await import("./js/services/customers.js");
@@ -181,14 +181,14 @@ async function fresh(browser, url, oldUrl) {
     assert.equal(await page.evaluate(() => window.sawUpdate), false, "offline reopen advertised an update");
     offerUpdate = true;
     await browser.setOffline(false);
-    await acceptUpdate(window, "0.9.9-dev", page);
+    await acceptUpdate(window, "0.9.10-dev", page);
     await page.locator("#update-banner").waitFor({ state: "hidden" });
     assert.equal(await page.evaluate(() => performance.timeOrigin), otherTabStart);
     console.log("No install prompt, real waiting worker shown, stale prompt cleared without reloading other tab");
     await browser.setOffline(true);
     await window.reload();
     assert.equal(await window.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
-      "0.9.9-dev+test");
+      "0.9.10-dev+test");
     assert.deepEqual(await snapshot(window), migrated);
     await old.reload();
     assert.deepEqual(await snapshot(old), original);
@@ -232,7 +232,8 @@ async function upgrade(browser, url, base, version, previousCache) {
   const page = await open(browser, url);
   if (!previousCache) {
     [previousCache] = await page.evaluate(() => caches.keys());
-    if (base === "e90f2df") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.8.1-dev-d3-"));
+    if (base === "d411f14") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.9-dev-d3-"));
+    else if (base === "e90f2df") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.8.1-dev-d3-"));
     else if (base === "7cab41e") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.7-dev-d3-"));
     else if (base === "17b5527") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.6-dev-d3-"));
     else if (base === "6cda60b") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.5.1-dev-d3-"));
@@ -357,6 +358,9 @@ server.listen(0, "127.0.0.1", async () => {
     await fresh(context, url, "http://127.0.0.1:" + legacy.address().port + legacyScope);
     await context.close();
     context = await chromium.launchPersistentContext("", options);
+    await upgrade(context, url, "d411f14", "0.9.9-dev");
+    await context.close();
+    context = await chromium.launchPersistentContext("", options);
     await upgrade(context, url, "e90f2df", "0.9.8.1-dev");
     await context.close();
     context = await chromium.launchPersistentContext("", options);
@@ -425,7 +429,7 @@ server.listen(0, "127.0.0.1", async () => {
       return saveCustomer({ id: c.id, expectedUpdatedAt: c.updatedAt, name: "Lan TEST 2" });
     });
     assert.equal(edited.reminder, "Bạn anh Hưng");
-    console.log("0.9.5.1-dev restored 0.9.9-dev TEST file, retained reminder on name edit");
+    console.log("0.9.5.1-dev restored 0.9.10-dev TEST file, retained reminder on name edit");
     await context.close();
     context = await chromium.launchPersistentContext("", options);
     await upgrade(context, url, "f6aebea", "0.9.1-dev");
