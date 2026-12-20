@@ -1,7 +1,11 @@
 import { el, btn, input, field } from "./form-fields.js";
 import { today, formatMoney as money, formatDate, createId } from "../utils.js";
 import { moneyInput, readMoney } from "../money.js";
-import { loadPersonal, savePersonal, overview, totals, planFor, due, labels, signed } from "../services/personal.js";
+import { loadPersonal, savePersonal, overview, totals, planFor, due, billKey, paymentMonth, nextMonth, labels, signed } from "../services/personal.js";
+
+function billLabel(b) {
+  return b.name + " · " + b.period + " · Còn " + money(b.outstanding);
+}
 
 function select(options, value) {
   const control = el("select");
@@ -130,7 +134,7 @@ export function renderPersonal(main, navigate, toast, options, sync) {
     root.append(hero, actions());
     for (const warning of summary.warnings) root.append(el("strong", "text-primary", warning));
     root.append(details);
-    for (const b of summary.pending) root.append(action("Thanh toán " + b.name + " · " + money(b.amount),
+    for (const b of summary.pending) root.append(action("Thanh toán " + billLabel(b),
       () => entry("expense", null, b)));
   }
   function entry(kind, old, payment) {
@@ -138,19 +142,26 @@ export function renderPersonal(main, navigate, toast, options, sync) {
     const date = input("date", old?.date ?? today());
     date.required = true;
     date.max = today();
-    const amount = moneyInput(old?.amount ?? payment?.amount);
+    const amount = moneyInput(old?.amount ?? payment?.outstanding);
     const category = transfer ? select(["fromStore", "toStore"].map(k => [k, labels[k]]), kind) :
       select(book[kind].map(c => [c, c]), old?.category);
     const note = input("text", old?.note ?? payment?.name ?? "");
     note.maxLength = 200;
     const bill = el("select");
-    function bills(id) {
+    let choices = [];
+    function bills(key) {
       bill.replaceChildren(new Option("Không liên kết", ""));
-      for (const b of due(book, date.value.slice(0, 7))) bill.add(new Option(b.name + " · " + money(b.amount), b.id));
-      bill.value = id ?? "";
+      choices = kind === "expense" && date.value
+        ? due(book, date.value.slice(0, 7), undefined, old?.id).filter(b => b.outstanding)
+        : [];
+      for (const b of choices) bill.add(new Option(billLabel(b), b.key));
+      if (key && !choices.some(b => b.key === key)) {
+        bill.add(new Option("Kỳ không hợp lệ · Chọn lại", key));
+      }
+      bill.value = key ?? "";
     }
-    bills(old?.bill ?? payment?.id);
-    date.onchange = () => { bills(); preview(); };
+    bills(old?.bill ? billKey(old.bill, paymentMonth(old)) : payment?.key);
+    date.onchange = () => { bills(bill.value); preview(); };
     const warning = el("p", "text-primary");
     warning.setAttribute("role", "status");
     const id = old?.id ?? createId();
@@ -158,7 +169,17 @@ export function renderPersonal(main, navigate, toast, options, sync) {
       const row = { id, date: date.value, amount: readMoney(amount, "Số tiền"),
         kind: transfer ? category.value : kind, note: note.value.trim() };
       if (!transfer) row.category = category.value;
-      if (kind === "expense" && bill.value) row.bill = bill.value;
+      if (kind === "expense" && bill.value) {
+        const selected = choices.find(b => b.key === bill.value);
+        if (!selected) throw Error("Chọn lại kỳ thanh toán phù hợp với ngày giao dịch.");
+        row.bill = selected.id;
+        const legacy = old?.bill === selected.id && old.billMonth == null &&
+          old.amount === row.amount && old.date === row.date && paymentMonth(old) === selected.period;
+        if (!legacy) {
+          if (row.amount > selected.outstanding) throw Error("Kỳ này chỉ còn phải trả " + money(selected.outstanding));
+          row.billMonth = selected.period;
+        }
+      }
       next.entries = next.entries.filter(e => e.id !== id).concat(row);
     }
     const form = editor(transfer ? "Chuyển quỹ" : labels[kind], apply);
@@ -297,17 +318,16 @@ export function renderPersonal(main, navigate, toast, options, sync) {
     const bills = panel("Khoản cần thanh toán");
     bills.append(el("p", "form-hint", "Chỉ ghi chi khi thanh toán. Có thể liên kết khoản này khi sửa giao dịch."));
     for (const b of due(book, month)) {
-      const paid = book.entries.some(e => e.bill === b.id && e.date.startsWith(month));
-      bills.append(line(b.name + (b.repeat ? " · Hàng tháng" : "") + (paid ? " · Đã trả" : ""), b.amount));
-      if (!paid || b.repeat) bills.append(action(paid ? "Dừng từ tháng sau" : "Bỏ dự kiến", () => {
+      bills.append(line(b.name + " · " + b.period + (b.repeat ? " · Hàng tháng" : ""), b.amount));
+      if (b.paid) bills.append(line(b.outstanding ? "Đã trả" : "Đã thanh toán", b.paid));
+      if (b.outstanding) bills.append(line("Còn phải trả", b.outstanding));
+      if (b.period !== month) continue;
+      if (!b.paid || (b.repeat && !b.end)) bills.append(action(b.paid ? "Dừng từ tháng sau" : "Bỏ dự kiến", () => {
         if (!confirm("Dừng khoản dự kiến này?")) return;
         commit(next => {
           const item = next.bills.find(row => row.id === b.id);
-          if (paid) {
-            const d = new Date(month + "-01");
-            d.setUTCMonth(d.getUTCMonth() + 1);
-            item.end = d.toISOString().slice(0, 7);
-          } else if (item.start === month) next.bills = next.bills.filter(row => row.id !== b.id);
+          if (b.paid) item.end = nextMonth(month);
+          else if (item.start === month) next.bills = next.bills.filter(row => row.id !== b.id);
           else item.end = month;
         });
       }));

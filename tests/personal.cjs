@@ -136,9 +136,43 @@ server.listen(0, "127.0.0.1", async () => {
     await page.getByRole("button",{name:/Thanh toán Phí tháng/}).click();
     await page.getByLabel("Danh mục").selectOption("TEST phí");
     await page.getByText(/Đã dùng ít nhất 90%/).waitFor();
+    await page.locator("[data-money]").fill("60000");
     await click("Lưu");
     assert.match(await available.innerText(),/620.000/);
-    assert.equal(await page.getByRole("button",{name:/Thanh toán Phí tháng/}).count(),0);
+    const arrears = page.getByRole("button",{name:/Thanh toán Phí tháng.*120.000/});
+    await arrears.waitFor();
+    const next = await page.evaluate(async () => {
+      const { today } = await import("/js/utils.js");
+      const { nextMonth } = await import("/js/services/personal.js");
+      return nextMonth(today().slice(0,7));
+    });
+    await page.clock.setFixedTime(new Date(next + "-01T05:00:00Z"));
+    await page.reload();
+    await page.locator("#ledger-actions .space-picker").selectOption("personal");
+    await arrears.waitFor();
+    const payments = page.getByRole("button",{name:/Thanh toán Phí tháng/});
+    assert.equal(await payments.count(),2);
+    assert.match(await available.innerText(),/440.000/);
+    await arrears.click();
+    assert.equal(await page.locator("[data-money]").inputValue(),"120.000");
+    await click("Lưu");
+    await available.waitFor();
+    assert.match(await available.innerText(),/440.000/);
+    assert.equal(await payments.count(),1);
+    assert.match(await payments.innerText(),/180.000/);
+    const restored = await page.evaluate(async () => {
+      const { createBackup } = await import("/js/services/backup.js");
+      const { prepareRestore } = await import("/js/services/restore.js");
+      const { loadPersonal, savePersonal, overview } = await import("/js/services/personal.js");
+      const file = await createBackup();
+      const previous = await loadPersonal();
+      await savePersonal(previous, {...previous.value, entries:[]});
+      await (await prepareRestore(file)).apply();
+      const {value} = await loadPersonal();
+      const {reserved, spent, available} = overview(value);
+      return [reserved,spent,available,value.entries.filter(e=>e.bill).length,Object.keys(value.plans).length];
+    });
+    assert.deepEqual(restored,[180000,120000,440000,2,1]);
     console.log("Offline personal ledger, transfer, protected writes, customer duplicate, booking and backup OK");
   } catch (e) {
     console.error(e);

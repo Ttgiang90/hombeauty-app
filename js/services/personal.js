@@ -11,10 +11,48 @@ export const emptyBook = () => ({
   opening: null, entries: [], plans: {}, bills: [],
   expense: ["Ăn uống", "Đi lại", "Nhà ở", "Khác"], income: ["Lương", "Khác"]
 });
-export const planFor = (book, month) => book.plans[month] ??
-  { budget: 5000000, savings: 0, limits: [] };
-export const due = (book, month) => book.bills.filter(b =>
-  b.start === month || (b.repeat && b.start < month && (!b.end || b.end > month)));
+// A plan takes effect until the next explicit change. Never write on read.
+export function planFor(book, month) {
+  const effective = Object.keys(book.plans).filter(key => key <= month).sort().at(-1);
+  return effective ? structuredClone(book.plans[effective]) : { budget: 5000000, savings: 0, limits: [] };
+}
+
+// Older entries implicitly paid the occurrence in their transaction month.
+export const paymentMonth = entry => entry.billMonth ?? entry.date.slice(0, 7);
+export const billKey = (id, month) => month + id;
+
+function occurs(b, month) {
+  return b.start === month || (b.repeat && b.start < month && (!b.end || month < b.end));
+}
+
+export function nextMonth(month) {
+  const date = new Date(month + "-01");
+  date.setUTCMonth(date.getUTCMonth() + 1);
+  return date.toISOString().slice(0, 7);
+}
+
+// Derive outstanding occurrences from the original schedule. A late payment
+// never changes a previous month's closing reserve or creates another bill.
+export function due(book, month, through = month + "-31", excludeId) {
+  const payments = new Map();
+  for (const e of book.entries) {
+    if (!e.bill || e.id === excludeId || e.date > through) continue;
+    const key = billKey(e.bill, paymentMonth(e));
+    payments.set(key, (payments.get(key) ?? 0) + e.amount);
+  }
+  const result = [];
+  for (const b of book.bills) {
+    for (let period = b.start; period <= month && occurs(b, period); period = nextMonth(period)) {
+      const key = billKey(b.id, period);
+      const paid = payments.get(key) ?? 0;
+      const outstanding = Math.max(0, b.amount - paid);
+      if (outstanding || period === month) result.push({ ...b, period, key, paid, outstanding });
+      if (!b.repeat || period === month) break;
+    }
+  }
+  return result;
+}
+
 export const signed = e => ["expense", "toStore"].includes(e.kind) ? -e.amount : e.amount;
 export const transfers = (book, day) => book.entries.filter(e =>
   e.date === day && ["fromStore", "toStore"].includes(e.kind));
@@ -68,7 +106,8 @@ export function validatePersonal(row) {
   }
   check(commitments <= BigInt(Number.MAX_SAFE_INTEGER));
   unique(book.entries.map(e => e.id));
-  const paid = new Set();
+  const paid = new Map();
+  const schedules = new Map(book.bills.map(b => [b.id, b]));
   let magnitude = BigInt(book.opening ?? 0);
   for (const e of book.entries) {
     validateId(e.id);
@@ -79,12 +118,19 @@ export function validatePersonal(row) {
     magnitude += BigInt(Math.abs(e.amount));
     check(typeof e.note === "string" && e.note.length <= 200);
     if (["income", "expense"].includes(e.kind)) check(book[e.kind].includes(e.category));
+    if (e.billMonth != null) check(e.bill != null);
     if (e.bill != null) {
-      const month = e.date.slice(0, 7);
-      const key = month + e.bill;
-      check(e.kind === "expense" && due(book, month).some(b => b.id === e.bill));
-      if (paid.has(key)) throw Error("Khoản này đã được thanh toán trong tháng.");
-      paid.add(key);
+      const month = paymentMonth(e);
+      monthKey(month);
+      const bill = schedules.get(e.bill);
+      check(e.kind === "expense" && bill && month <= e.date.slice(0, 7) && occurs(bill, month));
+      const key = billKey(e.bill, month);
+      const prior = paid.get(key) ?? 0;
+      // A single legacy expense could exceed the estimate. Keep it readable.
+      if ((prior || e.billMonth != null) && e.amount > bill.amount - prior) {
+        throw Error("Tổng thanh toán vượt số tiền phải trả của kỳ này.");
+      }
+      paid.set(key, prior + e.amount);
     }
   }
   check(magnitude <= BigInt(Number.MAX_SAFE_INTEGER));
@@ -98,12 +144,12 @@ export function totals(entries, kind) {
 export function overview(book, day = today()) {
   const month = day.slice(0, 7);
   const plan = planFor(book, month);
-  const rows = book.entries.filter(e => e.date.startsWith(month));
+  const rows = book.entries.filter(e => e.date.startsWith(month) && e.date <= day);
   const spent = totals(rows, "expense");
   const balance = book.opening === null ? null :
     book.entries.filter(e => e.date <= day).reduce((n, e) => n + signed(e), book.opening);
-  const pending = due(book, month).filter(b => !rows.some(e => e.bill === b.id));
-  const reserved = pending.reduce((s, b) => s + b.amount, 0);
+  const pending = due(book, month, day).filter(b => b.outstanding > 0);
+  const reserved = pending.reduce((s, b) => s + b.outstanding, 0);
   const remaining = plan.budget - spent;
   const available = balance === null ? null :
     Math.max(0, Math.min(remaining, balance - plan.savings) - reserved);
