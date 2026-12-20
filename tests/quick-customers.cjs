@@ -93,7 +93,7 @@ module.exports = async function quickCustomers(page) {
     await search.fill(created.name);
     assert.equal(await main.locator("button.list-item").filter({ hasText: created.name }).count(),
       after.filter(c => c.name === created.name).length);
-    await search.locator("..").getByText("Thu gọn", { exact: true }).click();
+    await main.locator(".form-group").filter({has:page.locator(".customer-inline")}).getByText("Thu gọn", { exact: true }).click();
     if (route.endsWith("book")) {
       if (route === "book") await main.getByLabel("Giờ hẹn").fill("12:30");
       await click("Lưu lịch hẹn");
