@@ -253,6 +253,8 @@ export function renderCustomerScreen(
 
     sort.append(
       option("recent", "Lần đến gần nhất"),
+      option("spent", "Chi tiêu nhiều nhất"),
+      option("visits", "Số lượt đến nhiều nhất"),
       option("name", "Theo tên A–Z")
     );
 
@@ -393,8 +395,13 @@ export function renderCustomerScreen(
 
           appendReminder(info, customer);
           if (customer.phone) info.append(el("div", "list-item-description", customer.phone));
+          row.append(info);
           const visit = customer.latestVisit;
-          if (visit) {
+          if (filters.sortBy === "spent" || filters.sortBy === "visits") {
+            const metric = filters.sortBy === "spent" ? formatMoney(customer.totalSpent) :
+              formatNumber(customer.visitCount) + " lượt";
+            row.append(el("strong", "customer-metric", metric));
+          } else if (visit) {
             const last = el("div", "last-visit");
             const date = dateLabel(customer.lastVisitDate);
             const sameYear = customer.lastVisitDate.slice(0, 4) === reference.slice(0, 4);
@@ -411,14 +418,7 @@ export function renderCustomerScreen(
             info.append(el("div", "list-item-description", balance));
           }
 
-          row.append(
-            info,
-            el(
-              "span",
-              "list-item-arrow",
-              "›"
-            )
-          );
+          row.append(el("span", "list-item-arrow", "›"));
 
           row.addEventListener(
             "click",

@@ -71,7 +71,7 @@ async function rejectBrokenUpdates(page) {
   await page.reload();
   await page.locator(".month-summary").waitFor();
   assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.9.12-dev");
+    "0.9.13-dev");
   assert.deepEqual(await snapshot(page), before);
   console.log("C7: rejected broken, mixed and uncacheable shells, old app offline and 16 stores unchanged");
 }
@@ -115,7 +115,7 @@ async function protectDrafts(page, url) {
   const goal = page.locator(".rp-kpi input");
   await goal.fill("67890");
   await checkDraft(goal, "67.890");
-  await stay(() => page.click("header [data-route=reports]"));
+  await stay(() => nav("calendar"));
   await stay(() => page.click("[data-action=next]"));
   const date = page.locator(".rp-filter input");
   const initialDate = await date.inputValue();
@@ -139,6 +139,7 @@ async function protectDrafts(page, url) {
   await page.getByText("Sửa mục tiêu").waitFor();
 
   for (const route of ["service-catalog", "expense-catalog"]) {
+    await nav("calendar");
     await page.click("header [data-route=more]");
     assert.equal(await page.innerText(".app-version [data-update-state]"), "Đã có phiên bản mới.");
     await page.click('main [data-route="' + route + '"]');
@@ -174,6 +175,7 @@ async function protectDrafts(page, url) {
   await page.getByRole("dialog").getByText("Hủy").click();
 
   for (const route of ["backup", "csv"]) {
+    await nav("calendar");
     await page.click("header [data-route=more]");
     assert.equal(await page.innerText(".app-version [data-update-state]"), "Đã có phiên bản mới.");
     await page.click('main [data-route="' + route + '"]');
@@ -186,6 +188,7 @@ async function protectDrafts(page, url) {
     await page.locator(".backup-panel .btn-primary:enabled").waitFor();
   }
 
+  await nav("calendar");
   await page.click("header [data-route=reports]");
   await nav("calendar");
   await page.click(".ledger-kpi");
@@ -202,7 +205,7 @@ async function protectDrafts(page, url) {
   assert.equal(await goal.inputValue(), "12.345");
   assert.deepEqual(await snapshot(other), saved);
   assert.equal(await other.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.9.12-dev+test");
+    "0.9.13-dev+test");
   console.log("C8: KPI, filters, both catalogs, saves and update from another tab preserved drafts and stored data");
 }
 

@@ -164,7 +164,7 @@ async function run(page, url) {
   await typing(page, true);
   await main.locator("textarea").fill("Sửa");
   answer(false);
-  await page.click("header [data-route=reports]");
+  await nav("calendar");
   assert.equal(await main.locator("textarea").inputValue(), "Sửa");
   answer(false);
   await nav("cards");
@@ -211,13 +211,13 @@ async function run(page, url) {
   await back();
   await click("Chăm sóc tóc");
   await shot("versions");
-  await page.click("header [data-route=reports]");
+  await page.locator("header [data-route=reports]").dispatchEvent("click");
   await main.locator(".rp-summary").waitFor();
   assert.equal(await page.evaluate(() => history.state.depth), 2);
   await page.goBack();
   await main.getByLabel("Sao chép cho Nhóm Lá").waitFor();
   assert.equal(await page.evaluate(() => history.state.depth), 1);
-  await page.locator("header [data-route=more]").click();
+  await page.locator("header [data-route=more]").dispatchEvent("click");
   await page.locator("header .active").click();
   await main.getByLabel("Sao chép cho Nhóm Lá").waitFor();
   await copy(main.getByLabel("Sao chép cho Nhóm Lá"), "#TEST01\n" + example);

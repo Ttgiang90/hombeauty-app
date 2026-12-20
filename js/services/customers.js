@@ -205,6 +205,10 @@ export function filterCustomers(rows, { keyword, channel, sortBy, knownOnly, ran
     (!channel || row.channels?.some(item => item.type === channel)) &&
     matchesCustomer(row, keyword)
   ).sort((a, b) => {
+    if (sortBy === "spent" && a.totalSpent !== b.totalSpent) {
+      return a.totalSpent > b.totalSpent ? -1 : 1;
+    }
+    if (sortBy === "visits" && a.visitCount !== b.visitCount) return b.visitCount - a.visitCount;
     if (phone) {
       const priority = Number(digits(b.phone) === phone) - Number(digits(a.phone) === phone);
       if (priority) return priority;
@@ -391,7 +395,7 @@ export function createCustomerService(
 
     const sortBy = validateEnum(
       options.sortBy ?? "recent",
-      ["recent", "name"],
+      ["recent", "spent", "visits", "name"],
       "Sắp xếp"
     );
 
@@ -479,6 +483,7 @@ export function createCustomerService(
             const info = stats.get(row.id) || { visitCount: 0, firstVisitDate: null, lastVisitDate: null };
             const { totalSpent, matched, ...visits } = info;
             const rank = profileRank(info.visitCount, row.isKnownCustomer, totalSpent, rules, matched);
+            if (options.withRanks || sortBy === "spent") visits.totalSpent = totalSpent ?? 0n;
             return { ...row, ...visits, rank, rankStyle: rules.tiers[rank] };
           });
           const records = filterCustomers(rows, { keyword, channel, sortBy, knownOnly, rank: options.rank });

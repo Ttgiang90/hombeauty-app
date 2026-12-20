@@ -27,7 +27,7 @@ server.listen(0, "127.0.0.1", async () => {
         for (const mode of ["dark","light"]) {
           document.documentElement.dataset.mode = mode;
           const buttons = [...document.querySelectorAll(".wallet-actions button")];
-          if (buttons.length !== 3 || buttons.some(b => b.offsetWidth < 44 || b.offsetHeight < 44 ||
+          if (buttons.length !== 2 || buttons.map(b => b.textContent.trim()).join() !== "Ghi thu,Ghi chi" || buttons.some(b => b.offsetWidth < 44 || b.offsetHeight < 44 ||
               b.getBoundingClientRect().bottom > document.querySelector("nav").getBoundingClientRect().top) ||
               document.documentElement.scrollWidth > innerWidth) throw Error("Wallet layout");
         }
@@ -80,13 +80,21 @@ server.listen(0, "127.0.0.1", async () => {
     await page.locator("[data-money]").fill("200000");
     await click("Lưu");
     await click("Ghi chi");
+    assert.equal(await page.getByLabel("Liên kết khoản dự kiến").isVisible(),false);
     await checkTyping();
     await page.locator("[data-money]").fill("6000000");
     await page.getByText(/Vượt hạn mức/).waitFor();
     assert.equal(await page.locator(".wallet [data-money]").getAttribute("inputmode"),"numeric");
     await page.getByText("Còn được chi sau khi lưu").waitFor();
     await click("Lưu");
-    await click("Giao dịch");
+    assert(await page.locator("header .brand").isVisible());
+    assert(await page.locator(".header-actions").isVisible());
+    assert.equal(await page.locator(".wallet-tabs").count(), 0);
+    await page.getByLabel("Kỳ trước").click();
+    await page.getByText("Số dư cuối tháng").waitFor();
+    assert.match(await page.locator(".wallet-balance").innerText(), /1.000.000/);
+    assert.equal(await page.getByText("Mỗi ngày đến hết tháng").count(),0);
+    await page.getByLabel("Kỳ sau").click();
     await page.getByText(/Chuyển quỹ/).first().waitFor();
     const period = page.getByLabel("Kỳ giao dịch");
     await period.selectOption("week");
@@ -107,7 +115,7 @@ server.listen(0, "127.0.0.1", async () => {
     await page.locator(".wallet").getByRole("button",{name:"Sửa hoặc xóa"}).first().click();
     page.once("dialog", d => d.accept());
     await click("Xóa giao dịch");
-    await click("Tổng quan");
+    await page.locator(".fund-record").waitFor();
     await page.goBack();
     await page.getByText(/Chuyển nội bộ/).waitFor();
     const after = await snapshot(page);
@@ -209,7 +217,8 @@ server.listen(0, "127.0.0.1", async () => {
     await page.locator(".appointment-row.completed").filter({hasText:"15:30"}).waitFor();
     await page.click(".bottom-nav [data-route=calendar]");
     await page.getByRole("button",{name:"Ví cá nhân"}).click();
-    await click("Kế hoạch");
+    await click("Thiết lập ví");
+    assert.equal(await page.locator(".header-actions").isVisible(),false);
     assert.equal(await page.locator(".fund-fold").count(),5);
     assert.equal(await page.locator(".fund-fold[open]").count(),0);
     await page.locator("summary").filter({hasText:"Danh mục và hạn mức"}).click();
@@ -232,10 +241,11 @@ server.listen(0, "127.0.0.1", async () => {
     await click("Đối chiếu thực tế");
     await page.getByLabel("Số dư thực tế").fill("1100000");
     await click("Lưu");
-    await click("Tổng quan");
+    await page.click("header [data-workspace-back]");
     const available = page.locator(".fund-hero > strong");
     assert.match(await available.innerText(),/620.000/);
     await page.getByRole("button",{name:/Thanh toán Phí tháng/}).click();
+    assert(await page.getByLabel("Liên kết khoản dự kiến").inputValue());
     await page.getByLabel("Danh mục").selectOption("TEST phí");
     await page.getByText(/Đã dùng ít nhất 90%/).waitFor();
     await page.locator("[data-money]").fill("60000");

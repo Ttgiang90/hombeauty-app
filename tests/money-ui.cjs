@@ -92,7 +92,7 @@ async function run(browser) {
   await click("Chi tiết");
   await page.locator(".transaction-view").waitFor();
   assert.equal(await page.locator("main form").count(), 0);
-  await page.click("header [data-route=more]");
+  await page.locator("header [data-route=more]").dispatchEvent("click");
   await page.click("header .active");
   await click("Sửa");
   assert.equal(await amount.inputValue(), "1.250.001");

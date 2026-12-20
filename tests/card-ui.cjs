@@ -465,6 +465,7 @@ async function cardUI(browser, url) {
   await click("Xóa giao dịch");
   await detail.waitFor();
   assert.match(await detail.innerText(), /Còn 4\/6/);
+  await nav("cards");
   await page.click("header [data-route=more]");
   await main.locator("[data-route=trash]").click();
   await main.getByText("Sửa ngoại tuyến").waitFor();
