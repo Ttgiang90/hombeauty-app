@@ -12,22 +12,11 @@
 .startup-logo.brand { background: transparent; box-shadow: none; }
 .startup-logo.brand::before { width: 88px; height: 76px; mask-size: 88px auto; mask-position: center -2px; }
 
-.appointment-actions { position: relative; }
-.appointment-actions .appointment-row { width: 100%; padding-right: 96px; }
-.appointment-actions .screen-heading { flex-wrap: wrap; gap: 4px; }
-.appointment-copy {
-  display: flex;
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  right: 6px;
-}
-.appointment-copy .btn, .assistant .assistant-tool { width: 44px; height: 44px; padding: 0; flex: none; }
+.appointment-copy { display:flex; align-items:center; margin-left:auto; flex:none; }
+.appointment-copy .btn, .assistant .assistant-tool { width:44px; height:44px; padding:0; flex:none; }
 .appointment-row > .appointment-copy {
-  position: static;
-  transform: none;
-  align-items: center;
-  border-top: 1px solid var(--border);
+  margin-left:0;
+  border-top:1px solid var(--border);
 }
 .appointment-row > .appointment-copy .btn:first-child {
   width: auto;

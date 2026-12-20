@@ -37,10 +37,50 @@ server.listen(0, "127.0.0.1", async () => {
     await click("Thiết lập số dư");
     await page.locator("[data-money]").fill("1000000");
     await click("Lưu");
+    async function checkTyping() {
+      const amount = page.locator(".wallet-entry [data-money]");
+      await amount.focus();
+      await page.evaluate(() => {
+        Object.defineProperty(visualViewport,"height",{configurable:true,value:innerHeight-280});
+        visualViewport.dispatchEvent(new Event("resize"));
+        window.estimateNodes = [...document.querySelector(".entry-estimate").children];
+      });
+      const geometry = () => page.evaluate(() => {
+        const rect = selector => document.querySelector(selector).getBoundingClientRect();
+        return [rect(".wallet-entry select").top, rect(".action-dock").bottom,
+          document.documentElement.scrollHeight];
+      });
+      const before = await geometry();
+      for (const digit of "6000000") {
+        await page.keyboard.press(digit);
+        assert.deepEqual(await geometry(),before);
+      }
+      assert.equal(await amount.inputValue(),"6.000.000");
+      assert(await amount.evaluate(a => document.activeElement === a && a.selectionStart === a.value.length &&
+        window.estimateNodes.every(n => n.isConnected)));
+      await page.evaluate(() => {
+        Object.defineProperty(visualViewport,"offsetTop",{configurable:true,value:30});
+        visualViewport.dispatchEvent(new Event("scroll"));
+      });
+      assert.deepEqual(await geometry(),[before[0],before[1]+30,before[2]]);
+      await amount.fill("");
+      await page.evaluate(() => {
+        delete visualViewport.height;
+        delete visualViewport.offsetTop;
+        delete window.estimateNodes;
+        visualViewport.dispatchEvent(new Event("resize"));
+      });
+    }
+    await click("Ghi thu");
+    await checkTyping();
+    page.once("dialog",d=>d.accept());
+    await page.click("header [data-workspace-back]");
     await click("Chuyển quỹ");
+    await checkTyping();
     await page.locator("[data-money]").fill("200000");
     await click("Lưu");
     await click("Ghi chi");
+    await checkTyping();
     await page.locator("[data-money]").fill("6000000");
     await page.getByText(/Vượt hạn mức/).waitFor();
     assert.equal(await page.locator(".wallet [data-money]").getAttribute("inputmode"),"numeric");

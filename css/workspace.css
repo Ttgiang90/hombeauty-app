@@ -217,7 +217,7 @@ body:has(.action-dock:not([hidden])) .toast-root { bottom: calc(var(--dock-offse
 .profile-view .profile-actions, .appointments .profile-actions { margin-top: 0; }
 .agenda-stats { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 13px; }
 .appointment-row:has(.badge:not([hidden])) { box-shadow: inset 0 0 0 2px var(--primary); }
-.appointment-row .badge { justify-self: start; }
+.appointment-row .badge { margin-right:auto; white-space:nowrap; }
 .appointment-row.completed { border-left-color: var(--income); }
 .profile-view .customer-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .profile-view .customer-stat:not(:first-child) { padding: 8px 4px; text-align: center; font-size: 14px; }
@@ -740,12 +740,27 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 .appointment-row.pending { --state-edge:#dc9224; --state-text:var(--warning); --state-bg:var(--warning-soft); }
 .appointment-row.completed { --state-edge:var(--income); --state-text:var(--income); --state-bg:var(--income-soft); }
 .appointment-row.cancelled { --state-edge:#94989e; --state-text:var(--text-secondary); --state-bg:var(--surface-secondary); }
-.appointment-row .btn.appointment-status {
-  display:inline-flex; gap:5px; align-items:center; justify-content:center; font-size:14px;
-  padding:6px 10px; min-height:44px; border-radius:var(--radius-lg); border:0;
-  color:var(--state-text); background:var(--state-bg); opacity:1;
+.appointments .appointment-row {
+  padding:4px 12px 8px;
+  gap:2px;
+  overflow-wrap:anywhere;
 }
-.appointment-status .icon { width:18px; height:18px; }
+.appointments .appointment-row + .appointment-row { margin-top:0; }
+.appointment-row > .screen-heading { flex-wrap:nowrap; gap:6px; }
+.appointment-time { display:grid; line-height:1.25; font-variant-numeric:tabular-nums; }
+.appointment-time small { font-size:12px; }
+.appointment-row .btn.appointment-status {
+  flex:none; padding:0; min-height:44px; min-width:44px;
+  background:transparent; border:0; opacity:1;
+}
+.appointment-status .status-pill {
+  display:inline-flex; align-items:center; gap:4px; white-space:nowrap;
+  padding:0 9px; min-height:28px; font-size:13px; line-height:1.2;
+  font-weight:600; border-radius:99px; background:var(--state-bg); color:var(--state-text);
+}
+.appointment-status .icon { width:16px; height:16px; }
+.appointment-customer { display:flex; flex-wrap:wrap; align-items:center; gap:0 6px; }
+.appointment-customer > :first-child { flex:1 0 auto; max-width:100%; }
 .appointment-row .appointment-open {
   padding:0; background:transparent; color:inherit; justify-content:flex-start;
   text-align:left; white-space:normal; overflow-wrap:anywhere; min-width:0;
@@ -774,7 +789,17 @@ article.appointment-row { cursor:pointer; }
 .fund-fold > .btn { width:100%; }
 .fund-quick { display:flex; gap:6px; flex-wrap:wrap; }
 .fund-quick .btn { font-size:14px; padding:6px 10px; white-space:normal; }
-.personal form :empty:is(div,p) { display:none; }
+/* A viewport pan moves the dock, but must not resize the wallet's scroll range. */
+.wallet:has(.wallet-entry) {
+  padding-bottom:calc(max(var(--editor-inset, 0px), var(--dock-bottom)) + 72px);
+}
+.wallet-entry .entry-estimate {
+  display:grid; grid-template-rows:20px 24px minmax(0,1fr);
+  height:64px; line-height:20px; font-size:14px; overflow-anchor:none;
+}
+.wallet-entry .entry-estimate.with-limits { height:84px; }
+.entry-estimate strong { line-height:24px; font-size:16px; font-variant-numeric:tabular-nums; }
+.entry-estimate .entry-warning { margin:0; color:var(--warning); overflow-y:auto; line-height:20px; }
 .personal .amount-input { font-size:24px; font-weight:650; }
 .wallet-period { display:flex; align-items:center; justify-content:space-between; }
 .wallet-period select[name] { width:88px; }

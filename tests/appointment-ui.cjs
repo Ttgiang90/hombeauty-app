@@ -36,6 +36,28 @@ async function appointmentUI(browser, url) {
       for (const theme of ["olive", "pink", "lavender", "blue", "caramel", "teal"]) {
         const overflow = await page.evaluate(theme => {
           document.documentElement.dataset.theme = theme;
+          const row = document.querySelector(".appointment-row");
+          if (row) {
+            const name = row.querySelector(".appointment-open strong");
+            const suffix = document.createTextNode(" Nguyễn Thị Mai Anh tên khách rất dài");
+            name.append(suffix);
+            const root = document.documentElement;
+            const previous = root.dataset.mode;
+            for (const mode of ["light","dark"]) {
+              root.dataset.mode = mode;
+              const box = selector => row.querySelector(selector).getBoundingClientRect();
+              const heading = box(".screen-heading"), time = box(".appointment-time");
+              const status = box(".appointment-status"), pill = box(".status-pill");
+              if (time.left !== heading.left || status.right !== heading.right ||
+                  time.bottom < status.top || time.top > status.bottom ||
+                  status.height < 44 || pill.height > 30 ||
+                  box(".appointment-copy").top < status.bottom || row.scrollWidth > row.clientWidth)
+                throw Error("Appointment layout " + mode + " " + innerWidth);
+            }
+            if (previous == null) delete root.dataset.mode;
+            else root.dataset.mode = previous;
+            suffix.remove();
+          }
           return [...document.querySelectorAll("html, main, main *")]
             .filter(n => n.clientWidth && n.scrollWidth > n.clientWidth + 1)
             .map(n => n.tagName + "." + n.className);
