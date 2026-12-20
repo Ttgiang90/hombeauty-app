@@ -436,6 +436,7 @@ export function validateRecords(data) {
   });
   need(used.size === visits.size, "cardUsages", "Thiếu lịch sử dùng gói");
   each("appointments", row => {
+    if (row.plannedCardId != null) link("cards", row.plannedCardId);
     appointmentFields(row); optional(row.note);
     if (active(row)) link("customers",row.customerId,true,true);
     if (row.status === "completed" && active(row)) {

@@ -315,6 +315,17 @@ export function renderAppointments(main, route, options, navigate, toast) {
       const owners = new Map(customers.map(c => [c.id, c]));
       const choices = list.filter(card => card.effectiveStatus === "active" &&
         card.purchaseDate <= row.businessDate && owners.has(card.customerId));
+      const preferred = choices.find(c => c.id === row.plannedCardId && c.customerId === row.customerId);
+      if (preferred) {
+        box.after(btn("Dùng gói đã đặt · " + serviceLabel(preferred) + " · Còn " +
+          preferred.remainingSessions + " lượt", "btn-primary btn-block", () =>
+          navigate("use-card", { id: preferred.id, appointment: row, onBack, ownerId: row.customerId })));
+        for (const button of root.querySelectorAll("button")) {
+          if (button.textContent === "Ghi thu") button.textContent = "Ghi thu không dùng gói";
+        }
+      } else if (row.plannedCardId) {
+        box.after(el("p", "text-primary", "Gói đã đặt không còn khả dụng."));
+      }
       if (!choices.length) return;
       const panel = el("details");
       panel.append(el("summary", "btn-secondary", "Sử dụng gói"));
@@ -399,6 +410,36 @@ export function renderAppointments(main, route, options, navigate, toast) {
       const when = el("div", "booking-time");
       when.append(dayField("Ngày hẹn", day), field("Giờ hẹn", time));
       form.append(guestField, when, warning, chosen);
+      const packageSelect = el("select");
+      const packageField = field("Sử dụng gói · Chọn thêm dịch vụ ngoài gói bên dưới", packageSelect);
+      chosen.before(packageField);
+      let generation = 0;
+      async function packages(preselect = packageSelect.value) {
+        const request = ++generation;
+        packageField.hidden = true;
+        packageSelect.replaceChildren(new Option("Không dùng gói", ""));
+        if (!customer() || !day.value) return;
+        try {
+          const list = await cards.listCards(day.value);
+          if (request !== generation) return;
+          for (const card of list) {
+            if (card.customerId === customer() && card.purchaseDate <= day.value && card.effectiveStatus === "active") {
+              packageSelect.add(new Option(serviceLabel(card) + " · Còn " + card.remainingSessions + " lượt", card.id));
+            }
+          }
+          if (preselect && !list.some(c => c.id === preselect && c.customerId === customer() &&
+              c.purchaseDate <= day.value && c.effectiveStatus === "active")) {
+            packageSelect.add(new Option("Gói không khả dụng · Vui lòng chọn lại", preselect));
+          }
+          packageSelect.value = preselect || "";
+          packageField.hidden = packageSelect.length === 1;
+        } catch {
+          if (request === generation) toast("Không tải được gói dịch vụ", true);
+        }
+      }
+      form.addEventListener("change", e => { if (e.target === form) packages(""); });
+      day.addEventListener("change", () => packages());
+      packages(row?.plannedCardId);
       const services = [...(row?.plannedServices || [])];
       function refresh() {
         chosen.replaceChildren();
@@ -427,7 +468,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
       form.oninput = form.onchange = () => { dirty = true; };
       form.onsubmit = event => {
         event.preventDefault();
-        const values = { operationId,
+        const values = { operationId, plannedCardId: packageSelect.value || null,
           customerId: customer(), guestName: customer() ? null : guest.value,
           businessDate: day.value, startTime: time.value, note: note.value,
           plannedServices: services.map(({ serviceId, variantId }) => ({ serviceId, variantId }))

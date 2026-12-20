@@ -711,3 +711,8 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 .rank-groups .form-hint { grid-column: 1 / -1; margin: 0; }
 .rank-groups .form-group { background: var(--surface-secondary); border-radius: 10px; padding: 6px; }
 .rank-groups .form-group:has(:checked) { background: var(--primary-soft); }
+
+.customer-inline { display:grid; grid-template-columns:minmax(0,1fr) 44px; gap:6px; min-width:0; }
+.customer-inline .btn { width:44px; height:44px; padding:0; margin:0; }
+.customer-inline input { min-width:0; }
+#income-entry .customer-actions .btn { grid-column:1/-1; }

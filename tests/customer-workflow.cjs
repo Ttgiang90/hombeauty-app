@@ -199,7 +199,7 @@ async function run(page) {
   await page.click("[data-quick-finance=income]");
   await search.fill("Hằng TEST");
   assert.equal(await edit.count(), 0);
-  await click("Khách mới");
+  await page.getByRole("button", {name:"Khách mới", exact:true}).click();
   assert.equal(await name.inputValue(), "Hằng TEST");
   assert.equal(await modal.locator(":checked").count(), 0);
   await hint.fill("San hô");

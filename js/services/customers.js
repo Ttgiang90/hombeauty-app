@@ -254,7 +254,7 @@ export function createCustomerService(
         new Error("Không thể lưu khách hàng")
       );
 
-      function save(previous) {
+      function save(previous, records) {
         try {
           if (id && !previous) {
             fail("Không tìm thấy khách hàng");
@@ -280,6 +280,12 @@ export function createCustomerService(
             previous
           );
 
+          const key = value => digits(value).replace(/^84(?=\d{9}$)/, "0");
+          const phone = key(result.phone);
+          if (phone && phone !== key(previous?.phone) &&
+              records.some(c => !c.deletedAt && c.id !== id && key(c.phone) === phone)) {
+            fail("Số điện thoại đã có trong hồ sơ khác. Vui lòng kiểm tra lại.");
+          }
           if (previous) {
             store.put(result);
           } else {
@@ -307,16 +313,9 @@ export function createCustomerService(
         }
       }
 
-      if (id) {
-        const req = store.get(id);
-
-        req.onsuccess = () => {
-          save(req.result);
-        };
-
-      } else {
-        save(null);
-      }
+      store.getAll().onsuccess = ({ target }) => {
+        save(id ? target.result.find(c => c.id === id) : null, target.result);
+      };
     });
   }
 

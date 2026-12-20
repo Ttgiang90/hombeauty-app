@@ -39,13 +39,13 @@ module.exports = async function quickCustomers(page) {
     const before = await all("customers");
     const keyword = route === "income" ? "TEST Quick" : "TEST An";
     await search.fill(keyword);
-    await click(route === "income" ? "Khách mới" : "Tạo khách hàng mới");
+    await main.getByRole("button", {name:route === "income" ? "Khách mới" : "Tạo khách hàng mới"}).click();
     assert.equal(await name.inputValue(), keyword);
     if (route === "income") {
       await dialog.getByText("Hủy", { exact: true }).click();
       assert.equal(await search.inputValue(), keyword);
       assert.equal((await all("customers")).length, before.length);
-      await click("Khách mới");
+      await page.getByRole("button", {name:"Khách mới", exact:true}).click();
       for (const theme of ["olive", "pink", "lavender", "blue", "caramel", "teal"]) {
         assert.ok(await dialog.evaluate((d, theme) => {
           document.documentElement.dataset.theme = theme;

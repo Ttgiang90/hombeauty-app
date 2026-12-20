@@ -86,6 +86,14 @@ function option(value, text) {
 
 /* DIRECT CUSTOMER PICKER */
 
+export function customerSearch(search, add) {
+  const bar = el("div", "customer-inline");
+  add.setAttribute("aria-label", add.textContent.trim());
+  add.innerHTML = icon("plus");
+  bar.append(search, add);
+  return bar;
+}
+
 export function buildCustomerPicker(
   form, records, initialId = null, { required = false, namedGuest = false, onPickExisting } = {}
 ) {
@@ -267,8 +275,8 @@ export function buildCustomerPicker(
         matchesCustomer(row, keyword)
       );
 
-      if (!compact) create.classList.toggle("btn-primary", !found.length);
-      if (!compact) create.classList.toggle("btn-secondary", Boolean(found.length));
+      create.classList.toggle("btn-primary", !found.length);
+      create.classList.toggle("btn-secondary", Boolean(found.length));
       list.replaceChildren();
 
       if (!found.length) {
@@ -308,7 +316,7 @@ export function buildCustomerPicker(
       content.append(search, list);
     } else if (required) {
       if (selected) content.append(current);
-      content.append(search, list, create);
+      content.append(customerSearch(search, create), list);
       if (selected && namedGuest) content.append(btn("Nhập tên khách", "btn-secondary", () => {
         selected = null;
         showSearch();
@@ -323,16 +331,16 @@ export function buildCustomerPicker(
       }
     } else if (compact) {
       create.textContent = "Khách mới";
-      guest.className = create.className = "btn btn-text";
+      guest.className = "btn btn-text";
       const actions = el("div", "customer-actions");
-      actions.append(guest, create);
+      actions.append(guest);
       guest.style.marginTop = "";
-      content.append(search, list, actions);
+      content.append(customerSearch(search, create), list, actions);
       if (selected) content.append(close);
       list.hidden = !selected;
       search.addEventListener("input", () => { list.hidden = !search.value.trim(); });
     } else {
-      content.append(current, search, guest, list, create, close);
+      content.append(current, customerSearch(search, create), guest, list, close);
     }
 
     refresh();
