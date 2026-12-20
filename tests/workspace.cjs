@@ -46,7 +46,7 @@ async function checkMenu(page) {
   assert.equal(await menu.locator("[data-route=add], [data-route=goals]").count(), 0);
   const about = menu.locator(".app-version");
   assert.deepEqual(await about.locator("strong, span:not(.brand), small").allTextContents(),
-    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.9.11.1-dev"]);
+    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.9.12-dev"]);
   assert.doesNotMatch(await about.innerText(), /Hôm Beauty/);
   assert.match(await about.locator(".brand").evaluate(n => getComputedStyle(n, "::before").maskImage), /hom-beauty.png/);
 
@@ -184,8 +184,8 @@ async function run(browser) {
   const group = await page.evaluate(seed);
   await page.reload();
   await page.waitForSelector(".today-net");
-  assert.deepEqual(await page.locator("nav button").allTextContents().then(rows => rows.map(s => s.trim())),
-    ["Trợ lý", "Lịch hẹn", "Thu chi", "Khách hàng", "Gói"]);
+  assert.deepEqual(await page.locator("nav button").evaluateAll(nodes => nodes.map(n => n.ariaLabel)),
+    ["Trợ lý", "Lịch hẹn", "Thu chi", "Ví cá nhân", "Khách hàng", "Gói"]);
   await active("calendar");
   assert.equal(await page.innerText("#header-date"), "18/11/2026");
   assert.equal(await page.innerText(".selected .calendar-day-income"), "-12,3K");

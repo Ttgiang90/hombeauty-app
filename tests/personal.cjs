@@ -13,8 +13,8 @@ server.listen(0, "127.0.0.1", async () => {
     await page.waitForSelector(".calendar-day");
     await page.evaluate(async () => { await navigator.serviceWorker.ready; });
     assert.deepEqual(await page.locator(".header-actions button").evaluateAll(nodes => nodes.map(n=>n.ariaLabel)),
-      ["Ví cá nhân","Báo cáo","Cài đặt"]);
-    assert.equal(await page.locator(".bottom-nav button").count(),5);
+      ["Báo cáo","Cài đặt"]);
+    assert.equal(await page.locator(".bottom-nav button").count(),6);
     assert.equal(await page.locator(".space-picker").count(),0);
     const before = await snapshot(page);
     await page.context().setOffline(true);
@@ -178,8 +178,11 @@ server.listen(0, "127.0.0.1", async () => {
     const wallet = page.getByRole("button",{name:"Ví cá nhân"});
     await wallet.click();
     await page.locator(".wallet .fund-hero").waitFor();
+    const selected = () => page.locator("nav [aria-current=page]").getAttribute("data-route");
+    assert.equal(await selected(), "personal");
     await page.goBack();
     await picker.waitFor();
+    assert.equal(await selected(), "appointments");
     assert.equal(await page.locator("input[type=time]").inputValue(),"15:30");
     assert.match(await picker.locator("option:checked").innerText(), /Còn 3 lượt/);
     await click("Lưu lịch hẹn");

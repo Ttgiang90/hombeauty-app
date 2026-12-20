@@ -52,7 +52,6 @@
 
       <div id="context-bar"></div>
       <div class="header-actions">
-        <button class="icon-button" type="button" data-route="personal" aria-label="Ví cá nhân"></button>
         <button class="icon-button" type="button" data-route="reports" aria-label="Báo cáo">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <path d="M3 3v18h18"/>
@@ -125,13 +124,11 @@
          class="bottom-nav"
          aria-label="Điều hướng chính">
 
-      <button class="nav-item" type="button" data-route="assistant">
-        <span>Trợ lý</span>
-      </button>
+      <button class="nav-item" type="button" data-route="assistant" aria-label="Trợ lý"></button>
 
       <button class="nav-item"
               type="button"
-              data-route="appointments">
+              data-route="appointments" aria-label="Lịch hẹn">
 
         <svg viewBox="0 0 24 24"
              fill="none"
@@ -144,22 +141,19 @@
           <path d="M7 3v4M17 3v4M3 10h18"/>
           <path d="M8 14h2M14 14h2M8 17h2"/>
         </svg>
-
-        <span>Lịch hẹn</span>
-
       </button>
 
-      <button class="nav-item active" type="button" data-route="calendar" aria-current="page">
+      <button class="nav-item active" type="button" data-route="calendar" aria-label="Thu chi" aria-current="page">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <path d="M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h15V7"/>
-          <path d="M21 11h-5a3 3 0 0 0 0 6h5zM16 14h.1"/>
+          <path d="M4 4h16l2 6a3 3 0 0 1-5 2 3.6 3.6 0 0 1-5 0 3.6 3.6 0 0 1-5 0 3 3 0 0 1-5-2z"/>
+          <path d="M4 13v7h16v-7M10 20v-5h4v5M8 4l-1 6m9-6 1 6"/>
         </svg>
-        <span>Thu chi</span>
       </button>
+      <button class="nav-item" type="button" data-route="personal" aria-label="Ví cá nhân"></button>
 
       <button class="nav-item"
               type="button"
-              data-route="customers">
+              data-route="customers" aria-label="Khách hàng">
 
         <svg viewBox="0 0 24 24"
              fill="none"
@@ -169,16 +163,12 @@
           <circle cx="12" cy="8" r="4"/>
           <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
         </svg>
-
-        <span>Khách hàng</span>
-
       </button>
 
-      <button class="nav-item" type="button" data-route="cards">
+      <button class="nav-item" type="button" data-route="cards" aria-label="Gói">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10M7.5 5l9 4"/>
         </svg>
-        <span>Gói</span>
       </button>
     </nav>
 

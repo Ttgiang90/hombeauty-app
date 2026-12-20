@@ -71,7 +71,7 @@ async function rejectBrokenUpdates(page) {
   await page.reload();
   await page.locator(".month-summary").waitFor();
   assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.9.11.1-dev");
+    "0.9.12-dev");
   assert.deepEqual(await snapshot(page), before);
   console.log("C7: rejected broken, mixed and uncacheable shells, old app offline and 16 stores unchanged");
 }
@@ -202,7 +202,7 @@ async function protectDrafts(page, url) {
   assert.equal(await goal.inputValue(), "12.345");
   assert.deepEqual(await snapshot(other), saved);
   assert.equal(await other.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION),
-    "0.9.11.1-dev+test");
+    "0.9.12-dev+test");
   console.log("C8: KPI, filters, both catalogs, saves and update from another tab preserved drafts and stored data");
 }
 

@@ -86,7 +86,7 @@ async function run(page) {
   assert.equal(await main.locator(".record-amount.summary-income").count(), 3);
   assert.doesNotMatch(await row("Da nhạy").innerText(), /Khách quen/);
   assert.match(await row("Da nhạy").innerText(), /Nguyễn Hà My.*\n[\s\S]*Da nhạy cảm\nDùng dầu/);
-  for (const [width, height] of [[390,844],[320,568],[768,1024],[1024,768],[430,932]]) {
+  for (const [width, height] of [[390,844],[320,568],[360,740],[375,812],[768,1024],[1024,768],[430,932]]) {
     await page.setViewportSize({width, height});
     await page.evaluate(() => {
       const root = document.documentElement;
@@ -94,9 +94,19 @@ async function run(page) {
       for (const theme of ["olive","pink","lavender","blue","teal","caramel"]) {
         for (const mode of ["light","dark"]) {
           Object.assign(root.dataset, {theme, mode});
-          const wallet = box("nav [data-route=calendar] svg");
-          if (wallet.width !== 48 || wallet.height !== 48 || wallet.top < box("nav").top ||
-              box("#ledger-actions").bottom > box("nav").top || root.scrollWidth > innerWidth ||
+          const nav = box("nav");
+          const buttons = [...document.querySelectorAll("nav button")];
+          if (buttons.length !== 6) throw Error("Navigation count");
+          buttons.forEach((button, i) => {
+            const target = button.getBoundingClientRect();
+            const icon = button.querySelector("svg").getBoundingClientRect();
+            if (button.textContent.trim() || !button.ariaLabel || icon.width !== 24 || icon.height !== 24 ||
+                target.width < 44 || target.height < 44 || Math.abs(target.width - nav.width / 6) > 1 ||
+                Math.abs(target.left - nav.left - i * nav.width / 6) > 1 ||
+                target.top < nav.top || target.bottom > nav.bottom)
+              throw Error("Navigation " + button.dataset.route + " " + innerWidth);
+          });
+          if (box("#ledger-actions").bottom > box("nav").top || root.scrollWidth > innerWidth ||
               box(".daily-counts").left < box(".daily-title").right) throw Error("Shell " + innerWidth);
           for (const row of document.querySelectorAll(".record-actions")) {
             if (row.offsetHeight !== 45 || [...row.children].some(b => b.offsetHeight < 44 || b.offsetWidth < 44 ||

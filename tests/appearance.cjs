@@ -71,7 +71,7 @@ async function layout(page, screen) {
           getComputedStyle(tab).whiteSpace !== "nowrap")) issues.push("uneven report tabs");
       if (root.scrollWidth > innerWidth || innerWidth !== root.clientWidth) issues.push("viewport");
       if (document.querySelector("header").offsetHeight !== 48 ||
-          document.querySelector("nav").offsetHeight !== 66) issues.push("shell");
+          document.querySelector("nav").offsetHeight !== 56) issues.push("shell");
       for (const node of document.querySelectorAll("main, main *, header *, nav *")) {
         if (!node.clientWidth || node instanceof SVGElement || node.matches(".sr-only")) continue;
         if (node.scrollWidth > node.clientWidth + 1 && !node.matches(".rp-chart, input, textarea"))
@@ -245,7 +245,7 @@ async function run(browser) {
     document.querySelector("header").offsetHeight, document.querySelector("nav").offsetHeight,
     getComputedStyle(document.querySelector("main")).paddingLeft,
     getComputedStyle(document.querySelector("main")).paddingRight
-  ]), [95, 100, "25px", "25px"]);
+  ]), [95, 90, "25px", "25px"]);
   // The shared sheet currently has no business route. Exercise the CSS in isolation.
   const sheet = await page.evaluate(() => {
     const root = document.getElementById("modal-root");
