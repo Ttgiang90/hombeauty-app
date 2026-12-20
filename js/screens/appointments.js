@@ -1,3 +1,4 @@
+import { getById } from "../db.js";
 import { editableCustomer, appendReminder } from "./customer-editor.js";
 import { appointmentPreview, copyWithFallback } from "./messages.js";
 import { savedAppointmentText } from "../services/assistant.js";
@@ -11,7 +12,7 @@ import { listCustomers } from "../services/customers.js";
 import { getActiveCatalog } from "../services/catalog.js";
 import { el, btn, field, input, optionalField, dayField, buildCustomerPicker, buildServicePicker } from "./finance.js";
 
-const statuses = { pending: "Chờ phục vụ", completed: "Đã hoàn thành", cancelled: "Đã hủy" };
+const statuses = { pending: "Chờ phục vụ", completed: "Hoàn thành", cancelled: "Đã hủy" };
 const weekdays = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
 // Use UTC arithmetic on Vietnam business dates, independent of device timezone.
@@ -34,6 +35,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
   let date = options?.date || today();
   let month = options?.month;
   let profiles = new Map();
+  let packagesById = new Map();
   let detailId;
   let resumeId = options?.detailId;
   let subview;
@@ -190,8 +192,16 @@ export function renderAppointments(main, route, options, navigate, toast) {
       }
     });
     load(Promise.all([
-      appointments.listAppointments({ from: monday, to: weekDays[6] || "9999-12-31" }), listCustomers()
-    ]), (rows, customers) => {
+      appointments.listAppointments({ from: monday, to: weekDays[6] || "9999-12-31" }).then(async rows => {
+        const ids = new Set(rows.map(row => row.plannedCardId).filter(Boolean));
+        const packages = await Promise.all([...ids].map(async id => {
+          try { return [id, await getById("cards", id)]; }
+          catch { return [id, null]; }
+        }));
+        return { rows, packages };
+      }), listCustomers()
+    ]), ({rows, packages}, customers) => {
+      packagesById = new Map(packages);
       profiles = new Map(customers.map(c => [c.id, c]));
       const names = new Map(customers.map(c => [c.id, c.name]));
       for (const row of rows) {
@@ -227,7 +237,10 @@ export function renderAppointments(main, route, options, navigate, toast) {
       }
       for (const row of selected) {
         const name = row.guestName || names.get(row.customerId) || "Hồ sơ không khả dụng";
-        const item = btn("", "card appointment-row " + row.status, () => detail(row, name));
+        const item = el("article", "card appointment-row " + row.status);
+        item.onclick = event => {
+          if (!event.target.closest("button")) detail(row, name);
+        };
         if (weekly) item.append(el("strong", "text-secondary", formatDate(row.businessDate)));
         const badge = el("span", "badge", "Sắp tới");
         entries.set(row, badge);
@@ -262,13 +275,55 @@ export function renderAppointments(main, route, options, navigate, toast) {
     return wrapper;
   }
 
+  function returnToList() {
+    navigate("appointments", { ...options, date, weekly, month, detailId: null, subview: null });
+  }
+
+  function income(row) {
+    navigate("income", {
+      appointment: row, returnRoute: "appointments", initialDate: row.businessDate,
+      initialCustomerId: row.customerId, onBack: returnToList
+    });
+  }
+
+  function usePackage(row, card) {
+    navigate("use-card", { id: card.id, appointment: row, onBack: returnToList, ownerId: card.customerId });
+  }
+
+  async function serve(row, name, button) {
+    if (row.status === "completed") return detail(row, name, "transaction");
+    if (!row.plannedCardId) return income(row);
+    button.disabled = true;
+    try {
+      const card = await cards.getCard(row.plannedCardId, row.businessDate);
+      if (!button.isConnected || main.hidden) return;
+      if (card?.customerId === row.customerId && card.effectiveStatus === "active" &&
+          card.purchaseDate <= row.businessDate) return usePackage(row, card);
+      detail(row, name);
+    } catch {
+      if (button.isConnected) toast("Không kiểm tra được gói đã đặt", true);
+    } finally { button.disabled = false; }
+  }
+
   function summary(row, name, onSaved) {
-    const top = el("span", "screen-heading");
-    top.append(el("strong", "", row.startTime), el("small", "", statuses[row.status]));
+    const top = el("div", "screen-heading");
+    const glyph = {pending:"appointments", completed:"check", cancelled:"cancelled"}[row.status];
+    const status = btn(statuses[row.status], "appointment-status", () => serve(row, name, status));
+    status.insertAdjacentHTML("afterbegin", icon(glyph));
+    status.disabled = row.status === "cancelled" || (row.status === "completed" && !row.transactionId);
+    top.append(el("strong", "", row.startTime), status);
     const customer = profiles.get(row.customerId);
-    const nodes = [top, customer && onSaved
-      ? editableCustomer(customer, { onSaved })
-      : withFaceMark(el("strong", "", name), customer)];
+    const identity = withFaceMark(el("strong", "", name), customer);
+    let owner = identity;
+    if (!onSaved) {
+      owner = btn("", "appointment-open", () => detail(row, name));
+      owner.append(identity);
+    } else if (customer) owner = editableCustomer(customer, { onSaved });
+    const nodes = [top, owner];
+    if (row.plannedCardId) {
+      const card = packagesById.get(row.plannedCardId);
+      nodes.push(el("span", "planned-package", "Gói đã đặt · " + (card ? serviceLabel(card) : "Không khả dụng")));
+    }
     for (const item of row.plannedServices) nodes.push(el("span", "", serviceLabel(item)));
     if (row.note) nodes.push(el("span", "text-secondary", row.note));
     return nodes;
@@ -277,7 +332,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
   function detail(row, name, resumeView) {
     detailId = row.id;
     heading("Chi tiết lịch hẹn", week);
-    const box = el("div", "card appointment-row");
+    const box = el("div", "card appointment-row " + row.status);
     const refreshChoices = [];
     box.append(el("span", "", formatDate(row.businessDate)), ...summary(row, name, () => {
       for (const refresh of refreshChoices) refresh();
@@ -304,35 +359,31 @@ export function renderAppointments(main, route, options, navigate, toast) {
           });
       };
       if (resumeView === "transaction") return transactionView();
-      root.append(btn("Xem giao dịch phục vụ", "btn-primary", transactionView));
+
     }
     if (row.status !== "pending" || row.transactionId) return;
-    const onBack = () => navigate("appointments", { ...options, date, weekly });
-    root.append(btn(row.plannedCardId ? "Ghi thu không dùng gói" : "Ghi thu", "btn-primary", () => navigate("income", {
-      appointment: row, returnRoute: "appointments", initialDate: row.businessDate, initialCustomerId: row.customerId, onBack
-    })));
+    root.append(btn(row.plannedCardId ? "Ghi thu không dùng gói" : "Ghi thu", "btn-secondary", () => income(row)));
     load(Promise.all([cards.listCards(row.businessDate), listCustomers()]), (list, customers) => {
       const owners = new Map(customers.map(c => [c.id, c]));
       const choices = list.filter(card => card.effectiveStatus === "active" &&
         card.purchaseDate <= row.businessDate && owners.has(card.customerId));
       const preferred = choices.find(c => c.id === row.plannedCardId && c.customerId === row.customerId);
       if (preferred) {
-        box.after(btn("Dùng gói đã đặt · " + serviceLabel(preferred) + " · Còn " +
-          preferred.remainingSessions + " lượt", "btn-primary btn-block", () =>
-          navigate("use-card", { id: preferred.id, appointment: row, onBack, ownerId: row.customerId })));
+        box.querySelector(".planned-package").append(" · Còn " + preferred.remainingSessions + " lượt");
       } else if (row.plannedCardId) {
         box.after(el("p", "text-primary", "Gói đã đặt không còn khả dụng."));
       }
-      if (!choices.length) return;
+      if (!choices.some(c => c !== preferred)) return;
       const panel = el("details");
       panel.append(el("summary", "btn-secondary", "Sử dụng gói"));
       const shared = el("details");
       shared.append(el("summary", "btn-text", "Chọn chủ gói dùng chung"));
       for (const card of choices) {
+        if (card === preferred) continue;
         const owner = owners.get(card.customerId);
         const target = owner.id === row.customerId ? panel : shared;
         const choice = btn("", "btn-text btn-block", () =>
-          navigate("use-card", { id: card.id, appointment: row, onBack, ownerId: owner.id }));
+          usePackage(row, card));
         function refresh() {
           const profile = profiles.get(owner.id) ?? owner;
           const label = withFaceMark(el("span", "", profile.name), profile);

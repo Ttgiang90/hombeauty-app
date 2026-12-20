@@ -737,7 +737,7 @@ dialog.message-dialog::backdrop, dialog.quick-customer::backdrop {
 }
 .header-actions .icon-button { background: transparent; }
 .header-actions .active { background: var(--primary); color: var(--on-primary); }
-.header-actions::after, .record-actions button + button::before {
+.header-actions button + button::before, .record-actions button + button::before {
   content: "";
   position: absolute;
   top: 27%;
@@ -746,7 +746,8 @@ dialog.message-dialog::backdrop, dialog.quick-customer::backdrop {
   background: var(--border);
   pointer-events: none;
 }
-.header-actions::after { left: 50%; }
+.header-actions button + button { position:relative; }
+.header-actions button + button::before { left:0; }
 .nav-item[data-route=calendar] {
   gap: 0;
   line-height: 15px;

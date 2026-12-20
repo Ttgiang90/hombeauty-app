@@ -271,7 +271,7 @@ async function run(page, url) {
   await copy(tools.nth(1).getByLabel(/xác nhận/), "Chào Hà My lúc 14:00");
   assert.equal(await tools.count(), 3);
   assert.deepEqual(await snapshot(page), before);
-  await main.locator("button.appointment-row.pending").first().click();
+  await main.locator("article.appointment-row.pending").first().locator(".appointment-open").click();
   await copy(tools.getByLabel(/nhắc/), "Hôm nhắc bạn có lịch hẹn lúc 10:30 ngày 14/12/2026 nhé ❤️\n\n✂️ Gội đầu, Chăm sóc tóc\n\nHẹn gặp bạn tại Hôm!");
   await click("Sửa lịch");
   await main.getByLabel("Giờ hẹn").fill("11:45");

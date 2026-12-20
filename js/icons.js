@@ -4,6 +4,9 @@ import { CUSTOMER_CHANNELS } from "./services/customers.js";
 
 // Fixed internal paths only. The surrounding button supplies the accessible name.
 const paths = {
+  wallet: "M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12q0 2 2 2h15V8m0 4h-5a2 2 0 0 0 0 4h5",
+  cancelled: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9l6 6m0-6-6 6",
+  transfer: "M3 8h18l-5-5M21 16H3l5 5",
   folder: "M2 7V5q0-1 2-1h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2ZM2 10h20",
   info: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7v.2",
   send: "M3 10L21 3l-7 18-3-8-8-3ZM11 13L21 3",

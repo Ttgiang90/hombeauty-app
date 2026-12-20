@@ -168,7 +168,7 @@ async function run(page) {
   await click("Khách hẹn TEST");
   assert.equal(await edit.count(), 0);
   await back();
-  await main.locator("button.appointment-row").filter({ hasText: "Ngọc Lan" }).click();
+  await main.locator("article.appointment-row").filter({ hasText: "Ngọc Lan" }).locator(".appointment-open").click();
   await change("S106");
   await click("Sửa lịch");
   await main.getByLabel("Giờ hẹn").fill("13:30");

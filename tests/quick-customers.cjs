@@ -28,7 +28,7 @@ module.exports = async function quickCustomers(page) {
       }
     }, route);
     if (route === "edit-book") {
-      await main.locator(".appointment-row").filter({ hasText: "TEST An" }).first().click();
+      await main.locator(".appointment-row").filter({ hasText: "TEST An" }).first().locator(".appointment-open").click();
       await click("Sửa lịch");
       await click("Đổi khách");
     }

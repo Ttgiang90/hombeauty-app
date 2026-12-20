@@ -1,4 +1,4 @@
-import { renderPersonal, spacePicker } from "./screens/personal.js";
+import { renderPersonal } from "./screens/personal.js";
 import { renderAssistant } from "./screens/assistant.js";
 import { mountIdentity } from "./identity.js";
 import { icon } from "./icons.js";
@@ -63,8 +63,9 @@ const state = {
 };
 
 let leaveGuard = null;
+let wallet;
 window.addEventListener("beforeunload", event => {
-  if (state.route === "assistant" && leaveGuard?.dirty?.()) {
+  if (wallet?.guard.dirty() || (state.route === "assistant" && leaveGuard?.dirty?.())) {
     event.preventDefault();
     event.returnValue = "";
   }
@@ -184,7 +185,7 @@ function updateConnection() {
 const bindings = new WeakMap();
 const contextBar = document.getElementById("context-bar");
 function syncContext() {
-  const anchor = main.querySelector("[data-workspace-title]");
+  const anchor = (wallet?.host ?? main).querySelector("[data-workspace-title]");
   if (!anchor) {
     if (contextBar.firstChild) contextBar.replaceChildren();
     return;
@@ -227,10 +228,7 @@ function updateHeader() {
       <button type="button" data-quick-finance="expense">${icon("expense")}Ghi chi</button>`;
   }
 
-  actions.querySelector(".space-picker")?.remove();
-  if (state.route === "calendar") actions.prepend(spacePicker("calendar", navigate));
-  actions.hidden =
-    state.route !== "calendar";
+  actions.hidden = Boolean(wallet) || state.route !== "calendar";
 }
 
 /* NAVIGATION */
@@ -238,7 +236,7 @@ function updateHeader() {
 function canLeave() {
   // The quick customer editor is a modal alongside the parent form.
   if (main.querySelector("dialog[open], .ledger[inert]") || state.savingTheme) return false;
-  return !leaveGuard || leaveGuard();
+  return (!wallet || wallet.guard()) && (!leaveGuard || leaveGuard());
 }
 
 let currentOptions;
@@ -248,7 +246,39 @@ const healthRoutes = ["health", "plan", "guide"];
 const administration = ["more", "settings", "backup", "restore", "csv", "trash",
   "service-catalog", "expense-catalog"];
 
+// Preserve the live origin, including unsaved controls, guards and nested scroll.
+function openWallet() {
+  if (state.savingTheme || main.querySelector("dialog[open], [inert]")) return;
+  stopRestoring?.();
+  const host = document.createElement("main");
+  host.className = "main-content wallet";
+  wallet = { host, depth: workspaceDepth(), scroll: window.scrollY };
+  main.hidden = true;
+  main.after(host);
+  wallet.guard = renderPersonal(host, closeWallet, toast, syncHistory);
+  updateHeader();
+  updateNavigation();
+  syncHistory();
+  window.scrollTo(0, 0);
+}
+
+function closeWallet() {
+  if (!wallet.guard()) return false;
+  const { host, scroll, guard } = wallet;
+  wallet = null;
+  host.remove();
+  main.hidden = false;
+  updateHeader();
+  updateNavigation();
+  syncHistory();
+  if (state.route === "calendar" && guard.saved) restoreScroll(scroll, render());
+  else window.scrollTo(0, scroll);
+  return true;
+}
+
 function navigate(route, options = null) {
+  if (route === "personal") return wallet ? closeWallet() : openWallet();
+  if (wallet && !closeWallet()) return;
   const returning = route === "resume";
   if (returning) {
     route = resume?.route || "calendar";
@@ -260,7 +290,7 @@ function navigate(route, options = null) {
     "assistant",
     "appointments", "book",
     "cards", "use-card", "card-detail", "sell-card",
-    "calendar", "personal",
+    "calendar",
     "customers",
     "reports",
     "more",
@@ -323,7 +353,7 @@ function navigate(route, options = null) {
 
 function activeTab(route, options) {
   if (healthRoutes.includes(route)) return "reports";
-  if (route === "kpi" || route === "personal") return "calendar";
+  if (route === "kpi") return "calendar";
   if (route === "book") return options?.customerId ? "customers" : "appointments";
   if (route === "appointments" || options?.appointment) return "appointments";
   if (route === "income" || route === "expense") {
@@ -340,7 +370,7 @@ function activeTab(route, options) {
 }
 
 function updateNavigation() {
-  const route = state.tab || state.route;
+  const route = wallet ? "personal" : state.tab || state.route;
   document.querySelectorAll(
     ".bottom-nav .nav-item, .header-actions button"
   ).forEach(button => {
@@ -570,10 +600,6 @@ function render(options) {
       leaveGuard = renderAssistant(main, options, toast, () => syncHistory());
       break;
 
-    case "personal":
-      leaveGuard = renderPersonal(main, navigate, toast, options, syncHistory);
-      break;
-
     case "calendar":
       ready = renderLedger(
         main,
@@ -702,6 +728,7 @@ function render(options) {
 /* EVENTS */
 
 function back() {
+  if (wallet) return contextBar.firstElementChild || document.querySelector("[data-route=personal]");
   if (["more", "reports"].includes(state.route)) return document.querySelector(".header-actions .active");
   return contextBar.firstElementChild;
 }
@@ -725,7 +752,7 @@ function workspaceDepth() {
 }
 
 function screenDepth() {
-  if (state.route === "personal") return leaveGuard?.depth ?? 1;
+  if (wallet) return wallet.depth + (wallet.guard.depth ?? 1);
   if (state.route === "assistant") return leaveGuard?.depth ?? 0;
   if (state.route === "reports" || healthRoutes.includes(state.route)) return (resume?.depth ?? 0) + 1;
   if (state.route === "kpi") return 1 + Number(!!main.querySelector(".rp-kpi form"));
@@ -792,6 +819,7 @@ function onHistoryChange(event) {
 }
 
 function bindEvents() {
+  document.querySelector("[data-route=personal]").innerHTML = icon("wallet");
   document.querySelector("nav [data-route=assistant]").insertAdjacentHTML("afterbegin", icon("sparkles"));
   document.addEventListener(
     "click",
@@ -827,7 +855,7 @@ function bindEvents() {
       /* Standard navigation */
 
       if (button.dataset.route) {
-        if (button.closest(".header-actions") && button.classList.contains("active")) {
+        if (!wallet && button.closest(".header-actions") && button.classList.contains("active")) {
           if (state.route === button.dataset.route) navigate("resume");
           else back()?.click();
           return;
@@ -890,7 +918,7 @@ function bindEvents() {
   // The business day can change while a standalone PWA is in the background.
   function checkDay() {
     if (document.hidden || document.getElementById("header-date").dateTime === today()) return;
-    if (state.route === "calendar") render();
+    if (!wallet && state.route === "calendar") render();
     else updateHeader();
   }
   document.addEventListener("visibilitychange", checkDay);
