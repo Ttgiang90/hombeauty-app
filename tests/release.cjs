@@ -232,7 +232,8 @@ async function upgrade(browser, url, base, version, previousCache) {
   const page = await open(browser, url);
   if (!previousCache) {
     [previousCache] = await page.evaluate(() => caches.keys());
-    if (base === "e90f2df") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.8.1-dev-d3-"));
+    if (base === "d411f14") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.9-dev-d3-"));
+    else if (base === "e90f2df") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.8.1-dev-d3-"));
     else if (base === "7cab41e") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.7-dev-d3-"));
     else if (base === "17b5527") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.6-dev-d3-"));
     else if (base === "6cda60b") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.5.1-dev-d3-"));
@@ -355,6 +356,9 @@ server.listen(0, "127.0.0.1", async () => {
     await new Promise(resolve => legacy.listen(0, "127.0.0.1", resolve));
     const url = "http://127.0.0.1:" + server.address().port + "/";
     await fresh(context, url, "http://127.0.0.1:" + legacy.address().port + legacyScope);
+    await context.close();
+    context = await chromium.launchPersistentContext("", options);
+    await upgrade(context, url, "d411f14", "0.9.9-dev");
     await context.close();
     context = await chromium.launchPersistentContext("", options);
     await upgrade(context, url, "e90f2df", "0.9.8.1-dev");

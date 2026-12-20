@@ -51,7 +51,7 @@ function testServer(name, { scope = "/", revision, offerUpdate, fault, regressio
       return update ? test.replace(/(APP_VERSION: "[^"]+)/, "$1+test") : test;
     }
     if (file === "js/config.js") body = config(body.toString());
-    if (["f497cf2", "3c4a004", "63a7812", "8074864", "f6aebea", "0a9567d", "811a155", "6cda60b", "17b5527", "7cab41e", "e90f2df"].includes(base) && file === "sw.js") body = previousWorker(base, name);
+    if (["f497cf2", "3c4a004", "63a7812", "8074864", "f6aebea", "0a9567d", "811a155", "6cda60b", "17b5527", "7cab41e", "e90f2df", "d411f14"].includes(base) && file === "sw.js") body = previousWorker(base, name);
     if (!base && file === "sw.js") {
       // Only the TEST DB name and simulated version differ from the built shell.
       const original = fs.readFileSync("dist/js/config.js", "utf8");
