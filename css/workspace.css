@@ -579,7 +579,7 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 
 /* The anchor stays with its view. Only the live control is mounted in the shell. */
 [data-workspace-title], #context-bar:empty,
-.app-header:has(#context-bar:not(:empty)) > :is(.brand, time),
+.app-header:has(#context-bar:not(:empty)) > .brand,
 :is(.screen-heading, .assistant-title):has(> [data-workspace-title]:only-child) { display: none; }
 #context-bar { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 0; }
 #context-bar button { flex: none; background: transparent; }
@@ -727,20 +727,14 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 .personal input[type=checkbox] { width:24px; height:24px; }
 
 /* Keep all three header actions at the native touch size. */
+.app-header .brand { flex:1; }
+.brand-copy { display:flex; flex:1; min-width:0; align-items:center; gap:6px; }
 @media (max-width: 470px) {
-  .app-header:has(#context-bar:empty) {
-    display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:24px 20px;
-    align-content:center; gap:0 4px;
-  }
-  .app-header .brand { grid-row:1/3; grid-column:1; }
-  .app-header .brand-name { align-self:flex-start; font-size:16px; line-height:20px; }
-  .app-header #header-date { grid-row:2; grid-column:1; margin:0 0 0 56px; font-size:12px; }
-  .app-header:has(.no-logo) #header-date { margin-left:0; }
-  .app-header .header-actions { grid-column:2; grid-row:1/3; }
+  .brand-copy { flex-direction:column; align-items:stretch; gap:0; }
+  .app-header .brand-name { font-size:16px; line-height:20px; }
+  .app-header #header-date { margin:0; font-size:12px; line-height:16px; }
   #context-bar h2 { font-size:16px; white-space:normal; overflow-wrap:anywhere; line-height:1.16; max-height:2.32em; }
 }
-@media (max-width:410px) { .app-header #header-date { margin-left:52px; } }
-@media (max-width:355px) { .app-header #header-date { margin-left:40px; } }
 
 .appointments .appointment-row { border-left-color:var(--state-edge); }
 .appointment-row.pending { --state-edge:#dc9224; --state-text:var(--warning); --state-bg:var(--warning-soft); }
