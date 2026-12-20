@@ -397,6 +397,8 @@ async function run(browser) {
   await main.getByText(/File không hợp lệ/).waitFor();
   assert.equal(await dump(),beforeValidation);
   await quickCustomers(page);
+  await nav("calendar");
+  await main.locator(".month-summary").waitFor();
   await require("./financial-reports.cjs")(page);
   await require("./service-reports.cjs")(page);
   await require("./customer-reports.cjs")(page);
