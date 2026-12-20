@@ -71,7 +71,7 @@ async function appointmentUI(browser, url) {
   const time = label("Giờ hẹn");
   const guest = main.getByLabel(/Hoặc nhập/);
   const back = () => page.click("header [data-workspace-back]");
-  const rows = main.locator("button.appointment-row");
+  const rows = main.locator("article.appointment-row");
   const dots = main.locator(".has-booking");
   const save = () => click("Lưu lịch hẹn");
   const open = async () => {
@@ -129,7 +129,7 @@ async function appointmentUI(browser, url) {
   await label("Tuần sau").click();
   await main.getByText("Tháng 01/2031").waitFor();
   await label("Tuần trước").click();
-  await rows.first().click();
+  await rows.first().locator(".appointment-open").click();
   await page.evaluate(async () => {
     const db = await import("/js/db.js");
     await window.putFixture("services", { ...await db.getById("services", "s"), name: "Mới", isActive: false });
@@ -138,7 +138,7 @@ async function appointmentUI(browser, url) {
   await main.getByText(/không còn khả dụng/).first().waitFor();
   assert.equal(await main.getByRole("button", { name: "Bỏ dịch vụ" }).count(), 0);
   await back();
-  await rows.first().click();
+  await rows.first().locator(".appointment-open").click();
   await click("Sửa lịch");
   assert.equal(await day.inputValue(), first.businessDate);
   assert.equal(await time.inputValue(), first.startTime);
@@ -154,14 +154,15 @@ async function appointmentUI(browser, url) {
   await day.fill("2031-03-01");
   page.once("dialog", d => d.accept());
   await back();
-  await rows.first().click();
+  await rows.first().locator(".appointment-open").click();
   page.once("dialog", d => d.dismiss());
   await click("Hủy lịch");
   page.once("dialog", d => d.accept());
   await click("Hủy lịch");
   await main.locator(".cancelled").waitFor();
+  assert.ok(await rows.locator(".appointment-status").isDisabled());
   assert.equal(await dots.count(), 0);
-  await rows.click();
+  await rows.locator(".appointment-open").click();
   assert.equal(await main.getByText(/Sửa lịch|Hủy lịch/).count(), 0);
   await back();
   await click("Hôm nay");
@@ -205,7 +206,7 @@ async function appointmentUI(browser, url) {
   await rows.filter({ hasText: "Linh" }).waitFor();
   assert.deepEqual(await rows.locator(".screen-heading strong").allTextContents(),
     ["08:00", "09:00", "09:00", "07:00"]);
-  await rows.first().click();
+  await rows.first().locator(".appointment-open").click();
   await click("Sửa lịch");
   await time.fill("08:30");
   await page.evaluate(async () => {
@@ -217,7 +218,7 @@ async function appointmentUI(browser, url) {
   await page.getByText(/Lịch hẹn đã thay đổi/).waitFor();
   page.once("dialog", d => d.accept());
   await back();
-  await main.locator(".completed").click();
+  await main.locator(".completed").locator(".appointment-open").click();
   assert.equal(await main.getByText(/Sửa lịch|Hủy lịch|Ghi thu/).count(), 0);
   assert.equal((await records("appointments")).length, 4);
   assert.deepEqual(await records("transactions"), []);
@@ -240,8 +241,7 @@ async function appointmentUI(browser, url) {
   }, old.id);
   await back();
   const at = time => rows.filter({ hasText: time });
-  await at("10:00").click();
-  await click("Ghi thu");
+  await at("10:00").getByRole("button",{name:"Chờ phục vụ"}).click();
   const actual = label("Thực thu (đ)");
   assert.equal(await actual.inputValue(), "50.000");
   assert.equal(await main.locator("input[type=date]").inputValue(), "2031-02-01");
@@ -252,22 +252,21 @@ async function appointmentUI(browser, url) {
   page.once("dialog", d => d.accept());
   await back();
   await at("10:00").getByText("Chờ phục vụ").waitFor();
-  await at("10:00").click();
-  await click("Ghi thu");
+  await at("10:00").locator(".appointment-open").click();
+  await click("Chờ phục vụ");
   await actual.fill("40000");
   await main.locator("form").evaluate(form => { form.requestSubmit(); form.requestSubmit(); });
-  await at("10:00").getByText("Đã hoàn thành").waitFor();
-  await at("10:00").click();
-  await click("Xem giao dịch phục vụ");
+  await at("10:00").getByText("Hoàn thành").waitFor();
+  await at("10:00").getByRole("button",{name:"Hoàn thành"}).click();
   await main.getByText(/Thực thu 40/).waitFor();
   await back();
   await back();
-  await at("11:00").click();
+  await at("11:00").locator(".appointment-open").click();
   await click("Sử dụng gói");
   await main.getByText(/TEST Đào.*Còn 2 lượt/).click();
   assert.equal(await actual.inputValue(), "0");
   await click("Xác nhận sử dụng");
-  await at("11:00").getByText("Đã hoàn thành").waitFor();
+  await at("11:00").getByText("Hoàn thành").waitFor();
   const visits = (await records("transactions")).filter(t => t.isVisit);
   assert.equal(visits.length, 2);
   assert.ok(visits.every(t => t.appointmentId && t.customerId === old.id));
@@ -288,13 +287,13 @@ async function appointmentUI(browser, url) {
         startTime, plannedServices: [planned] });
     }
   }, old.id);
-  await at("11:00").click();
+  await at("11:00").locator(".appointment-open").click();
   await back();
   const confirmUse = main.getByText("Xác nhận sử dụng", { exact: true });
   for (const [time, remaining, amount] of [["12:00", 3, 0], ["13:00", 2, 60000]]) {
     const booking = (await records("appointments")).find(a => a.startTime === time);
     const before = await records("cardUsages");
-    await at(time).click();
+    await at(time).locator(".appointment-open").click();
     await click("Sử dụng gói");
     await main.getByText(new RegExp("TEST Đào.*Còn " + remaining + " lượt")).click();
     await main.getByText(/Dịch vụ dự kiến không trùng gói/).waitFor();
@@ -311,7 +310,7 @@ async function appointmentUI(browser, url) {
     await click(select);
     assert.equal(await actual.inputValue(), amount.toLocaleString("vi-VN"));
     await confirmUse.click();
-    await at(time).getByText("Đã hoàn thành").waitFor();
+    await at(time).getByText("Hoàn thành").waitFor();
     const transaction = (await records("transactions")).find(t => t.appointmentId === booking.id);
     assert.equal(transaction.receivedAmount, amount);
     const items = (await records("transactionItems")).filter(i => i.transactionId === transaction.id);

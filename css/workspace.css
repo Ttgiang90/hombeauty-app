@@ -716,7 +716,6 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 .customer-inline .btn { width:44px; height:44px; padding:0; margin:0; }
 .customer-inline input { min-width:0; }
 #income-entry .customer-actions .btn { grid-column:1/-1; }
-select.space-picker { width: 114px; flex: none; padding-inline: 8px; color:var(--primary-dark); background-color:var(--primary-soft); font-weight:600; }
 .personal .card { display:grid; gap:12px; overflow-wrap:anywhere; min-width:0; }
 .personal .card > * { min-width:0; margin:0; }
 .fund-actions,.fund-line { display:flex; align-items:center; gap:6px; justify-content:space-between; }
@@ -726,9 +725,73 @@ select.space-picker { width: 114px; flex: none; padding-inline: 8px; color:var(-
 .fund-hero { background:var(--primary-soft); }
 .fund-hero > strong { color:var(--primary-dark); font-size:clamp(22px,7vw,32px); }
 .personal input[type=checkbox] { width:24px; height:24px; }
-#ledger-actions > button { padding-inline:3px; }
-@media (max-width: 375px) {
-  #ledger-actions .icon { display:none; }
-  #ledger-actions { gap:4px; }
-  #ledger-actions .space-picker { width:104px; padding-inline:4px; }
+
+/* Keep all three header actions at the native touch size. */
+@media (max-width: 470px) {
+  .app-header:has(#context-bar:empty) {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:24px 20px;
+    align-content:center; gap:0 4px;
+  }
+  .app-header .brand { grid-row:1/3; grid-column:1; }
+  .app-header .brand-name { align-self:flex-start; font-size:16px; line-height:20px; }
+  .app-header #header-date { grid-row:2; grid-column:1; margin:0 0 0 56px; font-size:12px; }
+  .app-header:has(.no-logo) #header-date { margin-left:0; }
+  .app-header .header-actions { grid-column:2; grid-row:1/3; }
+  #context-bar h2 { font-size:16px; white-space:normal; overflow-wrap:anywhere; line-height:1.16; max-height:2.32em; }
 }
+@media (max-width:410px) { .app-header #header-date { margin-left:52px; } }
+@media (max-width:355px) { .app-header #header-date { margin-left:40px; } }
+
+.appointments .appointment-row { border-left-color:var(--state-edge); }
+.appointment-row.pending { --state-edge:#dc9224; --state-text:var(--warning); --state-bg:var(--warning-soft); }
+.appointment-row.completed { --state-edge:var(--income); --state-text:var(--income); --state-bg:var(--income-soft); }
+.appointment-row.cancelled { --state-edge:#94989e; --state-text:var(--text-secondary); --state-bg:var(--surface-secondary); }
+.appointment-row .btn.appointment-status {
+  display:inline-flex; gap:5px; align-items:center; justify-content:center; font-size:14px;
+  padding:6px 10px; min-height:44px; border-radius:var(--radius-lg); border:0;
+  color:var(--state-text); background:var(--state-bg); opacity:1;
+}
+.appointment-status .icon { width:18px; height:18px; }
+.appointment-row .appointment-open {
+  padding:0; background:transparent; color:inherit; justify-content:flex-start;
+  text-align:left; white-space:normal; overflow-wrap:anywhere; min-width:0;
+}
+.appointment-open strong { min-width:0; }
+.planned-package { color:var(--primary-dark); font-weight:600; overflow-wrap:anywhere; }
+article.appointment-row { cursor:pointer; }
+.wallet { --transfer:#7043a6; --transfer-soft:#f1eafe; }
+[data-mode=dark] .wallet { --transfer:#d6baff; --transfer-soft:#39294f; }
+.wallet-tabs { padding:3px; background:var(--surface-secondary); border-radius:var(--radius-lg); gap:2px; }
+.wallet-tabs .btn { flex:1; font-size:14px; border:none; }
+.wallet-tabs [aria-pressed=false] { background:transparent; color:var(--text-secondary); }
+.wallet-actions .btn { flex-direction:column; gap:2px; padding:5px 2px; font-size:14px; }
+.wallet .fund-expense { color:var(--expense); --tint:var(--expense-soft); }
+.wallet .fund-income { color:var(--income); --tint:var(--income-soft); }
+.wallet :is(.fund-fromStore,.fund-toStore) { color:var(--transfer); --tint:var(--transfer-soft); }
+.wallet-actions .btn { background:var(--tint); border:0; }
+.personal .card + .card:not(dialog) { margin-top:0; }
+.personal .card { padding:14px; gap:10px; }
+.personal .card h3 { font-size:16px; }
+.personal progress { width:100%; height:10px; accent-color:var(--primary); }
+.fund-warning { color:var(--warning); background:var(--warning-soft); border-radius:var(--radius-md); padding:10px; }
+.personal .fund-fold { display:block; padding:0 14px; }
+.fund-fold > summary { cursor:pointer; padding:14px 0; color:var(--primary-dark); font-weight:600; }
+.personal .fund-fold > :not(summary) { margin-bottom:12px; }
+.fund-fold > .btn { width:100%; }
+.fund-quick { display:flex; gap:6px; flex-wrap:wrap; }
+.fund-quick .btn { font-size:14px; padding:6px 10px; white-space:normal; }
+.personal form :empty:is(div,p) { display:none; }
+.personal .amount-input { font-size:24px; font-weight:650; }
+.wallet-period { display:flex; align-items:center; justify-content:space-between; }
+.wallet-period select[name] { width:88px; }
+.wallet-period .compact-day { flex:1; justify-content:center; text-align:center; gap:0; }
+.wallet-period .entry-day { font-size:14px; }
+.wallet-period button { padding:0; width:44px; flex:none; }
+.fund-sums .fund-line { display:grid; gap:2px; }
+.fund-sums .fund-line:first-child { color:var(--income); }
+.fund-sums .fund-line:last-child { color:var(--expense); text-align:right; }
+.fund-record { display:flex; align-items:center; gap:6px; border-top:1px solid var(--border); padding-top:6px; }
+.fund-record > div { flex:1; min-width:0; }
+.fund-record small { display:block; }
+.fund-record > strong { max-width:48%; text-align:right; }
+.fund-record button { flex:none; width:44px; padding:0; }

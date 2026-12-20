@@ -258,13 +258,13 @@ async function run(page) {
   await page.evaluate(() => window.denied = false);
   await close();
   await nav("appointments");
-  await main.locator("button.appointment-row.pending").last().click();
+  await main.locator("article.appointment-row.pending").last().locator(".appointment-open").click();
   await click("Tin nhắn");
   await click("Nhắc lịch hẹn");
   await copy("Hẹn Linh TEST lúc 14:00");
   await close();
   await page.locator("header [data-workspace-back]").click();
-  await main.locator("button.appointment-row.pending").first().click();
+  await main.locator("article.appointment-row.pending").first().locator(".appointment-open").click();
   await main.getByText("Sử dụng gói", { exact: true }).waitFor();
   await shot("appointment-detail");
   await click("Tin nhắn");
@@ -309,7 +309,7 @@ async function run(page) {
   assert.match(await content.inputValue(), /Còn lại: 0 lượt/);
   await close();
   await nav("appointments");
-  await main.locator("button.appointment-row.pending").first().click();
+  await main.locator("article.appointment-row.pending").first().locator(".appointment-open").click();
   await click("Tin nhắn");
   await click("Nhắc lịch hẹn");
   await content.waitFor();

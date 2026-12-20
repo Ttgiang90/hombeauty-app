@@ -136,7 +136,7 @@ server.listen(0, "127.0.0.1", async () => {
     await main.getByText(/Chưa có lịch hẹn trong tuần/).waitFor();
     await main.getByLabel("Tuần trước").click();
     await main.locator(".appointment-day").nth(2).click();
-    await main.locator(".appointment-row").nth(1).click();
+    await main.locator(".appointment-row").nth(1).locator(".appointment-open").click();
     await click("Ghi thu");
     assert.equal(await main.locator("[type=date]").inputValue(), "2026-12-14");
     await page.click("header [data-workspace-back]");

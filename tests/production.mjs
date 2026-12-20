@@ -19,7 +19,7 @@ test("dist contains only allowlisted runtime files, with no links or test tools"
     if (file !== "sw.js") assert.deepEqual(readFileSync("dist/" + file), readFileSync(file));
   }
   assert.equal(CONFIG.DB_NAME, "HomBeautyApp");
-  assert.equal(CONFIG.APP_VERSION, "0.9.10-dev");
+  assert.equal(CONFIG.APP_VERSION, "0.9.11-dev");
   assert.deepEqual([CONFIG.DB_VERSION, CONFIG.FILE_DB_VERSION, CONFIG.BACKUP_VERSION], [3, 2, 1]);
 });
 
