@@ -241,10 +241,11 @@ export function renderAppointments(main, route, options, navigate, toast) {
         item.onclick = event => {
           if (!event.target.closest("button")) detail(row, name);
         };
-        if (weekly) item.append(el("strong", "text-secondary", formatDate(row.businessDate)));
         const badge = el("span", "badge", "Sắp tới");
         entries.set(row, badge);
-        item.append(badge, ...summary(row, name));
+        const nodes = summary(row, name);
+        nodes[0].firstElementChild.after(badge);
+        item.append(...nodes);
         root.append(withCopies(item, row));
       }
       highlight();
@@ -266,13 +267,9 @@ export function renderAppointments(main, route, options, navigate, toast) {
       button.setAttribute("aria-label", label);
       tools.append(button);
     }
-    if (detail) {
-      content.append(tools);
-      return content;
-    }
-    const wrapper = el("div", "appointment-actions");
-    wrapper.append(content, tools);
-    return wrapper;
+    const target = detail ? content : content.querySelector(".appointment-customer");
+    target.append(tools);
+    return content;
   }
 
   function returnToList() {
@@ -308,10 +305,15 @@ export function renderAppointments(main, route, options, navigate, toast) {
   function summary(row, name, onSaved) {
     const top = el("div", "screen-heading");
     const glyph = {pending:"appointments", completed:"check", cancelled:"cancelled"}[row.status];
-    const status = btn(statuses[row.status], "appointment-status", () => serve(row, name, status));
-    status.insertAdjacentHTML("afterbegin", icon(glyph));
+    const status = btn("", "appointment-status", () => serve(row, name, status));
+    const pill = el("span", "status-pill", statuses[row.status]);
+    pill.insertAdjacentHTML("afterbegin", icon(glyph));
+    status.append(pill);
     status.disabled = row.status === "cancelled" || (row.status === "completed" && !row.transactionId);
-    top.append(el("strong", "", row.startTime), status);
+    const time = el("div", "appointment-time");
+    time.append(el("strong", "", row.startTime));
+    if (weekly || onSaved) time.append(el("small", "text-secondary", formatDate(row.businessDate)));
+    top.append(time, status);
     const customer = profiles.get(row.customerId);
     const identity = withFaceMark(el("strong", "", name), customer);
     let owner = identity;
@@ -319,7 +321,9 @@ export function renderAppointments(main, route, options, navigate, toast) {
       owner = btn("", "appointment-open", () => detail(row, name));
       owner.append(identity);
     } else if (customer) owner = editableCustomer(customer, { onSaved });
-    const nodes = [top, owner];
+    const customerLine = el("div", "appointment-customer");
+    customerLine.append(owner);
+    const nodes = [top, customerLine];
     if (row.plannedCardId) {
       const card = packagesById.get(row.plannedCardId);
       nodes.push(el("span", "planned-package", "Gói đã đặt · " + (card ? serviceLabel(card) : "Không khả dụng")));
@@ -334,7 +338,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
     heading("Chi tiết lịch hẹn", week);
     const box = el("div", "card appointment-row " + row.status);
     const refreshChoices = [];
-    box.append(el("span", "", formatDate(row.businessDate)), ...summary(row, name, () => {
+    box.append(...summary(row, name, () => {
       for (const refresh of refreshChoices) refresh();
     }));
     root.append(withCopies(box, row, true));

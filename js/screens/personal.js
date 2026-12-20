@@ -175,7 +175,7 @@ export function renderPersonal(main, exit, toast, sync) {
     }
     bills(old?.bill ? billKey(old.bill, paymentMonth(old)) : payment?.key);
     date.onchange = () => { bills(bill.value); preview(); };
-    const warning = el("p", "text-primary");
+    const warning = el("p", "entry-warning");
     warning.setAttribute("role", "status");
     const id = old?.id ?? createId();
     function apply(next) {
@@ -197,8 +197,16 @@ export function renderPersonal(main, exit, toast, sync) {
     }
     const form = editor(transfer ? "Chuyển quỹ" : labels[kind], apply);
     amount.classList.add("amount-input");
-    const estimate = el("div");
-    form.append(field("Số tiền", amount), estimate, warning,
+    form.classList.add("wallet-entry");
+    const estimate = el("div", "entry-estimate");
+    const result = new Text();
+    const message = new Text();
+    const value = el("strong");
+    value.append(result);
+    warning.append(message);
+    estimate.append(el("span", "text-secondary", "Còn được chi sau khi lưu"), value, warning);
+    if (kind === "expense") estimate.classList.add("with-limits");
+    form.append(field("Số tiền", amount), estimate,
       field(transfer ? "Hướng chuyển" : "Danh mục", category));
     if (!transfer) {
       const counts = new Map();
@@ -217,25 +225,30 @@ export function renderPersonal(main, exit, toast, sync) {
     if (kind === "expense") form.append(field("Khoản đã thanh toán", bill));
     if (transfer) form.append(el("p", "form-hint", "Chuyển nội bộ được ghi ở cả hai sổ và loại khỏi doanh thu, chi phí."));
     form.append(field("Ghi chú (tùy chọn)", note));
-    amount.focus({preventScroll:true});
+    // Keep the field, live region and caret mounted throughout numeric input.
     function preview() {
-      warning.textContent = "";
-      estimate.replaceChildren();
-      if (!date.value || !amount.value) return;
-      try {
-        const next = { ...book };
-        apply(next);
-        const stats = overview(next);
-        estimate.append(stats.available == null ? el("span", "form-hint", "Chưa thiết lập số dư cá nhân") :
-          line("Còn được chi sau khi lưu", stats.available));
-        if (kind !== "expense") return;
-        const periodEnd = reportPeriod({type:"month", date:date.value}).actual?.end;
-        warning.textContent = (periodEnd ? overview(next, periodEnd) : stats).warnings.join(" • ");
-        if (stats.available === 0) warning.append((warning.textContent ? " · " : "") + "Không còn tiền chi linh hoạt");
-      } catch (e) { warning.textContent = e.message; }
+      let available = "—";
+      let notice = "";
+      if (date.value && amount.value) {
+        try {
+          const next = { ...book };
+          apply(next);
+          const stats = overview(next);
+          available = stats.available == null ? "Chưa thiết lập số dư cá nhân" : money(stats.available);
+          if (kind === "expense") {
+            const periodEnd = reportPeriod({type:"month", date:date.value}).actual?.end;
+            const period = periodEnd && periodEnd !== today() ? overview(next, periodEnd) : stats;
+            notice = period.warnings.join(" • ");
+            if (stats.available === 0) notice += (notice ? " · " : "") + "Không còn tiền chi linh hoạt";
+          }
+        } catch (error) { notice = error.message; }
+      }
+      if (result.data !== available) result.data = available;
+      if (message.data !== notice) message.data = notice;
     }
-    form.addEventListener("input", preview);
+    for (const control of [amount, category, bill]) control.addEventListener("input", preview);
     preview();
+    amount.focus({preventScroll:true});
     if (old) form.append(btn("Xóa giao dịch", "btn-text", () => {
       if (confirm("Xóa giao dịch này" + (transfer ? " ở cả hai sổ" : "") + "?")) {
         commit(next => { next.entries = next.entries.filter(e => e.id !== id); });
