@@ -61,7 +61,8 @@ async function run(page) {
     await row(name).getByText("Chi tiết").click();
     await main.getByRole("button", { name: "Sửa", exact: true }).click();
     await main.locator("form [data-money]").waitFor();
-    await header("reports");
+    assert.equal(await page.locator(".header-actions").isVisible(), false);
+    await page.locator("header [data-route=reports]").dispatchEvent("click");
     await main.locator(".rp-summary").waitFor();
     await header("reports");
     await main.locator("form [data-money]").waitFor();

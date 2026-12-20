@@ -19,6 +19,7 @@ module.exports = async function kpi(page) {
     return page.evaluate(() => navigator.clipboard.readText());
   };
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await tap("header [data-workspace-back]");
   await tap('header [data-route="reports"]');
   await track();
   const edit = async amount => {

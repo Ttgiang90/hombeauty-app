@@ -138,6 +138,7 @@ async function run(page) {
   await main.getByLabel("Giờ hẹn").fill("14:30");
   await shot("booking");
   page.once("dialog", dialog => dialog.accept());
+  await page.click("header [data-workspace-back]");
   await page.click("header [data-route=reports]");
   await main.locator('[data-tab="3"]').click();
   await main.locator('[data-metric="loyal"]').waitFor();

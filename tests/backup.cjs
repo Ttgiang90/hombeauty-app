@@ -137,7 +137,7 @@ server.listen(0, "127.0.0.1", async () => {
     assert.match(download.suggestedFilename(), /^hombeauty-backup-\d{8}-\d{6}\.json$/);
     const backup = JSON.parse(fs.readFileSync(await download.path()));
     assert.deepEqual([backup.appId, backup.backupVersion, backup.dbVersion, backup.appVersion],
-      ["hombeauty", 1, 2, "0.9.12-dev"]);
+      ["hombeauty", 1, 2, "0.9.13-dev"]);
     assert.deepEqual(backup.data, expected);
     assert.deepEqual(await page.evaluate(() => window.dump()), expected);
 

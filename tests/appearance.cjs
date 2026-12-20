@@ -190,6 +190,7 @@ async function run(browser) {
     await page.locator("select").waitFor();
     await layout(page, "expense " + scheme);
     await capture("expense-" + scheme);
+  await page.click("header [data-workspace-back]");
     await page.click("header [data-route=reports]");
     await page.locator(".rp-summary").waitFor();
     await layout(page, "reports " + scheme);
@@ -197,6 +198,7 @@ async function run(browser) {
     await page.click(".ledger-kpi");
     await page.locator(".rp-kpi").waitFor();
     await layout(page, "KPI " + scheme);
+  await page.click("header [data-workspace-back]");
     await page.click("header [data-route=more]");
     await layout(page, "more " + scheme);
     await page.click('main [data-route="restore"]');

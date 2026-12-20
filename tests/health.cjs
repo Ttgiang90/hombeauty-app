@@ -49,6 +49,7 @@ async function run(page) {
   const click = name => main.getByRole("button", { name, exact: true }).click();
   const title = async text => {
     assert.equal(await page.locator("[data-workspace-back]").count(), Number(!!text));
+    assert.equal(await page.locator(".header-actions").isVisible(), !text);
     assert.equal(await page.locator("header .brand").isVisible(), !text);
     assert.equal(await page.locator("#header-date").isVisible(), !text);
     if (text) {
@@ -107,6 +108,31 @@ async function run(page) {
       await main.getByText("1 KH").waitFor();
       await search.fill("");
       await main.getByText("2 KH").waitFor();
+      await click("Bộ lọc");
+      const order = main.getByLabel("Sắp xếp");
+      const metrics = main.locator(".customer-metric");
+      assert.equal(await order.inputValue(),"recent");
+      await order.selectOption("spent");
+      await metrics.first().waitFor();
+      // Refunded service nets to zero, package sale counts once, redemption is a visit.
+      assert.deepEqual(await metrics.allInnerTexts(), ["1.400.000 ₫","150.000 ₫"]);
+      await order.selectOption("visits");
+      await metrics.filter({hasText:"3 lượt"}).waitFor();
+      assert.deepEqual(await metrics.allInnerTexts(), ["3 lượt","1 lượt"]);
+      await search.fill("S102");
+      await main.getByText("1 KH").waitFor();
+      assert.deepEqual(await metrics.allInnerTexts(), ["1 lượt"]);
+      await search.fill("");
+      await main.getByText("2 KH").waitFor();
+      await main.getByLabel("Còn gói").check();
+      await main.getByText("1 KH").waitFor();
+      assert.deepEqual(await metrics.allInnerTexts(), ["3 lượt"]);
+      await click("Xóa lọc");
+      await order.selectOption("name");
+      await main.getByText("2 KH").waitFor();
+      assert.equal(await metrics.count(),0);
+      await click("Xóa lọc");
+      await click("Bộ lọc");
     }
     await shot(route);
   }
@@ -114,9 +140,10 @@ async function run(page) {
   await main.locator("form").waitFor();
   await title("Bán gói");
   await shot("sale");
-  await settings();
+  // Keep testing saved navigation state when a route is requested programmatically.
+  await page.locator(".header-actions [data-route=more]").dispatchEvent("click");
   await main.locator("[data-route=backup]").click();
-  await reports();
+  await page.locator(".header-actions [data-route=reports]").dispatchEvent("click");
   await title("");
   await reports();
   await title("Sao lưu dữ liệu");
@@ -132,7 +159,7 @@ async function run(page) {
   await shot("kpi-empty");
   assert.deepEqual(await snapshot(page), original);
   await click("Đặt mục tiêu");
-  await reports();
+  await page.locator(".header-actions [data-route=reports]").dispatchEvent("click");
   await reports();
   await main.locator(".rp-kpi form").waitFor();
   await page.fill(".rp-kpi input", "18000000");
@@ -160,7 +187,7 @@ async function run(page) {
   await title("Cẩm nang");
   await main.locator("summary").nth(4).click();
   await shot("guide");
-  await settings();
+  await page.locator(".header-actions [data-route=more]").dispatchEvent("click");
   await settings();
   await title("Cẩm nang");
   assert.equal(await main.locator("details").nth(4).evaluate(topic => topic.open), true);
@@ -174,7 +201,7 @@ async function run(page) {
   await page.goBack();
   await page.waitForFunction(() => history.state?.depth === 3);
   dismiss();
-  await settings();
+  await nav("calendar");
   assert.equal(await rate.inputValue(), "15");
   assert.deepEqual(await snapshot(page), before);
   await main.getByLabel("Khoản chi").fill("Thuê TEST");

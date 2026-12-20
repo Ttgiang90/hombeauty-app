@@ -579,7 +579,7 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 
 /* The anchor stays with its view. Only the live control is mounted in the shell. */
 [data-workspace-title], #context-bar:empty,
-.app-header:has(#context-bar:not(:empty)) > .brand,
+.app-header:has(#context-bar:not(:empty)) > :is(.brand,.header-actions),
 :is(.screen-heading, .assistant-title):has(> [data-workspace-title]:only-child) { display: none; }
 #context-bar { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 0; }
 #context-bar button { flex: none; background: transparent; }
@@ -726,7 +726,7 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 .fund-hero > strong { color:var(--primary-dark); font-size:clamp(22px,7vw,32px); }
 .personal input[type=checkbox] { width:24px; height:24px; }
 
-/* Keep all three header actions at the native touch size. */
+/* Keep header actions at the native touch size. */
 .app-header .brand { flex:1; }
 .brand-copy { display:flex; flex:1; min-width:0; align-items:center; gap:6px; }
 @media (max-width: 470px) {
@@ -770,10 +770,11 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 article.appointment-row { cursor:pointer; }
 .wallet { --transfer:#7043a6; --transfer-soft:#f1eafe; }
 [data-mode=dark] .wallet { --transfer:#d6baff; --transfer-soft:#39294f; }
-.wallet-tabs { padding:3px; background:var(--surface-secondary); border-radius:var(--radius-lg); gap:2px; }
-.wallet-tabs .btn { flex:1; font-size:14px; border:none; }
-.wallet-tabs [aria-pressed=false] { background:transparent; color:var(--text-secondary); }
-.wallet-actions .btn { flex-direction:column; gap:2px; padding:5px 2px; font-size:14px; }
+.customer-metric { max-width:46%; overflow-wrap:anywhere; text-align:right; color:var(--primary-dark); font-variant-numeric:tabular-nums; }
+.wallet-balance { border-top:1px solid var(--border); padding-top:8px; }
+.wallet .fund-fromStore .icon { width:20px; height:20px; }
+.personal .fund-hero { gap:6px; }
+.personal .fund-hero .btn { font-size:14px; }
 .wallet .fund-expense { color:var(--expense); --tint:var(--expense-soft); }
 .wallet .fund-income { color:var(--income); --tint:var(--income-soft); }
 .wallet :is(.fund-fromStore,.fund-toStore) { color:var(--transfer); --tint:var(--transfer-soft); }
@@ -783,8 +784,10 @@ article.appointment-row { cursor:pointer; }
 .personal .card h3 { font-size:16px; }
 .personal progress { width:100%; height:10px; accent-color:var(--primary); }
 .fund-warning { color:var(--warning); background:var(--warning-soft); border-radius:var(--radius-md); padding:10px; }
-.personal .fund-fold { display:block; padding:0 14px; }
-.fund-fold > summary { cursor:pointer; padding:14px 0; color:var(--primary-dark); font-weight:600; }
+.personal .wallet-settings { padding-block:0; gap:0; }
+.fund-fold + .fund-fold { border-top:1px solid var(--border); }
+.fund-fold > summary { cursor:pointer; padding:11px 0; color:var(--primary-dark); font-weight:600; }
+.fund-fold > summary small { display:block; margin-left:18px; font-weight:400; }
 .personal .fund-fold > :not(summary) { margin-bottom:12px; }
 .fund-fold > .btn { width:100%; }
 .fund-quick { display:flex; gap:6px; flex-wrap:wrap; }
@@ -795,16 +798,19 @@ article.appointment-row { cursor:pointer; }
 }
 .wallet-entry .entry-estimate {
   display:grid; grid-template-rows:20px 24px minmax(0,1fr);
-  height:64px; line-height:20px; font-size:14px; overflow-anchor:none;
+  height:44px; line-height:20px; font-size:14px; overflow-anchor:none;
 }
-.wallet-entry .entry-estimate.with-limits { height:84px; }
+.wallet-entry .entry-estimate.with-limits { height:64px; }
+.entry-estimate:not(.with-limits):has(.entry-warning:not(:empty)) strong { display:none; }
+.personal .wallet-entry { gap:7px; }
+.personal .wallet-breakdown summary { min-height:44px; line-height:44px; cursor:pointer; }
 .entry-estimate strong { line-height:24px; font-size:16px; font-variant-numeric:tabular-nums; }
 .entry-estimate .entry-warning { margin:0; color:var(--warning); overflow-y:auto; line-height:20px; }
 .personal .amount-input { font-size:24px; font-weight:650; }
-.wallet-period { display:flex; align-items:center; justify-content:space-between; }
-.wallet-period select[name] { width:88px; }
-.wallet-period .compact-day { flex:1; justify-content:center; text-align:center; gap:0; }
-.wallet-period .entry-day { font-size:14px; }
+.wallet-period.rp-row { gap:0; padding:0; display:flex; align-items:center; justify-content:space-between; }
+.wallet-period select[name] { width:82px; padding-inline:3px; }
+.wallet-period .compact-day { min-width:0; flex:1; justify-content:center; text-align:center; gap:0; }
+.wallet-period .compact-day .entry-day { font-size:14px; }
 .wallet-period button { padding:0; width:44px; flex:none; }
 .fund-sums .fund-line { display:grid; gap:2px; }
 .fund-sums .fund-line:first-child { color:var(--income); }

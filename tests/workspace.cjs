@@ -46,7 +46,7 @@ async function checkMenu(page) {
   assert.equal(await menu.locator("[data-route=add], [data-route=goals]").count(), 0);
   const about = menu.locator(".app-version");
   assert.deepEqual(await about.locator("strong, span:not(.brand), small").allTextContents(),
-    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.9.12-dev"]);
+    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.9.13-dev"]);
   assert.doesNotMatch(await about.innerText(), /Hôm Beauty/);
   assert.match(await about.locator(".brand").evaluate(n => getComputedStyle(n, "::before").maskImage), /hom-beauty.png/);
 
@@ -224,7 +224,9 @@ async function run(browser) {
   assert.equal(await page.inputValue("[name=kpiMonth]"), "2026-11");
   await main.locator(".rp-kpi").waitFor();
   // Preserve a business boundary below the two Settings entries.
-  await page.tap("header [data-route=more]");
+  // Exercise nested resume independently of the hidden root shortcuts.
+  assert.equal(await page.locator(".header-actions").isVisible(), false);
+  await page.locator("header [data-route=more]").dispatchEvent("click");
   await page.tap("main [data-route=settings]");
   assert.deepEqual(await page.evaluate(() => history.state), {workspace:true, depth:3});
   await page.goBack();
@@ -243,7 +245,7 @@ async function run(browser) {
   await page.click("[data-action=next]");
   assert.equal(await page.inputValue("[name=kpiMonth]"), "2026-01");
   await page.click("[data-action=back]");
-  await page.click("header [data-route=reports]");
+  await page.locator("header [data-route=reports]").dispatchEvent("click");
   await page.selectOption("[name=period]", "week");
   await page.click("[data-action=compare]");
   await page.click("header [data-route=more]");
@@ -451,7 +453,7 @@ async function run(browser) {
   await settings();
   await page.uncheck("#show-name");
   assert.equal(await page.locator("header .brand-name").isVisible(), false);
-  const gear = await page.locator("header [data-route=more]").boundingBox();
+  const gear = await page.locator("header [data-workspace-back]").boundingBox();
   assert.ok(gear.width >= 44 && gear.height >= 44 && gear.x + gear.width <= 320);
   await click("Khôi phục mặc định");
   assert.equal(await page.innerText("header .brand-name"), "Hôm Beauty");

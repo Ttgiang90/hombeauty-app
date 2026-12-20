@@ -96,7 +96,7 @@ async function run(browser) {
   await page.locator("#update-button").waitFor({ timeout: 45000 });
   await Promise.all([page.waitForEvent("load", { timeout: 45000 }), page.click("#update-button")]);
   assert.equal(await page.evaluate(() => performance.getEntriesByType("navigation")[0].type), "reload");
-  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.9.12-dev");
+  assert.equal(await page.evaluate(async () => (await import("/js/config.js")).CONFIG.APP_VERSION), "0.9.13-dev");
   await page.context().setOffline(true);
   await page.reload();
   assert.deepEqual(await page.evaluate(() => caches.keys()), [currentCache]);
@@ -397,6 +397,8 @@ async function run(browser) {
   await main.getByText(/File không hợp lệ/).waitFor();
   assert.equal(await dump(),beforeValidation);
   await quickCustomers(page);
+  await nav("calendar");
+  await main.locator(".month-summary").waitFor();
   await require("./financial-reports.cjs")(page);
   await require("./service-reports.cjs")(page);
   await require("./customer-reports.cjs")(page);
