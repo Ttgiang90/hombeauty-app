@@ -29,7 +29,7 @@
   --shadow-md: 0 4px 16px rgb(15 20 18 / 12%);
 
   --header-height: 48px;
-  --nav-height: 66px;
+  --nav-height: 56px;
   --app-max-width: 768px;
 
   --safe-top: env(safe-area-inset-top, 0px);
@@ -347,7 +347,7 @@ textarea:focus,
   );
 
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 
   align-items: center;
 
