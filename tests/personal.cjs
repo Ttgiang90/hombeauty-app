@@ -87,6 +87,7 @@ server.listen(0, "127.0.0.1", async () => {
     assert.equal(await page.locator(".wallet [data-money]").getAttribute("inputmode"),"numeric");
     await page.getByText("Còn được chi sau khi lưu").waitFor();
     await click("Lưu");
+    await page.locator(".wallet .fund-hero").waitFor();
     assert(await page.locator("header .brand").isVisible());
     assert(await page.locator(".header-actions").isVisible());
     assert.equal(await page.locator(".wallet-tabs").count(), 0);
