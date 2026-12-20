@@ -254,7 +254,7 @@ export function createCustomerService(
         new Error("Không thể lưu khách hàng")
       );
 
-      function save(previous, records) {
+      function save(previous) {
         try {
           if (id && !previous) {
             fail("Không tìm thấy khách hàng");
@@ -280,12 +280,6 @@ export function createCustomerService(
             previous
           );
 
-          const key = value => digits(value).replace(/^84(?=\d{9}$)/, "0");
-          const phone = key(result.phone);
-          if (phone && phone !== key(previous?.phone) &&
-              records.some(c => !c.deletedAt && c.id !== id && key(c.phone) === phone)) {
-            fail("Số điện thoại đã có trong hồ sơ khác. Vui lòng kiểm tra lại.");
-          }
           if (previous) {
             store.put(result);
           } else {
@@ -313,9 +307,26 @@ export function createCustomerService(
         }
       }
 
-      store.getAll().onsuccess = ({ target }) => {
-        save(id ? target.result.find(c => c.id === id) : null, target.result);
-      };
+      function checkPhone(previous) {
+        const key = value => digits(value).replace(/^84(?=\d{9,10}$)/, "0");
+        const phone = key(input.phone);
+        if (!phone || phone === key(previous?.phone)) return save(previous);
+        // Historic phones retain their formatting. Compare index keys under
+        // the write lock and only read profiles with matching digits.
+        const request = store.index("phone").openKeyCursor();
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) return save(previous);
+          if (cursor.primaryKey === id || key(cursor.key) !== phone) return cursor.continue();
+          store.get(cursor.primaryKey).onsuccess = ({ target }) => {
+            if (target.result.deletedAt) return cursor.continue();
+            failure = new ValidationError("Số điện thoại đã có trong hồ sơ khác. Vui lòng kiểm tra lại.");
+            tx.abort();
+          };
+        };
+      }
+      if (id) store.get(id).onsuccess = ({ target }) => checkPhone(target.result);
+      else checkPhone(null);
     });
   }
 
