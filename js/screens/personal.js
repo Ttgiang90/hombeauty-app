@@ -175,7 +175,7 @@ export function renderPersonal(main, navigate, toast, options, sync) {
         apply(next);
         const stats = overview(next, date.value);
         warning.textContent = stats.warnings.join(" • ");
-        if (stats.available === 0) warning.append(" · Không còn tiền chi linh hoạt");
+        if (stats.available === 0) warning.append((warning.textContent ? " · " : "") + "Không còn tiền chi linh hoạt");
       } catch (e) { warning.textContent = e.message; }
     }
     form.addEventListener("input", preview);
@@ -259,12 +259,40 @@ export function renderPersonal(main, navigate, toast, options, sync) {
     }));
     const categories = panel("Danh mục");
     for (const type of ["expense", "income"]) {
-      categories.append(el("p", "", labels[type] + " · " + book[type].join(", ")),
-        action(type === "expense" ? "Thêm nhóm chi" : "Thêm nhóm thu", () => {
-          const name = input("text");
-          name.maxLength = 80;
-          editor("Thêm danh mục", next => next[type].push(name.value.trim())).append(field("Tên danh mục", name));
-        }));
+      const choices = select(book[type].map(c => [c, c]));
+      const edit = previous => {
+        const name = input("text", previous ?? "");
+        name.maxLength = 80;
+        name.required = true;
+        const form = editor(previous ? "Sửa danh mục" : "Thêm danh mục", next => {
+          const value = name.value.trim();
+          if (next[type].some(c => c !== previous && c.toLowerCase() === value.toLowerCase())) {
+            throw Error("Tên danh mục đã có");
+          }
+          if (!previous) return next[type].push(value);
+          next[type][next[type].indexOf(previous)] = value;
+          for (const row of next.entries) {
+            if (row.kind === type && row.category === previous) row.category = value;
+          }
+          if (type === "expense") for (const plan of Object.values(next.plans)) {
+            for (const limit of plan.limits) if (limit.category === previous) limit.category = value;
+          }
+        });
+        form.append(field("Tên danh mục", name));
+        if (previous) {
+          form.append(el("p", "form-hint", "Tên mới cũng hiển thị trong lịch sử cá nhân và hạn mức."));
+          const used = book.entries.some(e => e.kind === type && e.category === previous) ||
+            (type === "expense" && Object.values(book.plans).some(p => p.limits.some(l => l.category === previous)));
+          if (!used && book[type].length > 1) form.append(btn("Xóa danh mục", "btn-text", () => {
+            if (confirm("Xóa danh mục " + previous + "?")) commit(next => {
+              next[type] = next[type].filter(c => c !== previous);
+            });
+          }));
+        }
+      };
+      categories.append(field(labels[type], choices), group(
+        action(type === "expense" ? "Thêm nhóm chi" : "Thêm nhóm thu", () => edit()),
+        action("Sửa tên", () => edit(choices.value))));
     }
     const bills = panel("Khoản cần thanh toán");
     bills.append(el("p", "form-hint", "Chỉ ghi chi khi thanh toán. Có thể liên kết khoản này khi sửa giao dịch."));

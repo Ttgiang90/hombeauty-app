@@ -760,10 +760,13 @@ export async function renderLedger(
 
     root.append(detail);
     loadPersonal().then(({ value }) => {
-      for (const row of transfers(value, selected)) {
+      if (!root.isConnected) return;
+      const moved = transfers(value, selected);
+      if (moved.length && !records.length) detail.querySelector(".text-center")?.remove();
+      for (const row of moved) {
         detail.append(el("p", "card", "Chuyển nội bộ · " + labels[row.kind] + " · " + formatMoney(-signed(row))));
       }
-    }).catch(() => toast("Không đọc được chuyển quỹ", true));
+    }).catch(() => { if (root.isConnected) toast("Không đọc được chuyển quỹ", true); });
 
   } catch {
     if (!root.isConnected) return;

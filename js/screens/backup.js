@@ -89,6 +89,7 @@ export function renderBackup(main) {
         <strong class="text-primary" data-status></strong>
         <p>Lần gần nhất · <span data-time></span></p>
         <p role="status"></p>
+        <small>File chứa cả dữ liệu cửa hàng và sổ cá nhân nếu đã thiết lập. Hãy lưu ở nơi riêng tư.</small>
         <button class="btn btn-primary">Tạo bản sao lưu JSON</button>
         <button class="btn btn-secondary" hidden>Hủy</button>
         <div data-rescue hidden>

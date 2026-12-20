@@ -1,3 +1,4 @@
+import { personalKey } from "./personal.js";
 import { sameJson } from "../utils.js";
 import { CONFIG } from "../config.js";
 import { restoreWriter, openDB, rotateSession, writeFailure } from "../db.js";
@@ -106,6 +107,10 @@ export async function prepareRestore(file, provider = openDB) {
   const db = await provider();
   const {restoreSnapshots:previous, ...expected} = await readBackupData(() => db, true);
   const changed = !matches(expected, envelope.data);
+  if (expected.settings.some(row => row.key === personalKey) &&
+      !envelope.data.settings.some(row => row.key === personalKey)) {
+    info.warnings.push("File không có sổ cá nhân. Khôi phục sẽ xóa sổ cá nhân hiện tại.");
+  }
   // Keep the validated payload private and unchanged until the writer has
   // compared it with the live stores under the lock. Never hash inside IDB.
   const createdAt = new Date().toISOString();

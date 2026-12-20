@@ -62,8 +62,9 @@ export function createAppointmentService(databaseProvider = openDB) {
 
   function write(action, id, input) {
     const stores = ["appointments"];
+    if (input.plannedCardId || action === "update") stores.push("cards", "cardUsages");
     if (action !== "create") stores.push("transactions");
-    if (action !== "cancel") stores.push("cards", "cardUsages", "customers", "services", "serviceGroups", "serviceVariants");
+    if (action !== "cancel") stores.push("customers", "services", "serviceGroups", "serviceVariants");
     return atomic(stores, ["appointments"], (tx, data) => {
       let old = null;
       if (action !== "create") {

@@ -1,5 +1,5 @@
 import { openDB, getById, guarded, writeFailure } from "../db.js";
-import { nextRevision, today } from "../utils.js";
+import { nextRevision, today, formatMoney } from "../utils.js";
 import { validateDate, validateMoney, validateId, validateRequiredText } from "../validation.js";
 
 export const personalKey = "personalFinanceV1";
@@ -53,10 +53,12 @@ export function validatePersonal(row) {
     }
   }
   unique(book.bills.map(b => b.id));
+  let commitments = 0n;
   for (const b of book.bills) {
     validateId(b.id);
     name(b.name);
     validateMoney(b.amount);
+    commitments += BigInt(b.amount);
     monthKey(b.start);
     check(typeof b.repeat === "boolean");
     if (b.end != null) {
@@ -64,6 +66,7 @@ export function validatePersonal(row) {
       check(b.end > b.start);
     }
   }
+  check(commitments <= BigInt(Number.MAX_SAFE_INTEGER));
   unique(book.entries.map(e => e.id));
   const paid = new Set();
   let magnitude = BigInt(book.opening ?? 0);
@@ -109,8 +112,10 @@ export function overview(book, day = today()) {
   const days = end.getUTCDate() - Number(day.slice(-2)) + 1;
   const warnings = [];
   function warn(label, amount, cap) {
-    if (amount >= cap * 0.9) warnings.push(label + (amount > cap ? " · Vượt hạn mức" :
-      amount === cap ? " · Đã hết hạn mức" : " · Đã dùng ít nhất 90%"));
+    if (amount < cap * 0.9) return;
+    const status = amount > cap ? "Vượt hạn mức " + formatMoney(amount - cap) :
+      amount === cap ? "Đã hết hạn mức" : "Còn " + formatMoney(cap - amount) + " · Đã dùng ít nhất 90%";
+    warnings.push(label + " · " + status);
   }
   warn("Ngân sách", spent, plan.budget);
   for (const l of plan.limits) warn(l.category, totals(rows.filter(e => e.category === l.category), "expense"), l.amount);
