@@ -1,3 +1,4 @@
+import { renderPersonal, spacePicker } from "./screens/personal.js";
 import { renderAssistant } from "./screens/assistant.js";
 import { mountIdentity } from "./identity.js";
 import { icon } from "./icons.js";
@@ -226,6 +227,8 @@ function updateHeader() {
       <button type="button" data-quick-finance="expense">${icon("expense")}Ghi chi</button>`;
   }
 
+  actions.querySelector(".space-picker")?.remove();
+  if (state.route === "calendar") actions.prepend(spacePicker("calendar", navigate));
   actions.hidden =
     state.route !== "calendar";
 }
@@ -257,7 +260,7 @@ function navigate(route, options = null) {
     "assistant",
     "appointments", "book",
     "cards", "use-card", "card-detail", "sell-card",
-    "calendar",
+    "calendar", "personal",
     "customers",
     "reports",
     "more",
@@ -320,7 +323,7 @@ function navigate(route, options = null) {
 
 function activeTab(route, options) {
   if (healthRoutes.includes(route)) return "reports";
-  if (route === "kpi") return "calendar";
+  if (route === "kpi" || route === "personal") return "calendar";
   if (route === "book") return options?.customerId ? "customers" : "appointments";
   if (route === "appointments" || options?.appointment) return "appointments";
   if (route === "income" || route === "expense") {
@@ -567,6 +570,10 @@ function render(options) {
       leaveGuard = renderAssistant(main, options, toast, () => syncHistory());
       break;
 
+    case "personal":
+      leaveGuard = renderPersonal(main, navigate, toast, options, syncHistory);
+      break;
+
     case "calendar":
       ready = renderLedger(
         main,
@@ -718,6 +725,7 @@ function workspaceDepth() {
 }
 
 function screenDepth() {
+  if (state.route === "personal") return leaveGuard?.depth ?? 1;
   if (state.route === "assistant") return leaveGuard?.depth ?? 0;
   if (state.route === "reports" || healthRoutes.includes(state.route)) return (resume?.depth ?? 0) + 1;
   if (state.route === "kpi") return 1 + Number(!!main.querySelector(".rp-kpi form"));

@@ -1,3 +1,4 @@
+import { loadPersonal, transfers, signed, labels } from "../services/personal.js";
 import { rankStores, requestRankState } from "../services/rank-settings.js";
 import { customerRanks } from "../services/ranks.js";
 import { editableCustomer } from "./customer-editor.js";
@@ -758,6 +759,11 @@ export async function renderLedger(
     }
 
     root.append(detail);
+    loadPersonal().then(({ value }) => {
+      for (const row of transfers(value, selected)) {
+        detail.append(el("p", "card", "Chuyển nội bộ · " + labels[row.kind] + " · " + formatMoney(-signed(row))));
+      }
+    }).catch(() => toast("Không đọc được chuyển quỹ", true));
 
   } catch {
     if (!root.isConnected) return;

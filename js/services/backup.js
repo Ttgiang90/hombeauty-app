@@ -1,3 +1,4 @@
+import { personalKey, validatePersonal } from "./personal.js";
 import { rankKey, validateRankRow } from "./ranks.js";
 import { sharedKey, isPlanKey, validatePlan } from "../plan.js";
 import { assistantKey } from "../assistant.js";
@@ -91,6 +92,8 @@ export async function createRescue() {
 // Preserve the exact historic input until a library exists. Preferences and
 // the receipt itself remain excluded. Only the saved content affects the hash.
 export function businessDigest({settings, ...business}) {
+  const personal = settings?.find(row => row.key === personalKey);
+  if (personal) business[personalKey] = validatePersonal(personal);
   const rank = settings?.find(row => row.key === rankKey);
   if (rank) business[rankKey] = validateRankRow(rank).value;
   const library = settings?.find(row => row.key === assistantKey);

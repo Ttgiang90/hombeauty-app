@@ -308,7 +308,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
     }
     if (row.status !== "pending" || row.transactionId) return;
     const onBack = () => navigate("appointments", { ...options, date, weekly });
-    root.append(btn("Ghi thu", "btn-primary", () => navigate("income", {
+    root.append(btn(row.plannedCardId ? "Ghi thu không dùng gói" : "Ghi thu", "btn-primary", () => navigate("income", {
       appointment: row, returnRoute: "appointments", initialDate: row.businessDate, initialCustomerId: row.customerId, onBack
     })));
     load(Promise.all([cards.listCards(row.businessDate), listCustomers()]), (list, customers) => {
@@ -320,9 +320,6 @@ export function renderAppointments(main, route, options, navigate, toast) {
         box.after(btn("Dùng gói đã đặt · " + serviceLabel(preferred) + " · Còn " +
           preferred.remainingSessions + " lượt", "btn-primary btn-block", () =>
           navigate("use-card", { id: preferred.id, appointment: row, onBack, ownerId: row.customerId })));
-        for (const button of root.querySelectorAll("button")) {
-          if (button.textContent === "Ghi thu") button.textContent = "Ghi thu không dùng gói";
-        }
       } else if (row.plannedCardId) {
         box.after(el("p", "text-primary", "Gói đã đặt không còn khả dụng."));
       }
@@ -414,21 +411,23 @@ export function renderAppointments(main, route, options, navigate, toast) {
       const packageField = field("Sử dụng gói · Chọn thêm dịch vụ ngoài gói bên dưới", packageSelect);
       chosen.before(packageField);
       let generation = 0;
-      async function packages(preselect = packageSelect.value) {
+      let selectedPackage = row?.plannedCardId || "";
+      packageSelect.onchange = () => { selectedPackage = packageSelect.value; };
+      async function packages() {
+        const preselect = selectedPackage;
         const request = ++generation;
         packageField.hidden = true;
         packageSelect.replaceChildren(new Option("Không dùng gói", ""));
         if (!customer() || !day.value) return;
         try {
-          const list = await cards.listCards(day.value);
+          const list = await cards.listCustomerCards(customer(), day.value);
           if (request !== generation) return;
           for (const card of list) {
             if (card.customerId === customer() && card.purchaseDate <= day.value && card.effectiveStatus === "active") {
               packageSelect.add(new Option(serviceLabel(card) + " · Còn " + card.remainingSessions + " lượt", card.id));
             }
           }
-          if (preselect && !list.some(c => c.id === preselect && c.customerId === customer() &&
-              c.purchaseDate <= day.value && c.effectiveStatus === "active")) {
+          if (preselect && !Array.from(packageSelect.options).some(o => o.value === preselect)) {
             packageSelect.add(new Option("Gói không khả dụng · Vui lòng chọn lại", preselect));
           }
           packageSelect.value = preselect || "";
@@ -437,9 +436,9 @@ export function renderAppointments(main, route, options, navigate, toast) {
           if (request === generation) toast("Không tải được gói dịch vụ", true);
         }
       }
-      form.addEventListener("change", e => { if (e.target === form) packages(""); });
+      form.addEventListener("change", e => { if (e.target === form) { selectedPackage = ""; packages(); } });
       day.addEventListener("change", () => packages());
-      packages(row?.plannedCardId);
+      packages();
       const services = [...(row?.plannedServices || [])];
       function refresh() {
         chosen.replaceChildren();
@@ -468,7 +467,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
       form.oninput = form.onchange = () => { dirty = true; };
       form.onsubmit = event => {
         event.preventDefault();
-        const values = { operationId, plannedCardId: packageSelect.value || null,
+        const values = { operationId, plannedCardId: selectedPackage || null,
           customerId: customer(), guestName: customer() ? null : guest.value,
           businessDate: day.value, startTime: time.value, note: note.value,
           plannedServices: services.map(({ serviceId, variantId }) => ({ serviceId, variantId }))
