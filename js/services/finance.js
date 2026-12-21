@@ -1,3 +1,4 @@
+import { applyBenefits } from "./benefits.js";
 import { syncAppointment } from "./appointment-link.js";
 /**
  * HÔM BEAUTY APP
@@ -302,6 +303,27 @@ export function createFinanceWriter(
   return { atomic, audit, buildItem, serviceSnapshot };
 }
 
+// A supplement is attached to a performed service, never a second sale of it.
+// Keep its own description and entitlement ID on the immutable invoice line.
+export function appendGiftLines(items, gifts, record, catalog, buildItem) {
+  const base = items.find(i=>i.cardUsageId || i.allocatedRevenue>0);
+  for (const gift of gifts ?? []) {
+    const quantity = gift.id===record.giftId ? 1 : gift.immediate;
+    let line;
+    if (gift.extra) {
+      if (!base) fail("Chọn dịch vụ có phí hoặc gói đã trả trước.");
+      line = { id:createId(), transactionId:record.id, groupId:base.groupId,
+        groupNameSnapshot:base.groupNameSnapshot, serviceId:base.serviceId,
+        serviceNameSnapshot:gift.serviceNameSnapshot, variantId:null, variantNameSnapshot:null,
+        quantity, unitPrice:0, lineTotal:0, allocatedRevenue:0, cardUsageId:null,
+        createdAt:record.updatedAt, updatedAt:record.updatedAt, deletedAt:null, giftSupplement:true };
+    } else {
+      line = buildItem({serviceId:gift.serviceId,quantity,unitPrice:0},catalog,record.id,record.updatedAt);
+    }
+    items.push({...line, giftSession:true, giftId:gift.id, position:items.length});
+  }
+}
+
 export function createFinanceService(
   databaseProvider = openDB
 ) {
@@ -321,7 +343,7 @@ export function createFinanceService(
 
     if (
       !Array.isArray(input.items) ||
-      !input.items.length
+      (!input.items.length && !input.giftId && !input.grant?.immediate)
     ) {
       fail("Vui lòng chọn dịch vụ");
     }
@@ -332,7 +354,9 @@ export function createFinanceService(
         "services",
         "serviceVariants",
         "customers",
-        ...(input.appointmentId == null ? [] : ["appointments", "transactions"])
+        ...(input.appointmentId == null ? [] : ["appointments"]),
+        ...(input.appointmentId || input.giftId || input.grant ? ["transactions"] : []),
+        ...(input.giftId || input.grant ? ["settings","cards"] : [])
       ],
       [
         "transactions",
@@ -399,6 +423,8 @@ export function createFinanceService(
           deletedAt: null
         };
 
+        const gifts = applyBenefits(tx,catalog,transaction,input);
+        appendGiftLines(items,gifts,transaction,catalog,buildItem);
         syncAppointment(tx, catalog, audit, "create", transaction, input);
         tx.objectStore("transactions")
           .add(transaction);

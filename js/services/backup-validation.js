@@ -1,3 +1,4 @@
+import { benefits, validateBenefits } from "./benefits.js";
 import { personalKey, validatePersonal } from "./personal.js";
 import { rankKey, validateRankRow } from "./ranks.js";
 import { isPlanKey, validatePlan } from "../plan.js";
@@ -142,6 +143,8 @@ export function validateRecords(data) {
     if (row.key === "catalogSeedV1") validateBoolean(row.value);
     if (row.key === "installationId") validateId(row.value);
   });
+  validateBenefits(data);
+  const giftIndex = new Map(benefits(data).gifts.map(g=>[g.id,g]));
   const byTx = new Map();
   const line = (row, legacyAudit = false) => {
     service(row); text(row.groupNameSnapshot);
@@ -155,6 +158,11 @@ export function validateRecords(data) {
     const tx = link("transactions", row.transactionId);
     assert(tx.type !== "refund");
     line(row);
+    if (row.giftSupplement != null || row.giftId != null) assert(row.giftSession === true);
+    if (row.giftSession != null) {
+      assert(row.giftSession === true && (tx.giftId || tx.issuedGiftId) &&
+        row.unitPrice === 0 && row.allocatedRevenue === 0);
+    }
     if (row.cardUsageId != null) assert(link("cardUsages",row.cardUsageId).transactionId === tx.id);
     if (active(row)) {
       if (!byTx.has(tx.id)) byTx.set(tx.id, []);
@@ -371,6 +379,18 @@ export function validateRecords(data) {
     assert(row.relatedTransactionId == null);
     money(row.subtotal);
     const items = lines(row.id);
+    const expected = new Map();
+    if (row.giftId) expected.set(row.giftId,1);
+    const issued = giftIndex.get(row.issuedGiftId);
+    if (issued?.immediate) expected.set(issued.id,issued.immediate);
+    for (const item of items.filter(i=>i.giftSession)) {
+      const gift = giftIndex.get(item.giftId);
+      assert(gift && expected.get(item.giftId) === item.quantity && !item.cardUsageId &&
+        !item.isUpgradeSurcharge && Boolean(item.giftSupplement) === gift.extra &&
+        (gift.extra || item.serviceId === gift.serviceId), "Dòng sử dụng quà không khớp");
+      expected.delete(item.giftId);
+    }
+    assert(!expected.size,"Thiếu dòng sử dụng quà");
     assert(items.length && items.every((item,i) => item.position === i));
     assert(sum(items.map(i => i.lineTotal)) === BigInt(row.subtotal), "Tổng giá các dòng không khớp");
     assert(sum(items.map(i => i.allocatedRevenue)) === BigInt(row.receivedAmount), "Tổng phân bổ khác thực thu");

@@ -16,9 +16,26 @@ export const cardFields = [
   "Đã dùng", "Còn lại", "Ngày mua", "Hạn sử dụng", "Trạng thái", "Lịch sử sử dụng"
 ].map(label => [label, "{" + label.toLowerCase() + "}"]);
 
+export const careFields = ["Tên khách","Quyền lợi","Dịch vụ","Còn lại","Hạn sử dụng"]
+  .map(label=>[label,"{"+label.toLowerCase()+"}"]);
+export const careIds = ["aftercare","gift","expiry"];
+export function careText(text,card,name) {
+  validateTemplate(text,false,true);
+  const values = [name,card.name || card.serviceNameSnapshot,card.serviceNameSnapshot,
+    String(card.remainingSessions),card.expiryDate ? formatDate(card.expiryDate) : "Không giới hạn"];
+  const byToken = new Map(careFields.map(([,key],i)=>[key,values[i]]));
+  let size=text.length;
+  return text.replace(/\{[^{}]+\}/g,key=>{
+    const value=byToken.get(key) || "Chưa rõ";
+    size+=value.length;
+    check(size<=1000000,"Tin nhắn quá dài.");
+    return value;
+  });
+}
+
 export function defaults() {
   return {
-    version: 2, personal: [], posts: [], admins: [],
+    version: 3, personal: [], posts: [], admins: [],
     business: [
       { id: "confirm", name: "Xác nhận lịch hẹn", icon: "📅", text:
 `Hôm xác nhận lịch hẹn của bạn ❤️
@@ -43,7 +60,10 @@ Hẹn gặp bạn tại Hôm!` },
 KH: {tên khách} – Gói {tên gói} {mua + tặng}
 Đã dùng: {đã dùng}/{tổng lượt} lượt
 Còn lại: {còn lại} lượt
-Lịch sử: {lịch sử sử dụng}` }
+Lịch sử: {lịch sử sử dụng}` },
+      {id:"aftercare",name:"Chăm sóc sau dịch vụ hóa chất",icon:"🌿",text:"Chào {tên khách}, tóc mình sau khi làm hóa chất thế nào rồi ạ? Hôm sẵn sàng hỗ trợ mình chăm sóc tóc nhé."},
+      {id:"gift",name:"Nhắc sử dụng quà tặng",icon:"🎁",text:"Chào {tên khách}, mình còn {còn lại} lượt {quyền lợi} tại Hôm. Hạn sử dụng {hạn sử dụng}. Mình muốn đặt lịch hôm nào ạ?"},
+      {id:"expiry",name:"Nhắc quyền lợi sắp hết hạn",icon:"🔔",text:"Chào {tên khách}, {quyền lợi} còn {còn lại} lượt, hết hạn ngày {hạn sử dụng}. Hôm nhắc mình đặt lịch sớm nhé."}
     ]
   };
 }
@@ -68,10 +88,10 @@ const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{1
 const emoji = /^(?:\p{Regional_Indicator}{2}|[#*0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?(?:\u200d\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?)*)$/u;
 const token = /\{(?:tên khách|ngày|giờ|dịch vụ)\}/g;
 
-function validateTemplate(text, card = false) {
+function validateTemplate(text, card = false, care = false) {
   string(text, "text", "Nội dung");
-  const stripped = card ? text.replace(/\{[^{}]*\}/g, field =>
-    cardFields.some(([, key]) => field === key) ? "" : field) : text.replace(token, "");
+  const stripped = card || care ? text.replace(/\{[^{}]*\}/g, field =>
+    (care ? careFields : cardFields).some(([, key]) => field === key) ? "" : field) : text.replace(token, "");
   check(!/[{}]/.test(stripped), "Trường không hợp lệ. Hãy dùng nút chèn bên dưới nội dung.");
 }
 
@@ -85,8 +105,8 @@ export function validateAssistant(row) {
   const technical = Object.hasOwn(value ?? {}, "technical");
   shape(value, ["version", ...groups, ...(technical ? ["technical"] : [])]);
   if (technical) validateTechnical(value.technical);
-  check(value.version === 1 || value.version === 2);
-  const fixed = defaults().business.slice(0, value.version === 1 ? 2 : 3);
+  check([1,2,3].includes(value.version));
+  const fixed = defaults().business.slice(0, value.version === 1 ? 2 : value.version === 2 ? 3 : 6);
   const ids = new Set();
   for (const group of groups) {
     const list = value[group];
@@ -102,7 +122,7 @@ export function validateAssistant(row) {
       check(emoji.test(item.icon), "Hãy chọn một emoji làm biểu tượng.");
       if (group === "business") {
         check(item.id === fixed[i].id && item.name === fixed[i].name);
-        validateTemplate(item.text, item.id === "card");
+        validateTemplate(item.text, item.id === "card",careIds.includes(item.id));
       } else {
         check(uuid.test(item.id));
         string(item[key], key, key === "code" ? "Mã quảng cáo" : "Nội dung");
@@ -117,9 +137,9 @@ export function validateAssistant(row) {
 export function assistantView(row) {
   if (row === undefined) return { revision: null, value: defaults() };
   validateAssistant(row);
-  if (row.value.version === 2) return row;
-  return { ...row, value: { ...row.value, version: 2,
-    business: [...row.value.business, defaults().business[2]] } };
+  if (row.value.version === 3) return row;
+  return { ...row, value: { ...row.value, version: 3,
+    business: [...row.value.business, ...defaults().business.slice(row.value.business.length)] } };
 }
 
 export function cardText(text, values, locked) {

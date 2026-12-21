@@ -1,8 +1,9 @@
+import { renderCare } from "./care.js";
 import { technicalScreen } from "./technical.js";
 import { cardMessage } from "../services/cards.js";
 import { actionDock, icon } from "../icons.js";
 import { createId } from "../utils.js";
-import { appointmentText, defaults, fields, cardFields, customerToken, limits } from "../assistant.js";
+import { appointmentText, careFields, careIds, careText, defaults, fields, cardFields, customerToken, limits } from "../assistant.js";
 import { loadAssistant, saveAssistant, savedText } from "../services/assistant.js";
 import { el, btn, field, input } from "./finance.js";
 import { copyWithFallback, pickRecipient } from "./messages.js";
@@ -102,7 +103,7 @@ function iconPicker(initial) {
   } };
 }
 
-export function renderAssistant(main, options, toast, sync) {
+export function renderAssistant(main, options, toast, sync, navigate) {
   const root = el("section", "screen assistant");
   root.setAttribute("aria-label", "Trợ lý");
   main.replaceChildren(root);
@@ -165,6 +166,12 @@ export function renderAssistant(main, options, toast, sync) {
     const items = library.value[key];
     const tools = el("div", "assistant-tools");
     const rows = el("div", "assistant-list");
+    if (key === "business") tools.append(btn("Chăm sóc hậu mãi","btn-secondary btn-block",()=>{
+      listScroll=window.scrollY;
+      const content=el("section","screen");
+      show(2,0,heading("Chăm sóc hậu mãi",list),content);
+      renderCare(content,navigate,toast);
+    }));
     if (key !== "business") {
       const sort = tool("Sắp xếp", "sort", () => {
         listScroll = window.scrollY;
@@ -310,12 +317,14 @@ export function renderAssistant(main, options, toast, sync) {
       return chips;
     }
     if (business) {
+      const care = careIds.includes(item.id);
       const packageNotice = item.id === "card";
       const preview = el("p", "assistant-preview");
       preview.setAttribute("aria-live", "polite");
       function update() {
         try {
-          preview.textContent = packageNotice ? cardMessage({
+          preview.textContent = care ? careText(body.value,{name:"Quà chăm sóc",serviceNameSnapshot:"Hấp tóc",
+            remainingSessions:1,expiryDate:"2030-03-30"},"An") : packageNotice ? cardMessage({
             id: "preview", ownerName: "An", serviceNameSnapshot: "Gội thư giãn",
             purchaseDate: "2030-03-01", status: "active", purchasedSessions: 10, bonusSessions: 1,
             openingUsedSessions: 0, usages: ["2030-03-02", "2030-03-08"].map(businessDate =>
@@ -327,9 +336,9 @@ export function renderAssistant(main, options, toast, sync) {
       }
       body.oninput = update;
       update();
-      const chips = fieldChips(packageNotice ? cardFields : fields, update);
+      const chips = fieldChips(care ? careFields : packageNotice ? cardFields : fields, update);
       form.append(el("strong", "form-label", "Chèn trường"), chips,
-        el("small", "text-secondary", packageNotice ? "Gói bị khóa luôn có thông báo khóa." : "Đặt dịch vụ trên dòng riêng. Lịch chưa có dịch vụ sẽ bỏ dòng này."),
+        el("small", "text-secondary", care ? "Dùng thông tin quyền lợi khi nhắc khách." : packageNotice ? "Gói bị khóa luôn có thông báo khóa." : "Đặt dịch vụ trên dòng riêng. Lịch chưa có dịch vụ sẽ bỏ dòng này."),
         el("strong", "form-label", "Xem trước · Dữ liệu minh họa"), preview);
       actions.append(btn("Khôi phục mặc định", "btn-text", () => {
         if (!confirm("Đặt lại nội dung và biểu tượng? Chạm Lưu để áp dụng.")) return;

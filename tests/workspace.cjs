@@ -46,7 +46,7 @@ async function checkMenu(page) {
   assert.equal(await menu.locator("[data-route=add], [data-route=goals]").count(), 0);
   const about = menu.locator(".app-version");
   assert.deepEqual(await about.locator("strong, span:not(.brand), small").allTextContents(),
-    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.9.16-dev"]);
+    ["Trợ lý quản lý salon cá nhân", "S1.01 · Vinhomes Ocean Park", "Phát triển bởi Giang Truong", "Phiên bản V0.9.17-dev"]);
   assert.doesNotMatch(await about.innerText(), /Hôm Beauty/);
   assert.match(await about.locator(".brand").evaluate(n => getComputedStyle(n, "::before").maskImage), /hom-beauty.png/);
 
@@ -315,7 +315,7 @@ async function run(browser) {
   await back();
   assert.equal(await date.inputValue(), "2026-10-13");
   await click("Sử dụng gói");
-  await main.getByText(/Còn 3 lượt/).click();
+  await main.getByRole("button",{name:/Còn 3 lượt/}).click();
   await main.locator(".card-use").waitFor();
   await active("calendar");
   assert.equal(await main.locator("input[type=date]").inputValue(), "2026-10-13");
@@ -341,7 +341,7 @@ async function run(browser) {
   await lines.first().getByLabel("Bỏ dịch vụ").click();
   assert.equal(await main.getByLabel("Thực thu (đ)").inputValue(), "90.000");
   await click("Dùng tổng giá dịch vụ");
-  const notes = main.locator("summary");
+  const notes = main.locator(".entry-notes summary");
   await notes.click();
   await main.locator("textarea").fill("Ghi chú TEST");
   await notes.click();
@@ -359,7 +359,7 @@ async function run(browser) {
   await click("Nguyễn Đào TEST");
   await click("Sử dụng gói");
   page.once("dialog", d => d.accept());
-  await main.getByText(/Còn 3 lượt/).click();
+  await main.getByRole("button",{name:/Còn 3 lượt/}).click();
   await click("Xác nhận sử dụng");
   await page.waitForSelector('.selected[data-date="2026-10-13"]');
   assert.equal((await snapshot(page)).cardUsages.length, 1);

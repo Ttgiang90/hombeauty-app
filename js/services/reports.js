@@ -280,6 +280,7 @@ function summarize({ events, expenses }, range, sort) {
     }
     items.forEach((item, i) => {
       if (row.type === "refund" && amounts[i] === 0n) return;
+      if (item.giftSupplement) return;
       const count = row.isVisit && !item.isUpgradeSurcharge ? BigInt(item.quantity) : 0n;
       performed += count;
       addLine(groups, item, amounts[i], count);

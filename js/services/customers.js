@@ -468,12 +468,12 @@ export function createCustomerService(
               if (name) visits.get(item.transactionId)?.services.push(name);
               if (!income || !Number.isSafeInteger(item.quantity) || item.quantity < 1) continue;
               const key = serviceKey(item);
-              if (recent.has(item.transactionId)) {
+              if (!item.giftSupplement && recent.has(item.transactionId)) {
                 // Multiple quantities or price lines on one visit still count once.
                 if (!frequency.has(key)) frequency.set(key, new Set());
                 frequency.get(key).add(item.transactionId);
               }
-              if (!item.cardUsageId) repeats.get(item.transactionId)?.push({
+              if (!item.cardUsageId && !item.giftSession) repeats.get(item.transactionId)?.push({
                 key, name, quantity: item.quantity, position: item.position ?? 0
               });
             }

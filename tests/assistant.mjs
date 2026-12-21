@@ -85,7 +85,7 @@ test("Reading v1 preserves the receipt and both templates. New messages affect t
   const data = fixture();
   const [legacy] = data.settings;
   legacy.value.version = 1;
-  legacy.value.business.pop();
+  legacy.value.business.length = 2;
   legacy.value.business[0].text = "Chào {tên khách}";
   legacy.value.business[1].text = "Nhớ lúc {giờ}";
   validateRecords(data);
@@ -150,4 +150,16 @@ test("Technical backups affect backup status and reject broken references", asyn
     mutate(bad.settings[0].value.technical);
     assert.throws(() => validateRecords(bad));
   }
+});
+
+test("V0.9.16 custom text survives adding aftercare without rewriting the source", () => {
+  const row = fixture().settings[0];
+  row.value.version = 2;
+  row.value.business.length = 3;
+  row.value.business[0].text = "Hẹn {tên khách}";
+  const before = structuredClone(row);
+  const upgraded = assistantView(row);
+  assert.deepEqual(row, before);
+  assert.deepEqual(upgraded.value.business.slice(0,3), before.value.business);
+  assert.deepEqual(upgraded.value.business.slice(3).map(t => t.id), ["aftercare","gift","expiry"]);
 });

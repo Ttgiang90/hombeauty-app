@@ -16,6 +16,7 @@ node tests/technical.cjs
 node tests/messages.cjs
 node tests/money-ui.cjs
 node tests/card-ui.cjs
+node tests/benefits.cjs
 node tests/appointment-ui.cjs
 node tests/personal.cjs
 node tests/cashflow.cjs

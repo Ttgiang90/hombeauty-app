@@ -1,3 +1,5 @@
+import { totalSessions, calculateCardSummary, applyBenefits, validateBenefits } from "./benefits.js";
+export { calculateCardSummary };
 import { rankStores, requestRankState } from "./rank-settings.js";
 import { customerRanks, isProfileVisit } from "./ranks.js";
 import { assistantKey, assistantView, cardText, defaults } from "../assistant.js";
@@ -9,43 +11,8 @@ import {
   validateMoneyTotal, validateOptionalText, validateQuantity, validateEnum, validateBoolean
 } from "../validation.js";
 import {
-  allocateRevenue, validateRevenue, calculateLineTotal, createFinanceWriter, validateCustomerLink
+  appendGiftLines, allocateRevenue, validateRevenue, calculateLineTotal, createFinanceWriter, validateCustomerLink
 } from "./finance.js";
-
-function totalSessions(purchased, bonus) {
-  return validateQuantity(
-    validateQuantity(purchased, "Lượt mua") +
-    validateQuantity(bonus, "Lượt tặng", true),
-    "Tổng lượt"
-  );
-}
-
-export function calculateCardSummary(card, usages, date = today()) {
-  validateDate(date);
-  validateEnum(card.status, ["active", "cancelled"], "Trạng thái");
-  if (card.expiryDate != null) validateDate(card.expiryDate);
-
-  const total = totalSessions(card.purchasedSessions, card.bonusSessions);
-  let used = validateQuantity(card.openingUsedSessions, "Lượt cũ", true);
-  for (const usage of usages) {
-    if (usage.cardId !== card.id || usage.deletedAt) continue;
-    used = validateQuantity(
-      used + validateQuantity(usage.sessionsUsed, "Lượt sử dụng"),
-      "Đã dùng"
-    );
-  }
-  const remaining = validateQuantity(total - used, "Còn lại", true);
-  let effectiveStatus = "active";
-  if (card.status === "cancelled") effectiveStatus = "cancelled";
-  else if (card.locked) effectiveStatus = "locked";
-  else if (!remaining) effectiveStatus = "exhausted";
-  else if (card.expiryDate && date > card.expiryDate) effectiveStatus = "expired";
-
-  return {
-    totalSessions: total, usedSessions: used,
-    remainingSessions: remaining, effectiveStatus
-  };
-}
 
 // Older JSON can omit optional fields. Compare absent variants without
 // changing the stored snapshot (including its distinction from explicit null).
@@ -187,7 +154,7 @@ export function createCardService(databaseProvider = openDB) {
     // IndexedDB serializes writers across tabs. Read the balance under the same lock.
     return atomic(
       ["cards", "customers", "transactions", "transactionItems", "cardUsages",
-        "appointments", "services", "serviceGroups", "serviceVariants"], [],
+        "appointments", "services", "serviceGroups", "serviceVariants", "settings"], [],
       (tx, data) => {
         const previous = action === "create" ? null : readUsage(data, id, expectedUpdatedAt);
         const old = previous?.transaction;
@@ -233,6 +200,13 @@ export function createCardService(databaseProvider = openDB) {
         const timestamp = old ? new Date(Math.max(Date.now(), Date.parse(old.updatedAt) + 1)).toISOString() : now();
         const transactionId = old?.id ?? operationKey(input);
         function persist(transaction, items, usage) {
+          const gifts = applyBenefits(tx,data,transaction,input,old);
+          if (!old) appendGiftLines(items,gifts,transaction,data,buildItem);
+          if (action==="edit") {
+            for (const line of previous.items.filter(i=>i.giftSession)) {
+              items.push({...line,id:createId(),position:items.length,createdAt:timestamp,updatedAt:timestamp});
+            }
+          }
           syncAppointment(tx, data, audit, action, transaction, input);
           const method = old ? "put" : "add";
           tx.objectStore("transactions")[method](transaction);
@@ -278,7 +252,7 @@ export function createCardService(databaseProvider = openDB) {
         const sources = [];
         const reused = new Set();
         const paid = extras.map(extra => {
-          const source = previous?.items.find(item => item.id === extra.id && !item.cardUsageId && !item.isUpgradeSurcharge);
+          const source = previous?.items.find(item => item.id === extra.id && !item.giftSession && !item.cardUsageId && !item.isUpgradeSurcharge);
           if (extra.id && (!source || reused.has(extra.id))) {
             throw new ValidationError("Dòng dịch vụ phát sinh không hợp lệ");
           }
@@ -312,8 +286,9 @@ export function createCardService(databaseProvider = openDB) {
         for (const item of previous?.items ?? []) {
           store.put({ ...item, deletedAt: timestamp, updatedAt: timestamp });
         }
+        const saved = persist(transaction, items, usage);
         for (const item of items) store.add(item);
-        return persist(transaction, items, usage);
+        return saved;
       }
     );
   }
@@ -336,7 +311,8 @@ export function createCardService(databaseProvider = openDB) {
     const [allocatedRevenue] = allocateRevenue([salePrice], receivedAmount);
 
     return atomic(
-      ["customers", "serviceGroups", "services", "serviceVariants"],
+      ["customers", "serviceGroups", "services", "serviceVariants",
+        ...(input.grant ? ["settings","transactions","cards"] : [])],
       ["cards", "transactions", "transactionItems"],
       (tx, catalog) => {
         validateCustomerLink(customerId, catalog.customers);
@@ -364,6 +340,10 @@ export function createCardService(databaseProvider = openDB) {
           purchaseDate: businessDate, expiryDate, isTransferred: false, status: "active"
         };
 
+        if (input.grant) {
+          if (input.grant.immediate) throw new ValidationError("Ghi lượt dùng khi phục vụ khách.");
+          applyBenefits(tx,catalog,transaction,{grant:input.grant});
+        }
         tx.objectStore("cards").add(card);
         tx.objectStore("transactions").add(transaction);
         tx.objectStore("transactionItems").add(item);
@@ -379,7 +359,7 @@ export function createCardService(databaseProvider = openDB) {
     validateId(saleId, "Giao dịch bán");
     return atomic(
       ["cards", "customers", "transactions", "transactionItems", "cardUsages",
-        "appointments", "services", "serviceGroups", "serviceVariants"], [],
+        "appointments", "services", "serviceGroups", "serviceVariants","settings"], [],
       (tx, data) => {
         const old = data.cards.find(row => row.saleTransactionId === saleId);
         if (!old || !expected || old.updatedAt !== expected) {
@@ -397,13 +377,19 @@ export function createCardService(databaseProvider = openDB) {
             Boolean(old.variantId) !== Boolean(old.variantNameSnapshot)) {
           throw new ValidationError("Dữ liệu bán gói không nhất quán");
         }
-        if (action === "lock") {
+        if (action === "lock" || action === "extend") {
           if (old.deletedAt) throw new ValidationError("Gói đã xóa");
-          const locked = validateBoolean(input.locked, "Khóa gói");
-          if (Boolean(old.locked) === locked) return old;
+          const patch = {};
+          if (action === "extend") {
+            if (!old.expiryDate || validateDate(input.expiryDate) <= old.expiryDate) throw Error("Chọn hạn mới sau hạn cũ");
+            patch.expiryDate = input.expiryDate;
+          } else {
+            patch.locked = validateBoolean(input.locked, "Khóa gói");
+            if (Boolean(old.locked) === patch.locked) return old;
+          }
           // Keep the paired revision without touching prices, lines or usage history.
           const updatedAt = new Date(Math.max(Date.now(), Date.parse(expected) + 1)).toISOString();
-          const card = { ...old, locked, updatedAt };
+          const card = { ...old, ...patch, updatedAt };
           const transaction = { ...sale, updatedAt };
           tx.objectStore("cards").put(card);
           tx.objectStore("transactions").put(transaction);
@@ -445,6 +431,10 @@ export function createCardService(databaseProvider = openDB) {
         Object.assign(card, state);
         const transaction = { ...sale, ...state, customerId: card.customerId, note: card.note,
           businessDate: card.purchaseDate, subtotal: price, receivedAmount };
+        if (sale.issuedGiftId) applyBenefits(tx,data,transaction,{},sale);
+        else if (editing && !receivedAmount && sale.receivedAmount) {
+          validateBenefits({...data,transactions:data.transactions.map(t=>t.id===saleId ? transaction : t)});
+        }
         let item = original;
         if (editing) {
           // Only a different selection needs a current catalog entry.
@@ -604,6 +594,7 @@ export function createCardService(databaseProvider = openDB) {
 
   return Object.freeze({
     sellCard,
+    extend: (id, expiryDate, version) => maintainSale("extend",id,version,{expiryDate}),
     setLocked: (saleId, locked, version) => maintainSale("lock", saleId, version, { locked }),
     editSale: (id, input) => maintainSale("update", id, input.expectedUpdatedAt, input),
     deleteSale: (id, version) => maintainSale("delete", id, version),

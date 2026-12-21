@@ -1,3 +1,4 @@
+import { benefitKey } from "./benefits.js";
 import { personalKey } from "./personal.js";
 import { sameJson } from "../utils.js";
 import { CONFIG } from "../config.js";
@@ -107,6 +108,10 @@ export async function prepareRestore(file, provider = openDB) {
   const db = await provider();
   const {restoreSnapshots:previous, ...expected} = await readBackupData(() => db, true);
   const changed = !matches(expected, envelope.data);
+  if (expected.settings.some(row => row.key === benefitKey) &&
+      !envelope.data.settings.some(row => row.key === benefitKey)) {
+    info.warnings.push("File không có dữ liệu quà tặng. Khôi phục sẽ xóa quà và lịch sử nhắc hiện tại.");
+  }
   if (expected.settings.some(row => row.key === personalKey) &&
       !envelope.data.settings.some(row => row.key === personalKey)) {
     info.warnings.push("File không có sổ cá nhân. Khôi phục sẽ xóa sổ cá nhân hiện tại.");

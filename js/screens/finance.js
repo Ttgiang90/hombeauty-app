@@ -1,3 +1,4 @@
+import { visitBenefits } from "./benefits.js";
 import { el, btn, input, field, optionalField } from "./form-fields.js";
 import { openCustomerEditor, editableCustomer, appendReminder, contactText } from "./customer-editor.js";
 import { actionDock, icon, withFaceMark, lightAction } from "../icons.js";
@@ -801,6 +802,10 @@ export function renderFinanceEntry(
         ? buildIncome(form, catalog, onSetup, frequency, { records, getCustomerId, context, date })
         : buildExpense(form, catalog, onSetup);
 
+      const perks = income && await visitBenefits(form,catalog,date,getCustomerId,
+        options.appointment?.plannedGiftId ?? options.giftId,collect.groups,true);
+      if (perks) form.append(perks.box);
+
       // Group the two tablet columns without changing keyboard traversal.
       const selection = el("div", "entry-selection");
       const details = el("div", "entry-details");
@@ -852,6 +857,7 @@ export function renderFinanceEntry(
 
           if (income) {
             data.customerId = getCustomerId();
+            Object.assign(data,perks.read());
             if (options.appointment) {
               data.appointmentId = options.appointment.id;
               data.expectedAppointmentUpdatedAt = options.appointment.updatedAt;
@@ -883,7 +889,7 @@ export function renderFinanceEntry(
 
         try {
           if (income) {
-            saved = await createIncome(data);
+            saved = data.cardId ? await cards.useCard({...data,extras:data.items}) : await createIncome(data);
           } else {
             saved = await createExpense(data);
           }
@@ -1156,10 +1162,12 @@ export function renderFinanceEntry(
       field("Thực thu (đ)", actual), reset);
     form.append(lineList, summary);
 
-    return () => ({
+    const collect = () => ({
       items: collectItems(),
       receivedAmount: readMoney(actual, "Thực thu")
     });
+    collect.groups = () => rows.map(r=>r.choice.groupId);
+    return collect;
   }
 
   /* EXPENSE FORM */
