@@ -55,6 +55,7 @@
   "js/services/customers.js",
   "js/services/finance-maintenance.js",
   "js/services/finance.js",
+  "js/services/fund.js",
   "js/services/personal.js",
   "js/services/plans.js",
   "js/services/rank-settings.js",

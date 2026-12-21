@@ -56,20 +56,36 @@ export function project(plan) {
   for (const amount of [owner, average]) if (amount !== null) validateMoney(amount, "Số tiền", true);
   check(Array.isArray(fixed) && fixed.length > 0);
   const ids = new Set();
-  let total = 0n;
+  let total = 0n, classified = 0n, savings = 0n;
   for (const item of fixed) {
-    fields(item, ["id", "label", "amount"]);
+    // Unmarked rows from existing plans remain operating costs.
+    const pay = version === 2 && item?.kind === "owner";
+    const savingsLine = version === 2 && item?.kind === "savings";
+    fields(item, pay || savingsLine ? ["id", "label", "amount", "kind"] : ["id", "label", "amount"]);
     uuid(item.id);
     check(!ids.has(item.id) && typeof item.label === "string" && item.label.length > 0 &&
       item.label === item.label.trim() && item.label.length <= 120 && !/[\p{Cc}\p{Cs}]/u.test(item.label));
     ids.add(item.id);
-    total += BigInt(validateMoney(item.amount, "Chi cố định", true));
+    const amount = BigInt(validateMoney(item.amount, "Chi cố định", true));
+    if (pay) classified += amount;
+    else if (savingsLine) savings += amount;
+    else total += amount;
   }
   const margin = 10000 - rate;
   const ceil = (n, d) => (n + d - 1n) / d;
   const threshold = amount => ceil(amount * 10000n, BigInt(margin));
   const breakEven = threshold(total);
-  const target = owner === null ? null : threshold(total + BigInt(owner));
+  // The optional owner goal includes pay already classified on individual lines.
+  const ownerGoal = classified > BigInt(owner ?? 0) ? classified : BigInt(owner ?? 0);
+  const target = owner === null && !classified ? null : threshold(total + ownerGoal);
   const visits = amount => average && amount !== null ? ceil(amount, BigInt(average)) : null;
-  return { total, margin, breakEven, target, breakVisits: visits(breakEven), targetVisits: visits(target) };
+  return { total, ownerGoal, savings, margin, breakEven, target, breakVisits: visits(breakEven), targetVisits: visits(target) };
+}
+
+// Compare monthly net revenue to the estimate only. No ledger writes.
+export function ownerCoverage({ total, ownerGoal, margin }, revenue) {
+  const contribution = revenue * BigInt(margin) / 10000n;
+  if (contribution <= total) return 0n;
+  const surplus = contribution - total;
+  return surplus < ownerGoal ? surplus : ownerGoal;
 }
