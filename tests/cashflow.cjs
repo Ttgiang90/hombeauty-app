@@ -151,6 +151,33 @@ server.listen(0, "127.0.0.1", async () => {
     await fill("Số tiền","5490000");
     assert.match(await estimate.innerText(),/Thiếu 4.000.000.*Vận hành.*Sinh hoạt.*Trả nợ/s);
     await layout();
+    page.once("dialog",dialog => dialog.accept());
+    await save();
+    assert.match(await hero.innerText(),/4.000.000/);
+
+    // Increasing principal by 100k and removing a 10k fee lowers total
+    // shortage by 10k but leaves 90k less for operations.
+    await page.getByText("Lịch và lịch sử trả nợ",{exact:true}).click();
+    await page.locator(".debt-item .pay-item").click();
+    await fill("Tiền gốc","600000");
+    await fill("Lãi/phí","0");
+    assert.match(await estimate.innerText(),/Thiếu 3.990.000.*Vận hành/);
+    page.once("dialog",dialog => dialog.accept());
+    await back();
+
+    // Paying the reserved 1M leaves total shortage at 4M while the
+    // operating gap grows from 1M to 2M.
+    await click("Trả nợ");
+    assert.equal(await page.getByLabel("Tiền gốc",{exact:true}).inputValue(),"1.000.000");
+    assert.match(await estimate.innerText(),/Thiếu 4.000.000.*Vận hành/);
+    question = "";
+    page.once("dialog",dialog => { question = dialog.message(); return dialog.accept(); });
+    await save();
+    assert.match(question,/Thiếu 4.000.000.*Vận hành/);
+    assert.match(await hero.innerText(),/4.000.000/);
+    await page.getByText("Chi tiết tiền cần giữ").click();
+    const layers = page.locator("details").filter({hasText:"Chi tiết tiền cần giữ"});
+    assert.match(await layers.locator(".danger").first().innerText(),/Thiếu 2.000.000/);
     console.log("Offline cash flow, debt editing, navigation and restore OK");
   } catch (e) {
     console.error(e);

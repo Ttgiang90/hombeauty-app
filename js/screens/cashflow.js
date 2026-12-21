@@ -9,10 +9,12 @@ import { dayField } from "./finance.js";
 const tierNames = ["Vận hành và dự phòng","Sinh hoạt bắt buộc","Trả nợ đến hạn"];
 
 function impact(before, after) {
-  if (after.shortage == null || after.shortage <= (before.shortage ?? 0)) return "";
+  if (after.shortage == null) return "";
   const affected = tierNames.filter((_,i) => after.gaps[i] > before.gaps[i]);
   const savingsGap = s => Math.max(0,s.savingsHeld - Math.max(0,s.actual));
   if (savingsGap(after) > savingsGap(before)) affected.push("Tiết kiệm");
+  // Paying a reserved debt can move a shortfall into operating funds.
+  if (!affected.length && after.shortage <= (before.shortage ?? 0)) return "";
   if (after.actual < 0) affected.push("Quỹ chung âm");
   return "Thiếu " + money(after.shortage) + " · " + affected.join(", ");
 }
