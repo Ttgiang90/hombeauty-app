@@ -1,3 +1,4 @@
+import { validateFlows } from "./cashflow.js";
 import { openDB, getById, guarded, writeFailure } from "../db.js";
 import { shiftDay } from "./report-period.js";
 import { nextRevision, today, formatMoney } from "../utils.js";
@@ -116,6 +117,7 @@ function name(value) {
 
 export function validatePersonal(row) {
   const book = row.value;
+  validateFlows(book);
   check(row.key === personalKey && Number.isFinite(Date.parse(row.updatedAt)));
   if (book.opening !== null) validateMoney(book.opening, "Số dư", true);
   for (const type of ["income", "expense"]) {
@@ -172,7 +174,7 @@ export function validatePersonal(row) {
       validateDate(c.day);
       for (const ids of [c.known,c.marked]) if (ids !== undefined) {
         unique(ids);
-        for (const key of ids) check(typeof key === "string" && /^(transaction|expense|personal):.{1,128}$/u.test(key));
+        for (const key of ids) check(typeof key === "string" && /^(transaction|expense|personal|loan|flow):.{1,128}$/u.test(key));
       }
       check(Number.isFinite(Date.parse(c.at)) && Number.isSafeInteger(c.baseline));
       validateMoney(c.actual, "Thực tế", true);

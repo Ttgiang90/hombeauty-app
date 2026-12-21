@@ -1,3 +1,4 @@
+import { movements, debtStates } from "./cashflow.js";
 import { today, now } from "../utils.js";
 import { due, planFor, nextMonth, signed, spendingWarnings } from "./personal.js";
 import { shiftDay } from "./report-period.js";
@@ -8,7 +9,7 @@ const sum = rows => rows.reduce((n,e) => n + e.amount, 0);
 const previous = month => monthOf(shiftDay(month + "-01", -1));
 
 // Cache the immutable shop snapshot outside the keystroke path.
-export function cashSource({transactions, expenses}) {
+export function cashSource({transactions, expenses}, fixed = []) {
   const dates = new Map();
   const records = new Map();
   function add(day, value, key, label) {
@@ -24,7 +25,9 @@ export function cashSource({transactions, expenses}) {
   for (const e of expenses) if (!e.deletedAt) {
     add(e.businessDate, -e.amount, "expense:" + e.id, e.categoryNameSnapshot);
   }
-  return { dates, expenses, records };
+  // A previously linked cost can later be reclassified as owner compensation.
+  const ownerCosts = new Set(fixed.filter(item => item.kind === "owner").map(item => item.id));
+  return { dates, expenses, records, ownerCosts };
 }
 
 const cashEntry = e => e.kind === "income" || e.kind === "expense";
@@ -56,6 +59,10 @@ export function cash(book, source, day = today()) {
     if (!cashEntry(e) || e.date < anchor.day || e.date > day) continue;
     if (e.date !== anchor.day || !settled.has("personal:" + e.id)) value += signed(e);
   }
+  for (const row of movements(book)) {
+    if (row.date < anchor.day || row.date > day) continue;
+    if (row.date !== anchor.day || !settled.has(row.key)) value += row.value;
+  }
   return Number.isSafeInteger(value) ? value : null;
 }
 
@@ -64,6 +71,7 @@ export function reconcile(book, source, actual, day = today()) {
   book.fund ??= defaults();
   const known = (source.records.get(day) ?? []).map(row => row.key);
   for (const e of book.entries) if (cashEntry(e) && e.date === day) known.push("personal:" + e.id);
+  for (const row of movements(book)) if (row.date === day) known.push(row.key);
   book.fund.checks.push({day, at:now(), actual, known, baseline:0,
     difference:prior == null ? null : actual - prior});
 }
@@ -96,16 +104,29 @@ export function protection(book, source, day = today()) {
   const { days, reserve } = book.fund ?? defaults();
   const through = shiftDay(day, days);
   const pending = due(book, monthOf(through), day, null, source.expenses)
-    .filter(b => b.outstanding && b.required !== false);
+    .filter(b => b.outstanding && b.required !== false && !(b.shop && source.ownerCosts?.has(b.source)));
   // Legacy bills without dates remain protected for their own month and arrears.
   const held = pending.filter(b => b.deadline ? b.deadline <= through : b.period <= month)
     .sort((a,b) => (a.deadline ?? a.period).localeCompare(b.deadline ?? b.period));
   const outstanding = list => list.reduce((n,b) => n + b.outstanding, 0);
   // Legacy plans treated savings as already separate from the shared balance.
   const savingsHeld = plan.savingsInFund ? plan.savings : 0;
-  const protectedAmount = reserve + savingsHeld + outstanding(held);
+  const debts = debtStates(book,day,through);
+  const tiers = [
+    reserve + outstanding(held.filter(b => b.shop)),
+    outstanding(held.filter(b => !b.shop)),
+    debts.reduce((n,d) => n + d.held,0)
+  ];
+  const protectedAmount = savingsHeld + tiers.reduce((n,amount) => n + amount,0);
   const committed = outstanding(pending.filter(b => !b.shop && b.inBudget !== false && b.period <= month));
   const actual = cash(book, source, day);
+  let available = actual === null ? null : Math.max(0,actual - savingsHeld);
+  const gaps = tiers.map(amount => {
+    if (available === null) return null;
+    const gap = Math.max(0,amount - available);
+    available = Math.max(0,available - amount);
+    return gap;
+  });
   const free = actual === null ? null : actual - protectedAmount;
   const rows = included(book, day).filter(e => monthOf(e.date) === month);
   const budget = Math.max(0, plan.budget - offset(book, month));
@@ -126,7 +147,8 @@ export function protection(book, source, day = today()) {
     discretionary >= allowance * 0.9);
   const categoryWarnings = spendingWarnings(rows,plan,spent,true);
   const warnings = spendingWarnings(rows,{budget,limits:[]},spent).concat(categoryWarnings);
-  const status = shortage || budgetShortage || remaining < 0 ? "danger" : actual === null ? "unknown" : fast ? "fast" : "ok";
-  return {budget, budgetShortage, savingsHeld, spent, remaining, daily, warnings, categoryWarnings, actual, protectedAmount, held, reserve, committed, flexible,
+  const provisional = debts.some(d => d.unscheduled > 0);
+  const status = shortage || budgetShortage || remaining < 0 ? "danger" : actual === null ? "unknown" : fast ? "fast" : provisional ? "provisional" : "ok";
+  return {provisional, debts, tiers, gaps, budget, budgetShortage, savingsHeld, spent, remaining, daily, warnings, categoryWarnings, actual, protectedAmount, held, reserve, committed, flexible,
     free, limit, shortage, essential, discretionary, status, through};
 }

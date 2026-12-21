@@ -247,15 +247,15 @@ const administration = ["more", "settings", "backup", "restore", "csv", "trash",
   "service-catalog", "expense-catalog"];
 
 // Preserve the live origin, including unsaved controls, guards and nested scroll.
-function openWallet() {
+function openWallet(fromReports = false) {
   if (state.savingTheme || main.querySelector("dialog[open], [inert]")) return;
   stopRestoring?.();
   const host = document.createElement("main");
   host.className = "main-content wallet";
-  wallet = { host, depth: workspaceDepth(), scroll: window.scrollY };
+  wallet = { host, fromReports, depth: workspaceDepth(), scroll: window.scrollY };
   main.hidden = true;
   main.after(host);
-  wallet.guard = renderPersonal(host, closeWallet, toast, syncHistory);
+  wallet.guard = renderPersonal(host, closeWallet, toast, syncHistory, fromReports);
   updateHeader();
   updateNavigation();
   syncHistory();
@@ -277,7 +277,9 @@ function closeWallet() {
 }
 
 function navigate(route, options = null) {
-  if (route === "personal") return wallet ? closeWallet() : openWallet();
+  if (route === "cashflow" && !wallet) return openWallet(true);
+  if (route === "personal" && !wallet?.fromReports) return wallet ? closeWallet() : openWallet();
+  if (route === "personal") return closeWallet() && openWallet();
   if (wallet && !closeWallet()) return;
   const returning = route === "resume";
   if (returning) {
@@ -370,7 +372,7 @@ function activeTab(route, options) {
 }
 
 function updateNavigation() {
-  const route = wallet ? "personal" : state.tab || state.route;
+  const route = wallet ? (wallet.fromReports ? "reports" : "personal") : state.tab || state.route;
   document.querySelectorAll(
     ".bottom-nav .nav-item, .header-actions button"
   ).forEach(button => {

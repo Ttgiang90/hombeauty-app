@@ -1,3 +1,5 @@
+import { renderFlow } from "./cashflow.js";
+import { select, action, group, line, panel, scheduleWarning } from "./fund-fields.js";
 import { icon, actionDock } from "../icons.js";
 import { dayField } from "./finance.js";
 import { reportPeriod, shiftDay } from "../services/report-period.js";
@@ -12,29 +14,6 @@ function billLabel(b) {
   return b.name + " · " + b.period + " · Còn " + money(b.outstanding);
 }
 
-function select(options, value) {
-  const control = el("select");
-  for (const [key, title] of options) control.add(new Option(title, key));
-  if (value != null) control.value = value;
-  return control;
-}
-
-const action = (title, fn, primary = false) => btn(title, primary ? "btn-primary" : "btn-secondary", fn);
-function group(...nodes) {
-  const bar = el("div", "fund-actions");
-  bar.append(...nodes);
-  return bar;
-}
-function line(label, value) {
-  const row = el("div", "fund-line");
-  row.append(el("span", "text-secondary", label), el("strong", "", value == null ? "—" : money(value)));
-  return row;
-}
-function panel(title) {
-  const card = el("div", "card");
-  card.append(el("h3", "", title));
-  return card;
-}
 function optionalMoney(value) {
   const control = moneyInput(value);
   control.required = false;
@@ -42,17 +21,19 @@ function optionalMoney(value) {
   return control;
 }
 
-export function renderPersonal(main, exit, toast, sync) {
+export function renderPersonal(main, exit, toast, sync, fromReports = false) {
   const root = el("section", "screen personal");
   main.replaceChildren(root);
   let saved, book, shop, source, fixed, dirty = false, saving = false;
+  let flow = fromReports, walletScroll = 0;
+  const flowView = {period:"month", date:today(), expanded:new Set()};
   let settings = false, day = today(), period = "month", returnScroll = 0;
   const expanded = new Set();
   const guard = () => !saving && (!dirty || confirm("Bỏ thay đổi chưa lưu?"));
   guard.dirty = () => dirty || saving;
   guard.ready = Promise.all([loadPersonal(), loadShop(), planState()]).then(([row, store, plan]) => {
     shop = store;
-    source = cashSource(shop);
+    source = cashSource(shop,plan.row?.value.fixed);
     fixed = plan.row?.value.fixed.filter(item => !item.kind && item.amount) ?? [];
     saved = row;
     book = row.value;
@@ -75,7 +56,14 @@ export function renderPersonal(main, exit, toast, sync) {
     if (!guard()) return;
     dirty = false;
     settings = configure;
-    if (settings) {
+    if (flow) {
+      header("Dòng tiền tổng thể", fromReports ? exit : () => {
+        flow = false;
+        returnScroll = walletScroll;
+        show();
+      }, fromReports ? 1 : 2);
+      renderFlow(root, book, source, flowView, editor, commit, sharedBalance);
+    } else if (settings) {
       header("Thiết lập ví · " + formatDate(today()).slice(3), () => show(false), 2);
       planning();
     } else {
@@ -98,7 +86,7 @@ export function renderPersonal(main, exit, toast, sync) {
       guard.saved = true;
       dirty = saving = false;
       show();
-      toast("Đã lưu sổ cá nhân");
+      toast(flow ? "Đã lưu dòng tiền" : "Đã lưu sổ cá nhân");
     } catch (error) {
       toast(error.message, true);
     } finally {
@@ -107,7 +95,7 @@ export function renderPersonal(main, exit, toast, sync) {
   }
   function editor(title, change) {
     returnScroll = window.scrollY;
-    header(title, () => show(), settings ? 3 : 2);
+    header(title, () => show(), settings || (flow && !fromReports) ? 3 : 2);
     const form = el("form", "card");
     form.oninput = form.onchange = () => { dirty = true; };
     form.onsubmit = e => { e.preventDefault(); commit(change); };
@@ -131,7 +119,7 @@ export function renderPersonal(main, exit, toast, sync) {
   function dashboard() {
     const state = protection(book, source);
     const known = state.flexible !== null;
-    const hero = panel(known ? "Có thể chi linh hoạt" : "Ngân sách còn lại");
+    const hero = panel(!known ? "Ngân sách còn lại" : state.provisional ? "Linh hoạt · Tạm tính" : "Có thể chi linh hoạt");
     hero.classList.add("fund-hero");
     const tools = group(hero.firstChild);
     const info = btn("", "btn-text", () => {
@@ -153,11 +141,13 @@ export function renderPersonal(main, exit, toast, sync) {
       line("Cần trả trong ngân sách", state.committed), line("Hạn mức linh hoạt", state.limit),
       line("Chi thiết yếu", state.essential), line("Chi linh hoạt", state.discretionary),
       el("small", "", "Bình quân chia cho số ngày còn lại, gồm hôm nay. Tiết kiệm đã tách khỏi quỹ không bị trừ lại."));
-    const status = {ok:"Trong kế hoạch",fast:"Chi nhanh hoặc gần hết ngân sách",
+    const status = {provisional:"",ok:"Trong kế hoạch",fast:"Chi nhanh hoặc gần hết ngân sách",
       danger:"Cần điều chỉnh",unknown:"Chưa xác định khả năng chi thực tế"};
     const message = el("span","fund-state " + state.status,status[state.status]);
     hero.append(tools, el("strong","",money(state.flexible ?? Math.max(0,state.remaining))),
-      line(known ? "Bình quân mỗi ngày" : "Gợi ý/ngày theo ngân sách", state.daily), message, explanation);
+      line(known ? "Bình quân mỗi ngày" : "Gợi ý/ngày theo ngân sách", state.daily), explanation);
+    if (message.textContent) hero.append(message);
+    if (state.provisional) hero.append(scheduleWarning());
     if (!known && state.status !== "unknown") hero.append(el("small","","Chưa xác định khả năng chi thực tế"));
     const usage = el("div","fund-line");
     usage.append(el("span","","Đã chi " + money(state.spent) + " / " + money(state.budget)),
@@ -185,6 +175,11 @@ export function renderPersonal(main, exit, toast, sync) {
     shared.append(line("Cần giữ đến " + formatDate(state.through), state.protectedAmount));
     if (state.shortage) shared.append(el("strong","fund-state danger","Còn thiếu " + money(state.shortage)));
     shared.append(action(known ? "Đối soát nhanh" : "Thiết lập quỹ chung", sharedBalance));
+    shared.append(btn("Dòng tiền tổng thể","btn-text",() => {
+      walletScroll = window.scrollY;
+      flow = true;
+      show();
+    }));
     root.append(hero, shared);
     if (state.held.length) {
       const bills = panel("Khoản bắt buộc");
@@ -294,7 +289,7 @@ export function renderPersonal(main, exit, toast, sync) {
     const estimate = el("div", "entry-estimate");
     const message = new Text();
     warning.append(message);
-    const results = (kind === "expense" ? ["Quỹ chung", "Ngân sách kỳ chi", "Linh hoạt hiện tại"] : ["Quỹ chung sau khi lưu"]).map(label => {
+    const results = (kind === "expense" ? ["Quỹ chung", "Ngân sách kỳ chi", original.provisional ? "Linh hoạt tạm tính" : "Linh hoạt hiện tại"] : ["Quỹ chung sau khi lưu"]).map(label => {
       const row = line(label,null);
       estimate.append(row);
       return row.lastChild.firstChild;

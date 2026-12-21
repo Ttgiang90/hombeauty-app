@@ -462,6 +462,14 @@ export function renderReports(main, saved, tracking, navigate) {
     <div class="rp-filter"></div><div aria-live="polite"></div></section>`;
   const filter = main.querySelector(".rp-filter");
   const result = filter.nextElementSibling;
+  if (!tracking) {
+    const link = document.createElement("button");
+    link.type = "button";
+    link.className = "btn btn-secondary";
+    link.textContent = "Dòng tiền tổng thể";
+    link.onclick = () => navigate("cashflow");
+    filter.before(link);
+  }
   const ledgerScroll = saved?.ledgerScroll;
   let { tab = 0, type = "month", compare = false, date = today(),
     start = date, end = date, sort = "revenue", kpiMonth = today().slice(0, 7),
