@@ -30,6 +30,7 @@ server.listen(0, "127.0.0.1", async () => {
           plannedServices: [],
           note: i === 1 ? "Chăm sóc tóc" : "",
         });
+      await createAppointment({businessDate:"2026-12-17",startTime:"08:30",guestName:"Thử tuần",plannedServices:[]});
       await putFixture("transactions", {
         id: "tx",
         customerId: c.id,
@@ -108,22 +109,42 @@ server.listen(0, "127.0.0.1", async () => {
     await main.locator(".appointment-row").first().waitFor();
     await shot("agenda");
     const toggle = main.locator("[data-month-toggle]");
-    await toggle.click();
-    await main.locator(".month-grid .has-booking[aria-current=date]").waitFor();
-    assert.equal(await main.locator(".appointment-week").count(), 1);
-    await main.getByLabel("Tháng sau").click();
-    assert.match(await toggle.innerText(), /01.2027/);
     const book = main.locator(".action-dock button");
-    const range = main.locator("#agenda-range");
-    assert.match(await range.innerText(), /Danh sách ngày 14.12.2026.*chọn ngày hoặc chạm tiêu đề tháng/s);
-    assert.ok(await book.isDisabled());
-    await main.locator(".appointment-row").nth(2).waitFor();
+    const selected = main.locator(".appointment-day[aria-pressed=true] strong");
+    const month = main.getByLabel("Chọn tháng");
+    await main.locator(".month-grid .has-booking[aria-current=date]").waitFor();
+    assert.equal(await main.locator(".month-grid button").count(),31);
+    await main.locator(".month-grid button").nth(20).click();
+    await main.getByLabel("Ngày trước").click();
+    assert.equal(await selected.innerText(),"20");
+    await main.getByLabel("Ngày sau").click();
+    assert.equal(await selected.innerText(),"21");
+    await main.locator(".month-grid button").last().click();
+    await main.getByLabel("Ngày sau").click();
+    assert.equal(await month.inputValue(),"2027-01");
+    assert.equal(await selected.innerText(),"01");
     await click("Tuần");
-    assert.match(await range.innerText(), /tuần 14.12.2026 – 20.12.2026/);
-    assert.ok(await book.isDisabled());
+    assert.equal(await main.locator(".agenda-range").innerText(),"28/12/2026 – 03/01/2027");
+    await main.getByLabel("Tuần trước").click();
+    assert.equal(await selected.innerText(),"25");
+    await main.getByLabel("24/12/2026").click();
+    await main.getByLabel("Tuần sau").click();
+    assert.equal(await selected.innerText(),"31");
+    assert.equal(await main.locator(".agenda-range").innerText(),"28/12/2026 – 03/01/2027");
+    await main.getByLabel("Tuần trước").click();
+    assert.equal(await selected.innerText(),"24");
+    await main.getByLabel("25/12/2026").click();
     await click("Ngày");
+    assert.equal(await selected.innerText(),"25");
+    await click("Tuần");
+    await click("Hôm nay");
+    assert.equal(await selected.innerText(),"14");
+    assert.equal(await main.locator(".agenda-range").innerText(),"14/12 – 20/12/2026");
+    await click("Ngày");
+    await main.getByLabel("Ngày trước").click();
+    assert.equal(await selected.innerText(),"13");
+    await click("Hôm nay");
     await toggle.click();
-    assert.equal(await range.count(), 0);
     await book.click();
     assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), "2026-12-14");
     await page.click("header [data-workspace-back]");
@@ -135,6 +156,22 @@ server.listen(0, "127.0.0.1", async () => {
     await main.getByLabel("Tuần sau").click();
     await main.getByText(/Chưa có lịch hẹn trong tuần/).waitFor();
     await main.getByLabel("Tuần trước").click();
+    await main.locator(".agenda-group").nth(1).waitFor();
+    assert.deepEqual(await main.locator(".agenda-group").allTextContents(),["Thứ Hai, 14/12 · 3 lịch","Thứ Năm, 17/12 · 1 lịch"]);
+    assert.deepEqual(await main.locator(".agenda-count").allTextContents(),["3","","","1","","",""]);
+    assert.equal(await main.locator(".appointment-time small").count(),0);
+    await shot("weekly");
+    await page.setViewportSize({width:320,height:568});
+    await main.locator(".appointment-day").nth(3).click();
+    const groupScroll = await page.evaluate(() => window.scrollY);
+    assert.ok(groupScroll > 0);
+    await main.locator(".appointment-open").last().click();
+    await page.click("header [data-workspace-back]");
+    await main.locator(".agenda-group").nth(1).waitFor();
+    assert.equal(await selected.innerText(),"17");
+    assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - groupScroll) < 2);
+    await page.setViewportSize({width:390,height:844});
+    assert.equal(await main.locator(".appointment-row").count(),4);
     await main.locator(".appointment-day").nth(2).click();
     await main.locator(".appointment-row").nth(1).locator(".appointment-open").click();
     await click("Ghi thu");
@@ -150,7 +187,7 @@ server.listen(0, "127.0.0.1", async () => {
     await main.getByLabel(/Hoặc nhập/).fill("Lan Anh");
     await click("Lưu lịch hẹn");
     await main.getByText("Lan Anh", { exact: true }).waitFor();
-    assert.equal(await main.locator(".appointment-row").count(), 4);
+    assert.equal(await main.locator(".appointment-row").count(), 5);
     await nav("customers");
     const search = main.getByLabel("Tìm khách hàng");
     const titles = main.locator(".list-item-title");
@@ -207,20 +244,15 @@ server.listen(0, "127.0.0.1", async () => {
     await titles.nth(4).waitFor();
     assert.equal(await page.evaluate(() => window.scrollY), position);
     await nav("appointments");
-    await click("Tuần");
-    await toggle.click();
-    await main.getByLabel("Tháng sau").click();
-    assert.ok(await book.isDisabled());
+    await month.fill("2027-01");
     await main.locator(".month-grid .appointment-day").first().click();
-    assert.equal(await range.count(), 0);
     await book.click();
     assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), "2027-01-01");
     await page.click("header [data-workspace-back]");
     for (const [day, count] of [["2027-02-10", 28], ["2028-02-10", 29], ["2026-11-10", 30], ["2026-08-10", 31]]) {
       await page.clock.setFixedTime(new Date(day + "T04:00Z"));
       await nav("appointments");
-      await click("Tuần");
-      await toggle.click();
+      await click("Ngày");
       const dates = main.locator(".month-grid .appointment-day");
       assert.equal(await dates.count(), count);
       if (day === "2026-11-10") {
@@ -228,6 +260,7 @@ server.listen(0, "127.0.0.1", async () => {
           new Set([...n.querySelectorAll("button")].map(b => b.offsetTop)).size), 6);
       }
       await dates.last().click();
+      await click("Tuần");
       assert.equal(await main.locator(".appointment-day").count(), 7);
       assert.match(await main.locator(".appointment-day[aria-pressed=true]").innerText(), new RegExp(count + "$"));
       assert.equal(await main.getByText("Tuần", { exact: true }).getAttribute("aria-pressed"), "true");
@@ -235,6 +268,17 @@ server.listen(0, "127.0.0.1", async () => {
       assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), day.slice(0, 8) + count);
       await page.click("header [data-workspace-back]");
     }
+    // Friday 24 + 7 is valid, but Saturday 25 + 7 exceeds year 9999.
+    await click("Ngày");
+    await month.fill("9999-12");
+    await main.getByLabel("24/12/9999").click();
+    await click("Tuần");
+    const nextWeek = main.getByLabel("Tuần sau");
+    assert.ok(await nextWeek.isEnabled());
+    await main.getByLabel("25/12/9999").click();
+    assert.ok(await nextWeek.isDisabled());
+    await main.getByLabel("24/12/9999").click();
+    assert.ok(await nextWeek.isEnabled());
     console.log("Customer search, filters, profile tab, weekly context and overlapping appointments OK");
   } finally {
     await browser.close();

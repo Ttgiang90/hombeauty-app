@@ -23,8 +23,22 @@ function shift(date, days) {
   return value.toISOString().slice(0, 10);
 }
 
+function monthLength(first) {
+  const last = new Date(first);
+  last.setUTCMonth(last.getUTCMonth() + 1, 0);
+  return last.getUTCDate();
+}
+
+function dayTitle(day) {
+  const name = ["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"][new Date(day).getUTCDay()];
+  return name + ", " + formatDate(day).slice(0,5);
+}
+
 function serviceLabel(item) {
-  return [item.groupNameSnapshot, item.serviceNameSnapshot, item.variantNameSnapshot]
+  const group = item.groupNameSnapshot?.trim();
+  const name = item.serviceNameSnapshot;
+  const repeated = group && name?.toLocaleLowerCase("vi").includes(group.toLocaleLowerCase("vi"));
+  return [repeated ? null : group, name, item.variantNameSnapshot]
     .filter(Boolean).join(" · ");
 }
 
@@ -33,13 +47,14 @@ export function renderAppointments(main, route, options, navigate, toast) {
   main.replaceChildren(root);
   const profile = options?.customerId;
   let date = options?.date || today();
-  let month = options?.month;
+  let collapsed = options?.collapsed ?? false;
+  let listScroll = options?.listScroll ?? 0;
   let profiles = new Map();
   let packagesById = new Map();
   let detailId;
   let resumeId = options?.detailId;
   let subview;
-  canLeave.context = () => ({ ...options, date, weekly, month, detailId, subview: dirty ? null : subview });
+  canLeave.context = () => ({ ...options, date, weekly, collapsed, listScroll, detailId, subview: dirty ? null : subview });
   let weekly = options?.weekly ?? false;
   let dirty = false;
   let saving = false;
@@ -77,9 +92,10 @@ export function renderAppointments(main, route, options, navigate, toast) {
     try {
       const data = await request;
       if (current !== generation || !root.isConnected) return;
-      display(...data);
       message.remove();
+      display(...data);
     } catch {
+      if (!message.isConnected && generation === current) root.append(message);
       message.textContent = "Không thể tải lịch hẹn. Vui lòng thử lại.";
     }
   }
@@ -90,6 +106,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
     root.inert = true;
     try {
       const saved = await operation();
+      if (date !== saved.businessDate) listScroll = 0;
       date = saved.businessDate;
       if (route === "book") {
         saving = dirty = false;
@@ -113,52 +130,92 @@ export function renderAppointments(main, route, options, navigate, toast) {
     } : back);
     const monday = shift(date, -((new Date(date).getUTCDay() + 6) % 7));
     const weekDays = weekdays.map((_, i) => shift(monday, i));
-    const first = month || date.slice(0, 7) + "-01";
-    const last = shift(first, 31);
-    const end = last ? shift(last.slice(0, 7) + "-01", -1) : "9999-12-31";
-    const days = month ? Array.from({ length: Number(end.slice(-2)) }, (_, i) => shift(first, i)) : weekDays;
+    const month = !weekly && !collapsed;
+    const first = date.slice(0,7) + "-01";
+    const days = month ? Array.from({length:monthLength(first)}, (_,i) => shift(first,i)) : weekDays;
+    const groups = new Map();
+    let jumpToSelection = false;
     const select = day => {
-      month = null;
       date = day;
       week();
     };
-    const controls = el("div", "screen-heading");
-    function arrow(offset, label) {
-      const target = month ? shift(first, offset < 0 ? -1 : 31) : shift(date, offset);
+    const controls = el("div", "screen-heading agenda-navigation");
+    const targetDay = direction => shift(date, direction * (weekly ? 7 : 1));
+    function arrow(direction) {
       const button = btn("", "btn-secondary", () => {
-        if (!month) return select(target);
-        month = target.slice(0, 7) + "-01";
-        week();
+        const target = targetDay(direction);
+        if (target) select(target);
       });
-      button.innerHTML = icon(offset < 0 ? "back" : "next");
-      button.disabled = !target;
-      button.setAttribute("aria-label", label);
+      button.innerHTML = icon(direction < 0 ? "back" : "next");
+      button.setAttribute("aria-label", (weekly ? "Tuần" : "Ngày") + (direction < 0 ? " trước" : " sau"));
       return button;
     }
-    const title = btn("Tháng " + first.slice(5, 7) + "/" + first.slice(0, 4) + (month ? " ⌃" : " ⌄"), "btn-text", () => {
-      month = month ? null : first;
-      week();
-    });
-    title.dataset.monthToggle = "";
-    title.setAttribute("aria-expanded", Boolean(month));
-    controls.append(arrow(-7, month ? "Tháng trước" : "Tuần trước"), title,
-      arrow(7, month ? "Tháng sau" : "Tuần sau"));
+    const previous = arrow(-1);
+    const next = arrow(1);
+    function updateArrows() {
+      previous.disabled = !targetDay(-1);
+      next.disabled = !targetDay(1);
+    }
+    updateArrows();
+    controls.append(previous);
+    if (weekly) {
+      const sunday = weekDays[6] || "9999-12-31";
+      const start = monday.slice(0,4) === sunday.slice(0,4) ? formatDate(monday).slice(0,5) : formatDate(monday);
+      controls.append(el("strong","agenda-range",start + " – " + formatDate(sunday)));
+    } else {
+      const picker = input("month",date.slice(0,7));
+      picker.min = "0001-01";
+      picker.max = "9999-12";
+      picker.setAttribute("aria-label","Chọn tháng");
+      picker.onchange = () => {
+        if (!picker.value || !picker.validity.valid) return;
+        const start = picker.value + "-01";
+        select(shift(start, Math.min(Number(date.slice(-2)),monthLength(start)) - 1));
+      };
+      const title = el("label","entry-day","Tháng " + first.slice(5,7) + "/" + first.slice(0,4));
+      title.append(picker);
+      const toggle = btn("", "btn-text", () => {
+        collapsed = !collapsed;
+        week();
+      });
+      toggle.innerHTML = icon(month ? "up" : "down");
+      toggle.dataset.monthToggle = "";
+      toggle.setAttribute("aria-label",month ? "Thu gọn lịch tháng" : "Mở rộng lịch tháng");
+      toggle.setAttribute("aria-expanded",month);
+      controls.append(title,toggle);
+    }
+    controls.append(next);
     const grid = el("div", "appointment-week");
+    if (weekly) grid.classList.add("agenda-week");
     if (month) {
       grid.classList.add("month-grid");
       grid.append(...weekdays.map(label => el("strong", "text-secondary", label)));
       for (let i = (new Date(first).getUTCDay() + 6) % 7; i; i--) grid.append(el("span"));
     }
+    function jump(day) {
+      const group = groups.get(day);
+      if (group) group.scrollIntoView({block:"start"});
+      else toast("Không có lịch " + formatDate(day) + ". Chọn Ngày để xem.");
+    }
     const buttons = days.map((day, i) => {
       if (!day) return el("span");
-      const button = btn(month ? "" : weekdays[i], "appointment-day", () => select(day));
+      const button = btn(month ? "" : weekdays[i], "appointment-day", () => {
+        if (!weekly) return select(day);
+        date = day;
+        updateArrows();
+        buttons.forEach((node,index) => node.setAttribute("aria-pressed",days[index] === date));
+        if (grid.hasAttribute("aria-busy")) jumpToSelection = true;
+        else jump(day);
+      });
       button.append(el("strong", "", day.slice(-2)));
+      if (weekly) button.append(el("small","agenda-count"));
       button.setAttribute("aria-label", formatDate(day));
       button.setAttribute("aria-pressed", day === date);
       if (day === today()) button.setAttribute("aria-current", "date");
       return button;
     });
     grid.append(...buttons);
+    grid.setAttribute("aria-busy","true");
     const actions = el("div", "screen-heading");
     const modes = el("div", "profile-actions");
     for (const [label, value] of [["Ngày", false], ["Tuần", true]]) {
@@ -172,49 +229,43 @@ export function renderAppointments(main, route, options, navigate, toast) {
     actions.append(btn("Hôm nay", "btn-text", () => select(today())), modes);
     const book = btn("Đặt lịch", "btn-primary", () => editor(null, week));
     book.insertAdjacentHTML("afterbegin", icon("book"));
-    root.append(controls, grid, actions, actionDock(book));
-    if (month && !days.includes(date)) {
-      const range = weekly
-        ? "tuần " + formatDate(monday) + " – " + formatDate(weekDays[6] || "9999-12-31")
-        : "ngày " + formatDate(date);
-      const notice = el("div", "card");
-      notice.id = "agenda-range";
-      notice.setAttribute("role", "status");
-      notice.append(el("strong", "", "Danh sách " + range),
-        el("p", "text-secondary", "Để đặt lịch, chọn ngày hoặc chạm tiêu đề tháng để trở về " + formatDate(date) + "."));
-      book.disabled = true;
-      book.setAttribute("aria-describedby", notice.id);
-      root.append(notice);
-    }
-    if (month) load(Promise.all([appointments.listAppointments({ from: first, to: end })]), rows => {
-      for (const row of rows) {
-        if (row.status !== "cancelled") buttons[days.indexOf(row.businessDate)].classList.add("has-booking");
-      }
-    });
+    root.append(actions, controls, grid, actionDock(book));
     load(Promise.all([
-      appointments.listAppointments({ from: monday, to: weekDays[6] || "9999-12-31" }).then(async rows => {
-        const ids = new Set(rows.map(row => row.plannedCardId).filter(Boolean));
+      appointments.listAppointments({ from: days[0], to: days.at(-1) || "9999-12-31" }).then(async rows => {
+        const selected = weekly ? rows : rows.filter(row => row.businessDate === date);
+        const ids = new Set(selected.map(row => row.plannedCardId).filter(Boolean));
         const packages = await Promise.all([...ids].map(async id => {
           try { return [id, await getById("cards", id)]; }
           catch { return [id, null]; }
         }));
-        return { rows, packages };
+        return { rows, selected, packages };
       }), listCustomers()
-    ]), ({rows, packages}, customers) => {
+    ]), ({rows, selected, packages}, customers) => {
       packagesById = new Map(packages);
       profiles = new Map(customers.map(c => [c.id, c]));
       const names = new Map(customers.map(c => [c.id, c.name]));
+      const counts = new Map();
       for (const row of rows) {
-        if (!month && row.status !== "cancelled") buttons[days.indexOf(row.businessDate)].classList.add("has-booking");
+        if (!weekly && row.status === "cancelled") continue;
+        counts.set(row.businessDate,(counts.get(row.businessDate) ?? 0) + 1);
       }
-      const selected = rows.filter(row => weekly || row.businessDate === date)
-        .sort((a, b) => Number(a.status === "cancelled") - Number(b.status === "cancelled"));
+      days.forEach((day,i) => {
+        const count = counts.get(day);
+        if (!count) return;
+        if (weekly) buttons[i].lastChild.textContent = count;
+        else buttons[i].classList.add("has-booking");
+        buttons[i].setAttribute("aria-label",formatDate(day) + " · " + count + " lịch");
+      });
+      // The service returns chronological rows. Keep cancelled visits in their
+      // time slots in the weekly list, and at the bottom of a single day.
+      if (!weekly) selected.sort((a,b) => Number(a.status === "cancelled") - Number(b.status === "cancelled"));
       const pending = selected.filter(row => row.status === "pending");
       const completed = selected.filter(row => row.status === "completed");
       const stats = el("div", "agenda-stats");
-      stats.append(el("strong", "", selected.length + " lịch"),
+      stats.append(el("strong", "", (weekly ? "" : dayTitle(date) + " · ") + selected.length + " lịch"),
         el("span", "", pending.length + " chờ phục vụ"),
-        el("span", "", completed.length + " đã hoàn thành"));
+        el("span", "", completed.length + " hoàn thành"),
+        el("span", "", (selected.length - pending.length - completed.length) + " đã hủy"));
       root.append(stats);
       if (!selected.length) root.append(el("p", "card text-secondary",
         weekly ? "Chưa có lịch hẹn trong tuần." : "Chưa có lịch hẹn trong ngày."));
@@ -236,6 +287,11 @@ export function renderAppointments(main, route, options, navigate, toast) {
         for (const [row, badge] of entries) badge.hidden = row !== next;
       }
       for (const row of selected) {
+        if (weekly && !groups.has(row.businessDate)) {
+          const title = el("h3","agenda-group",dayTitle(row.businessDate) + " · " + counts.get(row.businessDate) + " lịch");
+          groups.set(row.businessDate,title);
+          root.append(title);
+        }
         const name = row.guestName || names.get(row.customerId) || "Hồ sơ không khả dụng";
         const item = el("article", "card appointment-row " + row.status);
         item.onclick = event => {
@@ -249,6 +305,12 @@ export function renderAppointments(main, route, options, navigate, toast) {
         root.append(withCopies(item, row));
       }
       highlight();
+      grid.removeAttribute("aria-busy");
+      if (jumpToSelection) jump(date);
+      else if (listScroll) {
+        window.scrollTo(0,listScroll);
+        listScroll = 0;
+      }
       const timer = setInterval(() => {
         if (!grid.isConnected) clearInterval(timer);
         else highlight();
@@ -273,7 +335,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
   }
 
   function returnToList() {
-    navigate("appointments", { ...options, date, weekly, month, detailId: null, subview: null });
+    navigate("appointments", { ...options, date, weekly, collapsed, listScroll, detailId: null, subview: null });
   }
 
   function income(row) {
@@ -288,6 +350,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
   }
 
   async function serve(row, name, button) {
+    if (!detailId) listScroll = window.scrollY;
     if (row.status === "completed") return detail(row, name, "transaction");
     if (!row.plannedCardId) return income(row);
     button.disabled = true;
@@ -312,7 +375,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
     status.disabled = row.status === "cancelled" || (row.status === "completed" && !row.transactionId);
     const time = el("div", "appointment-time");
     time.append(el("strong", "", row.startTime));
-    if (weekly || onSaved) time.append(el("small", "text-secondary", formatDate(row.businessDate)));
+    if (onSaved) time.append(el("small", "text-secondary", formatDate(row.businessDate)));
     top.append(time, status);
     const customer = profiles.get(row.customerId);
     const identity = withFaceMark(el("strong", "", name), customer);
@@ -334,6 +397,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
   }
 
   function detail(row, name, resumeView) {
+    if (!detailId) listScroll = window.scrollY;
     detailId = row.id;
     heading("Chi tiết lịch hẹn", week);
     const box = el("div", "card appointment-row " + row.status);
