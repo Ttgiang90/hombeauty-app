@@ -841,3 +841,4 @@ article.appointment-row { cursor:pointer; }
 .debt-item { border-top:1px solid var(--border); padding-top:12px; }
 .flow-totals .fund-line { font-variant-numeric:tabular-nums; }
 .fund-actions > select { width:auto; min-width:0; flex:1; }
+.wallet-entry .entry-estimate.flow-estimate { height:64px; }

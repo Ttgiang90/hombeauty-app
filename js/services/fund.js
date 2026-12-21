@@ -147,7 +147,8 @@ export function protection(book, source, day = today()) {
     discretionary >= allowance * 0.9);
   const categoryWarnings = spendingWarnings(rows,plan,spent,true);
   const warnings = spendingWarnings(rows,{budget,limits:[]},spent).concat(categoryWarnings);
-  const status = shortage || budgetShortage || remaining < 0 ? "danger" : actual === null ? "unknown" : fast ? "fast" : "ok";
-  return {debts, tiers, gaps, budget, budgetShortage, savingsHeld, spent, remaining, daily, warnings, categoryWarnings, actual, protectedAmount, held, reserve, committed, flexible,
+  const provisional = debts.some(d => d.unscheduled > 0);
+  const status = shortage || budgetShortage || remaining < 0 ? "danger" : actual === null ? "unknown" : fast ? "fast" : provisional ? "provisional" : "ok";
+  return {provisional, debts, tiers, gaps, budget, budgetShortage, savingsHeld, spent, remaining, daily, warnings, categoryWarnings, actual, protectedAmount, held, reserve, committed, flexible,
     free, limit, shortage, essential, discretionary, status, through};
 }

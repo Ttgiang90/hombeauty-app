@@ -107,3 +107,20 @@ test("Existing overdue debt is protected from opening day without a bank deposit
   b.debts[0].received = true;
   assert.throws(()=>read(b),/ngày đến hạn/);
 });
+
+test("Unscheduled balances qualify both estimates until scheduled or repaid",()=>{
+  const b = fixture();
+  assert.equal(read(b).status,"ok");
+  b.debts[0].schedule.pop();
+  assert.equal(read(b).provisional,true);
+  assert.equal(read(b).status,"provisional");
+  b.debts[0].schedule = [];
+  assert.equal(read(b).status,"provisional");
+  b.flows.push(pay(3*M));
+  assert.equal(read(b).provisional,false);
+  assert.equal(read(b).status,"ok");
+  const low = fixture(M);
+  low.debts[0].schedule = [];
+  assert.equal(read(low).status,"danger");
+  assert.equal(read(low).provisional,true);
+});

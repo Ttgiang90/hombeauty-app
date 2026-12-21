@@ -26,3 +26,7 @@ function panel(title) {
 }
 
 export {select, action, group, line, panel};
+
+export function scheduleWarning() {
+  return el("small","fund-warning","Còn dư nợ chưa lên lịch. Tiền cần giữ chưa đầy đủ.");
+}

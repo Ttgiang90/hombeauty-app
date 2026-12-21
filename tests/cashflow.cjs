@@ -30,6 +30,18 @@ server.listen(0, "127.0.0.1", async () => {
     await click("Báo cáo");
     await click("Dòng tiền tổng thể");
     assert.equal(await hero.innerText(),"Chưa xác định");
+    const estimate = page.locator(".flow-estimate");
+    const provisional = async () => {
+      const text = await page.locator(".fund-hero").innerText();
+      assert.match(text,/Tạm tính/i);
+      assert.match(text,/chưa lên lịch/);
+      assert.doesNotMatch(text,/Trong kế hoạch/);
+    };
+    await click("Chi khác");
+    await fill("Số tiền","500000");
+    assert.match(await estimate.innerText(),/Chưa xác định số dư chung/);
+    page.once("dialog",dialog => dialog.accept());
+    await back();
     await click("Thiết lập quỹ chung");
     await fill("Số dư chung thực tế hiện tại","12000000");
     await save();
@@ -41,10 +53,42 @@ server.listen(0, "127.0.0.1", async () => {
     await layout();
     await save();
     assert.match(await hero.innerText(),/11.000.000/);
+    await provisional();
     await layout();
+    await click("Chi khác");
+    await fill("Số tiền","11500000");
+    assert.match(await estimate.innerText(),/Thiếu 500.000.*Trả nợ/);
+    await page.getByLabel("Đã tính trong số dư đối soát").check();
+    assert.match(await estimate.innerText(),/11.000.000/);
+    await page.getByLabel("Đã tính trong số dư đối soát").uncheck();
+    let question;
+    page.once("dialog",dialog => { question = dialog.message(); return dialog.dismiss(); });
+    await click("Lưu");
+    assert.match(question,/Thiếu 500.000.*Trả nợ/);
+    page.once("dialog",dialog => dialog.accept());
+    await save();
+    assert.match(await hero.innerText(),/500.000/);
     await click("Trả nợ");
+    assert.doesNotMatch(await estimate.innerText(),/Thiếu/);
     await fill("Tiền gốc","400000");
     await fill("Lãi/phí","10000");
+    assert.match(await estimate.innerText(),/Thiếu 510.000.*Trả nợ/);
+    page.once("dialog",dialog => { question = dialog.message(); return dialog.dismiss(); });
+    await click("Lưu");
+    assert.match(question,/Thiếu 510.000.*Trả nợ/);
+    page.once("dialog",dialog => dialog.accept());
+    await back();
+    await page.getByText("Biến động theo ngày hoặc tháng").click();
+    await page.locator(".flow-totals .pay-item").click();
+    page.once("dialog",dialog => dialog.accept());
+    await click("Xóa giao dịch");
+    await hero.waitFor();
+    await page.getByText("Biến động theo ngày hoặc tháng").click();
+    await click("Trả nợ");
+    assert.match(await estimate.innerText(),/11.000.000/);
+    await fill("Tiền gốc","400000");
+    await fill("Lãi/phí","10000");
+    assert.match(await estimate.innerText(),/10.990.000/);
     await save();
     assert.match(await hero.innerText(),/10.990.000/);
     await page.getByText("Lịch và lịch sử trả nợ",{exact:true}).click();
@@ -73,6 +117,7 @@ server.listen(0, "127.0.0.1", async () => {
     assert.match(await hero.innerText(),/10.490.000/);
     await back();
     await page.locator(".shared-card").waitFor();
+    await provisional();
     const after = await snapshot(page);
     for (const key of Object.keys(before)) if (!["settings","localState"].includes(key)) assert.deepEqual(after[key],before[key]);
     const restored = await page.evaluate(async () => {
@@ -87,6 +132,25 @@ server.listen(0, "127.0.0.1", async () => {
       return [value.flows.length,value.flows[0].amount,value.debts[0].schedule[0].amount,value.fund.checks[0].actual];
     });
     assert.deepEqual(restored,[1,500000,1500000,12000000]);
+    // After restore: 11.49M cash, 7M operations, 2M living, 1M debt.
+    await page.reload();
+    await page.waitForSelector(".calendar-day");
+    await page.evaluate(async () => {
+      const { loadPersonal, savePersonal } = await import("/js/services/personal.js");
+      const { today } = await import("/js/utils.js");
+      const row = await loadPersonal();
+      const bills = [7000000,2000000].map((amount,i) => ({
+        id:String(i),name:"TEST " + i,amount,shop:i===0,repeat:false,start:today().slice(0,7)
+      }));
+      await savePersonal(row,{...row.value,bills});
+    });
+    await page.reload();
+    await click("Ví cá nhân");
+    await click("Dòng tiền tổng thể");
+    await click("Chi khác");
+    await fill("Số tiền","5490000");
+    assert.match(await estimate.innerText(),/Thiếu 4.000.000.*Vận hành.*Sinh hoạt.*Trả nợ/s);
+    await layout();
     console.log("Offline cash flow, debt editing, navigation and restore OK");
   } catch (e) {
     console.error(e);

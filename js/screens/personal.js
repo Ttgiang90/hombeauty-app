@@ -1,5 +1,5 @@
 import { renderFlow } from "./cashflow.js";
-import { select, action, group, line, panel } from "./fund-fields.js";
+import { select, action, group, line, panel, scheduleWarning } from "./fund-fields.js";
 import { icon, actionDock } from "../icons.js";
 import { dayField } from "./finance.js";
 import { reportPeriod, shiftDay } from "../services/report-period.js";
@@ -119,7 +119,7 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
   function dashboard() {
     const state = protection(book, source);
     const known = state.flexible !== null;
-    const hero = panel(known ? "Có thể chi linh hoạt" : "Ngân sách còn lại");
+    const hero = panel(!known ? "Ngân sách còn lại" : state.provisional ? "Linh hoạt · Tạm tính" : "Có thể chi linh hoạt");
     hero.classList.add("fund-hero");
     const tools = group(hero.firstChild);
     const info = btn("", "btn-text", () => {
@@ -141,11 +141,13 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
       line("Cần trả trong ngân sách", state.committed), line("Hạn mức linh hoạt", state.limit),
       line("Chi thiết yếu", state.essential), line("Chi linh hoạt", state.discretionary),
       el("small", "", "Bình quân chia cho số ngày còn lại, gồm hôm nay. Tiết kiệm đã tách khỏi quỹ không bị trừ lại."));
-    const status = {ok:"Trong kế hoạch",fast:"Chi nhanh hoặc gần hết ngân sách",
+    const status = {provisional:"",ok:"Trong kế hoạch",fast:"Chi nhanh hoặc gần hết ngân sách",
       danger:"Cần điều chỉnh",unknown:"Chưa xác định khả năng chi thực tế"};
     const message = el("span","fund-state " + state.status,status[state.status]);
     hero.append(tools, el("strong","",money(state.flexible ?? Math.max(0,state.remaining))),
-      line(known ? "Bình quân mỗi ngày" : "Gợi ý/ngày theo ngân sách", state.daily), message, explanation);
+      line(known ? "Bình quân mỗi ngày" : "Gợi ý/ngày theo ngân sách", state.daily), explanation);
+    if (message.textContent) hero.append(message);
+    if (state.provisional) hero.append(scheduleWarning());
     if (!known && state.status !== "unknown") hero.append(el("small","","Chưa xác định khả năng chi thực tế"));
     const usage = el("div","fund-line");
     usage.append(el("span","","Đã chi " + money(state.spent) + " / " + money(state.budget)),
@@ -178,7 +180,6 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
       flow = true;
       show();
     }));
-    if (state.debts.some(d => d.unscheduled)) shared.append(el("small","fund-warning","Có dư nợ chưa lên lịch. Tiền cần giữ chưa đầy đủ."));
     root.append(hero, shared);
     if (state.held.length) {
       const bills = panel("Khoản bắt buộc");
@@ -288,7 +289,7 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
     const estimate = el("div", "entry-estimate");
     const message = new Text();
     warning.append(message);
-    const results = (kind === "expense" ? ["Quỹ chung", "Ngân sách kỳ chi", "Linh hoạt hiện tại"] : ["Quỹ chung sau khi lưu"]).map(label => {
+    const results = (kind === "expense" ? ["Quỹ chung", "Ngân sách kỳ chi", original.provisional ? "Linh hoạt tạm tính" : "Linh hoạt hiện tại"] : ["Quỹ chung sau khi lưu"]).map(label => {
       const row = line(label,null);
       estimate.append(row);
       return row.lastChild.firstChild;
