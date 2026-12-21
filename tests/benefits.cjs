@@ -4,7 +4,7 @@ const { testPage, testServer } = require("./server.cjs");
 const server = testServer("HomBenefitsTEST");
 async function exercise() {
   const { getCatalog, saveCatalogItem } = await import("/js/services/catalog.js");
-  const { saveCustomer } = await import("/js/services/customers.js");
+  const { saveCustomer, listCustomers } = await import("/js/services/customers.js");
   const { appointments } = await import("/js/services/appointments.js");
   const { cards } = await import("/js/services/cards.js");
   const { createIncome } = await import("/js/services/finance.js");
@@ -22,11 +22,13 @@ async function exercise() {
   const {id:serviceId} = await saveCatalogItem("services",{name:"Hấp TEST",groupId,defaultPrice:50000});
   const {id:customerId} = await saveCustomer({name:"An TEST",phone:"0901234567"});
   const date = "2024-12-21";
+  const stats = async () => (await listCustomers({withRanks:true})).records.find(c=>c.id===customerId);
   const offer = {id:createId(),name:"Quà TEST",serviceNameSnapshot:"Hấp",serviceId,groupId,
     purchasedSessions:2,immediate:1,days:20,careDays:2,warnDays:3,conditions:"",note:"",extra:false};
   check(expiryFrom(date,20)==="2025-01-10","backdate");
   const issue = {operationId:createId(),customerId,businessDate:date,items:[{serviceId}],grant:offer};
-  const {transaction:t} = await createIncome(issue);
+  const {transaction:t,items:initial} = await createIncome(issue);
+  check(initial.length===2 && initial[1].giftId===offer.id && initial[1].unitPrice===0,"immediate line");
   const gift = async day => (await readBenefits(day)).rows.find(g=>g.id===offer.id);
   check((await gift(date)).remainingSessions===1 && (await gift()).effectiveStatus==="expired","initial");
   await reject(createIncome(issue));
@@ -37,16 +39,20 @@ async function exercise() {
   check((await gift(date)).remainingSessions===1,"booking");
   const visit = {cardId:card.id,customerId,giftId:offer.id,businessDate:plan.businessDate,appointmentId:appointment.id,
     expectedAppointmentUpdatedAt:appointment.updatedAt,extras:[{serviceId},{serviceId,unitPrice:200000}],
-    grant:{...offer,id:createId(),immediate:0,days:null},operationId:createId()};
-  const {transaction:use} = await cards.useCard(visit);
+    grant:{...offer,id:createId(),immediate:1,days:null},operationId:createId()};
+  const {transaction:use,items:mixed} = await cards.useCard(visit);
+  check(mixed.length===5 && mixed[3].giftId===offer.id && mixed[4].giftId===visit.grant.id &&
+    mixed.slice(3).every(i=>i.unitPrice===0 && i.allocatedRevenue===0),"two free lines");
   check(use.receivedAmount===250000 && use.isVisit && (await gift(date)).remainingSessions===0,"combined");
+  const combined = await stats();
+  check(combined.visitCount===2 && combined.totalSpent===500000n,"one visit and paid lines only");
   await reject(cards.useCard(visit));
   await reject(m.deleteRecord("income",t.id,t.updatedAt));
   const refund = async () => m.saveRefund(t.id,{version:(await m.getRecord("income",t.id)).refunds.version,
     businessDate:date,receivedAmount:50000});
   await reject(refund());
-  const {transaction:edit} = await cards.editUsage(use.id,{...visit,expectedUpdatedAt:use.updatedAt});
-  check((await gift(date)).remainingSessions===0,"edit");
+  const {transaction:edit,items:revised} = await cards.editUsage(use.id,{...visit,expectedUpdatedAt:use.updatedAt});
+  check((await gift(date)).remainingSessions===0 && revised.filter(i=>i.giftSession).length===2,"edit");
   const {transaction:deleted} = await cards.deleteUsage(use.id,edit.updatedAt);
   check((await gift(date)).remainingSessions===1,"undo");
   await cards.restoreUsage(use.id,deleted.updatedAt);
@@ -60,6 +66,31 @@ async function exercise() {
   await reject(createIncome({...redeem,operationId:createId(),receivedAmount:0}));
   const paid = await createIncome({...redeem,operationId:createId()});
   check(paid.transaction.receivedAmount===50000,"supplement");
+  const combo = {...extra,id:createId(),name:"Combo TEST",serviceNameSnapshot:"Keratin ½ ống",days:30};
+  const saleInput = {operationId:createId(),customerId,businessDate:date,serviceId,purchasedSessions:2,
+    salePrice:200000,grant:combo};
+  const beforeCombo = await stats();
+  const sale = await cards.sellCard(saleInput);
+  await reject(cards.sellCard(saleInput));
+  const perk = async () => (await readBenefits(date)).rows.find(g=>g.id===combo.id);
+  check(!sale.transaction.isVisit && sale.items.length===1 && (await perk()).remainingSessions===2 &&
+    (await perk()).expiryDate==="2025-01-20","sell with gift");
+  const removed = await cards.deleteSale(sale.transaction.id,sale.card.updatedAt);
+  check(!await perk(),"withdraw sale gift");
+  await cards.restoreSale(sale.transaction.id,removed.card.updatedAt);
+  const session = {customerId,cardId:sale.card.id,giftId:combo.id,businessDate:date};
+  const first = await cards.useCard({...session,operationId:createId()});
+  check(first.transaction.receivedAmount===0 && first.transaction.isVisit && first.items.length===2 &&
+    first.items[1].serviceNameSnapshot==="Keratin ½ ống" && first.items[1].giftSession &&
+    first.items[1].allocatedRevenue===0 && (await perk()).remainingSessions===1,"prepaid supplement");
+  await reject(cards.useCard({...session,operationId:createId(),businessDate:"2025-01-21"}));
+  await cards.useCard({...session,operationId:createId(),businessDate:"2025-01-20"});
+  check((await perk()).remainingSessions===0 && (await cards.getCard(sale.card.id)).remainingSessions===0,"two visits");
+  const afterCombo = await stats();
+  check(afterCombo.visitCount-beforeCombo.visitCount===2 &&
+    afterCombo.totalSpent-beforeCombo.totalSpent===200000n,"combo revenue once");
+  await reject(cards.editSale(sale.transaction.id,{expectedUpdatedAt:(await cards.getCard(sale.card.id)).updatedAt,receivedAmount:0}));
+  await reject(cards.useCard({...session,operationId:createId()}));
   const free = await createIncome({customerId,businessDate:date,items:[],giftId:offer.id,operationId:createId()});
   check(free.items[0].giftSession && free.transaction.receivedAmount===0,"gift-only visit");
   await reject(m.editIncome(free.transaction.id,{expectedUpdatedAt:free.transaction.updatedAt,businessDate:date,
@@ -69,8 +100,10 @@ async function exercise() {
   const file = await createBackup();
   await refund();
   check(!await gift(date),"refund");
+  await prepareRestore(await createBackup());
   await (await prepareRestore(file)).apply();
   check((await gift(date)).remainingSessions===1,"restore");
+  check((await perk()).remainingSessions===0,"combo survived restore");
   return today();
 }
 server.listen(0,"127.0.0.1",async()=>{
@@ -141,6 +174,34 @@ server.listen(0,"127.0.0.1",async()=>{
       return (await customers.incomeDirectory()).records.find(row=>row.name==="An TEST").repeat;
     });
     assert.deepEqual(repeat.lines,[]);
+    await nav("cards");
+    await click("+ Bán gói");
+    await label("Tìm khách hàng").fill("An TEST");
+    await main.getByText("An TEST",{exact:true}).first().click();
+    await label("Tìm dịch vụ").fill("Hấp TEST");
+    await main.locator("button.list-item").getByText("Hấp TEST",{exact:true}).click();
+    await label("Lượt mua").fill("2");
+    await label("Giá bán (đ)").fill("200000");
+    const giftPicker=main.locator(".gift-picker");
+    await giftPicker.locator("summary").click();
+    await label("Mẫu quà").selectOption("custom");
+    await label("Tên quà").fill("Tặng Keratin");
+    await giftPicker.getByRole("checkbox").check();
+    await label("Quyền lợi bổ sung").fill("Keratin ½ ống");
+    await label("Số lượt").fill("2");
+    await giftPicker.getByLabel("Thời hạn",{exact:true}).selectOption("20");
+    assert.equal(await label("Dùng ngay").count(),0);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=320));
+    await click("Lưu gói");
+    await giftPicker.waitFor({state:"detached"});
+    const gift=(await state()).rows.find(g=>g.name==="Tặng Keratin");
+    assert.equal(gift.remainingSessions,2);
+    assert.equal(gift.days,20);
+    await click("Sử dụng gói");
+    await label("Quà sử dụng").selectOption(gift.id);
+    await click("Xác nhận sử dụng");
+    await main.locator(".usage-row").filter({hasText:"Keratin ½ ống"}).waitFor();
+    assert.equal((await state()).rows.find(g=>g.id===gift.id).remainingSessions,1);
     console.log("Gift and package transaction, expiry, refund, appointment and offline restore OK");
   } catch(e) {console.error(e);process.exitCode=1;}
   finally {await browser?.close();server.close();}

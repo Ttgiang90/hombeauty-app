@@ -41,11 +41,11 @@ export function duration(date,initial=null) {
   return {box,days,expiry};
 }
 
-function offerFields(catalog,date,old={},editing=false) {
+function offerFields(catalog,date,old={},editing=false,sale=false) {
   const box=el("div","gift-fields");
   const name=input("text",old.name);
   const service=choice([["","Chọn dịch vụ"],...catalog.services.map(s=>[s.id,s.name])],old.serviceId);
-  const extra=checkField("Chỉ dùng kèm dịch vụ có phí",!!old.extra);
+  const extra=checkField("Dùng kèm dịch vụ có phí hoặc gói trả trước",!!old.extra);
   service.setAttribute("aria-label","Dịch vụ tặng");
   const benefit=input("text",old.serviceNameSnapshot);
   const update=()=>{
@@ -57,7 +57,7 @@ function offerFields(catalog,date,old={},editing=false) {
   extra.control.onchange=update;
   update();
   const count=number(old.purchasedSessions ?? 1,1);
-  const immediate=number(old.immediate ?? 0);
+  const immediate=number(sale ? 0 : old.immediate ?? 0);
   const limit=duration(date,old.days);
   const conditions=input("text",old.conditions);
   const note=input("text",old.note);
@@ -65,7 +65,9 @@ function offerFields(catalog,date,old={},editing=false) {
   const care=number(old.careDays);
   const warn=number(old.warnDays ?? 3);
   const pair=el("div","profile-actions");
-  pair.append(field("Số lượt",count),field("Dùng ngay",immediate));
+  pair.append(field("Số lượt",count));
+  if (!sale) pair.append(field("Dùng ngay",immediate));
+  else pair.append(el("small","form-hint","Dùng lượt khi phục vụ khách."));
   box.append(field("Tên quà",name),extra.wrap,serviceField,benefitField,pair);
   if (!editing) box.append(limit.box);
   else immediate.disabled=service.disabled=extra.control.disabled=benefit.disabled=true;
@@ -89,7 +91,7 @@ function offerFields(catalog,date,old={},editing=false) {
   return {box,read};
 }
 
-export function grantPicker(catalog,date,templates,groups=()=>[]) {
+export function grantPicker(catalog,date,templates,groups=()=>[],sale=false) {
   const box=el("details","gift-fields gift-picker");
   const title=el("summary","form-label","Thêm quà tặng");
   const select=choice([["","Không tặng"],["custom","Tùy chỉnh nhanh"],...templates.map(t=>[t.id,t.name])]);
@@ -99,7 +101,7 @@ export function grantPicker(catalog,date,templates,groups=()=>[]) {
   select.onchange=()=>{
     fields?.box.remove();
     const template=templates.find(t=>t.id===select.value);
-    fields=select.value ? offerFields(catalog,date,template) : null;
+    fields=select.value ? offerFields(catalog,date,template,false,sale) : null;
     title.textContent=fields ? "Tặng · "+(template?.name ?? "Tùy chỉnh") : "Thêm quà tặng";
     if (fields) box.append(fields.box);
   };
@@ -126,7 +128,7 @@ export function giftSelect(state,date,customer,planned) {
   const current=()=>state.rows.find(g=>g.id===select.value);
   select.onchange=()=>{
     const g=current();
-    info.textContent=g ? [g.serviceNameSnapshot,g.extra && "Dùng kèm dịch vụ có phí",g.conditions,g.note,deadlineLabel(g)].filter(Boolean).join(" · ") : "";
+    info.textContent=g ? [g.serviceNameSnapshot,g.extra && "Dùng kèm dịch vụ có phí hoặc gói trả trước",g.conditions,g.note,deadlineLabel(g)].filter(Boolean).join(" · ") : "";
   };
   let owner=customer(),initial=true;
   function update() {
@@ -296,7 +298,7 @@ export function giftDetail(root,g,profile,options,navigate,toast,remind) {
     el("span","","Tặng "+formatDate(g.purchaseDate)+" · "+deadlineLabel(g)));
   if (g.effectiveStatus==="cancelled") box.append(el("strong","","Đã ngừng"));
   if (g.effectiveStatus==="exhausted") box.append(el("strong","","Hết lượt"));
-  if (g.extra) box.append(el("span","","Dùng kèm dịch vụ có phí"));
+  if (g.extra) box.append(el("span","","Dùng kèm dịch vụ có phí hoặc gói trả trước"));
   for (const text of [g.conditions,g.note]) if (text) box.append(el("p","form-hint",text));
   if (g.effectiveStatus==="active" && g.purchaseDate<=today()) box.append(
     btn("Dùng quà","btn-primary",()=>navigate("income",{initialCustomerId:g.customerId,giftId:g.id,onBack:reload})),

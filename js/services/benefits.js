@@ -115,6 +115,7 @@ export function validateBenefits(data) {
     if (ids.has(g.id)) fail("Quà đã lưu");
     ids.add(g.id);
   }
+  const sales = new Map((data.cards ?? []).map(c=>[c.id,txs.get(c.saleTransactionId)]));
   for (const g of gifts) {
     validateDate(g.purchaseDate);
     if (!owners.has(g.customerId) || g.bonusSessions !== 0 || g.openingUsedSessions !== 0 ||
@@ -122,15 +123,21 @@ export function validateBenefits(data) {
     if (g.issueId || g.immediate) {
       const t = txs.get(g.issueId);
       if (!t || t.issuedGiftId!==g.id || t.businessDate!==g.purchaseDate || t.customerId!==g.customerId ||
-          (g.immediate && g.extra && !t.receivedAmount)) fail("Kiểm tra liên kết phát hành quà");
+          (g.immediate && t.type!=="service")) fail("Kiểm tra liên kết phát hành quà");
     }
   }
   for (const t of data.transactions) {
     if (!t.giftId && !t.issuedGiftId) continue;
     const g = byId.get(t.giftId);
-    if (t.type!=="service" || (t.giftId && (!g || g.customerId!==t.customerId || g.issueId===t.id ||
-        (g.extra && !t.receivedAmount))) || (t.issuedGiftId && byId.get(t.issuedGiftId)?.issueId!==t.id))
-      fail("Quà phải thuộc đúng khách. Quyền lợi bổ sung cần dịch vụ có phí.");
+    const issued = byId.get(t.issuedGiftId);
+    if (!["service","card_sale"].includes(t.type) ||
+        (t.giftId && (t.type!=="service" || !g || g.customerId!==t.customerId || g.issueId===t.id)) ||
+        (t.issuedGiftId && issued?.issueId!==t.id)) fail("Kiểm tra liên kết quà và khách hàng.");
+    if (!t.deletedAt && !t.receivedAmount && (g?.extra || (issued?.immediate && issued.extra))) {
+      const sale = sales.get(t.cardId);
+      if (!t.cardUsageId || !sale?.receivedAmount || sale.deletedAt || sale.customerId!==t.customerId)
+        fail("Quyền lợi bổ sung cần dịch vụ có phí hoặc gói đã trả trước.");
+    }
   }
   for (const row of data.appointments ?? []) {
     if (row.plannedGiftId && !byId.has(row.plannedGiftId)) fail("Thiếu quà dự kiến trong lịch hẹn");
@@ -179,6 +186,9 @@ export function applyBenefits(tx,data,record,input={},previous=null) {
         (input.giftRevision && input.giftRevision!==g.updatedAt)) fail("Quà không còn khả dụng hoặc đã thay đổi.");
   }
   validateBenefits(projected);
+  if (!previous) return value.gifts.filter(g=>g.id===record.giftId ||
+    (g.id===record.issuedGiftId && g.immediate));
+
 }
 
 export async function readBenefits(day=today()) {

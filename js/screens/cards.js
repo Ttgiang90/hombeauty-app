@@ -1,4 +1,4 @@
-import { visitBenefits, duration, extendControl, giftDetail, giftEditor } from "./benefits.js";
+import { grantPicker, visitBenefits, duration, extendControl, giftDetail, giftEditor } from "./benefits.js";
 import { deadlineLabel, expiring, readBenefits } from "../services/benefits.js";
 import { cardPreview, remindBenefit } from "./messages.js";
 import { editableCustomer, appendReminder } from "./customer-editor.js";
@@ -374,7 +374,8 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
     }
     if (edit) {
       for (const row of edit.items.sort((a, b) => a.position - b.position)) {
-        if (!row.cardUsageId && !row.isUpgradeSurcharge) addExtra(row);
+        if (row.giftSession) form.append(el("p","form-hint","Quà · "+serviceName(row)+" × "+row.quantity+" · "+formatMoney(0)));
+        else if (!row.cardUsageId && !row.isUpgradeSurcharge) addExtra(row);
       }
       setMoney(actual, record.receivedAmount);
       auto = record.receivedAmount === record.subtotal;
@@ -598,6 +599,7 @@ function saleForm(root, toast, initialId, onSaved, id, initialDate) {
     const date = input("date", card?.purchaseDate ?? initialDate ?? today());
     date.required = true;
     const term = duration(date);
+    const gift = !id && grantPicker(catalog,date,(await readBenefits()).templates,()=>[service?.groupId],true);
     const limited = input("checkbox");
     const toggle = el("label", "expiry-toggle");
     toggle.append(limited, el("span", "", "Có ngày hết hạn"));
@@ -623,7 +625,7 @@ function saleForm(root, toast, initialId, onSaved, id, initialDate) {
     form.append(
       pair(sessions("Lượt mua", bought, 1), sessions("Lượt tặng", bonus, 0)), total,
       pair(field("Giá bán (đ)", price), field("Thực thu (đ)", actual)),
-      dayField("Ngày bán", date), ...(id ? [toggle,deadline] : [term.box]), optionalField("Ghi chú", note), actionDock(save)
+      dayField("Ngày bán", date), ...(id ? [toggle,deadline] : [term.box,gift.box]), optionalField("Ghi chú", note), actionDock(save)
     );
     let auto = true;
     actual.oninput = () => { auto = false; };
@@ -671,7 +673,7 @@ function saleForm(root, toast, initialId, onSaved, id, initialDate) {
         };
         saved = card ? await cards.editSale(card.saleTransactionId, {
           ...payload, expectedUpdatedAt: card.updatedAt
-        }) : await cards.sellCard(payload);
+        }) : await cards.sellCard({...payload,grant:gift.read()});
         dirty = false;
         markMoneyClean(root);
       } catch (error) {

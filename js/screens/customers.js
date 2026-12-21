@@ -131,7 +131,7 @@ function profileHistory(history, open) {
       }
       const quantity = item.cardUsageId ? " · " + formatNumber(item.quantity) + " lượt" :
         item.quantity > 1 ? " × " + formatNumber(item.quantity) : "";
-      link.append(el("span", "", name + quantity));
+      link.append(el("span", "", name + quantity + (item.giftSession ? " · " + formatMoney(0) : "")));
     }
 
     if (transaction.note) entry.append(noteView(transaction.note,
