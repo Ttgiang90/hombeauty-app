@@ -1,4 +1,6 @@
-import { cardPreview } from "./messages.js";
+import { visitBenefits, duration, extendControl, giftDetail, giftEditor } from "./benefits.js";
+import { deadlineLabel, expiring, readBenefits } from "../services/benefits.js";
+import { cardPreview, remindBenefit } from "./messages.js";
 import { editableCustomer, appendReminder } from "./customer-editor.js";
 import { actionDock, lightAction, withFaceMark } from "../icons.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges } from "../money.js";
@@ -58,27 +60,48 @@ function cardRow(card, name, customer, open) {
   );
   row.append(header);
   appendReminder(row, customer);
-  row.append(el("span", "", serviceName(card)),
-    el("span", "text-secondary", "Mua " + (formatDate(card.purchaseDate) || "—") + " · " +
-      (card.expiryDate ? "Hạn " + formatDate(card.expiryDate) : "Không giới hạn")));
+  row.append(el("span", "", card.name ? card.name+" · "+serviceName(card) : serviceName(card)),
+    el("span", "text-secondary", (card.name ? "Tặng " : "Mua ") + (formatDate(card.purchaseDate) || "—") + " · " +
+      deadlineLabel(card)));
+  if (expiring(card)) row.append(el("strong","fund-state fast","Sắp hết hạn"));
   if (card.effectiveStatus !== "active") {
     row.append(el("strong", "", statusLabels[card.effectiveStatus]));
   }
   return row;
 }
 
-export function renderCardList(root, navigate, customer = null, keyword = "", status = "active", scroll = 0) {
+export function renderCardList(root, navigate, customer = null, keyword = "", status = "active", scroll = 0, gifts = false, filter = "") {
   const origin = () => customer
     ? { route: "customers", customerId: customer.id, cardsTab: true }
-    : { route: "cards", keyword, status, scroll: window.scrollY };
+    : { route: "cards", keyword, status, gifts, filter, scroll: window.scrollY };
   const guard = () => true;
   guard.context = origin;
-  root.append(btn("+ Bán gói", "btn-primary btn-block", () =>
+  const giftPage=(giftAction,id)=>navigate("card-detail",{giftAction,id,origin:origin()});
+  if (!customer) {
+    const modes=el("div","benefit-tabs");
+    for (const [value,label] of [[false,"Gói dịch vụ"],[true,"Quà tặng"]]) {
+      const button=btn(label,"btn-text",()=>navigate("cards",{gifts:value,keyword}));
+      button.setAttribute("aria-pressed",gifts===value);
+      modes.append(button);
+    }
+    root.append(modes);
+  }
+  if (gifts) root.append(btn("+ Tặng quà","btn-primary btn-block",()=>giftPage("issue")));
+  else root.append(btn("+ Bán gói", "btn-primary btn-block", () =>
     navigate("sell-card", { origin: origin() })));
   loadInto(root, async () => {
-    const [rows, records] = customer
+    const [packages, records] = customer
       ? [await cards.listCustomerCards(customer.id), [customer]]
-      : await Promise.all([cards.listCards(), listCustomers()]);
+      : await Promise.all([gifts ? [] : cards.listCards(), listCustomers()]);
+    const state = (customer || gifts) ? await readBenefits() : {rows:[],templates:[]};
+    const rows=packages.concat(state.rows.filter(g=>!customer || g.customerId===customer.id)
+      .sort((a,b)=>(a.expiryDate||"~").localeCompare(b.expiryDate||"~")));
+    if (gifts) {
+      const templates=el("details","gift-fields");
+      templates.append(el("summary","form-label","Mẫu quà tặng"),btn("Tạo mẫu","btn-secondary",()=>giftPage("template")));
+      for (const t of state.templates) templates.append(btn(t.name,"btn-text",()=>giftPage("template",t.id)));
+      root.append(templates);
+    }
     if (!root.isConnected) return;
     const phones = new Map(records.map(c => [c.id, (c.phone || "").replace(/\D/g, "")]));
     const profiles = new Map(records.map(c => [c.id, c]));
@@ -97,14 +120,17 @@ export function renderCardList(root, navigate, customer = null, keyword = "", st
       const words = normalizeText(keyword).split(/\s+/);
       list.replaceChildren();
       for (const card of rows) {
+        if (filter==="soon" && !expiring(card)) continue;
+        if (["expired","exhausted"].includes(filter) && card.effectiveStatus!==filter) continue;
+        if (filter.startsWith("template:") && card.templateId!==filter.slice(9)) continue;
         const key = card.effectiveStatus === "active" ? "active" : "inactive";
         const profile = profiles.get(card.customerId);
         const name = profile?.name || "Hồ sơ không khả dụng";
-        const text = normalizeText(name + " " + phones.get(card.customerId) + " " + serviceName(card));
+        const text = normalizeText(name + " " + phones.get(card.customerId) + " " + (card.name||"")+" "+serviceName(card));
         if (words.every(word => text.includes(word))) {
           counts[key]++;
           if (!customer && key !== status) continue;
-          list.append(cardRow(card, name, profile, id => navigate("card-detail", { id, origin: origin() })));
+          list.append(cardRow(card, name, profile, id => card.name ? giftPage("detail",id) : navigate("card-detail", { id, origin: origin() })));
         }
       }
       for (const tab of tabs.children) {
@@ -113,7 +139,7 @@ export function renderCardList(root, navigate, customer = null, keyword = "", st
         tab.textContent = (key === "active" ? "Hoạt động" : "Ngừng / Hết") + " (" + counts[key] + ")";
       }
       if (!list.childElementCount) {
-        list.append(el("p", "text-secondary", rows.length ? "Không tìm thấy gói phù hợp" : "Chưa có gói"));
+        list.append(el("p", "text-secondary", gifts ? "Chưa có quà phù hợp" : rows.length ? "Không tìm thấy gói phù hợp" : "Chưa có gói"));
       }
     }
     if (!customer) {
@@ -124,7 +150,19 @@ export function renderCardList(root, navigate, customer = null, keyword = "", st
         keyword = search.value;
         refresh();
       });
-      root.append(search, tabs);
+      const filters=el("select");
+      filters.setAttribute("aria-label","Lọc quyền lợi");
+      for (const [id,label] of [["","Tất cả"],["soon","Sắp hết hạn"],["expired","Hết hạn"],["exhausted","Hết lượt"],
+        ...state.templates.map(t=>["template:"+t.id,t.name])]) filters.add(new Option(label,id));
+      filters.value=filter;
+      filters.onchange=()=>{
+        filter=filters.value;
+        status=["expired","exhausted"].includes(filter)?"inactive":"active";
+        refresh();
+      };
+      tabs.addEventListener("click",()=>{ filter=filters.value="";refresh(); });
+      if (gifts) search.setAttribute("aria-label","Tìm quà");
+      root.append(search,tabs,filters);
     }
     root.append(list);
     refresh();
@@ -347,7 +385,11 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
       if (event.target.matches("[data-money]")) refresh();
       else if (event.target.type !== "search") change();
     };
-    form.append(field("Thực thu (đ)", actual), actionDock(save));
+    const perks = !edit && await visitBenefits(form,catalog,date,()=>card.customerId,
+      appointment?.plannedGiftId,()=>[card.groupId,...rows.map(r=>r.choice.groupId)]);
+    form.append(field("Thực thu (đ)", actual));
+    if (perks) form.append(perks.box);
+    form.append(actionDock(save));
     refresh();
     if (edit) {
       form.append(btn("Xóa giao dịch", "btn-text btn-block", () => {
@@ -382,7 +424,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
             payload.customerId = ownerId;
           }
           if (edit) await cards.editUsage(transactionId, { ...payload, expectedUpdatedAt: record.updatedAt });
-          else await cards.useCard(payload);
+          else await cards.useCard({...payload,...perks.read()});
         }
         dirty = false;
         markMoneyClean(root);
@@ -430,12 +472,14 @@ function showDetail(root, options, navigate, toast, origin) {
       ["Ngày mua", formatDate(card.purchaseDate)],
       ["Giá bán", formatMoney(card.salePrice)],
       ["Thực thu", formatMoney(card.receivedAmount)],
-      ["Thời hạn", card.expiryDate ? formatDate(card.expiryDate) : "Không giới hạn"]
+      ["Thời hạn", deadlineLabel(card)]
     ]) {
       const line = el("div", "profile-entry-header");
       line.append(el("span", "text-secondary", label), el("strong", "", value));
       box.append(line);
     }
+    if (card.expiryDate) box.append(extendControl(card,()=>navigate("card-detail",options),toast));
+    if (card.effectiveStatus==="active") box.append(btn("Nhắc khách","btn-text",()=>remindBenefit(card,card.owner,toast)));
     if (card.note) box.append(noteView(card.note));
     const history = el("section", "profile-entry");
     card.usages.sort((a, b) => String(a.businessDate).localeCompare(String(b.businessDate)) ||
@@ -553,6 +597,7 @@ function saleForm(root, toast, initialId, onSaved, id, initialDate) {
     const actual = moneyInput();
     const date = input("date", card?.purchaseDate ?? initialDate ?? today());
     date.required = true;
+    const term = duration(date);
     const limited = input("checkbox");
     const toggle = el("label", "expiry-toggle");
     toggle.append(limited, el("span", "", "Có ngày hết hạn"));
@@ -578,7 +623,7 @@ function saleForm(root, toast, initialId, onSaved, id, initialDate) {
     form.append(
       pair(sessions("Lượt mua", bought, 1), sessions("Lượt tặng", bonus, 0)), total,
       pair(field("Giá bán (đ)", price), field("Thực thu (đ)", actual)),
-      dayField("Ngày bán", date), toggle, deadline, optionalField("Ghi chú", note), actionDock(save)
+      dayField("Ngày bán", date), ...(id ? [toggle,deadline] : [term.box]), optionalField("Ghi chú", note), actionDock(save)
     );
     let auto = true;
     actual.oninput = () => { auto = false; };
@@ -621,7 +666,7 @@ function saleForm(root, toast, initialId, onSaved, id, initialDate) {
           bonusSessions: integer(bonus.value, "Lượt tặng"),
           salePrice: readMoney(price, "Giá bán"),
           receivedAmount: readMoney(actual, "Thực thu"),
-          businessDate: date.value, expiryDate: limited.checked ? expiry.value : null,
+          businessDate: date.value, expiryDate: id ? (limited.checked ? expiry.value : null) : term.expiry(),
           note: note.value
         };
         saved = card ? await cards.editSale(card.saleTransactionId, {
@@ -665,6 +710,18 @@ export function renderCardScreen(main, route, options, navigate, toast) {
   const titles = { "use-card": "Sử dụng gói", cards: "Gói", "sell-card": "Bán gói", "card-detail": "Chi tiết gói" };
   const detail = () => navigate("card-detail", { id: options.id, origin });
   const back = () => navigate(origin.route, origin);
+  if (options?.giftAction) {
+    const title={detail:"Chi tiết quà",issue:"Tặng quà",edit:"Sửa quà",template:"Mẫu quà tặng"}[options.giftAction];
+    const root=screen(main,title,back);
+    const guard={};
+    loadInto(root,async()=>{
+      const profiles=await listCustomers();
+      if (options.giftAction!=="detail") return giftEditor(root,options,navigate,toast,buildCustomerPicker,profiles,guard);
+      const gift=(await readBenefits()).rows.find(g=>g.id===options.id);
+      giftDetail(root,gift,profiles.find(c=>c.id===gift?.customerId),options,navigate,toast,remindBenefit);
+    });
+    return guardForm(()=>guard.busy,()=>guard.dirty);
+  }
   const done = options?.onBack ?? (options?.onUsed ? back :
     options?.fromLedger ? () => navigate("calendar") : detail);
   const editing = route === "sell-card" && options?.id;
@@ -673,7 +730,7 @@ export function renderCardScreen(main, route, options, navigate, toast) {
   if (route === "use-card") return usageForm(root, toast, options.id, options.onUsed ?? done, options.transactionId,
     options.appointment, options.ownerId, options.onUsed ? origin.initialDate : undefined);
   if (route === "cards") {
-    return renderCardList(root, navigate, null, options?.keyword, options?.status, options?.scroll);
+    return renderCardList(root, navigate, null, options?.keyword, options?.status, options?.scroll, options?.gifts, options?.filter);
   }
   if (route === "card-detail") return showDetail(root, options, navigate, toast, origin);
   return saleForm(root, toast, origin.initialCustomerId ?? origin.customerId,

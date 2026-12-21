@@ -1,3 +1,4 @@
+import { applyBenefits, validateBenefits } from "./benefits.js";
 import { requestRankState } from "./rank-settings.js";
 import { validateRefundUsage } from "./cards.js";
 import { syncAppointment } from "./appointment-link.js";
@@ -99,7 +100,8 @@ export function createMaintenanceService(
       const data = {};
       const readRanks = project && requestRankState(tx);
 
-      let remaining = STORES.length;
+      const reads = mode === "readwrite" ? [...STORES,"settings"] : STORES;
+      let remaining = reads.length;
       let result;
       let failure;
 
@@ -114,7 +116,7 @@ export function createMaintenanceService(
         new Error("Thao tác bị hủy")
       );
 
-      for (const name of STORES) {
+      for (const name of reads) {
         const req = tx.objectStore(name).getAll();
 
         req.onsuccess = () => {
@@ -317,6 +319,8 @@ export function createMaintenanceService(
       allocations, refundBasis: basis, createdAt: old?.createdAt ?? timestamp,
       updatedAt: timestamp, deletedAt: action === "delete" ? timestamp : null
     };
+    if (source.issuedGiftId) validateBenefits({...data,
+      transactions:data.transactions.filter(t=>t.id!==transaction.id).concat(transaction)});
     tx.objectStore("transactions")[creating ? "add" : "put"](transaction);
     audit(tx, "transaction", transaction.id, action,
       old && snapshot(data, "income", old), snapshot(data, "income", transaction));
@@ -574,6 +578,7 @@ export function createMaintenanceService(
         updatedAt: timestamp
       };
 
+      applyBenefits(tx,data,updated,{},record);
       const itemStore =
         tx.objectStore("transactionItems");
 
@@ -726,6 +731,7 @@ export function createMaintenanceService(
       };
 
       if (kind === "income") {
+        applyBenefits(tx,data,updated,{},record);
         syncAppointment(tx, data, audit, deleted ? "delete" : "restore", updated);
       }
       tx.objectStore(storeName(kind)).put(updated);

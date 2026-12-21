@@ -599,7 +599,7 @@ function render(options) {
   switch (state.route) {
 
     case "assistant":
-      leaveGuard = renderAssistant(main, options, toast, () => syncHistory());
+      leaveGuard = renderAssistant(main, options, toast, () => syncHistory(), navigate);
       break;
 
     case "calendar":

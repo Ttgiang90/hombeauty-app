@@ -132,11 +132,12 @@ function recordTitle(kind, record, items) {
     return "Bán gói";
   }
 
-  return items.map(item => {
+  const gifts = [record.giftName && "Dùng quà · "+record.giftName, record.issuedGiftName && "Tặng · "+record.issuedGiftName];
+  return gifts.filter(Boolean).concat(items.map(item => {
     if (item.isUpgradeSurcharge) return "Phụ thu nâng cấp";
     if (item.cardUsageId) return "Sử dụng gói · " + itemName(item) + " · " + item.quantity + " lượt";
     return itemName(item) + (item.quantity > 1 ? " ×" + item.quantity : "");
-  }).join(", ") || "Khoản thu";
+  })).join(", ") || "Khoản thu";
 }
 
 function signedAmount(kind, record) {

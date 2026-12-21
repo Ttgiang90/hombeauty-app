@@ -119,6 +119,8 @@ function profileHistory(history, open) {
     else if (netAmount === 0n) label = "Miễn phí";
 
     link.append(el("span", "text-primary", label || "Phục vụ"));
+    if (transaction.giftName) link.append(el("span","","Dùng quà · "+transaction.giftName));
+    if (transaction.issuedGiftName) link.append(el("span","","Tặng · "+transaction.issuedGiftName));
 
     for (const item of items) {
       const name = [item.serviceNameSnapshot, item.variantNameSnapshot]

@@ -863,3 +863,15 @@ article.appointment-row { cursor:pointer; }
 .agenda-week ~ .appointment-row .appointment-customer { flex-wrap:nowrap; }
 .agenda-week ~ .appointment-row .appointment-open { flex:1 1 0; font-size:15px; }
 .appointment-row .appointment-status { margin-left:auto; }
+
+.benefit-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-radius:99px; background:var(--surface-secondary); padding:3px; }
+.benefit-tabs .btn { border-radius:99px; min-height:44px; font-size:14px; padding-inline:4px; }
+.benefit-tabs [aria-pressed=true] { background:var(--primary-soft); color:var(--primary-dark); }
+.gift-fields:not(details),.gift-fields[open] { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; min-width:0; overflow-wrap:anywhere; }
+.gift-fields > * { min-width:0; margin:0; }
+.gift-fields summary { cursor:pointer; padding-block:12px; min-height:44px; color:var(--primary-dark); }
+.gift-fields select,.gift-fields input { min-width:0; max-width:100%; }
+.gift-fields .profile-actions > label { min-width:0; flex:1; }
+.gift-fields .btn { white-space:normal; overflow-wrap:anywhere; }
+.agenda-week .appointment-day { padding:1px 0; gap:0; line-height:1.2; min-height:59px; }
+.appointments .appointment-row { gap:0; padding-block:1px 5px; }

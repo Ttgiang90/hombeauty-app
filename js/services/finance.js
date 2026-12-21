@@ -1,3 +1,4 @@
+import { applyBenefits, benefits } from "./benefits.js";
 import { syncAppointment } from "./appointment-link.js";
 /**
  * HÔM BEAUTY APP
@@ -321,7 +322,7 @@ export function createFinanceService(
 
     if (
       !Array.isArray(input.items) ||
-      !input.items.length
+      (!input.items.length && !input.giftId && !input.grant?.immediate)
     ) {
       fail("Vui lòng chọn dịch vụ");
     }
@@ -332,7 +333,9 @@ export function createFinanceService(
         "services",
         "serviceVariants",
         "customers",
-        ...(input.appointmentId == null ? [] : ["appointments", "transactions"])
+        ...(input.appointmentId == null ? [] : ["appointments"]),
+        ...(input.appointmentId || input.giftId || input.grant ? ["transactions"] : []),
+        ...(input.giftId || input.grant ? ["settings"] : [])
       ],
       [
         "transactions",
@@ -348,7 +351,11 @@ export function createFinanceService(
         const timestamp = now();
         const transactionId = operationKey(input);
 
-        const items = input.items.map(
+        const gift = input.giftId ? benefits(catalog).gifts.find(g => g.id === input.giftId) : input.grant;
+        if (!input.items.length && input.receivedAmount) throw new ValidationError("Chọn dịch vụ tính phí trước khi ghi thu.");
+        const choices = input.items.length ? input.items : [{serviceId:gift?.serviceId,unitPrice:0,
+          quantity:input.giftId ? 1 : gift?.immediate}];
+        const items = choices.map(
           (item, position) => ({
             ...buildItem(
               item, catalog,
@@ -399,6 +406,7 @@ export function createFinanceService(
           deletedAt: null
         };
 
+        applyBenefits(tx,catalog,transaction,input);
         syncAppointment(tx, catalog, audit, "create", transaction, input);
         tx.objectStore("transactions")
           .add(transaction);

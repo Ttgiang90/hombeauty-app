@@ -1,3 +1,5 @@
+import { readBenefits } from "../services/benefits.js";
+import { giftSelect } from "./benefits.js";
 import { getById } from "../db.js";
 import { editableCustomer, appendReminder } from "./customer-editor.js";
 import { appointmentPreview, copyWithFallback } from "./messages.js";
@@ -391,6 +393,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
       const card = packagesById.get(row.plannedCardId);
       nodes.push(el("span", "planned-package", "Gói đã đặt · " + (card ? serviceLabel(card) : "Không khả dụng")));
     }
+    if (row.plannedGiftId) nodes.push(el("span","planned-package","Quà dự kiến · "+row.plannedGiftName));
     for (const item of row.plannedServices) nodes.push(el("span", "", serviceLabel(item)));
     if (row.note) nodes.push(el("span", "text-secondary", row.note));
     return nodes;
@@ -482,7 +485,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
       if (route === "book" || canLeave()) back();
     });
     subview = "edit";
-    load(Promise.all([listCustomers(), getActiveCatalog()]), (customers, catalog) => {
+    load(Promise.all([listCustomers(), getActiveCatalog(),readBenefits()]), (customers, catalog, perks) => {
       const operationId = crypto.randomUUID();
       const form = el("form", "card");
       const customer = buildCustomerPicker(form, customers, row ? row.customerId : profile,
@@ -528,9 +531,10 @@ export function renderAppointments(main, route, options, navigate, toast) {
       form.append(guestField, when, warning, chosen);
       const packageSelect = el("select");
       const packageField = field("Sử dụng gói · Chọn thêm dịch vụ ngoài gói bên dưới", packageSelect);
-      chosen.before(packageField);
+      const gifts = giftSelect(perks,day,customer,row?.plannedGiftId ?? options?.giftId);
+      chosen.before(packageField,gifts.box);
       let generation = 0;
-      let selectedPackage = row?.plannedCardId || "";
+      let selectedPackage = row?.plannedCardId || options?.cardId || "";
       packageSelect.onchange = () => { selectedPackage = packageSelect.value; };
       async function packages() {
         const preselect = selectedPackage;
@@ -555,7 +559,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
           if (request === generation) toast("Không tải được gói dịch vụ", true);
         }
       }
-      form.addEventListener("change", e => { if (e.target === form) { selectedPackage = ""; packages(); } });
+      form.addEventListener("change", e => { if (e.target === form) { selectedPackage = ""; gifts.update(); packages(); } });
       day.addEventListener("change", () => packages());
       packages();
       const services = [...(row?.plannedServices || [])];
@@ -586,7 +590,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
       form.oninput = form.onchange = () => { dirty = true; };
       form.onsubmit = event => {
         event.preventDefault();
-        const values = { operationId, plannedCardId: selectedPackage || null,
+        const values = { operationId, plannedGiftId:gifts.read().giftId || null, plannedCardId: selectedPackage || null,
           customerId: customer(), guestName: customer() ? null : guest.value,
           businessDate: day.value, startTime: time.value, note: note.value,
           plannedServices: services.map(({ serviceId, variantId }) => ({ serviceId, variantId }))

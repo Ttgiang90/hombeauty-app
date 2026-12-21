@@ -1,3 +1,4 @@
+import { giftRows } from "./benefits.js";
 import { calculateCardSummary } from "./cards.js";
 import { openDB } from "../db.js";
 import { operationKey, now } from "../utils.js";
@@ -43,6 +44,13 @@ export function createAppointmentService(databaseProvider = openDB) {
       });
     }
     const merged = { ...old, ...input };
+    const plannedGiftId = validateId(merged.plannedGiftId,"Quà dự kiến",true);
+    let plannedGift;
+    if (plannedGiftId) {
+      plannedGift = giftRows(data,merged.businessDate).find(g=>g.id===plannedGiftId);
+      if (!plannedGift || plannedGift.customerId!==customerId || plannedGift.purchaseDate>merged.businessDate ||
+          plannedGift.effectiveStatus!=="active") throw Error("Quà không còn khả dụng cho lịch hẹn này");
+    }
     const plannedCardId = validateId(merged.plannedCardId, "Gói dự kiến", true);
     if (plannedCardId) {
       const card = data.cards.find(c => c.id === plannedCardId && !c.deletedAt);
@@ -52,6 +60,7 @@ export function createAppointmentService(databaseProvider = openDB) {
       }
     }
     return {
+      ...(plannedGift && {plannedGiftId,plannedGiftName:plannedGift.name}),
       ...(plannedCardId && { plannedCardId }),
       customerId, guestName: customerId ? null : validateRequiredText(guest, "Tên khách"),
       businessDate: validateDate(merged.businessDate),
@@ -63,7 +72,8 @@ export function createAppointmentService(databaseProvider = openDB) {
   function write(action, id, input) {
     const stores = ["appointments"];
     if (input.plannedCardId || action === "update") stores.push("cards", "cardUsages");
-    if (action !== "create") stores.push("transactions");
+    if (action !== "create" || input.plannedGiftId) stores.push("transactions");
+    if (input.plannedGiftId || action === "update") stores.push("settings");
     if (action !== "cancel") stores.push("customers", "services", "serviceGroups", "serviceVariants");
     return atomic(stores, ["appointments"], (tx, data) => {
       let old = null;

@@ -1,0 +1,130 @@
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const { testPage, testServer } = require("./server.cjs");
+const server = testServer("HomBenefitsTEST");
+async function exercise() {
+  const { getCatalog, saveCatalogItem } = await import("/js/services/catalog.js");
+  const { saveCustomer } = await import("/js/services/customers.js");
+  const { appointments } = await import("/js/services/appointments.js");
+  const { cards } = await import("/js/services/cards.js");
+  const { createIncome } = await import("/js/services/finance.js");
+  const { maintenance:m } = await import("/js/services/finance-maintenance.js");
+  const { readBenefits,expiryFrom } = await import("/js/services/benefits.js");
+  const { createBackup } = await import("/js/services/backup.js");
+  const { prepareRestore } = await import("/js/services/restore.js");
+  const { today,createId } = await import("/js/utils.js");
+  const check = (ok,msg) => { if(!ok) throw Error(msg); };
+  async function reject(p) {
+    try { await p; } catch { return; }
+    throw Error("Unexpected write");
+  }
+  const groupId = (await getCatalog()).serviceGroups[0].id;
+  const {id:serviceId} = await saveCatalogItem("services",{name:"Hấp TEST",groupId,defaultPrice:50000});
+  const {id:customerId} = await saveCustomer({name:"An TEST",phone:"0901234567"});
+  const date = "2024-12-21";
+  const offer = {id:createId(),name:"Quà TEST",serviceNameSnapshot:"Hấp",serviceId,groupId,
+    purchasedSessions:2,immediate:1,days:20,careDays:2,warnDays:3,conditions:"",note:"",extra:false};
+  check(expiryFrom(date,20)==="2025-01-10","backdate");
+  const issue = {operationId:createId(),customerId,businessDate:date,items:[{serviceId}],grant:offer};
+  const {transaction:t} = await createIncome(issue);
+  const gift = async day => (await readBenefits(day)).rows.find(g=>g.id===offer.id);
+  check((await gift(date)).remainingSessions===1 && (await gift()).effectiveStatus==="expired","initial");
+  await reject(createIncome(issue));
+  const {card} = await cards.sellCard({customerId,businessDate:date,serviceId,purchasedSessions:2,salePrice:200000,expiryDate:"2025-01-10"});
+  const plan = {customerId,businessDate:"2025-01-10",startTime:"09:00",plannedGiftId:offer.id,plannedCardId:card.id,
+    plannedServices:[{serviceId}]};
+  const appointment = await appointments.createAppointment(plan);
+  check((await gift(date)).remainingSessions===1,"booking");
+  const visit = {cardId:card.id,customerId,giftId:offer.id,businessDate:plan.businessDate,appointmentId:appointment.id,
+    expectedAppointmentUpdatedAt:appointment.updatedAt,extras:[{serviceId},{serviceId,unitPrice:200000}],
+    grant:{...offer,id:createId(),immediate:0,days:null},operationId:createId()};
+  const {transaction:use} = await cards.useCard(visit);
+  check(use.receivedAmount===250000 && use.isVisit && (await gift(date)).remainingSessions===0,"combined");
+  await reject(cards.useCard(visit));
+  await reject(m.deleteRecord("income",t.id,t.updatedAt));
+  const refund = async () => m.saveRefund(t.id,{version:(await m.getRecord("income",t.id)).refunds.version,
+    businessDate:date,receivedAmount:50000});
+  await reject(refund());
+  const {transaction:edit} = await cards.editUsage(use.id,{...visit,expectedUpdatedAt:use.updatedAt});
+  check((await gift(date)).remainingSessions===0,"edit");
+  const {transaction:deleted} = await cards.deleteUsage(use.id,edit.updatedAt);
+  check((await gift(date)).remainingSessions===1,"undo");
+  await cards.restoreUsage(use.id,deleted.updatedAt);
+  const {transaction:live} = await m.getRecord("income",use.id);
+  await cards.deleteUsage(use.id,live.updatedAt);
+  const extended = await cards.extend(card.saleTransactionId,"2029-01-01",card.updatedAt);
+  check(extended.expiryDate==="2029-01-01","extend");
+  const file = await createBackup();
+  await refund();
+  check(!await gift(date),"refund");
+  await (await prepareRestore(file)).apply();
+  check((await gift(date)).remainingSessions===1,"restore");
+  return today();
+}
+server.listen(0,"127.0.0.1",async()=>{
+  let browser;
+  try {
+    browser=await chromium.launch({executablePath:process.env.CHROMIUM});
+    const page=await testPage(browser,{viewport:{width:320,height:680},isMobile:true});
+    page.setDefaultTimeout(6000);
+    page.on("pageerror",e=>{console.error(e);process.exitCode=1;});
+    await page.goto("http://127.0.0.1:"+server.address().port);
+    await page.waitForSelector(".calendar-day");
+    await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
+    await page.context().setOffline(true);
+    await page.evaluate(exercise);
+    await page.reload();
+    const main=page.locator("main");
+    const nav=route=>page.locator(".bottom-nav [data-route="+route+"]").click();
+    const click=name=>main.getByRole("button",{name,exact:true}).click();
+    const label=name=>main.getByLabel(name,{exact:true});
+    await nav("cards");
+    await click("Quà tặng");
+    await main.locator("summary").filter({hasText:"Mẫu quà tặng"}).click();
+    await click("Tạo mẫu");
+    await label("Tên quà").fill("Ưu đãi TEST");
+    await label("Dịch vụ tặng").selectOption({label:"Hấp TEST"});
+    await label("Số lượt").fill("2");
+    await label("Dùng ngay").fill("1");
+    await label("Thời hạn").selectOption("20");
+    await click("Lưu mẫu");
+    await click("+ Tặng quà");
+    await label("Tìm khách hàng").fill("An TEST");
+    await main.getByText("An TEST",{exact:true}).first().click();
+    await label("Mẫu quà").selectOption({label:"Ưu đãi TEST"});
+    await click("Lưu quà");
+    const card=main.locator(".service-card").filter({hasText:"Ưu đãi TEST"});
+    await card.click();
+    await click("Nhắc khách");
+    await page.getByText("Nhắc sử dụng quà tặng",{exact:true}).click();
+    const message=page.locator("dialog textarea");
+    assert.match(await message.inputValue(),/An TEST.*1 lượt.*Ưu đãi TEST/);
+    const state=()=>page.evaluate(async()=> (await import("/js/services/benefits.js")).readBenefits());
+    assert.equal((await state()).reminders.length,0);
+    page.once("dialog",d=>d.accept());
+    await page.getByText("Đánh dấu đã nhắc",{exact:true}).click();
+    await message.waitFor({state:"hidden"});
+    assert.equal((await state()).reminders.length,1);
+    await nav("assistant");
+    await click("Thiết lập Trợ lý");
+    await click("Nghiệp vụ");
+    await click("Chăm sóc hậu mãi");
+    await main.getByText(/Đã nhắc · 1/).waitFor();
+    await main.locator("article").filter({hasText:"Ưu đãi TEST"}).getByText("Đặt lịch").click();
+    await label("Quà sử dụng").waitFor();
+    assert.ok(await label("Quà sử dụng").inputValue());
+    await page.click("header [data-workspace-back]");
+    await nav("cards");
+    await click("Quà tặng");
+    await card.click();
+    await click("Dùng quà");
+    await label("Quà sử dụng").waitFor();
+    assert.ok(await label("Quà sử dụng").inputValue());
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=320));
+    await click("Lưu khoản thu");
+    await label("Quà sử dụng").waitFor({state:"detached"});
+    assert.equal((await state()).rows.find(g=>g.name==="Ưu đãi TEST").remainingSessions,0);
+    console.log("Gift and package transaction, expiry, refund, appointment and offline restore OK");
+  } catch(e) {console.error(e);process.exitCode=1;}
+  finally {await browser?.close();server.close();}
+});

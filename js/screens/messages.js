@@ -1,3 +1,7 @@
+import { careStage, readBenefits } from "../services/benefits.js";
+import { markReminder } from "./benefits.js";
+import { careIds, careText } from "../assistant.js";
+import { getCustomer } from "../services/customers.js";
 import { appointmentMessage, loadAssistant, savedPersonalMessage } from "../services/assistant.js";
 import { listCustomers } from "../services/customers.js";
 import { cards } from "../services/cards.js";
@@ -80,7 +84,7 @@ function composer(title) {
 
   reset();
   dialog.showModal();
-  return { body, preview, manual, fail };
+  return { body, preview, manual, fail, dialog };
 }
 
 export function copyWithFallback(read, toast) {
@@ -118,4 +122,56 @@ export async function pickRecipient(item) {
       onPickExisting: id => preview(() => savedPersonalMessage(id, item), true)
     });
   } catch (error) { fail(error); }
+}
+
+export async function remindBenefit(card,profile,toast,afterMark) {
+  const {body,preview,fail,dialog}=composer("Nhắc khách");
+  try {
+    const customer=profile ?? await getCustomer(card.customerId);
+    if (!customer) throw Error("Không tìm thấy khách");
+    const stage=careStage(card);
+    const {value}=await loadAssistant();
+    for (const template of value.business.filter(t=>careIds.includes(t.id))) {
+      const button=btn(template.name,"btn-secondary btn-block",async()=>{
+        await preview(async()=>{
+          const current=card.saleTransactionId ? await cards.getCard(card.id) :
+            (await readBenefits()).rows.find(g=>g.id===card.id);
+          if (!current || current.customerId!==customer.id || careStage(current)!==stage)
+            throw Error("Quyền lợi đã thay đổi. Mở lại để kiểm tra.");
+          const text=(await loadAssistant()).value.business.find(t=>t.id===template.id).text;
+          return {name:customer.name,text:careText(text,current,customer.name)};
+        },true);
+        if (!body.querySelector("textarea")) return;
+        if (customer.phone) {
+          const phone=el("a","btn btn-text",customer.phone);
+          phone.href="tel:"+customer.phone.replace(/[^+0-9]/g,"");
+          body.append(phone);
+        }
+        for (const contact of customer.channels||[]) {
+          const name=contact.accountName||customer.name;
+          const label=contact.type+" · "+name;
+          if (contact.type==="zalo" && customer.phone) {
+            const link=el("a","btn btn-text",label);
+            link.href="https://zalo.me/"+customer.phone.replace(/\D/g,"");
+            link.target="_blank";
+            link.rel="noopener noreferrer";
+            body.append(link);
+          } else body.append(btn(label+" · Sao chép","btn-text",()=>copyWithFallback(()=>name,toast)));
+        }
+        if (!stage) return;
+        const mark=btn("Đánh dấu đã nhắc","btn-secondary",async()=>{
+          if (!confirm("Xác nhận đã nhắc "+customer.name+"?")) return;
+          mark.disabled=true;
+          try {
+            await markReminder(card,stage);
+            dialog.close();
+            toast("Đã ghi nhận nhắc khách");
+            afterMark?.();
+          } catch(error) { fail(error);mark.disabled=false; }
+        });
+        body.append(mark);
+      });
+      body.append(button);
+    }
+  } catch(error) { fail(error); }
 }

@@ -190,11 +190,11 @@ async function cardUI(browser, url) {
   page.once("dialog", d => d.dismiss());
   await back();
   assert.equal(await label("Thực thu (đ)").inputValue(), "85.000");
-  await label("Có ngày hết hạn").check();
-  await label("Ngày hết hạn").fill("2000-01-01");
-  await click("Lưu gói");
-  await page.getByText("Ngày hết hạn trước ngày bán").waitFor();
-  await label("Ngày hết hạn").fill("2099-01-01");
+  await label("Thời hạn").selectOption("20");
+  await label("Thời hạn").selectOption("custom");
+  const daysToExpiry = (Date.parse("2099-01-01")-Date.parse(await label("Ngày bán").inputValue()))/86400000;
+  await label("Số ngày").fill(String(daysToExpiry));
+  await main.getByText(/Hết hạn cuối ngày 01.01.2099/).waitFor();
   await widths();
   await main.locator("form").evaluate(f => {
     f.requestSubmit();
@@ -417,7 +417,7 @@ async function cardUI(browser, url) {
   await rows.first().click();
   await click("Sử dụng gói");
   await click("Nâng cấp dịch vụ dùng gói");
-  const panels = main.locator("details:not(.entry-notes)");
+  const panels = main.locator("details:not(.entry-notes):not(.gift-picker)");
   await panels.first().getByLabel("Tìm dịch vụ").fill("goi");
   await panels.first().getByText("Gội TEST", { exact: true }).click();
   await label("Tổng tiền chênh lệch (đ)").fill("15000");

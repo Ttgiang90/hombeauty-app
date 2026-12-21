@@ -154,9 +154,9 @@ async function run(browser) {
   await actual.fill("80000");
   assert.equal(await reset.isVisible(), true);
   await actual.fill("64000");
-  await main.locator("summary").click();
+  await main.locator(".entry-notes summary").click();
   await main.locator("textarea").fill("Bản nháp TEST");
-  await main.locator("summary").click();
+  await main.locator(".entry-notes summary").click();
   const dialog = page.waitForEvent("dialog");
   const replacing = repeat.click();
   const warning = await dialog;

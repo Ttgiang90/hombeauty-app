@@ -180,7 +180,7 @@ async function run(page, url) {
   await click("Thiết lập Trợ lý");
   assert.deepEqual(await main.locator(".assistant-secondary button").allTextContents(), ["Admin", "Nghiệp vụ"]);
   await click("Nghiệp vụ");
-  assert.deepEqual(await names(), ["Xác nhận lịch hẹn", "Nhắc lịch hẹn", "Thông báo Gói"]);
+  assert.deepEqual(await names(), ["Xác nhận lịch hẹn", "Nhắc lịch hẹn", "Thông báo Gói","Chăm sóc sau dịch vụ hóa chất","Nhắc sử dụng quà tặng","Nhắc quyền lợi sắp hết hạn"]);
   await shot("business");
   await click("Xác nhận lịch hẹn");
   await shot("editor");
@@ -260,7 +260,7 @@ async function run(page, url) {
   await click("Thiết lập Trợ lý");
   await click("Admin");
   await click("Nghiệp vụ");
-  assert.equal((await names()).length, 3);
+  assert.equal((await names()).length, 6);
   await nav("appointments");
   const tools = main.locator(".appointment-copy");
   await tools.first().waitFor();

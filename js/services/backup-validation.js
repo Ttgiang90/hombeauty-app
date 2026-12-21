@@ -1,3 +1,4 @@
+import { validateBenefits } from "./benefits.js";
 import { personalKey, validatePersonal } from "./personal.js";
 import { rankKey, validateRankRow } from "./ranks.js";
 import { isPlanKey, validatePlan } from "../plan.js";
@@ -142,6 +143,7 @@ export function validateRecords(data) {
     if (row.key === "catalogSeedV1") validateBoolean(row.value);
     if (row.key === "installationId") validateId(row.value);
   });
+  validateBenefits(data);
   const byTx = new Map();
   const line = (row, legacyAudit = false) => {
     service(row); text(row.groupNameSnapshot);
