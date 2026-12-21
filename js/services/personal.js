@@ -40,6 +40,30 @@ export function nextMonth(month) {
   return date.toISOString().slice(0, 7);
 }
 
+// A schedule is split only after the last linked period (including an
+// early payment). The old segment retains its id and all payment history.
+export function firstEditable(book, bill, month) {
+  let first = month > bill.start ? month : bill.start;
+  for (const e of book.entries) if (e.bill === bill.id && paymentMonth(e) >= first) first = nextMonth(paymentMonth(e));
+  for (const l of book.links ?? []) if (l.bill === bill.id && l.period >= first) first = nextMonth(l.period);
+  return first;
+}
+
+export function reviseSchedule(book, id, effective, changes, month = today().slice(0,7)) {
+  const bill = book.bills.find(b => b.id === id);
+  monthKey(effective);
+  if (!bill?.repeat || !occurs(bill,effective) || effective < firstEditable(book,bill,month))
+    throw Error("Chọn kỳ chưa thanh toán từ tháng hiện tại trở đi.");
+  const split = effective !== bill.start;
+  const target = {...bill,...changes,start:effective,id:split ? crypto.randomUUID() : id};
+  if (book.bills.some(b => b !== bill && overlaps(b,target))) throw Error("Khoản này đã có lịch.");
+  if (!split) Object.assign(bill,target);
+  else {
+    bill.end = effective;
+    book.bills.push(target);
+  }
+}
+
 // Derive outstanding occurrences from the original schedule. A late payment
 // never changes a previous month's closing reserve or creates another bill.
 export function due(book, month, through = month + "-31", excludeId, expenses = [], includePaid = false) {
@@ -103,6 +127,7 @@ export function validatePersonal(row) {
   for (const [month, plan] of Object.entries(book.plans)) {
     monthKey(month);
     validateMoney(plan.budget);
+    if (plan.savingsInFund != null) check(typeof plan.savingsInFund === "boolean");
     validateMoney(plan.savings, "Tiết kiệm", true);
     unique(plan.limits.map(l => l.category));
     for (const limit of plan.limits) {
@@ -145,6 +170,10 @@ export function validatePersonal(row) {
     check(Array.isArray(checks));
     for (const c of checks) {
       validateDate(c.day);
+      for (const ids of [c.known,c.marked]) if (ids !== undefined) {
+        unique(ids);
+        for (const key of ids) check(typeof key === "string" && /^(transaction|expense|personal):.{1,128}$/u.test(key));
+      }
       check(Number.isFinite(Date.parse(c.at)) && Number.isSafeInteger(c.baseline));
       validateMoney(c.actual, "Thực tế", true);
       check(c.difference === null || Number.isSafeInteger(c.difference));
@@ -268,8 +297,8 @@ function readShop(tx, done) {
   const receipts = tx.objectStore("transactions").getAll();
   const costs = tx.objectStore("expenses").getAll();
   costs.onsuccess = () => done({
-    transactions: receipts.result.filter(e => !e.deletedAt).map(({type,businessDate,receivedAmount}) =>
-      ({type,businessDate,receivedAmount})),
+    transactions: receipts.result.filter(e => !e.deletedAt).map(({id,type,businessDate,receivedAmount}) =>
+      ({id,type,businessDate,receivedAmount})),
     expenses: costs.result.filter(e => !e.deletedAt)
   });
 }

@@ -101,6 +101,9 @@ server.listen(0, "127.0.0.1", async () => {
     await page.getByText(/Vượt ngân sách/).waitFor();
     assert.equal(await page.locator(".wallet [data-money]").getAttribute("inputmode"),"numeric");
     assert.match(await page.locator(".entry-estimate").innerText(),/4.000.000/);
+    const settled = page.getByLabel("Đã tính trong số dư đối soát");
+    await settled.check();
+    assert.match(await page.locator(".entry-estimate").innerText(),/10.000.000/);
     page.once("dialog", d => d.dismiss());
     await click("Lưu");
     assert.equal(await page.locator(".wallet-entry [data-money]").inputValue(),"6.000.000");
@@ -111,7 +114,7 @@ server.listen(0, "127.0.0.1", async () => {
     assert(await page.locator(".header-actions").isVisible());
     assert.equal(await page.locator(".wallet-tabs").count(), 0);
     await page.getByLabel("Kỳ trước").click();
-    assert.match(await page.locator(".shared-card").innerText(), /4.000.000/);
+    assert.match(await page.locator(".shared-card").innerText(), /10.000.000/);
     assert.match(await page.locator(".fund-hero").innerText(), /Vượt ngân sách/);
     await page.getByLabel("Kỳ sau").click();
     await page.locator(".fund-record").first().waitFor();
@@ -125,11 +128,14 @@ server.listen(0, "127.0.0.1", async () => {
     assert.equal(await page.locator(".fund-day").count(),1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.locator(".wallet").getByRole("button",{name:"Sửa hoặc xóa"}).first().click();
+    assert(await settled.isChecked());
+    await settled.uncheck();
     await page.locator("[data-money]").fill("100000");
     await page.locator(".fund-quick button").first().click();
     await page.locator(".wallet form").evaluate(f=>{ f.requestSubmit(); f.requestSubmit(); });
     await period.waitFor();
     assert.equal(await period.inputValue(),"day");
+    assert.match(await page.locator(".shared-card").innerText(),/9.900.000/);
     assert.equal(await page.locator(".fund-record").count(),2);
     await page.locator(".wallet").getByRole("button",{name:"Sửa hoặc xóa"}).first().click();
     page.once("dialog", d => d.accept());
@@ -240,6 +246,22 @@ server.listen(0, "127.0.0.1", async () => {
     assert.equal(await page.locator(".header-actions").isVisible(),false);
     assert.equal(await page.locator(".fund-fold").count(),8);
     assert.equal(await page.locator(".fund-fold[open]").count(),0);
+    const beforeMark = await snapshot(page);
+    const readCash = () => page.evaluate(async () => {
+      const { loadShop, loadPersonal } = await import("/js/services/personal.js");
+      const { cash, cashSource } = await import("/js/services/fund.js");
+      return cash((await loadPersonal()).value,cashSource(await loadShop()));
+    });
+    const beforeCash = await readCash();
+    await fold("Quỹ chung và đối soát");
+    await click("Khoản cửa hàng nhập bù");
+    await page.getByLabel(/Bán gói · 100.000/).first().check();
+    await click("Lưu");
+    await page.locator(".wallet-settings").waitFor();
+    assert.equal(await readCash(),beforeCash-100000);
+    const afterMark = await snapshot(page);
+    for (const store of ["transactions","expenses","cardUsages","cards"])
+      assert.deepEqual(afterMark[store],beforeMark[store]);
     await page.locator("summary").filter({hasText:"Danh mục và hạn mức"}).click();
     await click("Thêm nhóm chi");
     await page.getByLabel("Tên danh mục").fill("TEST phí");
@@ -248,6 +270,7 @@ server.listen(0, "127.0.0.1", async () => {
     await click("Chỉnh ngân sách");
     await page.getByLabel("Ngân sách tháng").fill("1000000");
     await page.getByLabel("Tiền dành riêng tiết kiệm").fill("300000");
+    await page.getByLabel("Tiết kiệm còn trong quỹ chung").check();
     await page.getByLabel("TEST phí").fill("200000");
     await click("Lưu");
     await page.locator("summary").filter({hasText:"Khoản cần thanh toán"}).click();
@@ -265,6 +288,8 @@ server.listen(0, "127.0.0.1", async () => {
     await page.locator(".wallet-settings").waitFor();
     await back();
     assert.match(await available.innerText(),/820.000/);
+    await click("Cách tính khả năng chi");
+    assert.match(await page.locator(".fund-explain").innerText(),/300.000/);
     await page.locator(".pay-item").first().click();
     assert(await page.getByLabel("Liên kết khoản dự kiến").inputValue());
     await page.getByLabel("Danh mục").selectOption("TEST phí");
@@ -279,18 +304,29 @@ server.listen(0, "127.0.0.1", async () => {
       const { nextMonth } = await import("/js/services/personal.js");
       return nextMonth(today().slice(0,7));
     });
+    await click("Thiết lập ví");
+    await click("Sửa lịch · Phí tháng");
+    assert.equal(await page.getByLabel("Áp dụng từ tháng").inputValue(),next);
+    await page.getByLabel("Cần dành lại").fill("950000");
+    await click("Lưu");
+    await page.locator(".wallet-settings").waitFor();
+    await back();
+    await arrears.waitFor();
+    assert.match(await available.innerText(),/820.000/);
     await page.clock.setFixedTime(new Date(next + "-01T05:00:00Z"));
     await page.reload();
     await page.getByRole("button",{name:"Ví cá nhân"}).click();
     await arrears.waitFor();
-    assert.match(await available.innerText(),/700.000/);
+    assert.match(await available.innerText(),/^0/);
+    await page.locator(".fund-hero").getByText(/Ngân sách thiếu 70.000/).waitFor();
     await arrears.click();
     assert.equal(await page.locator("[data-money]").inputValue(),"120.000");
     await click("Lưu");
     await available.waitFor();
-    assert.match(await available.innerText(),/700.000/);
+    assert.match(await available.innerText(),/^0/);
+    await page.locator(".fund-hero").getByText(/Ngân sách thiếu 70.000/).waitFor();
     assert.equal(await arrears.count(),0);
-    assert.match(await page.locator(".pay-item").first().innerText(),/180.000/);
+    assert.match(await page.locator(".pay-item").first().innerText(),/950.000/);
     const restored = await page.evaluate(async () => {
       const { createBackup } = await import("/js/services/backup.js");
       const { prepareRestore } = await import("/js/services/restore.js");
@@ -303,7 +339,7 @@ server.listen(0, "127.0.0.1", async () => {
       const {reserved, spent, available} = overview(value);
       return [reserved,spent,available,value.entries.filter(e=>e.bill).length,Object.keys(value.plans).length,value.fund.checks[0].actual];
     });
-    assert.deepEqual(restored,[180000,120000,440000,2,1,10000000]);
+    assert.deepEqual(restored,[950000,120000,0,2,1,10000000]);
     console.log("Offline personal ledger, transfer, protected writes, customer duplicate, booking and backup OK");
   } catch (e) {
     console.error(e);

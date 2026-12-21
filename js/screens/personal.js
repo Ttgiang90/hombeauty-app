@@ -5,8 +5,8 @@ import { el, btn, input, field, checkField } from "./form-fields.js";
 import { today, formatMoney as money, formatDate, createId } from "../utils.js";
 import { moneyInput, readMoney } from "../money.js";
 import { planState } from "../services/plans.js";
-import { cashSource, defaults, protection, offset, carryEnabled, reconcile } from "../services/fund.js";
-import { loadShop, loadPersonal, savePersonal, overlaps, overview, totals, planFor, due, billKey, paymentMonth, nextMonth, labels, signed } from "../services/personal.js";
+import { cashSource, markIncluded, defaults, protection, offset, carryEnabled, reconcile } from "../services/fund.js";
+import { loadShop, loadPersonal, savePersonal, overlaps, firstEditable, reviseSchedule, overview, totals, planFor, due, billKey, paymentMonth, nextMonth, labels, signed } from "../services/personal.js";
 
 function billLabel(b) {
   return b.name + " · " + b.period + " · Còn " + money(b.outstanding);
@@ -149,7 +149,7 @@ export function renderPersonal(main, exit, toast, sync) {
     const explanation = el("div", "fund-explain");
     explanation.hidden = true;
     explanation.append(el("p", "", "Lấy số nhỏ hơn giữa quỹ sau khi giữ tiền và ngân sách sau các khoản bắt buộc, tối thiểu 0 đ."),
-      line("Quỹ sau khi giữ", state.free), line("Còn lại trong ngân sách", state.remaining),
+      line("Tiết kiệm giữ trong quỹ",state.savingsHeld), line("Quỹ sau khi giữ", state.free), line("Còn lại trong ngân sách", state.remaining),
       line("Cần trả trong ngân sách", state.committed), line("Hạn mức linh hoạt", state.limit),
       line("Chi thiết yếu", state.essential), line("Chi linh hoạt", state.discretionary),
       el("small", "", "Bình quân chia cho số ngày còn lại, gồm hôm nay. Tiết kiệm đã tách khỏi quỹ không bị trừ lại."));
@@ -168,6 +168,8 @@ export function renderPersonal(main, exit, toast, sync) {
     meter.setAttribute("aria-label","Tiến độ ngân sách tháng này");
     hero.append(usage,meter);
     if (known && state.remaining >= 0) hero.append(line("Ngân sách còn lại",state.remaining));
+    if (state.budgetShortage) hero.append(el("span","fund-warning danger",
+      "Ngân sách thiếu " + money(state.budgetShortage) + " cho khoản bắt buộc"));
     if (state.remaining < 0) hero.append(line("Vượt ngân sách",-state.remaining));
     for (const warning of state.categoryWarnings) {
       hero.append(el("small","fund-warning",warning));
@@ -220,8 +222,14 @@ export function renderPersonal(main, exit, toast, sync) {
     const bill = el("select");
     const link = field("Liên kết khoản dự kiến", bill);
     const essential = checkField("Chi thiết yếu", !!old?.essential);
+    const anchor = book.fund?.checks.at(-1);
+    const id = old?.id ?? createId();
+    const cashKey = "personal:" + id;
+    const settled = checkField("Đã tính trong số dư đối soát", !!anchor?.marked?.includes(cashKey));
     let choices = [];
     function bills(key) {
+      settled.wrap.hidden = transfer || date.value !== anchor?.day ||
+        !!anchor?.known?.includes(cashKey);
       bill.replaceChildren(new Option("Không liên kết", ""));
       choices = kind === "expense" && date.value
         ? due(book, horizon(), today(), old?.id).filter(b => !b.shop && b.outstanding &&
@@ -238,8 +246,10 @@ export function renderPersonal(main, exit, toast, sync) {
     date.onchange = () => { bills(bill.value); preview(); };
     const warning = el("p", "entry-warning");
     warning.setAttribute("role", "status");
-    const id = old?.id ?? createId();
     function apply(next) {
+      if (!settled.wrap.hidden && settled.control.checked !== !!anchor.marked?.includes(cashKey)) {
+        markIncluded(next,cashKey,settled.control.checked);
+      }
       const row = { id, date: date.value, amount: readMoney(amount, "Số tiền"),
         kind: transfer ? category.value : kind, note: note.value.trim() };
       if (!transfer) row.category = category.value;
@@ -269,8 +279,8 @@ export function renderPersonal(main, exit, toast, sync) {
         const prior = cutoff === today() ? before : protection(book,source,cutoff);
         if (period.remaining < Math.min(0,prior.remaining)) alerts.push("Vượt ngân sách " + money(-period.remaining));
         if (current.shortage > (before.shortage ?? 0)) alerts.push("Thiếu tiền cần giữ " + money(current.shortage));
-        if (current.remaining - current.committed < Math.min(0,before.remaining - before.committed) &&
-          current.remaining >= 0) alerts.push("Lấn hạn mức khoản bắt buộc");
+        if (current.budgetShortage > before.budgetShortage)
+          alerts.push("Ngân sách thiếu " + money(current.budgetShortage) + " cho khoản bắt buộc");
       }
       return {current,period,alerts};
     }
@@ -308,6 +318,7 @@ export function renderPersonal(main, exit, toast, sync) {
     }
     form.append(field("Ghi chú (tùy chọn)", note), dayField("Ngày giao dịch", date));
     if (kind === "expense") form.append(link,essential.wrap);
+    if (!transfer && anchor) form.append(settled.wrap);
     if (transfer) form.append(el("p", "form-hint", "Chuyển nội bộ được ghi ở cả hai sổ và loại khỏi doanh thu, chi phí."));
     // Keep the field, live region and caret mounted throughout numeric input.
     function preview() {
@@ -320,8 +331,9 @@ export function renderPersonal(main, exit, toast, sync) {
           const {current,period,alerts} = forecast(next);
           values = [current.actual,period.remaining,current.flexible];
           if (kind === "expense") {
-            danger = !!alerts.length;
-            notice = alerts.join(" · ") || period.warnings.join(" • ");
+            danger = !!alerts.length || !!current.budgetShortage;
+            notice = alerts.join(" · ") || (current.budgetShortage ?
+              "Ngân sách thiếu " + money(current.budgetShortage) + " cho khoản bắt buộc" : period.warnings.join(" • "));
             if (!notice && current.actual == null) notice = "Chưa xác định khả năng chi thực tế";
           }
         } catch (error) { notice = error.message; }
@@ -333,7 +345,7 @@ export function renderPersonal(main, exit, toast, sync) {
       warning.classList.toggle("danger",danger);
       if (message.data !== notice) message.data = notice;
     }
-    for (const control of [amount, category, bill]) control.addEventListener("input", preview);
+    for (const control of [amount, category, bill, settled.control]) control.addEventListener("input", preview);
     preview();
     amount.focus({preventScroll:true});
     if (old) form.append(btn("Xóa giao dịch", "btn-text", () => {
@@ -443,7 +455,7 @@ export function renderPersonal(main, exit, toast, sync) {
     });
     if (actual !== null) form.append(line("Theo sổ",actual));
     form.append(field("Số dư chung thực tế hiện tại",amount),
-      el("p","form-hint","Nhập tổng tiền đang theo dõi. Các khoản đã ghi và giao dịch nhập bù trước hôm nay không được cộng lại. Chênh lệch chỉ lưu ở lịch sử đối soát."));
+      el("p","form-hint","Nhập tổng tiền đang theo dõi. Giao dịch đã ghi hoặc có ngày trước hôm nay không tính lại. Nếu nhập bù cùng ngày, đánh dấu khoản đã tính khi ghi vào Ví hoặc trong Quỹ chung và đối soát."));
   }
   function protectionSettings() {
     const config = book.fund ?? defaults();
@@ -511,23 +523,35 @@ export function renderPersonal(main, exit, toast, sync) {
     side.onchange = update;
     update();
     side.disabled = !!existing || !!item;
+    const recurring = existing?.repeat;
+    const effective = input("month");
+    const dueDay = input("number",existing?.day ?? "");
+    if (recurring) {
+      effective.min = effective.value = firstEditable(book,existing,today().slice(0,7));
+      if (existing.end) effective.max = shiftDay(existing.end + "-01",-1).slice(0,7);
+      dueDay.min = 1;
+      dueDay.max = 31;
+      effective.required = dueDay.required = true;
+    }
     if (existing) {
       repeat.control.disabled = true;
       date.min = existing.period + "-01";
       date.max = shiftDay(nextMonth(existing.period) + "-01",-1);
     }
     const form = editor(existing ? "Sửa lịch thanh toán" : "Khoản dự kiến", next => {
-      const data = {name:name.value.trim(),amount:readMoney(amount,"Số tiền"),day:Number(date.value.slice(-2)),
+      const data = {name:name.value.trim(),amount:readMoney(amount,"Số tiền"),day:recurring ? dueDay.valueAsNumber : Number(date.value.slice(-2)),
         shop:side.value === "shop",required:required.control.checked,inBudget:included.control.checked};
+      if (recurring) return reviseSchedule(next,existing.id,effective.value,data);
       const target = existing ? next.bills.find(b => b.id === existing.id) :
         {id:createId(),start:date.value.slice(0,7),repeat:repeat.control.checked,...(item ? {source:item.id} : {})};
       Object.assign(target,data);
       if (next.bills.some(b => overlaps(b,target))) throw Error("Khoản này đã có lịch. Hãy sửa lịch hiện tại.");
       if (!existing) next.bills.push(target);
     });
-    form.append(field("Tên khoản",name),field("Cần dành lại",amount),field("Ngày đến hạn",date),
+    form.append(field("Tên khoản",name),field("Cần dành lại",amount),
+      ...(recurring ? [field("Áp dụng từ tháng",effective),field("Ngày đến hạn trong tháng",dueDay)] : [field("Ngày đến hạn",date)]),
       field("Sổ thu chi",side),required.wrap,included.wrap,repeat.wrap,
-      el("small","text-secondary","Tháng ngắn dùng ngày cuối tháng. Lịch lặp dùng chung thiết lập cho các kỳ. Không tự ghi chi."));
+      el("small","text-secondary","Tháng ngắn dùng ngày cuối tháng. Thay đổi lịch lặp chỉ áp dụng từ kỳ hiệu lực, sau các kỳ đã liên kết. Không tự ghi chi."));
   }
   function planning() {
     const month = today().slice(0, 7);
@@ -553,20 +577,23 @@ export function renderPersonal(main, exit, toast, sync) {
     const savingsGoal = fold("Mục tiêu tiết kiệm", money(plan.savings));
     const categories = fold("Danh mục và hạn mức", book.expense.length + " nhóm chi · " + book.income.length + " nhóm thu");
     budget.append(line("Tháng " + month.slice(5), plan.budget));
-    savingsGoal.append(line("Dành riêng", plan.savings));
+    savingsGoal.append(line(plan.savingsInFund ? "Giữ trong quỹ chung" : "Đã tách khỏi quỹ", plan.savings));
     for (const l of plan.limits) categories.append(line(l.category, l.amount));
     function editPlan() {
       const cap = moneyInput(plan.budget);
       const savings = optionalMoney(plan.savings || null);
+      const retained = checkField("Tiết kiệm còn trong quỹ chung", !!plan.savingsInFund);
       const limits = book.expense.map(category => [category,
         optionalMoney(plan.limits.find(l => l.category === category)?.amount)]);
       const form = editor("Ngân sách " + month, next => {
         next.plans[month] = { budget: readMoney(cap, "Ngân sách"),
+          savingsInFund: retained.control.checked,
           savings: savings.value ? readMoney(savings, "Tiết kiệm") : 0,
           limits: limits.filter(([, control]) => control.value).map(([category, control]) =>
             ({ category, amount: readMoney(control, category) })) };
       });
-      form.append(field("Ngân sách tháng", cap), field("Tiền dành riêng tiết kiệm", savings),
+      form.append(field("Ngân sách tháng", cap), field("Tiền dành riêng tiết kiệm", savings), retained.wrap,
+        el("small","text-secondary","Bỏ chọn nếu đã tách tiền. Không nhập lại khoản này vào dự phòng hoặc hóa đơn."),
         el("h3", "", "Hạn mức tùy chọn"));
       for (const [category, control] of limits) form.append(field(category, control));
     }
@@ -612,6 +639,20 @@ export function renderPersonal(main, exit, toast, sync) {
     const state = protection(book,source);
     const shared = fold("Quỹ chung và đối soát",state.actual == null ? "Chưa thiết lập" : money(state.actual));
     shared.append(action("Đối soát quỹ chung",sharedBalance));
+    const anchor = book.fund?.checks.at(-1);
+    if (anchor) {
+      const known = new Set(anchor.known);
+      const candidates = (source.records.get(anchor.day) ?? []).filter(row => row.value && !known.has(row.key));
+      if (candidates.length) shared.append(action("Khoản cửa hàng nhập bù", () => {
+        const flags = candidates.map(row => checkField(row.label + " · " + money(row.value) +
+          " · " + row.key.slice(-6), !!anchor.marked?.includes(row.key)));
+        const form = editor("Khoản đã đối soát", next => {
+          candidates.forEach((row,i) => markIncluded(next,row.key,flags[i].control.checked));
+        });
+        form.append(el("p","form-hint","Chỉ chọn các khoản ngày " + formatDate(anchor.day) +
+          " đã có trong số dư lúc đối soát. Sổ cửa hàng giữ nguyên."), ...flags.map(f => f.wrap));
+      }));
+    }
     for (const check of [...(book.fund?.checks ?? [])].reverse()) {
       shared.append(line(new Date(check.at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"}),check.actual));
       if (check.difference != null) shared.append(line("Chênh lệch riêng",check.difference));
@@ -620,7 +661,7 @@ export function renderPersonal(main, exit, toast, sync) {
     safety.append(action("Sửa mức bảo vệ",protectionSettings));
     const carry = fold("Bù trừ ngân sách", "Giảm tháng này " + money(offset(book,month)));
     carry.append(action("Chỉnh bù trừ",() => carrySettings(month)));
-    const bills = fold("Khoản cần thanh toán", "Cần giữ " + money(state.protectedAmount - state.reserve));
+    const bills = fold("Khoản cần thanh toán", "Cần giữ " + money(state.protectedAmount - state.reserve - state.savingsHeld));
     bills.append(action("Thêm khoản dự kiến", () => schedule()),
       el("small","text-secondary","Khoản cũ chưa có ngày vẫn được giữ từ tháng đến hạn. Chọn một khoản vận hành để tạo lịch một lần."));
     for (const item of fixed) {
@@ -643,13 +684,15 @@ export function renderPersonal(main, exit, toast, sync) {
       if (b.outstanding) bills.append(action("Thanh toán " + billLabel(b), () => pay(b)));
       if (shown.has(b.id)) continue;
       shown.add(b.id);
-      bills.append(action("Sửa lịch · " + b.name, () => schedule(b)));
+      if (!b.repeat || !b.end || firstEditable(book,b,month) < b.end)
+        bills.append(action("Sửa lịch · " + b.name, () => schedule(b)));
       const linked = book.entries.some(e => e.bill === b.id) || book.links?.some(l => l.bill === b.id);
-      if (!linked || (b.repeat && !b.end)) bills.append(action(linked ? "Dừng từ tháng sau" : "Bỏ dự kiến", () => {
+      const preserve = linked || (b.repeat && b.start < month);
+      if (!preserve || (b.repeat && !b.end)) bills.append(action(preserve ? "Dừng từ tháng sau" : "Bỏ dự kiến", () => {
         if (!confirm("Dừng khoản dự kiến này?")) return;
         commit(next => {
           const item = next.bills.find(row => row.id === b.id);
-          if (!linked) next.bills = next.bills.filter(row => row.id !== b.id);
+          if (!preserve) next.bills = next.bills.filter(row => row.id !== b.id);
           else item.end = nextMonth([month,item.start,...next.entries.filter(e=>e.bill===b.id).map(paymentMonth),
             ...(next.links ?? []).filter(l=>l.bill===b.id).map(l=>l.period)].sort().at(-1));
         });

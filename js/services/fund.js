@@ -10,38 +10,61 @@ const previous = month => monthOf(shiftDay(month + "-01", -1));
 // Cache the immutable shop snapshot outside the keystroke path.
 export function cashSource({transactions, expenses}) {
   const dates = new Map();
-  function add(day, value) {
+  const records = new Map();
+  function add(day, value, key, label) {
     dates.set(day, (dates.get(day) ?? 0) + value);
+    if (!records.has(day)) records.set(day, []);
+    records.get(day).push({key, value, label});
   }
   for (const e of transactions) if (!e.deletedAt) {
-    add(e.businessDate, e.type === "refund" ? -e.receivedAmount : e.receivedAmount);
+    const type = {service:"Dịch vụ",card_sale:"Bán gói",refund:"Hoàn tiền"}[e.type];
+    add(e.businessDate, e.type === "refund" ? -e.receivedAmount : e.receivedAmount,
+      "transaction:" + e.id, type);
   }
-  for (const e of expenses) if (!e.deletedAt) add(e.businessDate, -e.amount);
-  return { dates, expenses };
+  for (const e of expenses) if (!e.deletedAt) {
+    add(e.businessDate, -e.amount, "expense:" + e.id, e.categoryNameSnapshot);
+  }
+  return { dates, expenses, records };
 }
 
-function movement(book, source, start, end) {
-  let net = 0;
-  for (const [date, amount] of source.dates) if (date >= start && date <= end) net += amount;
-  for (const e of book.entries) {
-    if ((e.kind === "income" || e.kind === "expense") && e.date >= start && e.date <= end) net += signed(e);
-  }
-  return net;
+const cashEntry = e => e.kind === "income" || e.kind === "expense";
+
+// Reconciliation owns these flags. They never change a receipt, a bill link
+// or an expense. Clone the anchor too, since preview uses a shallow book copy.
+export function markIncluded(book, key, included) {
+  const checks = book.fund.checks.slice();
+  const anchor = checks.at(-1);
+  const marked = new Set(anchor.marked);
+  if (included) marked.add(key);
+  else marked.delete(key);
+  checks[checks.length-1] = {...anchor, marked:[...marked]};
+  book.fund = {...book.fund,checks};
 }
 
 export function cash(book, source, day = today()) {
   const anchor = book.fund?.checks.at(-1);
   if (!anchor || day < anchor.day) return null;
-  // The declared amount already includes entries present on that day.
-  // Earlier business dates are outside this reconciliation, even on late entry.
-  const value = anchor.actual + movement(book, source, anchor.day, day) - anchor.baseline;
+  // Old checks used only a net baseline. New checks snapshot identifiers,
+  // so editing/deleting an already reconciled record cannot move cash.
+  const settled = new Set([...(anchor.known ?? []), ...(anchor.marked ?? [])]);
+  let value = anchor.actual - (anchor.known ? 0 : anchor.baseline);
+  for (const [date,amount] of source.dates) if (date > anchor.day && date <= day) value += amount;
+  for (const row of source.records.get(anchor.day) ?? []) {
+    if (!settled.has(row.key)) value += row.value;
+  }
+  for (const e of book.entries) {
+    if (!cashEntry(e) || e.date < anchor.day || e.date > day) continue;
+    if (e.date !== anchor.day || !settled.has("personal:" + e.id)) value += signed(e);
+  }
   return Number.isSafeInteger(value) ? value : null;
 }
 
 export function reconcile(book, source, actual, day = today()) {
   const prior = cash(book, source, day);
   book.fund ??= defaults();
-  book.fund.checks.push({day, at:now(), actual, baseline:movement(book, source, day, day),
+  const known = (source.records.get(day) ?? []).map(row => row.key);
+  for (const e of book.entries) if (cashEntry(e) && e.date === day) known.push("personal:" + e.id);
+  book.fund.checks.push({day, at:now(), actual, known, baseline:0,
     difference:prior == null ? null : actual - prior});
 }
 
@@ -78,7 +101,9 @@ export function protection(book, source, day = today()) {
   const held = pending.filter(b => b.deadline ? b.deadline <= through : b.period <= month)
     .sort((a,b) => (a.deadline ?? a.period).localeCompare(b.deadline ?? b.period));
   const outstanding = list => list.reduce((n,b) => n + b.outstanding, 0);
-  const protectedAmount = reserve + outstanding(held);
+  // Legacy plans treated savings as already separate from the shared balance.
+  const savingsHeld = plan.savingsInFund ? plan.savings : 0;
+  const protectedAmount = reserve + savingsHeld + outstanding(held);
   const committed = outstanding(pending.filter(b => !b.shop && b.inBudget !== false && b.period <= month));
   const actual = cash(book, source, day);
   const free = actual === null ? null : actual - protectedAmount;
@@ -86,6 +111,7 @@ export function protection(book, source, day = today()) {
   const budget = Math.max(0, plan.budget - offset(book, month));
   const spent = sum(rows);
   const remaining = budget - spent;
+  const budgetShortage = Math.max(0, committed - Math.max(0, remaining));
   const limit = Math.max(0, remaining - committed);
   const flexible = free === null ? null : Math.max(0, Math.min(free, limit));
   const shortage = free === null ? null : Math.max(0, -free);
@@ -100,7 +126,7 @@ export function protection(book, source, day = today()) {
     discretionary >= allowance * 0.9);
   const categoryWarnings = spendingWarnings(rows,plan,spent,true);
   const warnings = spendingWarnings(rows,{budget,limits:[]},spent).concat(categoryWarnings);
-  const status = shortage || remaining < 0 ? "danger" : actual === null ? "unknown" : fast ? "fast" : "ok";
-  return {budget, spent, remaining, daily, warnings, categoryWarnings, actual, protectedAmount, held, reserve, committed, flexible,
+  const status = shortage || budgetShortage || remaining < 0 ? "danger" : actual === null ? "unknown" : fast ? "fast" : "ok";
+  return {budget, budgetShortage, savingsHeld, spent, remaining, daily, warnings, categoryWarnings, actual, protectedAmount, held, reserve, committed, flexible,
     free, limit, shortage, essential, discretionary, status, through};
 }
