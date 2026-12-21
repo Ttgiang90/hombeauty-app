@@ -137,20 +137,26 @@ async function appointmentUI(browser, url) {
   await rows.first().waitFor();
   assert.equal(await rows.count(), 1);
   assert.equal(await rows.locator("img").count(), 0);
+  assert.doesNotMatch(await rows.innerText(), /TEST · Gội TEST/);
   assert.equal(await dots.count(), 1);
   const [first] = await records("appointments");
   assert.equal(first.customerId, old.id);
   assert.equal(first.plannedServices.length, 2);
   await widths();
+  await label("Thu gọn lịch tháng").click();
   const days = main.locator(".appointment-day");
   assert.deepEqual(await days.locator("strong").allTextContents(), ["30", "31", "01", "02", "03", "04", "05"]);
   await days.nth(2).click();
   await main.getByText(/Chưa có lịch/).waitFor();
   await main.getByText("Tháng 01/2031").waitFor();
   await days.nth(1).click();
+  await click("Tuần");
   await label("Tuần sau").click();
-  await main.getByText("Tháng 01/2031").waitFor();
+  await main.getByText("06/01 – 12/01/2031").waitFor();
   await label("Tuần trước").click();
+  await rows.first().waitFor();
+  await widths();
+  await click("Ngày");
   await rows.first().locator(".appointment-open").click();
   await page.evaluate(async () => {
     const db = await import("/js/db.js");

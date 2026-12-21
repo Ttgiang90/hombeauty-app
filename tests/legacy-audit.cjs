@@ -61,7 +61,7 @@ server.listen(0, "127.0.0.1", async () => {
 
     const current = await open();
     const exported = JSON.parse(await current.evaluate(exportText));
-    assert.equal(exported.appVersion,"0.9.15-dev");
+    assert.equal(exported.appVersion,"0.9.16-dev");
     assert.deepEqual(exported.data,data);
     assert.deepEqual(await snapshot(current),before);
     const fresh = await open(undefined,await browser.newContext({serviceWorkers:"block"}));
