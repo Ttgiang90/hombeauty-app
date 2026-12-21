@@ -18,6 +18,7 @@ node tests/money-ui.cjs
 node tests/card-ui.cjs
 node tests/appointment-ui.cjs
 node tests/personal.cjs
+node tests/cashflow.cjs
 node tests/customer-profile.cjs
 node tests/smart-entry.cjs
 node tests/soft-luxury.cjs

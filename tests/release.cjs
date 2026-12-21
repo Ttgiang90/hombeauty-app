@@ -35,7 +35,7 @@ async function installed(page, url) {
   await page.goto(url + "index.html");
   await page.locator("main .month-summary").waitFor();
   assert.equal(await page.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
-    "0.9.14-dev");
+    "0.9.15-dev");
   assert.equal(await page.evaluate(() => Array.from(document.styleSheets).filter(s => s.cssRules.length).length),
     files.filter(file => file.endsWith(".css")).length);
   assert.equal(await page.locator(".bottom-nav svg:visible").count(), 6);
@@ -125,7 +125,7 @@ async function migrate(page, file, original) {
     const { createBackup } = await import("./js/services/backup.js");
     return JSON.parse(await (await createBackup()).text());
   });
-  assert.equal(exported.appVersion, "0.9.14-dev");
+  assert.equal(exported.appVersion, "0.9.15-dev");
   assert.deepEqual(exported.data, data);
   await page.evaluate(async () => {
     const { saveCustomer } = await import("./js/services/customers.js");
@@ -181,14 +181,14 @@ async function fresh(browser, url, oldUrl) {
     assert.equal(await page.evaluate(() => window.sawUpdate), false, "offline reopen advertised an update");
     offerUpdate = true;
     await browser.setOffline(false);
-    await acceptUpdate(window, "0.9.14-dev", page);
+    await acceptUpdate(window, "0.9.15-dev", page);
     await page.locator("#update-banner").waitFor({ state: "hidden" });
     assert.equal(await page.evaluate(() => performance.timeOrigin), otherTabStart);
     console.log("No install prompt, real waiting worker shown, stale prompt cleared without reloading other tab");
     await browser.setOffline(true);
     await window.reload();
     assert.equal(await window.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
-      "0.9.14-dev+test");
+      "0.9.15-dev+test");
     assert.deepEqual(await snapshot(window), migrated);
     await old.reload();
     assert.deepEqual(await snapshot(old), original);
@@ -233,6 +233,7 @@ async function upgrade(browser, url, base, version, previousCache) {
   if (!previousCache) {
     [previousCache] = await page.evaluate(() => caches.keys());
     if (base === "40b04c5") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.13-dev-d3-"));
+    else if (base === "ecf0c10") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.14-dev-d3-"));
     else if (base === "794cfa0") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.12-dev-d3-"));
     else if (base === "74e348c") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.11.1-dev-d3-"));
     else if (base === "1dbb393") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.11-dev-d3-"));
@@ -284,6 +285,18 @@ async function upgrade(browser, url, base, version, previousCache) {
       await cards.setLocked(card.saleTransactionId, true, (await cards.getCard(card.id)).updatedAt);
     }
   }, base);
+  if (base === "ecf0c10") await page.evaluate(async () => {
+    const { loadPersonal, savePersonal } = await import("./js/services/personal.js");
+    const { reconcile, cashSource, markIncluded } = await import("./js/services/fund.js");
+    const row = await loadPersonal();
+    const book = structuredClone(row.value);
+    const date = "2026-01-10";
+    reconcile(book,cashSource({transactions:[],expenses:[]}),12000000,date);
+    book.entries.push({id:"late", date, kind:"expense", amount:150000, category:"Ăn uống",note:"TEST"});
+    markIncluded(book,"personal:late",true);
+    book.plans["2026-01"] = {budget:4200000,savings:500000,savingsInFund:true,limits:[]};
+    await savePersonal(row,book);
+  });
   if (base === "e90f2df") await page.evaluate(async () => {
     const { savePlan } = await import("./js/services/plans.js");
     for (const month of ["2026-12", "2026-11"]) {
@@ -364,6 +377,9 @@ server.listen(0, "127.0.0.1", async () => {
     await context.close();
     context = await chromium.launchPersistentContext("", options);
     await upgrade(context, url, "40b04c5", "0.9.13-dev");
+    await context.close();
+    context = await chromium.launchPersistentContext("", options);
+    await upgrade(context, url, "ecf0c10", "0.9.14-dev");
     await context.close();
     context = await chromium.launchPersistentContext("", options);
     await upgrade(context, url, "794cfa0", "0.9.12-dev");
@@ -449,7 +465,7 @@ server.listen(0, "127.0.0.1", async () => {
       return saveCustomer({ id: c.id, expectedUpdatedAt: c.updatedAt, name: "Lan TEST 2" });
     });
     assert.equal(edited.reminder, "Bạn anh Hưng");
-    console.log("0.9.5.1-dev restored 0.9.14-dev TEST file, retained reminder on name edit");
+    console.log("0.9.5.1-dev restored 0.9.15-dev TEST file, retained reminder on name edit");
     await context.close();
     context = await chromium.launchPersistentContext("", options);
     await upgrade(context, url, "f6aebea", "0.9.1-dev");
