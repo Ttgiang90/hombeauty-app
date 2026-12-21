@@ -630,6 +630,7 @@ progress::-webkit-progress-value { background: var(--bar, var(--primary)); borde
 .health details.card { padding-block: 3px; }
 .health details p { padding-bottom: 10px; }
 .plan-cost { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) 44px; gap: 4px; align-items: end; }
+.plan-cost select { grid-column:1/-1; }
 .plan-cost button { padding-inline: 0; }
 .plan-editor .form-group { margin: 0; }
 
@@ -771,10 +772,23 @@ article.appointment-row { cursor:pointer; }
 .wallet { --transfer:#7043a6; --transfer-soft:#f1eafe; }
 [data-mode=dark] .wallet { --transfer:#d6baff; --transfer-soft:#39294f; }
 .customer-metric { max-width:46%; overflow-wrap:anywhere; text-align:right; color:var(--primary-dark); font-variant-numeric:tabular-nums; }
-.wallet-balance { border-top:1px solid var(--border); padding-top:8px; }
+.wallet-tools h3 { flex:1; }
+.wallet-tools > .btn { flex:none; width:44px; padding:0; }
+.wallet-tools .icon { width:20px; height:20px; }
+.fund-explain { font-size:14px; padding-block:8px; border-block:1px solid var(--border); }
+.fund-state { font-size:14px; font-weight:600; }
+.fund-state.ok { color:var(--income); }
+.fund-state.fast { color:var(--warning); }
+.fund-state.unknown { color:var(--text-secondary); }
+.personal .danger, .personal .entry-warning.danger { color:var(--expense); font-weight:650; }
+.personal .shared-card { gap:5px; }
+.personal .pay-item { display:block; width:100%; text-align:left; white-space:normal; padding:6px 0; border-top:1px solid var(--border); }
+.pay-item small { display:block; margin-top:3px; }
+.personal .fund-fold > .btn { white-space:normal; overflow-wrap:anywhere; }
+.personal summary { min-height:44px; cursor:pointer; }
 .wallet .fund-fromStore .icon { width:20px; height:20px; }
 .personal .fund-hero { gap:6px; }
-.personal .fund-hero .btn { font-size:14px; }
+.wallet-settings > .fund-fromStore { border-top:1px solid var(--border); border-radius:0; min-height:52px; }
 .wallet .fund-expense { color:var(--expense); --tint:var(--expense-soft); }
 .wallet .fund-income { color:var(--income); --tint:var(--income-soft); }
 .wallet :is(.fund-fromStore,.fund-toStore) { color:var(--transfer); --tint:var(--transfer-soft); }
@@ -797,14 +811,16 @@ article.appointment-row { cursor:pointer; }
   padding-bottom:calc(max(var(--editor-inset, 0px), var(--dock-bottom)) + 72px);
 }
 .wallet-entry .entry-estimate {
-  display:grid; grid-template-rows:20px 24px minmax(0,1fr);
+  display:grid; grid-template-rows:22px minmax(0,1fr);
   height:44px; line-height:20px; font-size:14px; overflow-anchor:none;
 }
-.wallet-entry .entry-estimate.with-limits { height:64px; }
-.entry-estimate:not(.with-limits):has(.entry-warning:not(:empty)) strong { display:none; }
+.wallet-entry .entry-estimate.with-limits { grid-template-rows:repeat(3,22px) minmax(0,1fr); height:106px; }
+.entry-estimate .fund-line { flex-wrap:nowrap; min-width:0; }
+.entry-estimate .fund-line > * { white-space:nowrap; overflow:auto; }
 .personal .wallet-entry { gap:7px; }
-.personal .wallet-breakdown summary { min-height:44px; line-height:44px; cursor:pointer; }
-.entry-estimate strong { line-height:24px; font-size:16px; font-variant-numeric:tabular-nums; }
+.wallet-breakdown { display:grid; gap:5px; }
+.personal .wallet-breakdown progress { height:7px; margin-bottom:5px; accent-color:var(--expense); }
+.entry-estimate strong { line-height:22px; font-size:15px; font-variant-numeric:tabular-nums; }
 .entry-estimate .entry-warning { margin:0; color:var(--warning); overflow-y:auto; line-height:20px; }
 .personal .amount-input { font-size:24px; font-weight:650; }
 .wallet-period.rp-row { gap:0; padding:0; display:flex; align-items:center; justify-content:space-between; }

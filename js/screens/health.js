@@ -1,6 +1,6 @@
 import { actionDock, icon } from "../icons.js";
 import { moneyInput, parseMoney } from "../money.js";
-import { project, parseRate } from "../plan.js";
+import { project, parseRate, ownerCoverage } from "../plan.js";
 import { percentage, value } from "../report-format.js";
 import { planState, savePlan } from "../services/plans.js";
 import { readReport } from "../services/reports.js";
@@ -51,18 +51,24 @@ function summary(parent, row, report) {
   if (!row) {
     plan.append(el("strong", "", "Chưa thiết lập"), hint("Chạm biểu tượng thanh trượt để thiết lập kinh doanh."));
   } else {
-    const { total, margin, breakEven, target, breakVisits, targetVisits } = project(row.value);
+    const estimate = project(row.value);
+    const { total, ownerGoal, margin, breakEven, target, breakVisits, targetVisits } = estimate;
     plan.append(el("h3", "", "Hòa vốn vận hành dự kiến"), el("strong", "", formatMoney(breakEven)));
     progress(plan, report, breakEven);
     if (breakVisits !== null) metric(plan, "Lượt dự kiến để hòa vốn", formatNumber(breakVisits));
     if (target !== null) {
-      metric(plan, "Mục tiêu doanh thu dự kiến", formatMoney(target));
+      metric(plan, "Đủ vận hành và công chủ", formatMoney(target));
       if (targetVisits !== null) metric(plan, "Lượt dự kiến để đạt mục tiêu", formatNumber(targetVisits));
     }
-    metric(plan, "Chi cố định", formatMoney(total));
+    if (ownerGoal && report.current?.finance.hasData) {
+      const covered = ownerCoverage(estimate, report.current.finance.revenue);
+      metric(plan, "Đáp ứng công chủ dự kiến", formatMoney(covered) + " / " + formatMoney(ownerGoal));
+    }
+    if (estimate.savings) metric(plan, "Tích lũy sau công chủ", formatMoney(estimate.savings));
+    metric(plan, "Vận hành cố định", formatMoney(total));
     metric(plan, "Tỷ lệ chi biến đổi", pct(row.value.rate));
     metric(plan, "Biên đóng góp dự kiến", pct(margin));
-    plan.append(hint("Phần còn lại để bù chi cố định và công chủ. Đây là dự toán, không xác nhận lợi nhuận."));
+    plan.append(hint("Thực thu sau hoàn trừ chi biến đổi dự kiến, bù vận hành trước rồi mới tính công chủ. Đây là dự toán, không phải số dư."));
   }
   const data = el("section", "card");
   const { actual } = report.period;
@@ -87,8 +93,8 @@ const topics = [
   ["Chi cố định, biến đổi và hỗn hợp", "Tiền thuê thường cố định. Hóa chất tăng theo lượt, ước tỷ lệ bằng chi biến đổi chia doanh thu dịch vụ. Điện có thể có cả phần nền và phần tăng thêm. Tách hai phần, chia khoản trả năm cho 12 và rà lại khi giá hoặc cơ cấu dịch vụ đổi. Chi chưa ghi không có nghĩa là không tốn tiền."],
   ["Chênh lệch thu chi", "Lấy thực thu sau hoàn trừ chi phí đã ghi nhận để xem dòng tiền. Khi chênh lệch tăng, kiểm tra khoản thu trước và hóa đơn chưa ghi. Khoản này chưa phản ánh đầy đủ lợi nhuận, nhất là với dữ liệu EasySalon cũ."],
   ["Biên đóng góp và biên lợi nhuận", "Mỗi 100 đồng doanh thu còn 85 đồng nếu tỷ lệ biến đổi là 15%. Biên đóng góp bằng 100% trừ tỷ lệ ấy, dùng để bù chi cố định và công chủ. Rà lại khi đổi vật tư. Biên lợi nhuận cần lợi nhuận chia doanh thu cùng kỳ, app chưa có đủ dữ liệu để xác định."],
-  ["Hòa vốn vận hành và công chủ", "Chia tổng chi cố định cho biên đóng góp dạng thập phân, làm tròn lên đồng. Ví dụ 8 triệu chia 0,85 cần 9.411.765 đồng. Rà lại khi tiền thuê đổi. Mốc này chưa gồm thu nhập mong muốn nếu chưa tính công chủ trong chi cố định. Thực thu vượt mốc chỉ để tham chiếu."],
-  ["Mục tiêu doanh thu và KPI", "Cộng công chủ mong muốn vào chi cố định rồi chia cho biên đóng góp, làm tròn lên. Chỉ cộng phần chưa tính trong chi cố định. Dùng để cân nhắc kế hoạch khi kỳ vọng thu nhập đổi. KPI ở Thu chi là mục tiêu thực thu tự đặt riêng, cả hai đều không bảo đảm thu nhập."],
+  ["Hòa vốn vận hành và công chủ", "Chia chi cố định vận hành cho biên đóng góp dạng thập phân, làm tròn lên đồng. Ví dụ 8 triệu chia 0,85 cần 9.411.765 đồng. Rà lại khi tiền thuê đổi. Mốc này loại trừ các dòng công chủ. Thực thu vượt mốc chỉ để tham chiếu."],
+  ["Mục tiêu doanh thu và KPI", "Cộng công chủ vào chi vận hành rồi chia cho biên đóng góp, làm tròn lên. Lấy số lớn hơn giữa mục tiêu công chủ và tổng các dòng công chủ. Tích lũy được xét sau hai mốc này. Dùng để cân nhắc kế hoạch khi kỳ vọng thu nhập đổi. KPI ở Thu chi là mục tiêu thực thu tự đặt riêng, cả hai đều không bảo đảm thu nhập."],
   ["Bình quân và số lượt cần đạt", "Bình quân lấy thu của lượt phục vụ trong tháng trừ hoàn gắn với các lượt đó kể cả khác kỳ, chia số lượt. Bán Gói không tính lượt, dùng Gói có thể thu thêm rất ít. Khi xếp lịch, lấy từng mốc chia bình quân dự kiến do bạn nhập và làm tròn lên lượt. Một khách có thể đến nhiều lần."],
   ["Khách cũ quay lại", "Đếm hồ sơ có lượt trong tháng đến ngày báo cáo và từng có lượt trước đầu tháng, chia cho số hồ sơ có lượt trong tháng. Mỗi hồ sơ tính một lần, bỏ khách lẻ và bán Gói. Khi tỷ lệ đổi, kiểm tra lịch sử còn thiếu. Đây không phải tỷ lệ giữ chân một nhóm khách hay phân hạng."],
   ["Cơ cấu dịch vụ", "Trong Báo cáo Dịch vụ, xem tỷ trọng thu từng nhóm trên tổng sau hoàn khi tổng dương và đối chiếu số lượt thực hiện. Khi nhiều lượt nhưng thu ít, kiểm tra Gói đã bán trước và khoản hoàn. Tỷ trọng thu chưa cho biết nhóm nào sinh lời."]
@@ -117,16 +123,19 @@ function editor(root, { row, revision }, guard, navigate, toast) {
   const owner = moneyInput(), average = moneyInput();
   owner.required = average.required = false;
   function total() {
-    let value = 0n;
+    let value = 0n, pay = 0n, savings = 0n;
     for (const control of costs.querySelectorAll("[data-money]")) {
       const n = parseMoney(control.value);
       if (!Number.isSafeInteger(n)) {
         sum.textContent = "Chưa đủ số tiền";
         return;
       }
-      value += BigInt(n);
+      const kind = control.closest(".plan-cost").querySelector("select").value;
+      if (kind === "owner") pay += BigInt(n);
+      else if (kind === "savings") savings += BigInt(n);
+      else value += BigInt(n);
     }
-    sum.textContent = "Tổng cố định · " + formatMoney(value);
+    sum.textContent = "Vận hành " + formatMoney(value) + " · Công chủ " + formatMoney(pay) + " · Tích lũy " + formatMoney(savings);
   }
   function add(item) {
     const line = el("div", "plan-cost");
@@ -143,7 +152,13 @@ function editor(root, { row, revision }, guard, navigate, toast) {
     });
     remove.setAttribute("aria-label", "Xóa dòng");
     remove.innerHTML = icon("trash");
-    line.append(field("Khoản chi", name), field("VND", amount), remove);
+    const kind = el("select");
+    kind.setAttribute("aria-label", "Phân loại chi phí");
+    kind.add(new Option("Vận hành bắt buộc", "operating"));
+    kind.add(new Option("Tiền công chủ salon", "owner"));
+    kind.add(new Option("Tích lũy và tái đầu tư", "savings"));
+    kind.value = item?.kind ?? "operating";
+    line.append(field("Khoản chi", name), field("VND", amount), remove, kind);
     costs.append(line);
     return name;
   }
@@ -158,14 +173,14 @@ function editor(root, { row, revision }, guard, navigate, toast) {
   }
   form.append(el("strong", "", "Chi cố định mỗi tháng"), costs,
     btn("+ Thêm khoản chi", "btn-text", () => { guard.dirty = true; add().focus(); total(); }), sum,
-    hint("Quy đổi khoản định kỳ về tháng. Nếu không có chi cố định, ghi rõ tên và nhập 0."),
+    hint("Quy đổi về tháng. Đặt hạn thanh toán cho chi vận hành trong Thiết lập ví → Khoản cần thanh toán."),
     field("Chi biến đổi (% doanh thu dịch vụ)", rate),
-    field("Công chủ mong muốn (VND, tùy chọn)", owner),
-    hint("Bỏ trống phần đã tính trong chi cố định."),
+    field("Công chủ mong muốn (tổng, tùy chọn)", owner),
+    hint("Lấy số lớn hơn giữa mục tiêu và tổng các dòng công chủ để tránh tính trùng."),
     field("Doanh thu dự kiến / lượt (VND, tùy chọn)", average),
     hint("Tham khảo thực thu bình quân / lượt. Cân nhắc ảnh hưởng của Gói trả trước."));
   fill(row?.value);
-  form.oninput = () => { guard.dirty = true; total(); };
+  form.oninput = form.onchange = () => { guard.dirty = true; total(); };
   const error = el("p", "form-error");
   error.setAttribute("role", "alert");
   async function commit(plan) {
@@ -193,13 +208,14 @@ function editor(root, { row, revision }, guard, navigate, toast) {
     try {
       const fixed = [...costs.children].map(line => ({
         id: line.dataset.id, label: line.querySelector("input").value.trim(),
-        amount: parseMoney(line.querySelector("[data-money]").value)
+        amount: parseMoney(line.querySelector("[data-money]").value),
+        ...(line.querySelector("select").value === "operating" ? {} : {kind:line.querySelector("select").value})
       }));
       const plan = { version: 2, fixed, rate: parseRate(rate.value),
         owner: parseMoney(owner.value), average: parseMoney(average.value) };
-      const { total } = project(plan);
+      const { total, ownerGoal } = project(plan);
       if ((row || !total || !plan.rate) && !confirm("Lưu thiết lập cho mọi tháng" +
-        "?\nChi cố định " + formatMoney(total) + " · Chi biến đổi " + pct(plan.rate))) return;
+        "?\nVận hành " + formatMoney(total) + " · Công chủ " + formatMoney(ownerGoal) + " · Chi biến đổi " + pct(plan.rate))) return;
       commit(plan);
     } catch (e) { error.textContent = e.message; error.scrollIntoView({ block: "center" }); }
   };
@@ -226,7 +242,8 @@ export function renderHealth(main, route, options, navigate, toast) {
     const token = ++request;
     content.textContent = "Đang tải…";
     try {
-      const [plan, data] = await Promise.all([planState(), route === "plan" ? null
+      const [plan, data] = await Promise.all([planState(),
+        route === "plan" ? null
         : readReport({ date: month + "-01", health: true })]);
       if (!root.isConnected || token !== request) return;
       content.replaceChildren();

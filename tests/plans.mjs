@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { planKey, project, parseRate, validatePlan } from "../js/plan.js";
+import { ownerCoverage, planKey, project, parseRate, validatePlan } from "../js/plan.js";
 import { backupStores } from "../js/services/backup-capacity.js";
 import { validateRecords } from "../js/services/backup-validation.js";
 import { businessDigest, checksum } from "../js/services/backup.js";
@@ -14,16 +14,16 @@ function fixture(month = "2026-12") {
 
 test("Estimate thresholds and visits use exact ceiling, not rounded percentages", () => {
   const { value } = fixture();
-  assert.deepEqual(project(value), { total: 8000000n, margin: 8500, breakEven: 9411765n,
+  assert.deepEqual(project(value), { total: 8000000n, ownerGoal:7000000n, savings:0n, margin: 8500, breakEven: 9411765n,
     target: 17647059n, breakVisits: 95n, targetVisits: 177n });
   value.rate = 0;
   value.owner = null;
   value.average = null;
-  assert.deepEqual(project(value), { total: 8000000n, margin: 10000, breakEven: 8000000n,
+  assert.deepEqual(project(value), { total: 8000000n, ownerGoal:0n, savings:0n, margin: 10000, breakEven: 8000000n,
     target: null, breakVisits: null, targetVisits: null });
   value.fixed.forEach(i => i.amount = 0);
   value.average = value.owner = 0;
-  assert.deepEqual(project(value), { total: 0n, margin: 10000, breakEven: 0n,
+  assert.deepEqual(project(value), { total: 0n, ownerGoal:0n, savings:0n, margin: 10000, breakEven: 0n,
     target: 0n, breakVisits: null, targetVisits: null });
   value.fixed.forEach(i => i.amount = Number.MAX_SAFE_INTEGER);
   value.rate = parseRate("99,99");
@@ -93,4 +93,24 @@ test("Shared settings and explicit deletion survive backup validation and affect
   const cleared = await businessDigest(data);
   assert.notEqual(cleared, saved);
   assert.notEqual(cleared, original);
+});
+
+test("Operating costs precede owner compensation and savings are separate", () => {
+  const {month,...value} = fixture().value;
+  value.version = 2;
+  value.fixed[1].kind = "owner";
+  value.fixed.push({id:crypto.randomUUID(), label:"Dự phòng", amount:3000000, kind:"savings"});
+  value.rate = 2000;
+  const result = project(value);
+  assert.equal(result.breakEven,7500000n);
+  assert.equal(result.target,16250000n);
+  assert.equal(result.savings,3000000n);
+  assert.equal(ownerCoverage(result,-500000n),0n);
+  assert.equal(ownerCoverage(result,7500000n),0n);
+  assert.equal(ownerCoverage(result,10000000n),2000000n);
+  assert.equal(ownerCoverage(result,20000000n),7000000n);
+  value.owner = null;
+  assert.equal(project(value).target,10000000n);
+  value.fixed[1].kind = "invalid";
+  assert.throws(() => project(value));
 });
