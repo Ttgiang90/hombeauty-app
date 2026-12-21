@@ -127,6 +127,13 @@ server.listen(0, "127.0.0.1", async () => {
     assert.equal(await main.locator(".agenda-range").innerText(),"28/12/2026 – 03/01/2027");
     await main.getByLabel("Tuần trước").click();
     assert.equal(await selected.innerText(),"25");
+    await main.getByLabel("24/12/2026").click();
+    await main.getByLabel("Tuần sau").click();
+    assert.equal(await selected.innerText(),"31");
+    assert.equal(await main.locator(".agenda-range").innerText(),"28/12/2026 – 03/01/2027");
+    await main.getByLabel("Tuần trước").click();
+    assert.equal(await selected.innerText(),"24");
+    await main.getByLabel("25/12/2026").click();
     await click("Ngày");
     assert.equal(await selected.innerText(),"25");
     await click("Tuần");
@@ -261,6 +268,17 @@ server.listen(0, "127.0.0.1", async () => {
       assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), day.slice(0, 8) + count);
       await page.click("header [data-workspace-back]");
     }
+    // Friday 24 + 7 is valid, but Saturday 25 + 7 exceeds year 9999.
+    await click("Ngày");
+    await month.fill("9999-12");
+    await main.getByLabel("24/12/9999").click();
+    await click("Tuần");
+    const nextWeek = main.getByLabel("Tuần sau");
+    assert.ok(await nextWeek.isEnabled());
+    await main.getByLabel("25/12/9999").click();
+    assert.ok(await nextWeek.isDisabled());
+    await main.getByLabel("24/12/9999").click();
+    assert.ok(await nextWeek.isEnabled());
     console.log("Customer search, filters, profile tab, weekly context and overlapping appointments OK");
   } finally {
     await browser.close();

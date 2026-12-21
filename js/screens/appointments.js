@@ -140,15 +140,24 @@ export function renderAppointments(main, route, options, navigate, toast) {
       week();
     };
     const controls = el("div", "screen-heading agenda-navigation");
+    const targetDay = direction => shift(date, direction * (weekly ? 7 : 1));
     function arrow(direction) {
-      const target = shift(date, direction * (weekly ? 7 : 1));
-      const button = btn("", "btn-secondary", () => select(target));
+      const button = btn("", "btn-secondary", () => {
+        const target = targetDay(direction);
+        if (target) select(target);
+      });
       button.innerHTML = icon(direction < 0 ? "back" : "next");
-      button.disabled = !target;
       button.setAttribute("aria-label", (weekly ? "Tuần" : "Ngày") + (direction < 0 ? " trước" : " sau"));
       return button;
     }
-    controls.append(arrow(-1));
+    const previous = arrow(-1);
+    const next = arrow(1);
+    function updateArrows() {
+      previous.disabled = !targetDay(-1);
+      next.disabled = !targetDay(1);
+    }
+    updateArrows();
+    controls.append(previous);
     if (weekly) {
       const sunday = weekDays[6] || "9999-12-31";
       const start = monday.slice(0,4) === sunday.slice(0,4) ? formatDate(monday).slice(0,5) : formatDate(monday);
@@ -175,7 +184,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
       toggle.setAttribute("aria-expanded",month);
       controls.append(title,toggle);
     }
-    controls.append(arrow(1));
+    controls.append(next);
     const grid = el("div", "appointment-week");
     if (weekly) grid.classList.add("agenda-week");
     if (month) {
@@ -193,6 +202,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
       const button = btn(month ? "" : weekdays[i], "appointment-day", () => {
         if (!weekly) return select(day);
         date = day;
+        updateArrows();
         buttons.forEach((node,index) => node.setAttribute("aria-pressed",days[index] === date));
         if (grid.hasAttribute("aria-busy")) jumpToSelection = true;
         else jump(day);
