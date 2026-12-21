@@ -132,6 +132,9 @@ export function validateBenefits(data) {
         (g.extra && !t.receivedAmount))) || (t.issuedGiftId && byId.get(t.issuedGiftId)?.issueId!==t.id))
       fail("Quà phải thuộc đúng khách. Quyền lợi bổ sung cần dịch vụ có phí.");
   }
+  for (const row of data.appointments ?? []) {
+    if (row.plannedGiftId && !byId.has(row.plannedGiftId)) fail("Thiếu quà dự kiến trong lịch hẹn");
+  }
   for (const r of reminders) {
     validateId(r.id);
     validateId(r.customerId);

@@ -157,6 +157,10 @@ export function validateRecords(data) {
     const tx = link("transactions", row.transactionId);
     assert(tx.type !== "refund");
     line(row);
+    if (row.giftSession != null) {
+      assert(row.giftSession === true && (tx.giftId || tx.issuedGiftId) &&
+        row.unitPrice === 0 && row.allocatedRevenue === 0);
+    }
     if (row.cardUsageId != null) assert(link("cardUsages",row.cardUsageId).transactionId === tx.id);
     if (active(row)) {
       if (!byTx.has(tx.id)) byTx.set(tx.id, []);

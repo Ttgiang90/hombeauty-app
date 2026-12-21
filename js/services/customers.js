@@ -473,7 +473,7 @@ export function createCustomerService(
                 if (!frequency.has(key)) frequency.set(key, new Set());
                 frequency.get(key).add(item.transactionId);
               }
-              if (!item.cardUsageId) repeats.get(item.transactionId)?.push({
+              if (!item.cardUsageId && !item.giftSession) repeats.get(item.transactionId)?.push({
                 key, name, quantity: item.quantity, position: item.position ?? 0
               });
             }

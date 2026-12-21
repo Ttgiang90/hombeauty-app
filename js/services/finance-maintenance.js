@@ -526,6 +526,11 @@ export function createMaintenanceService(
         }
       );
 
+      for (const gift of original.filter(row => row.giftSession)) {
+        const current = items.find(row => row.id === gift.id);
+        if (!current || current.quantity !== gift.quantity || current.unitPrice !== 0)
+          fail("Giữ nguyên lượt quà 0 đ. Thêm dịch vụ riêng nếu cần thu tiền.");
+      }
       const totals = items.map(
         row => row.lineTotal
       );

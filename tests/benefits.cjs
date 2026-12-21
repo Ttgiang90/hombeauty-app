@@ -54,6 +54,18 @@ async function exercise() {
   await cards.deleteUsage(use.id,live.updatedAt);
   const extended = await cards.extend(card.saleTransactionId,"2029-01-01",card.updatedAt);
   check(extended.expiryDate==="2029-01-01","extend");
+  const extra = {...offer,id:createId(),extra:true,serviceId:null,immediate:0};
+  await createIncome({...issue,operationId:createId(),grant:extra});
+  const redeem = {customerId,businessDate:date,giftId:extra.id,items:[{serviceId}]};
+  await reject(createIncome({...redeem,operationId:createId(),receivedAmount:0}));
+  const paid = await createIncome({...redeem,operationId:createId()});
+  check(paid.transaction.receivedAmount===50000,"supplement");
+  const free = await createIncome({customerId,businessDate:date,items:[],giftId:offer.id,operationId:createId()});
+  check(free.items[0].giftSession && free.transaction.receivedAmount===0,"gift-only visit");
+  await reject(m.editIncome(free.transaction.id,{expectedUpdatedAt:free.transaction.updatedAt,businessDate:date,
+    receivedAmount:50000,items:[{id:free.items[0].id,unitPrice:50000}]}));
+  await prepareRestore(await createBackup());
+  await m.deleteRecord("income",free.transaction.id,free.transaction.updatedAt);
   const file = await createBackup();
   await refund();
   check(!await gift(date),"refund");
@@ -124,6 +136,11 @@ server.listen(0,"127.0.0.1",async()=>{
     await click("Lưu khoản thu");
     await label("Quà sử dụng").waitFor({state:"detached"});
     assert.equal((await state()).rows.find(g=>g.name==="Ưu đãi TEST").remainingSessions,0);
+    const repeat = await page.evaluate(async()=>{
+      const {customers} = await import("/js/services/customers.js");
+      return (await customers.incomeDirectory()).records.find(row=>row.name==="An TEST").repeat;
+    });
+    assert.deepEqual(repeat.lines,[]);
     console.log("Gift and package transaction, expiry, refund, appointment and offline restore OK");
   } catch(e) {console.error(e);process.exitCode=1;}
   finally {await browser?.close();server.close();}

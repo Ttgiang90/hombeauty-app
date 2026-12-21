@@ -365,6 +365,8 @@ export function createFinanceService(
           })
         );
 
+        // Only a gift-only visit needs a zero-price service line.
+        if (!input.items.length) items[0].giftSession = true;
         const totals = items.map(
           item => item.lineTotal
         );
