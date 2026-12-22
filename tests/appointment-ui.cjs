@@ -103,7 +103,7 @@ async function appointmentUI(browser, url) {
   await main.getByText(/Chưa có lịch/).waitFor();
   assert.equal(await dots.count(), 0);
   await click("Đặt lịch");
-  assert.equal(await day.inputValue(), today);
+  assert.equal(await day.inputValue(), today.split("-").reverse().join("/"));
   assert.equal(await time.inputValue(), "");
   await save();
   assert.equal(await guest.evaluate(n => n.validity.valueMissing), true);
@@ -111,8 +111,8 @@ async function appointmentUI(browser, url) {
   await click("TEST Đào");
   await save();
   assert.equal(await time.evaluate(n => n.validity.valueMissing), true);
-  await day.fill("2030-12-31");
-  await time.fill("14:00");
+  await day.fill("31122030");
+  await time.fill("14");
   await label("Tìm dịch vụ").fill("dai");
   assert.equal(await main.locator(".money").count(), 0);
   await click("Gội TEST · Dài");
@@ -128,7 +128,7 @@ async function appointmentUI(browser, url) {
   await nav("customers");
   page.once("dialog", d => d.dismiss());
   await page.click("#update-button");
-  assert.equal(await day.inputValue(), "2030-12-31");
+  assert.equal(await day.inputValue(), "31/12/2030");
   await main.locator("form").evaluate(form => {
     form.requestSubmit();
     form.requestSubmit();
@@ -168,7 +168,7 @@ async function appointmentUI(browser, url) {
   await back();
   await rows.first().locator(".appointment-open").click();
   await click("Sửa lịch");
-  assert.equal(await day.inputValue(), first.businessDate);
+  assert.equal(await day.inputValue(), first.businessDate.split("-").reverse().join("/"));
   assert.equal(await time.inputValue(), first.startTime);
   assert.equal(await main.locator("textarea").inputValue(), first.note);
   await day.fill("2031-02-01");
@@ -178,7 +178,7 @@ async function appointmentUI(browser, url) {
   assert.match(await rows.innerText(), /07:00.*Gội TEST/s);
   assert.deepEqual((await records("appointments"))[0].plannedServices, first.plannedServices);
   await click("Đặt lịch");
-  assert.equal(await day.inputValue(), "2031-02-01");
+  assert.equal(await day.inputValue(), "01/02/2031");
   await day.fill("2031-03-01");
   page.once("dialog", d => d.accept());
   await back();
@@ -199,7 +199,7 @@ async function appointmentUI(browser, url) {
 
   await open();
   await click("Đặt lịch");
-  assert.equal(await day.inputValue(), today);
+  assert.equal(await day.inputValue(), today.split("-").reverse().join("/"));
   await main.locator("summary").filter({hasText:"Hoặc nhập"}).click();
   await guest.fill("<b>Mai</b>");
   await time.fill("09:00");
@@ -210,7 +210,7 @@ async function appointmentUI(browser, url) {
   await nav("customers");
   await click("TEST Đào");
   await click("Đặt lịch");
-  assert.equal(await day.inputValue(), today);
+  assert.equal(await day.inputValue(), today.split("-").reverse().join("/"));
   await click("Đổi khách");
   await click("Nhập tên khách");
   assert.equal(await guest.isVisible(), true);
@@ -272,7 +272,7 @@ async function appointmentUI(browser, url) {
   await at("10:00").getByRole("button",{name:"Chờ phục vụ"}).click();
   const actual = label("Thực thu (đ)");
   assert.equal(await actual.inputValue(), "50.000");
-  assert.equal(await main.locator("input[type=date]").inputValue(), "2031-02-01");
+  assert.equal(await main.locator("input[data-kind=date]").inputValue(), "01/02/2031");
   await actual.fill("40000");
   page.once("dialog", d => d.dismiss());
   await page.click("#update-button");

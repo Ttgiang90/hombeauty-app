@@ -160,7 +160,7 @@ async function cardUI(browser, url) {
   assert.doesNotMatch(await main.textContent(), /Khách lẻ/);
   assert.ok(await label("Ngày hết hạn").isHidden());
   const today = await page.evaluate(async () => (await import("/js/utils.js")).today());
-  assert.equal(await label("Ngày bán").inputValue(), today);
+  assert.equal(await label("Ngày bán").inputValue(), today.split("-").reverse().join("/"));
   await values();
   page.once("dialog", dialog => dialog.dismiss());
   await page.evaluate(() => document.querySelector("#update-button").click());
@@ -192,7 +192,7 @@ async function cardUI(browser, url) {
   assert.equal(await label("Thực thu (đ)").inputValue(), "85.000");
   await label("Thời hạn").selectOption("20");
   await label("Thời hạn").selectOption("custom");
-  const daysToExpiry = (Date.parse("2099-01-01")-Date.parse(await label("Ngày bán").inputValue()))/86400000;
+  const daysToExpiry = (Date.parse("2099-01-01")-Date.parse((await label("Ngày bán").inputValue()).split("/").reverse().join("-")))/86400000;
   await label("Số ngày").fill(String(daysToExpiry));
   await main.getByText(/Hết hạn cuối ngày 01.01.2099/).waitFor();
   await widths();
@@ -239,7 +239,7 @@ async function cardUI(browser, url) {
   assert.match(await main.innerText(), /TEST Đào/);
   await chooseService();
   await values();
-  await label("Ngày bán").fill("2020-02-01");
+  await label("Ngày bán").fill("01022020");
   await click("Lưu gói");
   await detail.waitFor();
   assert.match(await detail.innerText(), /Không giới hạn/);
@@ -255,7 +255,7 @@ async function cardUI(browser, url) {
   await chooseCustomer("TEST An");
   await chooseService();
   await values();
-  await label("Ngày bán").fill("2020-02-01");
+  await label("Ngày bán").fill("01022020");
   await click("Lưu gói");
   await detail.waitFor();
   await back();
@@ -281,7 +281,7 @@ async function cardUI(browser, url) {
   await rows.first().click();
   await click("Sửa thông tin gói");
   assert.equal(await label("Lượt mua").inputValue(), "5");
-  assert.equal(await label("Ngày hết hạn").inputValue(), "2099-01-01");
+  assert.equal(await label("Ngày hết hạn").inputValue(), "01/01/2099");
   await main.getByText("Gội TEST · Dài · Đổi").waitFor();
   await label("Thực thu (đ)").fill("82000");
   await main.locator(".entry-notes summary").click();
@@ -371,7 +371,7 @@ async function cardUI(browser, url) {
   await rows.first().click();
   await click("Sử dụng gói");
   assert.equal(await label("Số lượt sử dụng").inputValue(), "1");
-  assert.equal(await label("Ngày sử dụng").inputValue(), today);
+  assert.equal(await label("Ngày sử dụng").inputValue(), today.split("-").reverse().join("/"));
   assert.equal(await label("Thực thu (đ)").inputValue(), "0");
   await widths();
   await main.getByRole("button", { name: "+", exact: true }).click();

@@ -17,7 +17,7 @@ async function run(browser) {
   const main = page.locator("main");
   const click = text => main.getByText(text, { exact: true }).click();
   const nav = route => page.locator('.bottom-nav [data-route="' + route + '"]').click();
-  const date = main.locator('input[type=date]');
+  const date = main.locator('input[data-kind=date]');
   async function profile(name) {
     await nav("customers");
     await click(name);
@@ -54,7 +54,7 @@ async function run(browser) {
   console.log("Upgrade, offline, empty profile OK");
   const today = await page.evaluate(async () => (await import("/js/utils.js")).today());
   await click("Ghi thu");
-  assert.equal(await date.inputValue(), today);
+  assert.equal(await date.inputValue(), today.split("-").reverse().join("/"));
   assert.match(await main.innerText(), /TEST An/);
   await main.locator(".entry-notes summary").click();
   await main.locator("textarea").fill("Chưa lưu");
@@ -175,12 +175,12 @@ async function run(browser) {
   await page.click('[data-date="2025-04-09"]');
   for (const kind of ["income", "expense"]) {
     await page.click('[data-quick-finance="' + kind + '"]');
-    assert.equal(await date.inputValue(), "2025-04-09");
+    assert.equal(await date.inputValue(), "09/04/2025");
     await page.click("header [data-workspace-back]");
   }
   await page.reload();
   await page.click("[data-quick-finance=income]");
-  assert.equal(await date.inputValue(), today);
+  assert.equal(await date.inputValue(), today.split("-").reverse().join("/"));
   assert.equal(await main.getByText("Khách lẻ", {exact:true}).count(), 1);
   assert.deepEqual(errors, []);
   console.log("Guest, quick dates, ordinary income OK");

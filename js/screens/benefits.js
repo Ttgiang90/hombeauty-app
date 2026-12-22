@@ -1,3 +1,4 @@
+import { dateValue, dateTimeField } from "./date-time.js";
 import { el, btn, input, field, checkField } from "./form-fields.js";
 import { createId, today, formatDate, nextRevision } from "../utils.js";
 import { cards, calculateCardSummary } from "../services/cards.js";
@@ -28,7 +29,7 @@ export function duration(date,initial=null) {
   const wrapper=field("Số ngày",custom);
   const result=el("small","text-secondary");
   const days=()=>select.value==="custom" ? Number(custom.value) : Number(select.value)||null;
-  const expiry=()=>expiryFrom(date.value,days());
+  const expiry=()=>expiryFrom(dateValue(date),days());
   const update=()=>{
     wrapper.hidden=custom.disabled=select.value!=="custom";
     try { result.textContent=expiry() ? "Hết hạn cuối ngày "+formatDate(expiry()) : ""; }
@@ -138,7 +139,7 @@ export function giftSelect(state,date,customer,planned) {
     select.replaceChildren(new Option("Không dùng quà",""));
     for (const g of state.rows) {
       if (g.customerId!==owner || g.status!=="active" || !g.remainingSessions ||
-          date.value<g.purchaseDate || (g.expiryDate && date.value>g.expiryDate)) continue;
+          dateValue(date)<g.purchaseDate || (g.expiryDate && dateValue(date)>g.expiryDate)) continue;
       select.add(new Option(g.name+" · Còn "+g.remainingSessions+" lượt",g.id));
     }
     if (chosen && !Array.from(select.options).some(o=>o.value===chosen))
@@ -170,7 +171,7 @@ export async function visitBenefits(form,catalog,date,customer,planned,groups,in
     const chosen=owner===customer() ? packageList.value : "";
     owner=customer();
     active=[];
-    loading=Boolean(owner && date.value);
+    loading=Boolean(owner && dateValue(date));
     packageList.disabled=loading;
     packageList.replaceChildren(new Option("Không dùng gói",""));
     if (chosen) {
@@ -180,10 +181,10 @@ export async function visitBenefits(form,catalog,date,customer,planned,groups,in
     packages.hidden=!chosen;
     if (!loading) return;
     try {
-      const rows=await cards.listCustomerCards(owner,date.value);
+      const rows=await cards.listCustomerCards(owner,dateValue(date));
       if (token!==request) return;
       packageList.options.length=1;
-      active=rows.filter(c=>c.effectiveStatus==="active" && c.purchaseDate<=date.value);
+      active=rows.filter(c=>c.effectiveStatus==="active" && c.purchaseDate<=dateValue(date));
       for (const c of active) packageList.add(new Option(c.serviceNameSnapshot+" · Còn "+c.remainingSessions+" lượt",c.id));
       if (chosen && !active.some(c=>c.id===chosen)) packageList.add(new Option("Gói không khả dụng · Chọn lại",chosen));
       packageList.value=chosen;
@@ -248,7 +249,8 @@ export async function giftEditor(root,options,navigate,toast,customerPicker,prof
     const picker=grantPicker(catalog,date,state.templates);
     picker.box.open=true;
     picker.box.firstChild.textContent="Chọn quà tặng";
-    form.append(field("Ngày phát hành",date),picker.box);
+    date.required=true;
+    form.append(dateTimeField("Ngày phát hành",date),picker.box);
     read=picker.read;
   } else {
     const fields=offerFields(catalog,date,old,!template);
@@ -276,8 +278,8 @@ export async function giftEditor(root,options,navigate,toast,customerPicker,prof
         if (!customerId) throw Error("Chọn khách hàng");
         if (offer.immediate) {
           if (offer.extra) throw Error("Dùng ngay quyền lợi bổ sung tại Ghi thu cùng dịch vụ có phí.");
-          await createIncome({operationId,customerId,businessDate:date.value,items:[],grant:offer});
-        } else await change(value=>grant(value,offer,customerId,date.value));
+          await createIncome({operationId,customerId,businessDate:dateValue(date),items:[],grant:offer});
+        } else await change(value=>grant(value,offer,customerId,dateValue(date)));
       }
       guard.busy=guard.dirty=false;
       toast("Đã lưu");

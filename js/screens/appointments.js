@@ -1,3 +1,4 @@
+import { dateValue, dateTimeField, timeValue } from "./date-time.js";
 import { readBenefits } from "../services/benefits.js";
 import { giftSelect } from "./benefits.js";
 import { getById } from "../db.js";
@@ -513,10 +514,10 @@ export function renderAppointments(main, route, options, navigate, toast) {
       async function checkTime() {
         const request = ++check;
         warning.textContent = "";
-        if (!day.value || !time.value) return;
+        if (!dateValue(day) || !timeValue(time)) return;
         try {
-          const pending = await appointments.listAppointments({ businessDate: day.value, status: "pending" });
-          if (request === check && pending.some(other => other.id !== row?.id && other.startTime === time.value)) {
+          const pending = await appointments.listAppointments({ businessDate: dateValue(day), status: "pending" });
+          if (request === check && pending.some(other => other.id !== row?.id && other.startTime === timeValue(time))) {
             warning.textContent = "Trùng giờ với lịch chờ phục vụ. Bạn vẫn có thể lưu.";
           }
         } catch {
@@ -527,7 +528,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
       checkTime();
       const chosen = el("div", "appointment-services");
       const when = el("div", "booking-time");
-      when.append(dayField("Ngày hẹn", day), field("Giờ hẹn", time));
+      when.append(dayField("Ngày hẹn", day), dateTimeField("Giờ hẹn", time));
       form.append(guestField, when, warning, chosen);
       const packageSelect = el("select");
       const packageField = field("Sử dụng gói · Chọn thêm dịch vụ ngoài gói bên dưới", packageSelect);
@@ -541,12 +542,12 @@ export function renderAppointments(main, route, options, navigate, toast) {
         const request = ++generation;
         packageField.hidden = true;
         packageSelect.replaceChildren(new Option("Không dùng gói", ""));
-        if (!customer() || !day.value) return;
+        if (!customer() || !dateValue(day)) return;
         try {
-          const list = await cards.listCustomerCards(customer(), day.value);
+          const list = await cards.listCustomerCards(customer(), dateValue(day));
           if (request !== generation) return;
           for (const card of list) {
-            if (card.customerId === customer() && card.purchaseDate <= day.value && card.effectiveStatus === "active") {
+            if (card.customerId === customer() && card.purchaseDate <= dateValue(day) && card.effectiveStatus === "active") {
               packageSelect.add(new Option(serviceLabel(card) + " · Còn " + card.remainingSessions + " lượt", card.id));
             }
           }
@@ -592,7 +593,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
         event.preventDefault();
         const values = { operationId, plannedGiftId:gifts.read().giftId || null, plannedCardId: selectedPackage || null,
           customerId: customer(), guestName: customer() ? null : guest.value,
-          businessDate: day.value, startTime: time.value, note: note.value,
+          businessDate: dateValue(day), startTime: timeValue(time), note: note.value,
           plannedServices: services.map(({ serviceId, variantId }) => ({ serviceId, variantId }))
         };
         write(() => row

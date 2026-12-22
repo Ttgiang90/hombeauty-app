@@ -264,7 +264,7 @@ async function run(browser) {
   assert.match(await page.innerText(".today-net"), /-12\.345/);
   assert.equal(await page.innerText(".ledger-kpi strong"), "Đặt mục tiêu");
   await quick("expense");
-  assert.equal(await date.inputValue(), "2026-10-12");
+  assert.equal(await date.inputValue(), "12/10/2026");
   assert.deepEqual(await main.locator(".finance-entry .form-label").allTextContents(),
     ["Số tiền chi (đ)", "Danh mục chi phí", "Ghi chú"]);
   await main.locator(".entry-notes summary").click();
@@ -288,7 +288,7 @@ async function run(browser) {
   await page.goBack();
   await page.waitForSelector('.selected[data-date="2026-10-12"]');
   await quick("income");
-  assert.equal(await date.inputValue(), "2026-10-12");
+  assert.equal(await date.inputValue(), "12/10/2026");
   for (const size of sizes) {
     await setSize(size);
     assert.ok(await main.evaluate(n => {
@@ -306,19 +306,19 @@ async function run(browser) {
     await main.getByText("Nguyễn Đào TEST", {exact:true}).waitFor();
   }
   await click("Nguyễn Đào TEST");
-  await date.fill("2026-10-13");
+  await date.fill("1310");
   page.once("dialog", d => d.accept());
   await click("Bán gói");
   await active("calendar");
-  assert.equal(await main.getByLabel("Ngày bán").inputValue(), "2026-10-13");
+  assert.equal(await main.getByLabel("Ngày bán").inputValue(), "13/10/2026");
   await main.getByText("Nguyễn Đào TEST", {exact:true}).waitFor();
   await back();
-  assert.equal(await date.inputValue(), "2026-10-13");
+  assert.equal(await date.inputValue(), "13/10/2026");
   await click("Sử dụng gói");
   await main.getByRole("button",{name:/Còn 3 lượt/}).click();
   await main.locator(".card-use").waitFor();
   await active("calendar");
-  assert.equal(await main.locator("input[type=date]").inputValue(), "2026-10-13");
+  assert.equal(await main.locator("input[data-kind=date]").inputValue(), "13/10/2026");
   await back();
   await main.getByLabel("Tìm dịch vụ").click();
   await main.getByLabel("Nhóm dịch vụ").selectOption(group);
@@ -510,7 +510,7 @@ async function run(browser) {
     await page.locator("#context-bar h2").filter({hasText: "Danh mục"}).waitFor();
     await active("calendar");
     await back();
-    assert.equal(await date.inputValue(), "2026-11-08");
+    assert.equal(await date.inputValue(), "08/11/2026");
     if (kind === "income") await main.getByText("Nguyễn Đào TEST", {exact:true}).waitFor();
     await back();
   }

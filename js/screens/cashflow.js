@@ -1,10 +1,11 @@
+import { dateValue } from "./date-time.js";
 import { today, createId, formatDate, formatMoney as money } from "../utils.js";
 import { moneyInput, readMoney } from "../money.js";
 import { protection, markIncluded } from "../services/fund.js";
 import { breakdown, flowNames, validateFlows } from "../services/cashflow.js";
 import { el, btn, input, field, checkField } from "./form-fields.js";
 import { action, group, line, panel, select, scheduleWarning } from "./fund-fields.js";
-import { dayField } from "./finance.js";
+import { dayField, periodField } from "./finance.js";
 
 const tierNames = ["Vận hành và dự phòng","Sinh hoạt bắt buộc","Trả nợ đến hạn"];
 
@@ -123,7 +124,7 @@ export function renderFlow(root, book, source, view, editor, commit, sharedBalan
       result.append(record(e));
   }
   period.onchange = date.onchange = refresh;
-  history.append(group(period,dayField("Ngày xem",date)),result);
+  history.append(group(period,periodField("Ngày xem",date)),result);
   refresh();
   root.append(activity);
 
@@ -146,7 +147,7 @@ export function renderFlow(root, book, source, view, editor, commit, sharedBalan
   // Same-day backfills can already be in the last bank reading.
   function inclusion(key,date,received) {
     const flag = checkField("Đã tính trong số dư đối soát",anchor?.marked?.includes(key));
-    const visible = () => anchor?.day === date.value && !anchor.known?.includes(key) && (!received || received.checked);
+    const visible = () => anchor?.day === dateValue(date) && !anchor.known?.includes(key) && (!received || received.checked);
     const update = () => { flag.wrap.hidden = !visible(); };
     date.addEventListener("input",update);
     received?.addEventListener("change",update);
@@ -169,8 +170,8 @@ export function renderFlow(root, book, source, view, editor, commit, sharedBalan
     note.maxLength = 500;
     const flag = inclusion("flow:"+id,date);
     function apply(next) {
-      if (!date.value || date.value > today()) throw Error("Kiểm tra ngày giao dịch.");
-      const row = {id,kind,date:date.value,amount:readMoney(amount,"Số tiền"),note:note.value.trim()};
+      if (!dateValue(date) || dateValue(date) > today()) throw Error("Kiểm tra ngày giao dịch.");
+      const row = {id,kind,date:dateValue(date),amount:readMoney(amount,"Số tiền"),note:note.value.trim()};
       if (d) Object.assign(row,{debt:d.debt.id,fee:read(fee)});
       next.flows = (next.flows ?? []).filter(e => e.id !== id).concat(row);
       flag.apply(next);
@@ -196,7 +197,7 @@ export function renderFlow(root, book, source, view, editor, commit, sharedBalan
       form.append(estimate);
       function preview() {
         let value = "—", message = "", provisional = state.provisional;
-        if (amount.value && date.value) {
+        if (amount.value && dateValue(date)) {
           try {
             // apply replaces flows and markIncluded copies the anchor.
             const next = {...book};
@@ -240,9 +241,9 @@ export function renderFlow(root, book, source, view, editor, commit, sharedBalan
     const rows = el("div","debt-schedule");
     const items = new Map();
     const form = editor(old ? "Sửa khoản nợ" : "Thêm khoản nợ",next => {
-      if (!date.value || date.value > today()) throw Error("Kiểm tra ngày ghi nhận.");
+      if (!dateValue(date) || dateValue(date) > today()) throw Error("Kiểm tra ngày ghi nhận.");
       const schedule = Array.from(items.values(),get => get());
-      const debt = {id,name:name.value.trim(),date:date.value,note:note.value.trim(),
+      const debt = {id,name:name.value.trim(),date:dateValue(date),note:note.value.trim(),
         amount:readMoney(amount,"Dư nợ"),received:received.control.checked,schedule};
       next.debts = (next.debts ?? []).filter(e => e.id !== id).concat(debt);
       flag.apply(next);
@@ -262,7 +263,7 @@ export function renderFlow(root, book, source, view, editor, commit, sharedBalan
       const principal = moneyInput(item?.amount);
       const fee = optional(item?.fee);
       items.set(block,() => {
-        const row = {date:due.value,amount:readMoney(principal,"Gốc theo kỳ"),fee:read(fee)};
+        const row = {date:dateValue(due),amount:readMoney(principal,"Gốc theo kỳ"),fee:read(fee)};
         if (row.amount < item?.paid || row.fee < item?.feePaid) throw Error("Không thể giảm kỳ dưới số đã trả.");
         return row;
       });
