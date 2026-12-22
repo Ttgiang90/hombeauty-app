@@ -34,6 +34,7 @@
   "js/screens/csv-export.js",
   "js/screens/customer-editor.js",
   "js/screens/customers.js",
+  "js/screens/date-time.js",
   "js/screens/finance.js",
   "js/screens/form-fields.js",
   "js/screens/fund-fields.js",

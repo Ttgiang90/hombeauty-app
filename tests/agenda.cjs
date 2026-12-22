@@ -146,7 +146,7 @@ server.listen(0, "127.0.0.1", async () => {
     await click("Hôm nay");
     await toggle.click();
     await book.click();
-    assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), "2026-12-14");
+    assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), "14/12/2026");
     await page.click("header [data-workspace-back]");
     assert.equal(await main.locator(".appointment-day").count(), 7);
     assert.equal(await main.locator(".appointment-day[aria-pressed=true]").innerText().then(t => t.endsWith("14")), true);
@@ -175,11 +175,11 @@ server.listen(0, "127.0.0.1", async () => {
     await main.locator(".appointment-day").nth(2).click();
     await main.locator(".appointment-row").nth(1).locator(".appointment-open").click();
     await click("Ghi thu");
-    assert.equal(await main.locator("[type=date]").inputValue(), "2026-12-14");
+    assert.equal(await main.locator("[data-kind=date]").inputValue(), "14/12/2026");
     await page.click("header [data-workspace-back]");
     assert.equal(await main.getByText("Tuần", { exact: true }).getAttribute("aria-pressed"), "true");
     await click("Đặt lịch");
-    assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), "2026-12-16");
+    assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), "16/12/2026");
     await main.getByLabel("Ngày hẹn").fill("2026-12-14");
     await main.getByLabel("Giờ hẹn").fill("10:32");
     await main.getByText(/Trùng giờ/).waitFor();
@@ -247,7 +247,7 @@ server.listen(0, "127.0.0.1", async () => {
     await month.fill("2027-01");
     await main.locator(".month-grid .appointment-day").first().click();
     await book.click();
-    assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), "2027-01-01");
+    assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), "01/01/2027");
     await page.click("header [data-workspace-back]");
     for (const [day, count] of [["2027-02-10", 28], ["2028-02-10", 29], ["2026-11-10", 30], ["2026-08-10", 31]]) {
       await page.clock.setFixedTime(new Date(day + "T04:00Z"));
@@ -265,7 +265,7 @@ server.listen(0, "127.0.0.1", async () => {
       assert.match(await main.locator(".appointment-day[aria-pressed=true]").innerText(), new RegExp(count + "$"));
       assert.equal(await main.getByText("Tuần", { exact: true }).getAttribute("aria-pressed"), "true");
       await main.locator(".action-dock button").click();
-      assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), day.slice(0, 8) + count);
+      assert.equal(await main.getByLabel("Ngày hẹn").inputValue(), (day.slice(0, 8) + count).split("-").reverse().join("/"));
       await page.click("header [data-workspace-back]");
     }
     // Friday 24 + 7 is valid, but Saturday 25 + 7 exceeds year 9999.

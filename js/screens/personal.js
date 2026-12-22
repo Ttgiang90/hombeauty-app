@@ -1,7 +1,8 @@
+import { dateValue, dateTimeField } from "./date-time.js";
 import { renderFlow } from "./cashflow.js";
 import { select, action, group, line, panel, scheduleWarning } from "./fund-fields.js";
 import { icon, actionDock } from "../icons.js";
-import { dayField } from "./finance.js";
+import { dayField, periodField } from "./finance.js";
 import { reportPeriod, shiftDay } from "../services/report-period.js";
 import { el, btn, input, field, checkField } from "./form-fields.js";
 import { today, formatMoney as money, formatDate, createId } from "../utils.js";
@@ -223,12 +224,12 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
     const settled = checkField("Đã tính trong số dư đối soát", !!anchor?.marked?.includes(cashKey));
     let choices = [];
     function bills(key) {
-      settled.wrap.hidden = transfer || date.value !== anchor?.day ||
+      settled.wrap.hidden = transfer || dateValue(date) !== anchor?.day ||
         !!anchor?.known?.includes(cashKey);
       bill.replaceChildren(new Option("Không liên kết", ""));
-      choices = kind === "expense" && date.value
+      choices = kind === "expense" && dateValue(date)
         ? due(book, horizon(), today(), old?.id).filter(b => !b.shop && b.outstanding &&
-          (b.period <= date.value.slice(0,7) || b.deadline && (b.key === key || b.deadline <= shiftDay(date.value,book.fund?.days ?? 30))))
+          (b.period <= dateValue(date).slice(0,7) || b.deadline && (b.key === key || b.deadline <= shiftDay(dateValue(date),book.fund?.days ?? 30))))
         : [];
       for (const b of choices) bill.add(new Option(billLabel(b), b.key));
       if (key && !choices.some(b => b.key === key)) {
@@ -245,7 +246,7 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
       if (!settled.wrap.hidden && settled.control.checked !== !!anchor.marked?.includes(cashKey)) {
         markIncluded(next,cashKey,settled.control.checked);
       }
-      const row = { id, date: date.value, amount: readMoney(amount, "Số tiền"),
+      const row = { id, date: dateValue(date), amount: readMoney(amount, "Số tiền"),
         kind: transfer ? category.value : kind, note: note.value.trim() };
       if (!transfer) row.category = category.value;
       if (kind === "expense" && essential.control.checked) row.essential = true;
@@ -265,7 +266,7 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
     const original = protection(book,source);
     function forecast(next) {
       const current = protection(next,source);
-      const cutoff = reportPeriod({type:"month",date:date.value}).actual?.end;
+      const cutoff = reportPeriod({type:"month",date:dateValue(date)}).actual?.end;
       if (!cutoff) throw Error("Kiểm tra ngày giao dịch");
       const period = cutoff === today() ? current : protection(next,source,cutoff);
       const alerts = [];
@@ -319,7 +320,7 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
     function preview() {
       let values = [], notice = "";
       let danger = false;
-      if (date.value && amount.value) {
+      if (dateValue(date) && amount.value) {
         try {
           const next = { ...book };
           apply(next);
@@ -374,7 +375,7 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
       button.disabled = !target || target > today() || target < date.min;
       return button;
     }
-    const picker = dayField("", date);
+    const picker = periodField("", date);
     date.setAttribute("aria-label", "Ngày trong kỳ");
     const display = picker.querySelector(".entry-day");
     if (period === "month") display.textContent = day.slice(0,7).split("-").reverse().join("/");
@@ -534,17 +535,17 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
       date.max = shiftDay(nextMonth(existing.period) + "-01",-1);
     }
     const form = editor(existing ? "Sửa lịch thanh toán" : "Khoản dự kiến", next => {
-      const data = {name:name.value.trim(),amount:readMoney(amount,"Số tiền"),day:recurring ? dueDay.valueAsNumber : Number(date.value.slice(-2)),
+      const data = {name:name.value.trim(),amount:readMoney(amount,"Số tiền"),day:recurring ? dueDay.valueAsNumber : Number(dateValue(date).slice(-2)),
         shop:side.value === "shop",required:required.control.checked,inBudget:included.control.checked};
       if (recurring) return reviseSchedule(next,existing.id,effective.value,data);
       const target = existing ? next.bills.find(b => b.id === existing.id) :
-        {id:createId(),start:date.value.slice(0,7),repeat:repeat.control.checked,...(item ? {source:item.id} : {})};
+        {id:createId(),start:dateValue(date).slice(0,7),repeat:repeat.control.checked,...(item ? {source:item.id} : {})};
       Object.assign(target,data);
       if (next.bills.some(b => overlaps(b,target))) throw Error("Khoản này đã có lịch. Hãy sửa lịch hiện tại.");
       if (!existing) next.bills.push(target);
     });
     form.append(field("Tên khoản",name),field("Cần dành lại",amount),
-      ...(recurring ? [field("Áp dụng từ tháng",effective),field("Ngày đến hạn trong tháng",dueDay)] : [field("Ngày đến hạn",date)]),
+      ...(recurring ? [field("Áp dụng từ tháng",effective),field("Ngày đến hạn trong tháng",dueDay)] : [dateTimeField("Ngày đến hạn",date)]),
       field("Sổ thu chi",side),required.wrap,included.wrap,repeat.wrap,
       el("small","text-secondary","Tháng ngắn dùng ngày cuối tháng. Thay đổi lịch lặp chỉ áp dụng từ kỳ hiệu lực, sau các kỳ đã liên kết. Không tự ghi chi."));
   }

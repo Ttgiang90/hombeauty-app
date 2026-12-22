@@ -1,3 +1,4 @@
+import { dateValue, dateTimeField } from "./date-time.js";
 import { visitBenefits } from "./benefits.js";
 import { el, btn, input, field, optionalField } from "./form-fields.js";
 import { openCustomerEditor, editableCustomer, appendReminder, contactText } from "./customer-editor.js";
@@ -32,7 +33,9 @@ export function noteView(value, title = "Ghi chú") {
   return wrap;
 }
 
-export function dayField(label, date) {
+export const dayField = dateTimeField;
+
+export function periodField(label, date) {
   const wrap = el("label", "compact-day");
   const display = el("strong", "entry-day");
   const update = () => { display.textContent = formatDate(date.value) || "dd/mm/yyyy"; };
@@ -748,7 +751,7 @@ export function renderFinanceEntry(
       const context = el("div", "income-context");
       if (income) form.append(context);
       const origin = () => ({
-        ...options, route: kind, initialCustomerId: getCustomerId?.(), initialDate: date.value
+        ...options, route: kind, initialCustomerId: getCustomerId?.(), initialDate: dateValue(date)
       });
       canLeave.context = origin;
       if (income && navigate) {
@@ -773,10 +776,10 @@ export function renderFinanceEntry(
           if (!customerId) return toast("Chọn khách hàng để xem gói", true);
           const token = ++request;
           try {
-            const rows = await cards.listCustomerCards(customerId, date.value);
+            const rows = await cards.listCustomerCards(customerId, dateValue(date));
             if (token !== request || !root.isConnected) return;
             for (const card of rows) {
-              if (card.effectiveStatus !== "active" || card.purchaseDate > date.value) continue;
+              if (card.effectiveStatus !== "active" || card.purchaseDate > dateValue(date)) continue;
               const label = [card.serviceNameSnapshot, card.variantNameSnapshot,
                 "Còn " + card.remainingSessions + " lượt", formatDate(card.purchaseDate)].filter(Boolean).join(" · ");
               list.append(btn(label, "btn-secondary btn-block", () =>
@@ -824,14 +827,8 @@ export function renderFinanceEntry(
       form.id = kind + "-entry";
       date.setAttribute("form", form.id);
       date.setAttribute("aria-label", "Ngày giao dịch");
-      const picker = el("label", "entry-day");
-      const display = el("span", "", formatDate(date.value));
-      date.oninput = date.onchange = () => {
-        display.textContent = formatDate(date.value) || "dd/mm/yyyy";
-        dirty = true;
-      };
-      picker.append(display, date);
-      heading.append(picker);
+      date.oninput = date.onchange = () => { dirty = true; };
+      heading.append(dateTimeField("Ngày giao dịch",date,true));
       form.append(actionDock(save));
 
       markMoneyClean(form);
@@ -851,7 +848,7 @@ export function renderFinanceEntry(
           data = {
             ...collect(),
             operationId,
-            businessDate: date.value,
+            businessDate: dateValue(date),
             note: note.value
           };
 
@@ -1118,7 +1115,7 @@ export function renderFinanceEntry(
     let lastKey;
     function updateContext() {
       const customerId = getCustomerId();
-      const day = date.value;
+      const day = dateValue(date);
       const key = JSON.stringify([customerId, day]);
       if (key === lastKey) return;
       lastKey = key;

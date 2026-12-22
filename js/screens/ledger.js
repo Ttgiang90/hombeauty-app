@@ -1,3 +1,4 @@
+import { dateValue } from "./date-time.js";
 import { loadPersonal, transfers, signed, labels } from "../services/personal.js";
 import { rankStores, requestRankState } from "../services/rank-settings.js";
 import { customerRanks } from "../services/ranks.js";
@@ -914,12 +915,12 @@ export function renderLedgerEditor(
           if (!receivedAmount || receivedAmount > limit) throw Error("Số tiền hoàn không hợp lệ");
           const message = remove ? "Chuyển khoản hoàn vào thùng rác?" :
             (old ? "Cập nhật khoản hoàn " : "Xác nhận hoàn ") +
-            formatMoney(receivedAmount) + " ngày " + dateLabel(date.value) + "?";
+            formatMoney(receivedAmount) + " ngày " + dateLabel(dateValue(date)) + "?";
           if (!window.confirm(message)) return;
           busy = true;
           unlock = lockControls(root);
           const payload = { operationId, version, expectedUpdatedAt: old?.updatedAt,
-            receivedAmount, businessDate: date.value, note: note.value };
+            receivedAmount, businessDate: dateValue(date), note: note.value };
           if (remove) saved = await maintenance.deleteRecord("income", old.id, old.updatedAt);
           else if (old) saved = await maintenance.editRefund(old.id, payload);
           else saved = await maintenance.saveRefund(source.id, payload);
@@ -1075,7 +1076,7 @@ export function renderLedgerEditor(
         try {
           inputData = {
             ...collect(),
-            businessDate: date.value,
+            businessDate: dateValue(date),
             note: note.value,
             expectedUpdatedAt: record.updatedAt
           };

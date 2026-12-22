@@ -171,7 +171,7 @@ async function run(browser) {
   assert.equal(await main.getByLabel("Đơn giá (đ)").inputValue(), "110.000");
   assert.equal(await actual.inputValue(), "64.000");
   assert.equal(await main.locator("textarea").inputValue(), "Bản nháp TEST");
-  assert.equal(await main.getByLabel("Ngày giao dịch").inputValue(), today);
+  assert.equal(await main.getByLabel("Ngày giao dịch").inputValue(), today.split("-").reverse().join("/"));
   await click("Dùng tổng giá dịch vụ");
   assert.equal(await reset.isHidden(), true);
   assert.equal(await actual.inputValue(), "220.000");

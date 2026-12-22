@@ -207,7 +207,7 @@ server.listen(0, "127.0.0.1", async () => {
     const picker = page.getByLabel(/Sử dụng gói · Chọn thêm/);
     await picker.selectOption({index:1});
     assert.match(await picker.locator("option:checked").innerText(), /Còn 3 lượt/);
-    await page.locator("input[type=time]").fill("15:30");
+    await page.locator("input[data-kind=time]").fill("15:30");
     const wallet = page.getByRole("button",{name:"Ví cá nhân"});
     await wallet.click();
     await page.locator(".wallet .fund-hero").waitFor();
@@ -216,7 +216,7 @@ server.listen(0, "127.0.0.1", async () => {
     await page.goBack();
     await picker.waitFor();
     assert.equal(await selected(), "appointments");
-    assert.equal(await page.locator("input[type=time]").inputValue(),"15:30");
+    assert.equal(await page.locator("input[data-kind=time]").inputValue(),"15:30");
     assert.match(await picker.locator("option:checked").innerText(), /Còn 3 lượt/);
     await click("Lưu lịch hẹn");
     const booked = page.locator("article.appointment-row").filter({hasText:"15:30"});
@@ -278,7 +278,7 @@ server.listen(0, "127.0.0.1", async () => {
     await page.getByLabel("Tên khoản").fill("Phí tháng");
     await page.getByLabel("Cần dành lại").fill("180000");
     const currentDay = await page.evaluate(async () => (await import("/js/utils.js")).today());
-    await page.getByLabel("Ngày đến hạn").fill(currentDay.slice(0,7) + "-01");
+    await page.getByLabel("Ngày đến hạn").fill("01" + currentDay.slice(5,7) + currentDay.slice(0,4));
     await page.getByLabel("Lặp hàng tháng").check();
     await click("Lưu");
     await page.locator("summary").filter({hasText:"Thiết lập và đối soát"}).click();

@@ -1,3 +1,4 @@
+import { dateValue } from "./date-time.js";
 import { grantPicker, visitBenefits, duration, extendControl, giftDetail, giftEditor } from "./benefits.js";
 import { deadlineLabel, expiring, readBenefits } from "../services/benefits.js";
 import { cardPreview, remindBenefit } from "./messages.js";
@@ -411,7 +412,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
           await cards.deleteUsage(transactionId, record.updatedAt);
         } else {
           const payload = { operationId,
-            cardId: id, expectedCardUpdatedAt: card.updatedAt, businessDate: date.value, note: note.value,
+            cardId: id, expectedCardUpdatedAt: card.updatedAt, businessDate: dateValue(date), note: note.value,
             sessionsUsed: integer(count.value, "Số lượt"), upgrade,
             surcharge: readMoney(difference, "Chênh lệch"),
             extras: rows.map(({ choice, qty, price }) => ({
@@ -436,7 +437,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
         busy = form.inert = false;
         refresh();
       }
-      onSaved(date.value);
+      onSaved(dateValue(date));
     }
     markMoneyClean(form);
     root.append(form);
@@ -609,6 +610,7 @@ function saleForm(root, toast, initialId, onSaved, id, initialDate) {
     deadline.hidden = true;
     limited.onchange = () => {
       deadline.hidden = !limited.checked;
+      expiry.disabled = !limited.checked;
       expiry.required = limited.checked;
     };
     const note = el("textarea");
@@ -668,7 +670,7 @@ function saleForm(root, toast, initialId, onSaved, id, initialDate) {
           bonusSessions: integer(bonus.value, "Lượt tặng"),
           salePrice: readMoney(price, "Giá bán"),
           receivedAmount: readMoney(actual, "Thực thu"),
-          businessDate: date.value, expiryDate: id ? (limited.checked ? expiry.value : null) : term.expiry(),
+          businessDate: dateValue(date), expiryDate: id ? (limited.checked ? dateValue(expiry) : null) : term.expiry(),
           note: note.value
         };
         saved = card ? await cards.editSale(card.saleTransactionId, {

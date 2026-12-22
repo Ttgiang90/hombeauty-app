@@ -750,7 +750,7 @@ let position = historyDepth(history.state);
 let traversing = false;
 
 function workspaceDepth() {
-  return screenDepth() + Number(!!main.querySelector("dialog.message-dialog[open]"));
+  return screenDepth() + Number(!!main.querySelector("dialog.message-dialog[open],dialog.dt-picker[open]"));
 }
 
 function screenDepth() {
@@ -811,7 +811,7 @@ function onHistoryChange(event) {
   try {
     if (position < previous && !document.getElementById("app").inert) {
       const dialog = main.querySelector("dialog[open]");
-      if (dialog?.matches(".message-dialog")) dialog.close();
+      if (dialog?.matches(".message-dialog,.dt-picker")) dialog.close();
       else if (!dialog) back()?.click();
     }
   } finally {
@@ -926,10 +926,10 @@ function bindEvents() {
   document.addEventListener("visibilitychange", checkDay);
   setInterval(checkDay, 60000);
 
-  // A message dialog is a single Back boundary, including over a draft.
+  // A message or picker dialog is a single Back boundary, including over a draft.
   new MutationObserver(changes => {
     if (changes.some(change => [...change.addedNodes, ...change.removedNodes]
-      .some(node => node.matches?.(".message-dialog")))) syncHistory();
+      .some(node => node.matches?.(".message-dialog,.dt-picker")))) syncHistory();
   }).observe(main, { childList: true });
   history.scrollRestoration = "manual";
   window.addEventListener("popstate", onHistoryChange);

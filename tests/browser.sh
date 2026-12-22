@@ -10,6 +10,7 @@ node tests/catalog.cjs
 node tests/health.cjs
 node tests/ergonomics.cjs
 node tests/agenda.cjs
+node tests/date-time.cjs
 node tests/assistant.cjs
 node tests/assistant-storage.cjs
 node tests/technical.cjs
