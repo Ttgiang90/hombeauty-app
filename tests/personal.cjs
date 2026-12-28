@@ -112,7 +112,9 @@ server.listen(0, "127.0.0.1", async () => {
     assert.equal(await page.locator(".wallet [data-money]").getAttribute("inputmode"),"none");
     assert.match(await page.locator(".entry-estimate").innerText(),/4.000.000/);
     const settled = page.getByLabel("Đã tính trong số dư đối soát");
+    await page.locator(".money-pad").waitFor();
     await settled.check();
+    assert.equal(await page.locator(".money-pad").count(),0);
     assert.match(await page.locator(".entry-estimate").innerText(),/10.000.000/);
     page.once("dialog", d => d.dismiss());
     await click("Lưu");

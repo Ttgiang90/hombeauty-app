@@ -237,7 +237,8 @@ function openPad(input) {
   }
   document.addEventListener("click",outside,{...options,capture:true});
   document.addEventListener("focusin",e=>{
-    if (e.target.matches("input, textarea, select")) outside(e);
+    // Keep checkbox and radio targets still until their click has landed.
+    if (e.target.matches("input:not([type=checkbox],[type=radio]), textarea, select")) outside(e);
   },options);
   document.addEventListener("keydown",e=>{
     if (e.key==="Tab" || e.key==="Escape") close();
