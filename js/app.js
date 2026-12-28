@@ -556,7 +556,9 @@ function mountStudio() {
     sync();
   };
   const status=main.querySelector("#mode-status");
+  let saving=false;
   function cancel() {
+    if (saving) return false;
     applyStyles(saved);
     applyTheme(state.theme);
     identity.cancel();
@@ -573,10 +575,12 @@ function mountStudio() {
     identity.defaults();
     sync();
   };
-  main.querySelector("[data-apply]").onclick=async event=>{
-    const button=event.currentTarget;
+  main.querySelector("[data-apply]").onclick=async()=>{
+    if (saving) return;
+    saving=true;
+    const enabled=main.querySelectorAll("button:enabled, input:enabled, select:enabled");
+    for (const field of enabled) field.disabled=true;
     const previous=new Map();
-    button.disabled=true;
     status.textContent="";
     try {
       // Restore device preferences if the protected IndexedDB write fails.
@@ -600,7 +604,10 @@ function mountStudio() {
         catch { /* Storage can become unavailable at any point. */ }
       }
       status.textContent="Không thể lưu chế độ và tùy chỉnh giao diện. Hãy thử lại.";
-    } finally { button.disabled=false; }
+    } finally {
+      for (const field of enabled) field.disabled=false;
+      saving=false;
+    }
   };
   sync();
   return cancel;

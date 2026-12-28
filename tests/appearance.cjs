@@ -208,6 +208,36 @@ async function run(browser) {
   await expectMode("light","light");
   assert.deepEqual(await snapshot(page),baseline);
   console.log("Five distinct designs, both modes, three previews, cancel/reset, reduced motion, device-only persistence OK");
+  // Hold a real write transaction open while Apply waits for the settings store.
+  await design("zen");
+  await page.click("[data-theme-choice=pink]");
+  await page.evaluate(async()=>{
+    const db=await (await import("./js/db.js")).openDB();
+    const store=db.transaction("settings","readwrite").objectStore("settings");
+    let hold=true;
+    window.releaseStudio=()=>{ hold=false; db.close(); };
+    function pending() { if (hold) store.get("theme").onsuccess=pending; }
+    pending();
+    document.querySelector("[data-apply]").click();
+  });
+  try {
+    await page.waitForSelector("[data-apply]:disabled");
+    await page.evaluate(()=>{
+      for (const selector of ["[data-defaults]","[data-cancel]","[data-design-choice=luxury]",
+          "[data-mode-choice=dark]","[data-theme-choice=blue]",".studio select",".identity input","[data-apply]"]) {
+        const field=document.querySelector(selector);
+        if (!field?.disabled) throw Error("Unlocked "+selector);
+        field.click();
+      }
+    });
+  } finally { await page.evaluate(()=>window.releaseStudio()); }
+  await page.waitForSelector("[data-apply]:enabled");
+  assert.deepEqual(await page.evaluate(()=>[document.documentElement.dataset.design,
+    JSON.parse(localStorage.getItem("hombeauty.studio")).design,document.documentElement.dataset.theme]),
+    ["zen","zen","pink"]);
+  assert.equal((await snapshot(page)).settings.find(row=>row.key==="theme").value,"pink");
+  await page.click("[data-defaults]");
+  await apply();
   const initial = await snapshot(page);
   await mode("dark");
   await page.emulateMedia({colorScheme: "light"});
