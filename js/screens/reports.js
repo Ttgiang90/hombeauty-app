@@ -70,6 +70,8 @@ function finance({ current, previous }) {
   return `${f.hasData ? "" : "<p>Không có giao dịch hoặc chi phí trong kỳ.</p>"}
     <section class="rp-summary">
       ${metric("revenue", "Doanh thu sau hoàn tiền")}
+      <div class="rp-metric">Phải thu cuối kỳ<strong>${formatMoney(f.debt.balance)}</strong>
+        <small>Phát sinh ${formatMoney(f.debt.added)} · Đã thu ${formatMoney(f.debt.collected)}</small></div>
       ${metric("expenses", "Tổng chi phí")}
       ${metric("balance", "Chênh lệch thu chi")}
       <details><summary>Cách tính thu chi</summary>
@@ -177,7 +179,7 @@ function customerReport({ current, previous, tiers }) {
 }
 
 function serviceReport(root, { current, previous }, sort, onSort) {
-  const total = data => ({ revenue: data.finance.revenue, performed: data.services.performed });
+  const total = data => ({ revenue: data.finance.revenue-data.finance.debt.collected, performed: data.services.performed });
   const now = total(current);
   const before = previous && total(previous);
   const counts = n => n.toLocaleString("vi-VN") + " lượt";

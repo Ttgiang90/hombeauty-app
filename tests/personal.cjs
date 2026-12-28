@@ -270,6 +270,8 @@ server.listen(0, "127.0.0.1", async () => {
     await page.locator(".wallet .fund-hero").waitFor();
     const selected = () => page.locator("nav [aria-current=page]").getAttribute("data-route");
     assert.equal(await selected(), "personal");
+    await wallet.click();
+    assert.equal(await selected(), "personal");
     await page.goBack();
     await picker.waitFor();
     assert.equal(await selected(), "appointments");

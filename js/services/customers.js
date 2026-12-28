@@ -1,3 +1,4 @@
+import { receivables } from "./receivables.js";
 import { rankStores, requestRankState } from "./rank-settings.js";
 /**
  * HÔM BEAUTY APP
@@ -195,16 +196,18 @@ function newerVisit(row, prev) {
 }
 
 // Reuse a single directory snapshot while typing or changing filters.
-export function filterCustomers(rows, { keyword, channel, sortBy, knownOnly, rank }) {
+export function filterCustomers(rows, { keyword, channel, sortBy, knownOnly, rank, owing }) {
   const phone = /^[+().\d\s-]+$/.test(keyword) && digits(keyword);
   const regularGroup = knownOnly || rank === "regular";
   const exactRank = rank === "regular" ? null : rank;
   return rows.filter(row =>
+    (!owing || row.debt) &&
     (!regularGroup || ["regular", "loyal", "vip"].includes(row.rank)) &&
     (!exactRank || (row.rank ?? "unranked") === exactRank) &&
     (!channel || row.channels?.some(item => item.type === channel)) &&
     matchesCustomer(row, keyword)
   ).sort((a, b) => {
+    if (sortBy==="debt" && a.debt!==b.debt) return (a.debt??0n)>(b.debt??0n) ? -1 : 1;
     if (sortBy === "spent" && a.totalSpent !== b.totalSpent) {
       return a.totalSpent > b.totalSpent ? -1 : 1;
     }
@@ -395,7 +398,7 @@ export function createCustomerService(
 
     const sortBy = validateEnum(
       options.sortBy ?? "recent",
-      ["recent", "spent", "visits", "name"],
+      ["recent", "spent", "visits", "name", "debt"],
       "Sắp xếp"
     );
 
@@ -457,7 +460,7 @@ export function createCustomerService(
             }
             const repeats = new Map();
             for (const [id, row] of ordinary) {
-              const repeat = { isLatest: latest.get(id)?.id === row.id, date: row.businessDate, subtotal:row.subtotal, received:row.receivedAmount, lines: [] };
+              const repeat = { isLatest: latest.get(id)?.id === row.id, date: row.businessDate, subtotal:row.subtotal, price:row.agreedAmount ?? row.receivedAmount, lines: [] };
               stats.get(id).repeat = repeat;
               repeats.set(row.id, repeat.lines);
             }
@@ -480,11 +483,15 @@ export function createCustomerService(
             }
           }
 
+          const debts=new Map();
+          if (!income) for (const {source,balance} of receivables(transactionReq.result))
+            debts.set(source.customerId,(debts.get(source.customerId) ?? 0n)+BigInt(balance));
           const rows = customerReq.result.filter(row => !row.deletedAt).map(row => {
             const info = stats.get(row.id) || { visitCount: 0, firstVisitDate: null, lastVisitDate: null };
             const { totalSpent, matched, ...visits } = info;
             const rank = profileRank(info.visitCount, row.isKnownCustomer, totalSpent, rules, matched);
             if (options.withRanks || sortBy === "spent") visits.totalSpent = totalSpent ?? 0n;
+            if (debts.get(row.id)) visits.debt=debts.get(row.id);
             return { ...row, ...visits, rank, rankStyle: rules.tiers[rank] };
           });
           const records = filterCustomers(rows, { keyword, channel, sortBy, knownOnly, rank: options.rank });

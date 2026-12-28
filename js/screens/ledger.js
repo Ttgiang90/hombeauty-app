@@ -24,7 +24,7 @@ import { calculateLineTotal, validateRevenue } from "../services/finance.js";
 import { listCustomers } from "../services/customers.js";
 import { validateMoneyTotal } from "../validation.js";
 import {
-  dayField, optionalField, noteView, quantityCounter,
+  agreementField, dayField, optionalField, noteView, quantityCounter,
   buildCustomerPicker,
   buildServicePicker
 } from "./finance.js";
@@ -128,6 +128,8 @@ function recordTitle(kind, record, items) {
     return record.categoryNameSnapshot;
   }
 
+  if (record.type === "collection") return "Thu nợ";
+  if (record.type === "openingDebt") return "Nợ cũ · "+formatMoney(record.openingAmount);
   if (record.type === "refund") {
     return "Hoàn tiền";
   }
@@ -242,7 +244,7 @@ async function readMonth(month, currentDay, selected) {
       todayIncome: current?.result.filter(row => !row.deletedAt),
       target: goal.result?.targetAmount,
       transactions: income.result.filter(
-        row => !row.deletedAt
+        row => !row.deletedAt && row.type!=="openingDebt"
       ),
 
       expenses: expenses.result.filter(
@@ -423,7 +425,7 @@ function dailyCard({ kind, record, items }, customers) {
 /* MONTH CALENDAR */
 
 export async function renderLedger(
-  main, state, toast, onEdit, onCard, refresh
+  main, state, toast, onEdit, onCard, refresh, onCollection
 ) {
   const root = el("section", "screen");
 
@@ -594,7 +596,7 @@ export async function renderLedger(
     const records = daily.get(selected)?.records || [];
     const expenseCount = records.filter(row => row.kind === "expense").length;
     const refunds = records.filter(row => row.record.type === "refund").length;
-    const incomeCount = records.filter(({record}) => record.type === "service" || record.type === "card_sale").length;
+    const incomeCount = records.filter(({record}) => record.type === "service" || record.type === "card_sale" || record.type==="collection").length;
     const heading = el("div", "daily-heading");
     const counts = el("span", "daily-counts text-secondary");
     counts.append(el("span", "summary-income", incomeCount + " thu"), " · ",
@@ -640,6 +642,12 @@ export async function renderLedger(
     for (const row of records) {
       const card = dailyCard(row, customerMap);
       detail.append(card);
+      if (row.record.type === "collection") {
+        const actions = el("div", "record-actions");
+        actions.append(action("Chi tiết công nợ", "details", () => onCollection(row.record)));
+        card.append(actions);
+        continue;
+      }
       const allowed = permissions(row);
       if (!allowed) continue;
       const actions = el("div", "record-actions");
@@ -844,6 +852,8 @@ export function renderLedgerEditor(
         }
         for (const rows of items.values()) rows.sort((a, b) => a.position - b.position);
         const customer = customers.get(record.customerId);
+        if (record.agreedAmount) record.collected=links.transactions.reduce((sum,t)=>
+          !t.deletedAt && t.debtId===record.id ? sum+t.receivedAmount : sum,0);
         const rank = customer && customerRanks(links.transactions, today(), new Set([customer.id]),
           links.transactionItems, links.rules).get(customer.id);
         return { data, customer: customer && { ...customer, rank, rankStyle: links.rules.tiers[rank] },
@@ -869,6 +879,8 @@ export function renderLedgerEditor(
           : el("h3", "card-title", record.customerId ? "Hồ sơ không khả dụng" : "Khách lẻ"));
         if (record.issuedGiftId) panel.append(button("Đã tặng · "+record.issuedGiftName,"btn-text",()=>
           navigate("card-detail",{giftAction:"detail",id:record.issuedGiftId,origin:target})));
+        if (record.agreedAmount) panel.append(el("p","text-primary","Giá chốt "+formatMoney(record.agreedAmount)+
+          " · Còn nợ "+formatMoney(record.agreedAmount-record.receivedAmount-record.collected)));
         reopenRefund = showRefunds(data, panel, actions, allowed);
         if (allowed.usage && navigate) actions.prepend(action("Sửa lượt", "edit", () =>
           navigate("use-card", { ...allowed.card, transactionId: record.id, origin: target.origin,
@@ -983,6 +995,9 @@ export function renderLedgerEditor(
 
           if (income) {
             inputData.customerId = getCustomerId();
+            if ((inputData.agreedAmount ?? null)!==(record.agreedAmount ?? null) &&
+                !confirm(inputData.agreedAmount ? "Ghi nợ trên hóa đơn này với giá chốt "+formatMoney(inputData.agreedAmount)+"?" :
+                "Bỏ ghi nợ trên hóa đơn này?")) return;
             if (gift) inputData.grant = gift.read();
           }
 
@@ -1219,6 +1234,7 @@ export function renderLedgerEditor(
       () => {
         try {
           setMoney(actual, calculate());
+          agreement.update();
 
         } catch (error) {
           toast(error.message, true);
@@ -1241,7 +1257,9 @@ export function renderLedgerEditor(
       useTotal
     );
 
+    const agreement=agreementField(form,actual,record);
     return () => ({
+      agreedAmount:agreement.read(),
       items: collectLines(),
 
       receivedAmount: readMoney(actual, "Thực thu")

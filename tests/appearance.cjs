@@ -151,6 +151,14 @@ async function run(browser) {
   const advanced = page.locator(".studio-advanced");
   assert.equal(await advanced.evaluate(n=>n.open),false);
   assert.equal(await page.locator("html").getAttribute("data-design"),"classic");
+  for (const scheme of ["light","dark"]) {
+    await mode(scheme);
+    for (const hue of ["dusty-rose", "plum-velvet", "lilac-mist", "champagne", "mocha", "terracotta", "sage-garden", "emerald", "deep-petrol", "ocean-mist", "midnight-navy", "graphite"]) {
+      await page.click('[data-theme-choice="'+hue+'"]');
+      await palette(page,hue,scheme);
+    }
+  }
+  await page.click("[data-cancel]");
   const baseline = await snapshot(page);
   await design("midnight");
   await expectMode("light","light");

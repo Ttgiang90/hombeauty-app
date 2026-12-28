@@ -1,3 +1,4 @@
+import { nonSale, receivables, validateDebtRow } from "./receivables.js";
 import { benefits, validateBenefits } from "./benefits.js";
 import { personalKey, validatePersonal } from "./personal.js";
 import { rankKey, validateRankRow } from "./ranks.js";
@@ -133,7 +134,7 @@ export function validateRecords(data) {
     if (row.key === rankKey) validateRankRow(row);
     if (isPlanKey(row.key)) validatePlan(row);
     if (row.key === assistantKey) validateAssistant(row);
-    if (row.key === "theme") validateEnum(row.value, ["olive","pink","lavender","blue","caramel","teal"]);
+    if (row.key === "theme") validateEnum(row.value, ["olive","pink","lavender","blue","caramel","teal","dusty-rose", "plum-velvet", "lilac-mist", "champagne", "mocha", "terracotta", "sage-garden", "emerald", "deep-petrol", "ocean-mist", "midnight-navy", "graphite"]);
     if (row.key === "firstLaunchAt") time(row.value);
     if (row.key === "lastBackupAt") {
       time(row.value); time(row.updatedAt);
@@ -156,7 +157,7 @@ export function validateRecords(data) {
   };
   each("transactionItems", row => {
     const tx = link("transactions", row.transactionId);
-    assert(tx.type !== "refund");
+    assert(tx.type !== "refund" && !nonSale(tx));
     line(row);
     if (row.giftSupplement != null || row.giftId != null) assert(row.giftSession === true);
     if (row.giftSession != null) {
@@ -207,7 +208,7 @@ export function validateRecords(data) {
   function checkTransactionAudit(snapshot, current, isEditResult) {
     const { transaction:record } = snapshot;
     const entityId = current.id;
-    validateEnum(record.type, ["service","card_sale","refund"]);
+    validateEnum(record.type, ["service","card_sale","refund","collection","openingDebt"]);
     validateDate(record.businessDate); money(record.receivedAmount);
     assert(record.customerId === null || typeof record.customerId === "string");
     link("customers", record.customerId, true);
@@ -223,7 +224,10 @@ export function validateRecords(data) {
       record.cardId == null && record.cardUsageId == null &&
       snapshot.items.every(item => !own(item,"position") && !own(item,"deletedAt") &&
         item.cardUsageId === null && item.createdAt === record.createdAt && item.updatedAt === record.createdAt);
-    if (record.type === "refund") {
+    validateDebtRow(record);
+    if (nonSale(record)) {
+      assert(!snapshot.items.length && current.debtId===record.debtId && current.customerId===record.customerId);
+    } else if (record.type === "refund") {
       assert(!snapshot.items.length && record.relatedTransactionId === current.relatedTransactionId &&
         sameJson(record.refundBasis, current.refundBasis));
       checkRefund(record);
@@ -367,14 +371,16 @@ export function validateRecords(data) {
         sameJson({...from, restoreBlockedReason:to.restoreBlockedReason},to));
     }
   });
+  receivables(data.transactions);
   const sales = new Map(), visits = new Map(), balances = new Map();
   each("transactions", row => {
-    validateEnum(row.type, ["service","card_sale","refund"]); validateDate(row.businessDate);
+    validateEnum(row.type, ["service","card_sale","refund","collection","openingDebt"]); validateDate(row.businessDate);
     assert(row.isVisit === (row.type === "service"));
     assert(row.customerId === null || typeof row.customerId === "string");
     link("customers", row.customerId, true, active(row));
     optional(row.note); money(row.receivedAmount);
     if (active(row) || row.appointmentId == null) assert(row.appointmentReopenedAt == null);
+    if (nonSale(row)) { assert(!lines(row.id).length); return; }
     if (row.type === "refund") return;
     assert(row.relatedTransactionId == null);
     money(row.subtotal);

@@ -287,6 +287,8 @@ async function run(browser) {
   page.once("dialog", d => d.accept());
   await page.goBack();
   await page.waitForSelector('.selected[data-date="2026-10-12"]');
+  await nav("calendar");
+  await page.waitForSelector('.selected[data-date="2026-10-12"]');
   await quick("income");
   assert.equal(await date.inputValue(), "12/10/2026");
   for (const size of sizes) {

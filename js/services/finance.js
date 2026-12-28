@@ -1,3 +1,4 @@
+import { setAgreement } from "./receivables.js";
 import { applyBenefits } from "./benefits.js";
 import { syncAppointment } from "./appointment-link.js";
 /**
@@ -427,6 +428,7 @@ export function createFinanceService(
           deletedAt: null
         };
 
+        setAgreement(transaction,input.agreedAmount);
         const gifts = applyBenefits(tx,catalog,transaction,input);
         appendGiftLines(items,gifts,transaction,catalog,buildItem);
         syncAppointment(tx, catalog, audit, "create", transaction, input);

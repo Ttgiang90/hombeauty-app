@@ -103,7 +103,7 @@ export function createCustomerHistoryService(
 
             if (![
               "service",
-              "card_sale",
+              "card_sale", "collection", "openingDebt",
               "refund"
             ].includes(record.type)) {
               throw new ValidationError(

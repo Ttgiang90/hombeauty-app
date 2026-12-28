@@ -1,7 +1,11 @@
 import { profileMessages } from "./messages.js";
 import { copyText } from "./copy.js";
 import { el, btn as button, field, input, checkField } from "./form-fields.js";
-import { customerSearch } from "./finance.js";
+import { moneyInput, readMoney } from "../money.js";
+import { maintenance } from "../services/finance-maintenance.js";
+import { nonSale, receivables } from "../services/receivables.js";
+import { dateValue } from "./date-time.js";
+import { customerSearch, dayField } from "./finance.js";
 import { customerFields, appendReminder } from "./customer-editor.js";
 import { compactMoney } from "../money.js";
 import { noteView } from "./finance.js";
@@ -116,6 +120,7 @@ function profileHistory(history, open) {
     if (transaction.type === "refund") label = "Hoàn tiền";
     else if (transaction.type === "card_sale") label = "Bán gói";
     else if (items.some(item => item.cardUsageId)) label = "Sử dụng gói";
+    else if (transaction.agreedAmount) label = "Hóa đơn ghi nợ";
     else if (netAmount === 0n) label = "Miễn phí";
 
     link.append(el("span", "text-primary", label || "Phục vụ"));
@@ -153,7 +158,7 @@ export function renderCustomerScreen(
   onIncome,
   initialCustomerId,
   navigate,
-  cardsTab, resumeList, editing
+  cardsTab, resumeList, editing, paymentId
 ) {
   const root = el("section", "screen");
 
@@ -234,6 +239,7 @@ export function renderCustomerScreen(
       rank.dataset.color = tiers[rank.value]?.color ?? "";
     }
     rank.value = filters.rank;
+    const owing=checkField("Còn nợ",!!filters.owing);
     const withCards = checkField("Còn gói", filters.withCards);
     const channel = el("select");
 
@@ -257,6 +263,7 @@ export function renderCustomerScreen(
       option("recent", "Lần đến gần nhất"),
       option("spent", "Chi tiêu nhiều nhất"),
       option("visits", "Số lượt đến nhiều nhất"),
+      option("debt","Nợ nhiều nhất"),
       option("name", "Theo tên A–Z")
     );
 
@@ -265,7 +272,7 @@ export function renderCustomerScreen(
     filterCard.append(
 
       field("Phân hạng", rank),
-      withCards.wrap,
+      withCards.wrap, owing.wrap,
       field("Kênh liên hệ", channel),
       field("Sắp xếp", sort)
     );
@@ -288,11 +295,12 @@ export function renderCustomerScreen(
     const clear = button("Xóa lọc", "btn-text", () => {
       channel.value = rank.value = "";
       sort.value = "recent";
+      owing.control.checked=false;
       withCards.control.checked = false;
       refresh();
     });
     function syncFilters() {
-      const applied = [filters.rank, filters.channel, filters.withCards, filters.sortBy !== "recent"].filter(Boolean).length;
+      const applied = [filters.rank, filters.channel, filters.owing, filters.withCards, filters.sortBy !== "recent"].filter(Boolean).length;
       toggle.innerHTML = icon("sliders");
       toggle.setAttribute("aria-label", applied ? "Bộ lọc · " + applied : "Bộ lọc");
       toggle.classList.toggle("active", !!applied);
@@ -338,6 +346,7 @@ export function renderCustomerScreen(
       filters.sortBy = sort.value;
 
       try {
+        filters.owing=owing.control.checked;
         filters.withCards = withCards.control.checked;
         syncFilters();
         directory ??= listCustomers({ latestVisit: true, withRanks: true }).catch(error => {
@@ -395,6 +404,7 @@ export function renderCustomerScreen(
 
           info.append(withFaceMark(el("div", "list-item-title", customer.name), customer));
 
+          if (customer.debt) info.append(el("strong","summary-expense","Còn nợ "+formatMoney(customer.debt)));
           appendReminder(info, customer);
           if (customer.phone) info.append(el("div", "list-item-description", customer.phone));
           row.append(info);
@@ -463,6 +473,7 @@ export function renderCustomerScreen(
       "input", refresh
     );
 
+    owing.control.addEventListener("change",refresh);
     withCards.control.addEventListener("change", refresh);
     rank.addEventListener(
       "change", refresh
@@ -560,6 +571,34 @@ export function renderCustomerScreen(
       income.insertAdjacentHTML("afterbegin", icon("income"));
       book.insertAdjacentHTML("afterbegin", icon("book"));
       root.append(profile, profileStats(stats), actionDock(income, book));
+      const accounts=receivables(history.map(h=>h.transaction));
+      const outstanding=accounts.reduce((sum,a)=>sum+BigInt(a.balance),0n);
+      const debts=el("details","card wallet-obligations");
+      debts.append(el("summary",outstanding?"summary-expense":"form-label",
+        outstanding?"Còn nợ "+formatMoney(outstanding):"Công nợ"));
+      debts.open=!!outstanding;
+      let targetPayment;
+      for (const {source,amount,balance,payments} of accounts) {
+        const block=el("section","form-group");
+        const opening=source.type==="openingDebt";
+        block.append(el("strong","",(opening?"Nợ cũ":"Hóa đơn")+" · "+dateLabel(source.businessDate)+" · "+formatMoney(amount)),
+          el("small","",balance?"Còn nợ "+formatMoney(balance):"Đã thu đủ"));
+        if (opening) {
+          if (source.note) block.append(noteView(source.note));
+          block.append(button("Sửa nợ cũ","btn-text",()=>debtEditor(id,null,source)));
+        }
+        for (const payment of payments) {
+          const edit=button("Thu "+formatMoney(payment.receivedAmount)+" · "+dateLabel(payment.businessDate)+" · Sửa",
+            "btn-text",()=>debtEditor(id,source,payment));
+          block.append(edit);
+          if (payment.id===paymentId) targetPayment=edit;
+          if (payment.note) block.append(noteView(payment.note));
+        }
+        if (balance) block.append(button("Thu nợ","btn-secondary",()=>debtEditor(id,source,null,balance)));
+        debts.append(block);
+      }
+      debts.append(button("Nhập nợ cũ","btn-text",()=>debtEditor(id)));
+      root.append(debts);
 
       /* CONTACT CHANNELS */
 
@@ -614,7 +653,7 @@ export function renderCustomerScreen(
           panel.append(list);
           renderCardList(list, navigate, customer);
         } else {
-          panel.append(profileHistory(history, transaction => {
+          panel.append(profileHistory(history.filter(h=>!nonSale(h.transaction)), transaction => {
             const origin = { route: "customers", customerId: id, scroll: window.scrollY };
             if (transaction.type === "card_sale") navigate("card-detail", { saleId: transaction.id, origin });
             else navigate("edit-finance", { route: "edit-finance", kind: "income", id: transaction.id, origin });
@@ -622,6 +661,13 @@ export function renderCustomerScreen(
         }
       }
       selectTab(showCards);
+      if (targetPayment) {
+        paymentId=null;
+        debts.open=true;
+        targetPayment.classList.replace("btn-text","btn-secondary");
+        targetPayment.focus({preventScroll:true});
+        targetPayment.scrollIntoView({block:"center"});
+      }
 
     } catch (error) {
       if (
@@ -632,6 +678,40 @@ export function renderCustomerScreen(
       content.textContent =
         error.message ||
         "Không thể tải hồ sơ";
+    }
+  }
+
+  function debtEditor(customerId,source,old,balance) {
+    changeView();
+    const back=()=>{if (canLeave()) showProfile(customerId);};
+    const title=source?"Thu nợ":"Nợ cũ";
+    const form=el("form","card");
+    const amount=moneyInput(old?.receivedAmount || old?.openingAmount || balance);
+    const date=input("date",old?.businessDate ?? today());
+    date.max=today();
+    if (source) date.min=source.businessDate;
+    const note=input("text",old?.note ?? "");
+    const save=button("Lưu","btn-primary");
+    const operationId=crypto.randomUUID();
+    save.type="submit";
+    form.append(field("Số tiền (đ)",amount),dayField("Ngày ghi nhận",date),field("Ghi chú",note),save);
+    if (!source) form.prepend(el("small","form-hint","Không làm tăng thực thu hoặc lượt phục vụ."));
+    if (old) form.append(button("Xóa","btn-text",()=>submit(true)));
+    root.append(heading((old?"Sửa ":"")+title,back),form);
+    form.oninput=form.onchange=()=>{dirty=true;};
+    form.onsubmit=e=>{e.preventDefault(); submit(false);};
+    async function submit(remove) {
+      if (busy || !form.isConnected || (remove && !confirm("Chuyển khoản này vào thùng rác?"))) return;
+      busy=true;
+      form.inert=true;
+      try {
+        if (remove) await maintenance.deleteRecord("income",old.id,old.updatedAt);
+        else await maintenance.saveDebt({operationId,customerId,debtId:source?.id,id:old?.id,
+          expectedSourceUpdatedAt:source?.updatedAt,expectedUpdatedAt:old?.updatedAt,amount:readMoney(amount,"Số tiền"),businessDate:dateValue(date),note:note.value});
+        dirty=false;
+        showProfile(customerId);
+      } catch(error) { toast(error.message,true); }
+      finally { busy=false; form.inert=false; }
     }
   }
 

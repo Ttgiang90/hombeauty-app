@@ -123,7 +123,15 @@ export function renderFlow(root, book, source, view, editor, commit, sharedBalan
     const key = view.date.slice(0,view.period === "day" ? 10 : 7);
     const totals = breakdown(book,source,key);
     result.replaceChildren(hint(view.period === "day" ? formatDate(key) : "Cả tháng " + key.slice(5) + "/" + key.slice(0,4)));
-    for (const [kind,label] of Object.entries(flowNames)) result.append(line(label,totals[kind]));
+    for (const [kind,label] of Object.entries(flowNames)) {
+      result.append(line(label,totals[kind]));
+      if (kind==="storeIn") {
+        let collected=0;
+        for (const [date,rows] of source.records) if (date.startsWith(key))
+          for (const row of rows) if (row.type==="collection") collected+=row.value;
+        if (collected) result.append(line("Trong đó thu nợ",collected));
+      }
+    }
     for (const e of (book.flows ?? []).filter(e => !e.debt && e.date.startsWith(key)).sort(latest))
       result.append(record(e));
   }

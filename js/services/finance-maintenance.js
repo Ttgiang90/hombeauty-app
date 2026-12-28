@@ -1,3 +1,4 @@
+import { nonSale, receivables, setAgreement } from "./receivables.js";
 import { applyBenefits, validateBenefits } from "./benefits.js";
 import { requestRankState } from "./rank-settings.js";
 import { validateRefundUsage } from "./cards.js";
@@ -441,6 +442,36 @@ export function createMaintenanceService(
     };
   }
 
+  function saveDebt(input) {
+    return run("readwrite", (tx,data)=>{
+      const old=input.id ? find(data,"income",input.id) : null;
+      if (old) {
+        if (!nonSale(old) || old.deletedAt) fail("Khoản nợ không khả dụng");
+        checkVersion(old,input.expectedUpdatedAt);
+      }
+      const type=old?.type ?? (input.debtId ? "collection" : "openingDebt");
+      const customerId=validateCustomerLink(old?.customerId ?? input.customerId,data.customers);
+      const businessDate=validateDate(input.businessDate);
+      if (businessDate>today()) fail("Không thể ghi trước ngày thực tế");
+      if (input.expectedSourceUpdatedAt)
+        checkVersion(find(data,"income",old?.debtId ?? input.debtId),input.expectedSourceUpdatedAt);
+      const stamp=nextRevision(old);
+      const record={
+        id:old?.id ?? operationKey(input), type, customerId, businessDate,
+        createdAt:old?.createdAt ?? stamp, updatedAt:stamp, deletedAt:null,
+        isVisit:false, subtotal:0, note:validateOptionalText(input.note,"Ghi chú"),
+        ...(type==="collection" ? {debtId:old?.debtId ?? input.debtId,receivedAmount:input.amount}
+          : {openingAmount:input.amount,receivedAmount:0})
+      };
+      const rows=old ? data.transactions.filter(t=>t.id!==old.id) : data.transactions;
+      receivables([...rows,record]);
+      tx.objectStore("transactions")[old?"put":"add"](record);
+      audit(tx,"transaction",record.id,old?"update":"create",
+        old && snapshot(data,"income",old),snapshot(data,"income",record));
+      return record;
+    });
+  }
+
   /* EDIT INCOME */
 
   function editIncome(id, input) {
@@ -583,6 +614,9 @@ export function createMaintenanceService(
         updatedAt: timestamp
       };
 
+      setAgreement(updated, input.agreedAmount === undefined ? record.agreedAmount : input.agreedAmount);
+      if (record.agreedAmount || updated.agreedAmount)
+        receivables(data.transactions.map(t=>t.id===id ? updated : t));
       const gifts = applyBenefits(tx,data,updated,input,record);
       if (gifts?.length) appendGiftLines(items,gifts,updated,data,createFinanceWriter().buildItem);
       const itemStore =
@@ -709,7 +743,7 @@ export function createMaintenanceService(
         if (record.type === "refund") {
           return writeRefund(tx, data, deleted ? "delete" : "restore", record, { expectedUpdatedAt });
         }
-        checkIncome(data, record);
+        if (!nonSale(record)) checkIncome(data, record);
 
         if (!deleted) {
           validateCustomerLink(
@@ -736,7 +770,9 @@ export function createMaintenanceService(
         updatedAt: timestamp
       };
 
-      if (kind === "income") {
+      if (kind === "income" && (record.agreedAmount || nonSale(record)))
+        receivables(data.transactions.map(t=>t.id===id ? updated : t));
+      if (kind === "income" && !nonSale(record)) {
         applyBenefits(tx,data,updated,{},record);
         syncAppointment(tx, data, audit, deleted ? "delete" : "restore", updated);
       }
@@ -760,6 +796,7 @@ export function createMaintenanceService(
   return Object.freeze({
     getRecord,
     listTrash,
+    saveDebt,
     saveRefund,
     editRefund,
     editIncome,

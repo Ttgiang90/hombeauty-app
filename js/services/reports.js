@@ -1,3 +1,4 @@
+import { debtTotals } from "./receivables.js";
 import { rankStores, requestRankState } from "./rank-settings.js";
 import { isProfileVisit, profileRank, serviceMatches, includeVisit, defaultRules, currentRules } from "./ranks.js";
 export { isProfileVisit, profileRank, profileAmount } from "./ranks.js";
@@ -156,6 +157,14 @@ function history(data, reference) {
     validateDate(row.businessDate) <= reference).sort(chronological);
   for (const row of rows) {
     const { id, type, customerId, receivedAmount } = row;
+    if (type==="openingDebt") continue;
+    if (type==="collection") {
+      const revenue=money(receivedAmount);
+      const receipt={row,items:[],amounts:[],revenue,visitNet:revenue};
+      sources.set(id,receipt);
+      events.push(receipt);
+      continue;
+    }
     check(["service", "refund", "card_sale"].includes(type) && row.isVisit === (type === "service")
       && typeof row.createdAt === "string" && Number.isFinite(Date.parse(row.createdAt)), id);
     if (type === "refund") continue;
@@ -260,6 +269,7 @@ function summarize({ events, expenses }, range, sort) {
   const groups = new Map();
   const categories = { new: 0, potential: 0, returning: 0, regular: 0, loyal: 0, vip: 0, walkIn: 0 };
   let hasData = false;
+  let collections = 0n;
   let visits = 0, receipts = 0n, costs = 0n, performed = 0n;
   for (const e of expenses) {
     if (daily.has(e.businessDate)) {
@@ -273,6 +283,7 @@ function summarize({ events, expenses }, range, sort) {
     if (!daily.has(date)) continue;
     hasData = true;
     daily.set(date, daily.get(date) + revenue);
+    if (row.type==="collection") collections+=revenue;
     if (category) {
       visits++;
       categories[category]++;
@@ -301,8 +312,8 @@ function summarize({ events, expenses }, range, sort) {
     if (!highest || highest.revenue < amount) highest = day;
     if (!lowest || lowest.revenue > amount) lowest = day;
   }
-  const services = breakdown(groups, revenue, sort);
-  check(services.reduce((sum, g) => sum + g.revenue, 0n) === revenue &&
+  const services = breakdown(groups, revenue-collections, sort);
+  check(services.reduce((sum, g) => sum + g.revenue, 0n) === revenue-collections &&
     Object.values(categories).reduce((a, b) => a + b) === visits, "tổng kỳ");
   return {
     range,
@@ -394,7 +405,9 @@ export function buildReport(data, options = {}) {
   check(["revenue", "performed"].includes(sort), "sắp xếp");
   const ledger = history(data, period.reference);
   const current = summarize(ledger, period.actual, sort);
+  current.finance.debt=debtTotals(data.transactions,period.actual);
   const previous = compare && period.previous ? summarize(ledger, period.previous, sort) : null;
+  if (previous) previous.finance.debt=debtTotals(data.transactions,period.previous);
   alignVariants(current, previous);
   const changes = previous && Object.fromEntries(["revenue", "expenses", "balance"].map(key =>
     [key, compareMetric(current.finance[key], previous.finance[key])]));

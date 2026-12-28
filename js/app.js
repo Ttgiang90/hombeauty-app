@@ -52,7 +52,19 @@ const THEMES = [
   { id: "lavender", name: "Signature" },
   { id: "blue", name: "Xanh pastel" },
   { id: "caramel", name: "Quiet Luxury" },
-  { id: "teal", name: "Xanh ngọc" }
+  { id: "teal", name: "Xanh ngọc" },
+  { id: "dusty-rose", name: "Dusty Rose" },
+  { id: "plum-velvet", name: "Plum Velvet" },
+  { id: "lilac-mist", name: "Lilac Mist" },
+  { id: "champagne", name: "Champagne" },
+  { id: "mocha", name: "Mocha" },
+  { id: "terracotta", name: "Terracotta" },
+  { id: "sage-garden", name: "Sage Garden" },
+  { id: "emerald", name: "Emerald" },
+  { id: "deep-petrol", name: "Deep Petrol" },
+  { id: "ocean-mist", name: "Ocean Mist" },
+  { id: "midnight-navy", name: "Midnight Navy" },
+  { id: "graphite", name: "Graphite" }
 ];
 
 const state = {
@@ -286,7 +298,7 @@ function closeWallet() {
 
 function navigate(route, options = null) {
   if (route === "cashflow" && !wallet) return openWallet(true);
-  if (route === "personal" && !wallet?.fromReports) return wallet ? closeWallet() : openWallet();
+  if (route === "personal" && !wallet?.fromReports) return wallet ? undefined : openWallet();
   if (route === "personal") return closeWallet() && openWallet();
   if (wallet && !closeWallet()) return;
   const returning = route === "resume";
@@ -746,7 +758,8 @@ function render(options) {
         toast,
         onEditFinance,
         link => navigate(link.fromLedger ? "use-card" : "card-detail", { ...link, origin: { route: "calendar" } }),
-        () => restoreScroll(window.scrollY, render())
+        () => restoreScroll(window.scrollY, render()),
+        payment => navigate("customers", { customerId: payment.customerId, paymentId: payment.id })
       );
       break;
 
@@ -766,7 +779,7 @@ function render(options) {
         }),
         options?.customerId,
         navigate,
-        options?.cardsTab, options?.resumeList, options?.editing
+        options?.cardsTab, options?.resumeList, options?.editing, options?.paymentId
       );
       break;
 
@@ -867,7 +880,7 @@ function render(options) {
 /* EVENTS */
 
 function back() {
-  if (wallet) return contextBar.firstElementChild || document.querySelector("[data-route=personal]");
+  if (wallet) return contextBar.firstElementChild || { click: closeWallet };
   if (["more", "reports"].includes(state.route)) return document.querySelector(".header-actions .active");
   return contextBar.firstElementChild;
 }
@@ -992,6 +1005,10 @@ function bindEvents() {
       }
 
       /* Standard navigation */
+      if (button.closest(".bottom-nav") && button.dataset.route === "calendar" && state.route === "calendar" && !wallet) {
+        if (canLeave()) restoreScroll(window.scrollY, render());
+        return;
+      }
 
       if (button.dataset.route) {
         if (!wallet && button.closest(".header-actions") && button.classList.contains("active")) {
