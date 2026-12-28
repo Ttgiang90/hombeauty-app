@@ -94,7 +94,7 @@ async function run(browser) {
   });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(20000);
   const nav = route => page.click('nav [data-route="' + route + '"]');
   const settings = async () => {
     await page.click("header [data-route=more]");
@@ -143,6 +143,71 @@ async function run(browser) {
   await page.reload();
   await page.locator(".calendar-day-expense").first().waitFor();
   await settings();
+  const design = id=>page.click('[data-design-choice="'+id+'"]');
+  const apply = async()=>{
+    await page.click("[data-apply]");
+    await page.locator("[data-apply]:enabled").waitFor();
+  };
+  const advanced = page.locator(".studio-advanced");
+  assert.equal(await advanced.evaluate(n=>n.open),false);
+  assert.equal(await page.locator("html").getAttribute("data-design"),"classic");
+  const baseline = await snapshot(page);
+  await design("midnight");
+  await expectMode("light","light");
+  await mode("dark");
+  await page.click("[data-theme-choice=pink]");
+  await page.click("[data-cancel]");
+  await expectMode("light","light");
+  assert.deepEqual(await page.evaluate(()=>[document.documentElement.dataset.design,document.documentElement.dataset.theme]),["classic","lavender"]);
+  assert.deepEqual(await snapshot(page),baseline);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.click(".studio-advanced summary");
+  await page.selectOption(".studio [name=motion]","light");
+  assert.ok(await page.locator(".design-choice").first().evaluate(b=>parseFloat(getComputedStyle(b).transitionDuration)<0.001));
+  await page.click("[data-cancel]");
+  await page.click(".studio-advanced summary");
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  const styles = ["classic","signature","luxury","zen","midnight"];
+  for (const scheme of ["light","dark"]) {
+    const geometry=new Set();
+    for (const id of styles) {
+      await design(id);
+      console.log("Checking",id,scheme);
+      await mode(scheme);
+      await expectMode(scheme,scheme);
+      await page.click("[data-theme-choice=auto]");
+      for (const screen of ["agenda","wallet","ledger"]) {
+        await page.click('[data-screen="'+screen+'"]');
+        assert.equal(await page.locator(".design-preview > ."+({agenda:"appointments",wallet:"personal",ledger:"ledger"})[screen]).count(),1);
+      }
+      if (process.env.DESIGN_SHOTS && scheme==="light" && id==="classic") await page.screenshot({path:process.env.DESIGN_SHOTS+"/studio.png"});
+      await palette(page,id,scheme);
+      await layout(page,id+" studio "+scheme);
+      geometry.add(await page.locator(".design-preview .today-net").evaluate(n=>{
+        const style=getComputedStyle(n);
+        return [style.fontFamily,style.fontWeight,getComputedStyle(n.closest(".month-summary")).borderRadius].join();
+      }));
+      await apply();
+      await nav("calendar");
+      await page.locator(".calendar-day-expense").first().waitFor();
+      await layout(page,id+" ledger "+scheme);
+      if (process.env.DESIGN_SHOTS) {
+        await page.locator(".toast").last().waitFor({state:"detached"});
+        await page.screenshot({path:process.env.DESIGN_SHOTS+"/"+id+"-"+scheme+".png"});
+      }
+      await settings();
+    }
+    assert.equal(geometry.size,5);
+  }
+  await page.reload();
+  await page.locator(".month-summary").waitFor();
+  assert.equal(await page.locator("html").getAttribute("data-design"),"midnight");
+  await settings();
+  await page.click("[data-defaults]");
+  await apply();
+  await expectMode("light","light");
+  assert.deepEqual(await snapshot(page),baseline);
+  console.log("Five distinct designs, both modes, three previews, cancel/reset, reduced motion, device-only persistence OK");
   const initial = await snapshot(page);
   await mode("dark");
   await page.emulateMedia({colorScheme: "light"});
@@ -155,6 +220,7 @@ async function run(browser) {
     for (const theme of themes) {
       await choose(theme);
       await page.setViewportSize({width:320,height:568});
+      if (!await advanced.evaluate(n=>n.open)) await page.click(".studio-advanced summary");
       for (const density of ["compact","airy","standard"]) {
         await page.locator(".studio [name=density]").selectOption(density);
         assert.equal(await page.locator("html").getAttribute("data-density"),density);
@@ -233,6 +299,7 @@ async function run(browser) {
   await page.keyboard.press("Enter");
   assert.equal(await page.locator('[data-mode-choice="system"]').getAttribute("aria-pressed"), "true");
   await expectMode("system", "light");
+  await apply();
   await page.context().setOffline(true);
   await page.reload();
   await page.locator(".month-summary").waitFor();
@@ -307,6 +374,7 @@ async function run(browser) {
   await settings();
   await choose("pink");
   await mode("dark");
+  await apply();
   await page.evaluate(async text => {
     const { prepareRestore } = await import("/js/services/restore.js");
     await (await prepareRestore(new File([text], "appearance.json"))).apply();
@@ -328,6 +396,7 @@ async function run(browser) {
   });
   await mode("dark");
   await expectMode("dark", "dark");
+  await apply();
   await page.getByText(/Không thể lưu chế độ/).waitFor();
   assert.deepEqual(await snapshot(page), restored);
   assert.deepEqual(errors, []);

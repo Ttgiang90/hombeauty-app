@@ -27,16 +27,5 @@
   window.addEventListener("storage", event => {
     if (event.key === key || event.key === null) apply(event.newValue);
   });
-  document.addEventListener("click", event => {
-    const mode = event.target.closest("[data-mode-choice]")?.dataset.modeChoice;
-    if (!valid(mode)) return;
-    apply(mode);
-    const status = document.getElementById("mode-status");
-    try {
-      localStorage.setItem(key, mode);
-      status.textContent = "";
-    } catch {
-      status.textContent = "Không thể lưu chế độ. Lựa chọn chỉ áp dụng đến khi tải lại.";
-    }
-  });
+  document.addEventListener("preview-mode", event => apply(event.detail));
 })();

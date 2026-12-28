@@ -48,17 +48,11 @@ export function mountIdentity(panel) {
     paint(preview);
   }
 
+  let saved = current;
   function apply(value) {
     current = sanitize(value);
     paint(header);
     paint(preview);
-    const message = panel.querySelector("[role=status]");
-    try {
-      localStorage.setItem(key, JSON.stringify(current));
-      message.textContent = "";
-    } catch {
-      message.textContent = "Không thể lưu nhận diện. Thay đổi chỉ áp dụng đến khi tải lại.";
-    }
   }
 
   sync();
@@ -66,8 +60,13 @@ export function mountIdentity(panel) {
     logo: logo.checked, name: name.checked, text: text.value, font: font.value
   });
   text.onblur = () => { text.value = current.text; };
-  panel.querySelector("button").onclick = () => {
-    apply(defaults);
+  function reset(value) {
+    apply(value);
     sync();
+  }
+  panel.querySelector("button").onclick = () => reset(defaults);
+  return {
+    key, value:()=>JSON.stringify(current),
+    defaults:()=>reset(defaults), cancel:()=>reset(saved), commit:()=>{saved=current;}
   };
 }

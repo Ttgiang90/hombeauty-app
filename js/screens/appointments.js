@@ -370,11 +370,8 @@ export function renderAppointments(main, route, options, navigate, toast) {
 
   function summary(row, name, onSaved) {
     const top = el("div", "screen-heading");
-    const glyph = {pending:"appointments", completed:"check", cancelled:"cancelled"}[row.status];
     const status = btn("", "appointment-status", () => serve(row, name, status));
-    const pill = el("span", "status-pill", statuses[row.status]);
-    pill.insertAdjacentHTML("afterbegin", icon(glyph));
-    status.append(pill);
+    status.append(statusPill(row.status));
     status.disabled = row.status === "cancelled" || (row.status === "completed" && !row.transactionId);
     const time = el("div", "appointment-time");
     time.append(el("strong", "", row.startTime));
@@ -607,4 +604,11 @@ export function renderAppointments(main, route, options, navigate, toast) {
   if (route === "book") editor(null, exit);
   else week();
   return canLeave;
+}
+
+export function statusPill(status) {
+  const glyph = {pending:"appointments", completed:"check", cancelled:"cancelled"}[status];
+  const pill = el("span","status-pill",statuses[status]);
+  pill.insertAdjacentHTML("afterbegin",icon(glyph));
+  return pill;
 }
