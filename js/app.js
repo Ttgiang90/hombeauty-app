@@ -1004,7 +1004,10 @@ function bindEvents() {
       }
 
       /* Standard navigation */
-      if (button.closest(".bottom-nav") && button.dataset.route === "calendar" && state.route === "calendar" && !wallet) return;
+      if (button.closest(".bottom-nav") && button.dataset.route === "calendar" && state.route === "calendar" && !wallet) {
+        if (canLeave()) restoreScroll(window.scrollY, render());
+        return;
+      }
 
       if (button.dataset.route) {
         if (!wallet && button.closest(".header-actions") && button.classList.contains("active")) {
