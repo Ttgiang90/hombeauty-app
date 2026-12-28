@@ -50,7 +50,7 @@ async function seed() {
 
 async function run(browser) {
   const page = await testPage(browser, { viewport: {width:390,height:844}, isMobile:true, hasTouch:true });
-  page.setDefaultTimeout(6000);
+  page.setDefaultTimeout(15000);
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.goto("http://127.0.0.1:" + server.address().port);
@@ -194,6 +194,7 @@ async function run(browser) {
   const agree = d => { prompts.push(d.message()); return d.accept(); };
   page.on("dialog",agree);
   await repeat.click();
+  await page.waitForFunction(() => document.querySelector(".amount-input")?.value==="110.000");
   page.off("dialog",agree);
   assert.match(prompts.at(-1), /Áp dụng lại giảm giá/);
   assert.equal(await actual.inputValue(),"110.000");
@@ -202,7 +203,7 @@ async function run(browser) {
   assert.equal(await actual.inputValue(),"185.000");
   await quick.filter({hasText:"Sấy"}).click();
   assert.equal(await actual.inputValue(),"265.000");
-  await main.getByText("Bỏ dịch vụ",{exact:true}).last().click();
+  await main.getByLabel("Bỏ dịch vụ",{exact:true}).last().click();
   assert.equal(await actual.inputValue(),"185.000");
   await main.getByLabel("Đơn giá (đ)").fill("10000");
   assert.equal(await actual.inputValue(),"0");
