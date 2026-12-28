@@ -99,11 +99,13 @@ server.listen(0, "127.0.0.1", async () => {
     await page.locator(".wallet-settings").waitFor();
     await back();
     await click("Ghi chi");
-    await page.locator(".wallet-entry [data-money]").focus();
+    await page.locator(".money-pad").waitFor();
     await page.getByRole("button",{name:"Mở lịch"}).click();
+    assert.equal(await page.locator(".money-pad").count(),0);
     await page.locator(".dt-picker").getByText("Hôm nay").click();
     await page.locator(".dt-picker").waitFor({state:"detached"});
     assert.equal(await page.getByLabel("Liên kết khoản dự kiến").isVisible(),false);
+    await page.locator(".wallet-entry [data-money]").click();
     await checkTyping();
     await page.locator("[data-money]").fill("6000000");
     await page.getByText(/Vượt ngân sách/).waitFor();
