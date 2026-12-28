@@ -168,6 +168,7 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
     const message = el("span","fund-state " + state.status,status[state.status]);
     hero.append(tools, el("strong","",money(state.flexible ?? Math.max(0,state.remaining))),
       line(known ? "Bình quân mỗi ngày" : "Gợi ý/ngày theo ngân sách", state.daily), explanation);
+    hero.querySelector(":scope > .fund-line").classList.add("daily-guide");
     if (message.textContent && state.status!=="ok") hero.append(message);
     if (state.provisional) hero.append(scheduleWarning());
     if (!known && state.status !== "unknown") hero.append(el("small","","Chưa xác định khả năng chi thực tế"));
@@ -448,7 +449,9 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
       report.append(breakdown);
     }
     dashboard();
-    root.append(controls,sums,actions());
+    const block=el("section","wallet-ledger");
+    block.append(root.querySelector(".fund-hero"),controls,sums);
+    root.append(block,actions());
     if (period==="month") {
       const daily = new Map();
       for (const row of rows) {
@@ -468,7 +471,7 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
           choose(value);
         };
       }
-      root.append(grid);
+      block.append(grid);
       const view = el("div","fund-actions wallet-scope");
       view.append(el("strong","",filterDay ? formatDate(day) : "Cả tháng " + display.textContent));
       if (filterDay) view.append(btn("Xem cả tháng","btn-secondary",()=>choose(day,false)));

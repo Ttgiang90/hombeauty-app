@@ -3,7 +3,7 @@ import { grantPicker, visitBenefits, duration, extendControl, giftDetail, giftEd
 import { deadlineLabel, daysLeft, expiring, readBenefits } from "../services/benefits.js";
 import { cardPreview, remindBenefit } from "./messages.js";
 import { editableCustomer, appendReminder } from "./customer-editor.js";
-import { actionDock, lightAction, withFaceMark } from "../icons.js";
+import { icon, actionDock, lightAction, withFaceMark } from "../icons.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges } from "../money.js";
 import { maintenance } from "../services/finance-maintenance.js";
 import { cards, statusLabels, sameService } from "../services/cards.js";
@@ -99,9 +99,18 @@ export function renderCardList(root, navigate, customer = null, keyword = "", st
     const rows=packages.concat(state.rows.filter(g=>!customer || g.customerId===customer.id)
       .sort((a,b)=>(a.expiryDate||"~").localeCompare(b.expiryDate||"~")));
     if (gifts) {
-      const templates=el("details","gift-fields");
-      templates.append(el("summary","form-label","Mẫu quà tặng"),btn("Tạo mẫu","btn-secondary",()=>giftPage("template")));
-      for (const t of state.templates) templates.append(btn(t.name,"btn-text",()=>giftPage("template",t.id)));
+      const templates=el("section","gift-fields template-list");
+      const header=el("div","fund-actions");
+      header.append(el("strong","form-label","Mẫu quà tặng"),btn("+ Tạo mẫu","btn-text",()=>giftPage("template")));
+      templates.append(header);
+      if (!state.templates.length) templates.append(el("small","form-hint","Chưa tạo mẫu quà tặng."));
+      for (const t of state.templates) {
+        const edit=btn("","btn-text",()=>giftPage("template",t.id));
+        edit.innerHTML=icon("edit");
+        edit.prepend(el("span","",t.name),el("small","",t.purchasedSessions+" lượt · "+(t.days?t.days+" ngày":"Không giới hạn")));
+        edit.setAttribute("aria-label","Sửa mẫu "+t.name);
+        templates.append(edit);
+      }
       root.append(templates);
     }
     if (!root.isConnected) return;

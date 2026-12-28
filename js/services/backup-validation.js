@@ -133,7 +133,7 @@ export function validateRecords(data) {
     if (row.key === rankKey) validateRankRow(row);
     if (isPlanKey(row.key)) validatePlan(row);
     if (row.key === assistantKey) validateAssistant(row);
-    if (row.key === "theme") validateEnum(row.value, ["olive","pink","lavender","blue","caramel","teal"]);
+    if (row.key === "theme") validateEnum(row.value, ["olive","pink","lavender","blue","caramel","teal","dusty-rose", "plum-velvet", "lilac-mist", "champagne", "mocha", "terracotta", "sage-garden", "emerald", "deep-petrol", "ocean-mist", "midnight-navy", "graphite"]);
     if (row.key === "firstLaunchAt") time(row.value);
     if (row.key === "lastBackupAt") {
       time(row.value); time(row.updatedAt);

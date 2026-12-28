@@ -219,3 +219,18 @@
   .dt-picker { padding-inline:3px; width:calc(100vw - 4px); max-width:calc(100vw - 4px); }
   .dt-grid .btn { font-size:14px; }
 }
+
+.template-list .fund-actions .btn { flex:none; }
+.template-list > button { display:grid; width:100%; grid-template-columns:1fr auto; text-align:left; border-top:1px solid var(--border); }
+.template-list > button small { color:var(--text-secondary); font-weight:400; }
+.template-list .icon { grid-column:2; grid-row:1/3; }
+.personal .wallet-tabs { padding:0; }
+.personal .wallet-tabs .btn { padding-block:0; font-size:14px; }
+.wallet-ledger { background:var(--surface); border-radius:var(--radius-lg); box-shadow:var(--shadow-sm); }
+.personal .wallet-ledger .fund-hero { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); box-shadow:none; border-radius:var(--radius-lg) var(--radius-lg) 0 0; }
+.wallet-ledger .fund-hero > * { grid-column:1/-1; }
+.wallet-ledger .fund-hero > strong { grid-column:1; align-self:center; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; font-size:clamp(20px,6vw,30px); }
+.wallet-ledger .fund-hero > .daily-guide { grid-column:2; display:grid; justify-content:end; text-align:right; gap:2px; font-size:13px; overflow-wrap:anywhere; }
+.wallet-ledger .wallet-period { border-block:1px solid var(--border); }
+.wallet-ledger .fund-sums { padding:6px 12px; }
+.personal .wallet-scope .btn { font-size:13px; padding:0 8px; background:transparent; border:0; }

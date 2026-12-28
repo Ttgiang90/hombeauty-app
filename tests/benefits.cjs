@@ -143,8 +143,7 @@ server.listen(0,"127.0.0.1",async()=>{
     const label=name=>main.getByLabel(name,{exact:true});
     await nav("cards");
     await click("Quà tặng");
-    await main.locator("summary").filter({hasText:"Mẫu quà tặng"}).click();
-    await click("Tạo mẫu");
+    await click("+ Tạo mẫu");
     await label("Tên quà").fill("Ưu đãi TEST");
     await label("Dịch vụ tặng").selectOption({label:"Hấp TEST"});
     await label("Số lượt").fill("2");
