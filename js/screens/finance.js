@@ -1143,11 +1143,11 @@ export function renderFinanceEntry(
         repeatDiscount = 0;
         reset.hidden=true;
         for (const choice of next) addLine(choice, choice.quantity);
-        const {received,subtotal} = customer.repeat;
-        if (!missing.length && total===subtotal && received<total) {
-          const discount = confirm("Tổng giá " + formatMoney(total) + " · Thực thu trước " + formatMoney(received) +
+        const {price,subtotal} = customer.repeat;
+        if (!missing.length && total===subtotal && price<total) {
+          const discount = confirm("Tổng giá " + formatMoney(total) + " · Giá chốt trước " + formatMoney(price) +
             ". Áp dụng lại giảm giá? Chọn Hủy để dùng tổng giá.");
-          repeatDiscount = discount ? total - received : 0;
+          repeatDiscount = discount ? total - price : 0;
           reset.hidden = !discount;
           refresh();
         }
@@ -1169,7 +1169,7 @@ export function renderFinanceEntry(
       if (customer.repeat?.lines.length) {
         const label = customer.repeat.isLatest ? "Lặp lại lần trước" :
           "Lặp hóa đơn " + formatDate(customer.repeat.date);
-        const repeat = lightAction(label + " — " + compactMoney(customer.repeat.received),
+        const repeat = lightAction(label + " — " + compactMoney(customer.repeat.price),
           "restore", () => repeatVisit(customer, repeat));
         context.append(repeat);
       }

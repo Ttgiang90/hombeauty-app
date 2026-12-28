@@ -425,7 +425,7 @@ function dailyCard({ kind, record, items }, customers) {
 /* MONTH CALENDAR */
 
 export async function renderLedger(
-  main, state, toast, onEdit, onCard, refresh
+  main, state, toast, onEdit, onCard, refresh, onCollection
 ) {
   const root = el("section", "screen");
 
@@ -642,6 +642,12 @@ export async function renderLedger(
     for (const row of records) {
       const card = dailyCard(row, customerMap);
       detail.append(card);
+      if (row.record.type === "collection") {
+        const actions = el("div", "record-actions");
+        actions.append(action("Chi tiết công nợ", "details", () => onCollection(row.record)));
+        card.append(actions);
+        continue;
+      }
       const allowed = permissions(row);
       if (!allowed) continue;
       const actions = el("div", "record-actions");

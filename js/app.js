@@ -758,7 +758,8 @@ function render(options) {
         toast,
         onEditFinance,
         link => navigate(link.fromLedger ? "use-card" : "card-detail", { ...link, origin: { route: "calendar" } }),
-        () => restoreScroll(window.scrollY, render())
+        () => restoreScroll(window.scrollY, render()),
+        payment => navigate("customers", { customerId: payment.customerId, paymentId: payment.id })
       );
       break;
 
@@ -778,7 +779,7 @@ function render(options) {
         }),
         options?.customerId,
         navigate,
-        options?.cardsTab, options?.resumeList, options?.editing
+        options?.cardsTab, options?.resumeList, options?.editing, options?.paymentId
       );
       break;
 

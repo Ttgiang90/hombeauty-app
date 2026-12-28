@@ -79,6 +79,15 @@ server.listen(0,"127.0.0.1",async()=>{
     await page.getByRole("button",{name:"Lưu",exact:true}).click();
     await page.getByText("Công nợ",{exact:true}).waitFor();
     const button=name=>page.locator("main").getByRole("button",{name,exact:true});
+    // The opening balance is now fully paid. Follow today's receipt to the
+    // correct installment even when the profile would normally collapse debts.
+    await page.click("nav [data-route=calendar]");
+    await button("Chi tiết công nợ").click();
+    const payment=page.locator(".wallet-obligations[open] button:focus");
+    assert.match(await payment.innerText(),/Thu 150.000.*Sửa/);
+    await payment.click();
+    assert.equal(await page.getByLabel("Số tiền (đ)").inputValue(),"150.000");
+    await page.click("header [data-workspace-back]");
     await button("Ghi thu").click();
     await page.getByLabel("Tìm dịch vụ").fill("Cắt TEST");
     await page.locator("main .list-item:visible").first().click();
@@ -89,6 +98,30 @@ server.listen(0,"127.0.0.1",async()=>{
     await button("Lưu khoản thu").click();
     await button("Thu nợ").waitFor();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=320));
+    await button("Ghi thu").click();
+    page.once("dialog",dialog=>dialog.accept());
+    await page.locator(".income-context button").click();
+    assert.equal(await page.getByLabel("Thực thu (đ)").inputValue(),"1.200.000");
+    assert.equal(await button("Ghi nợ").getAttribute("aria-expanded"),"false");
+    await button("Lưu khoản thu").click();
+    await button("Thu nợ").waitFor();
+    await page.evaluate(async()=>{
+      const {getAll}=await import("/js/db.js");
+      const rows=await getAll("transactions");
+      const original=rows.find(t=>t.agreedAmount && !t.deletedAt && t.receivedAmount===800000 &&
+        !rows.some(r=>r.debtId===t.id));
+      if (!original || !rows.some(t=>t.type==="service" && t.receivedAmount===1200000 && !t.agreedAmount))
+        throw Error("Repeated debt or incorrect price");
+    });
+    await button("Ghi thu").click();
+    page.once("dialog",dialog=>dialog.accept());
+    await page.locator(".income-context button").click();
+    await page.getByLabel("Thực thu (đ)").fill("0");
+    await button("Ghi nợ").click();
+    await page.getByLabel("Giá chốt sau giảm (đ)").fill("1500000");
+    await button("Lưu khoản thu").click();
+    await page.locator(".profile-entry").filter({hasText:"Hóa đơn ghi nợ"}).filter({hasText:/Thực thu 0/}).waitFor();
+    assert.equal(await page.getByText("Miễn phí",{exact:true}).count(),0);
     console.log("Customer debt, correction, offline restore and collection OK");
   } catch(e) {console.error(e);process.exitCode=1;}
   finally {await browser?.close();server.close();}

@@ -460,7 +460,7 @@ export function createCustomerService(
             }
             const repeats = new Map();
             for (const [id, row] of ordinary) {
-              const repeat = { isLatest: latest.get(id)?.id === row.id, date: row.businessDate, subtotal:row.subtotal, received:row.receivedAmount, lines: [] };
+              const repeat = { isLatest: latest.get(id)?.id === row.id, date: row.businessDate, subtotal:row.subtotal, price:row.agreedAmount ?? row.receivedAmount, lines: [] };
               stats.get(id).repeat = repeat;
               repeats.set(row.id, repeat.lines);
             }

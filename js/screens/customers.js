@@ -120,6 +120,7 @@ function profileHistory(history, open) {
     if (transaction.type === "refund") label = "Hoàn tiền";
     else if (transaction.type === "card_sale") label = "Bán gói";
     else if (items.some(item => item.cardUsageId)) label = "Sử dụng gói";
+    else if (transaction.agreedAmount) label = "Hóa đơn ghi nợ";
     else if (netAmount === 0n) label = "Miễn phí";
 
     link.append(el("span", "text-primary", label || "Phục vụ"));
@@ -157,7 +158,7 @@ export function renderCustomerScreen(
   onIncome,
   initialCustomerId,
   navigate,
-  cardsTab, resumeList, editing
+  cardsTab, resumeList, editing, paymentId
 ) {
   const root = el("section", "screen");
 
@@ -576,6 +577,7 @@ export function renderCustomerScreen(
       debts.append(el("summary",outstanding?"summary-expense":"form-label",
         outstanding?"Còn nợ "+formatMoney(outstanding):"Công nợ"));
       debts.open=!!outstanding;
+      let targetPayment;
       for (const {source,amount,balance,payments} of accounts) {
         const block=el("section","form-group");
         const opening=source.type==="openingDebt";
@@ -586,8 +588,10 @@ export function renderCustomerScreen(
           block.append(button("Sửa nợ cũ","btn-text",()=>debtEditor(id,null,source)));
         }
         for (const payment of payments) {
-          block.append(button("Thu "+formatMoney(payment.receivedAmount)+" · "+dateLabel(payment.businessDate)+" · Sửa",
-            "btn-text",()=>debtEditor(id,source,payment)));
+          const edit=button("Thu "+formatMoney(payment.receivedAmount)+" · "+dateLabel(payment.businessDate)+" · Sửa",
+            "btn-text",()=>debtEditor(id,source,payment));
+          block.append(edit);
+          if (payment.id===paymentId) targetPayment=edit;
           if (payment.note) block.append(noteView(payment.note));
         }
         if (balance) block.append(button("Thu nợ","btn-secondary",()=>debtEditor(id,source,null,balance)));
@@ -657,6 +661,13 @@ export function renderCustomerScreen(
         }
       }
       selectTab(showCards);
+      if (targetPayment) {
+        paymentId=null;
+        debts.open=true;
+        targetPayment.classList.replace("btn-text","btn-secondary");
+        targetPayment.focus({preventScroll:true});
+        targetPayment.scrollIntoView({block:"center"});
+      }
 
     } catch (error) {
       if (
