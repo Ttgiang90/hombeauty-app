@@ -57,7 +57,7 @@ export function deadlineLabel(card) {
   return !card.expiryDate ? "Không giới hạn" : "Hạn " + formatDate(card.expiryDate) + " · " +
     (days < 0 ? "Đã hết hạn" : days ? "Còn " + days + " ngày" : "Hết hạn hôm nay");
 }
-export const expiring = card => card.effectiveStatus === "active" && daysLeft(card) <= (card.warnDays ?? 3);
+export const expiring = card => card.effectiveStatus === "active" && daysLeft(card) > 0 && daysLeft(card) <= (card.warnDays ?? 3);
 export function validateOffer(g) {
   validateId(g.id);
   validateRequiredText(g.name,"Tên quà",120);
@@ -146,6 +146,7 @@ export function validateBenefits(data) {
     validateId(r.id);
     validateId(r.customerId);
     validateRequiredText(r.stage);
+    if (r.until != null) validateDate(r.until);
     if (!Number.isFinite(Date.parse(r.at))) fail("Mốc nhắc không hợp lệ");
   }
   giftRows(data);
@@ -226,9 +227,21 @@ export function changeBenefits(atomic, change) {
 }
 
 export function careStage(card, day=today()) {
-  if (card.effectiveStatus !== "active" || card.purchaseDate>day) return null;
+  if (card.purchaseDate>day || !card.remainingSessions ||
+      !["active","expired"].includes(card.effectiveStatus)) return null;
+  if (card.expiryDate && day>card.expiryDate) return "expired:"+card.expiryDate;
+  if (day===card.expiryDate) return "today:"+day;
   if (daysLeft(card,day) <= (card.warnDays ?? 3)) return "expiry:"+card.expiryDate;
   if (card.careDays!=null && daysLeft({expiryDate:day},card.purchaseDate)>=card.careDays)
     return "care:"+card.careDays;
   return "unused";
+}
+
+export function careTask(card,reminders,day=today()) {
+  const stage=careStage(card,day);
+  const marks=reminders.filter(r=>r.id===card.id && r.customerId===card.customerId);
+  const done=marks.some(r=>r.stage===stage && !r.until);
+  const later=marks.find(r=>r.stage===stage && r.until>day)?.until;
+  const history=marks.filter(r=>!r.until);
+  return {stage,history,done,later,pending:!!stage && stage!=="unused" && !done && !later};
 }

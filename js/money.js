@@ -64,14 +64,32 @@ export function hasMoneyChanges(root) {
 export function moneyInput(initial = null) {
   const input = document.createElement("input");
   input.type = "text";
-  input.inputMode = "numeric";
+  input.inputMode = "none";
   input.autocomplete = "off";
   input.required = true;
   input.dataset.money = "";
-  input.addEventListener("focus",()=>attachThousands(input));
+  // A pointer must finish its click before scrolling the field. Programmatic
+  // focus (including form autofocus) has no click to wait for.
   let replace = false;
   input.addEventListener("pointerdown",()=>{replace=document.activeElement!==input;});
-  input.addEventListener("click",()=>{if (replace) input.select(); replace=false;});
+  input.addEventListener("pointercancel",()=>{replace=false;});
+  input.addEventListener("focus",()=>{
+    if (!replace) openPad(input);
+  });
+  input.addEventListener("click",()=>{
+    if (replace) input.select();
+    replace=false;
+    openPad(input);
+  });
+  input.addEventListener("keydown",e=>{
+    if (e.key==="Escape" && activePad?.input===input) {
+      e.preventDefault();
+      activePad.close();
+    } else if (e.key==="ArrowDown" && !activePad) {
+      e.preventDefault();
+      openPad(input);
+    }
+  });
   input.defaultValue = initial == null ? "" : formatNumber(initial);
 
   let before;
@@ -139,42 +157,92 @@ export function moneyInput(initial = null) {
   return input;
 }
 
-// A single transient key follows only the active money control. No wrapper
-// changes the grid, tab order or labels of the host form.
-function attachThousands(input) {
-  if (input.readOnly || input.disabled) return;
-  const key = document.createElement("button");
-  key.className = "money-k";
-  key.type = "button";
-  key.textContent = "K";
-  key.setAttribute("aria-label","K · Thêm ba số 0");
-  key.tabIndex = -1;
-  const host = input.closest("dialog") ?? document.body;
-  host.append(key);
-  const events = [[window,"scroll"],[window,"resize"],[window.visualViewport,"resize"],[window.visualViewport,"scroll"]];
-  function cleanup() {
-    key.remove();
+let activePad;
+function openPad(input) {
+  if (!input.isConnected || input.readOnly || input.disabled || activePad?.input === input) return;
+  activePad?.close();
+  const pad = document.createElement("div");
+  pad.className = "money-pad";
+  pad.setAttribute("role","group");
+  pad.setAttribute("aria-label","Bàn phím tiền");
+  const scope = input.closest("dialog") ?? document.body;
+  const html = document.documentElement;
+  const controller = new AbortController();
+  const options = {signal:controller.signal};
+  function close() {
+    if (activePad?.input !== input) return;
+    activePad = null;
+    controller.abort();
     observer.disconnect();
-    for (const [target,event] of events) target?.removeEventListener(event,place,true);
+    size.disconnect();
+    pad.remove();
+    html.style.removeProperty("--pad-height");
   }
-  function place() {
-    if (!input.isConnected || input.disabled || input.readOnly) return cleanup();
-    const rect = input.getBoundingClientRect();
-    key.style.top = (rect.top+(rect.height-44)/2)+"px";
-    key.style.left = (rect.right-44)+"px";
-    key.hidden = !rect.width || rect.top<0;
+  function edit(key) {
+    if (activePad?.input !== input || !pad.isConnected) return;
+    if (input.disabled || input.readOnly || !input.isConnected) return close();
+    if (key === "Hoàn tất") {
+      close();
+      input.blur();
+      return;
+    }
+    input.focus({preventScroll:true});
+    const del = key === "⌫";
+    if (key === "K") {
+      const value = parseMoney(input.value);
+      if (value == null || input.validity.customError || !Number.isSafeInteger(parseMoney(String(value)+"000"))) return;
+      input.setSelectionRange(input.value.length,input.value.length);
+    }
+    if (key === "Xóa hết") input.select();
+    const data = key==="K" ? "000" : del || key==="Xóa hết" ? "" : key;
+    const inputType = data ? "insertText" : "deleteContentBackward";
+    const {selectionStart:start,selectionEnd:end} = input;
+    if (!input.dispatchEvent(new InputEvent("beforeinput",{bubbles:true,cancelable:true,inputType,data}))) return;
+    input.setRangeText(data,del && start===end ? Math.max(0,start-1) : start,end,"end");
+    input.dispatchEvent(new InputEvent("input",{bubbles:true,inputType,data}));
   }
-  const observer = new MutationObserver(()=>{ if (!input.isConnected) cleanup(); });
-  observer.observe(document.body,{childList:true,subtree:true});
-  input.addEventListener("blur",cleanup,{once:true});
-  for (const [target,event] of events) target?.addEventListener(event,place,true);
-  key.onpointerdown = key.onmousedown = e=>e.preventDefault();
-  key.onclick = () => {
-    const n = parseMoney(input.value);
-    if (n==null || !Number.isSafeInteger(n*1000) || input.validity.customError) return;
-    setMoney(input,n*1000);
-    input.setSelectionRange(input.value.length,input.value.length);
-    input.dispatchEvent(new Event("input",{bubbles:true}));
-  };
-  place();
+  for (const key of ["Xóa hết","Hoàn tất",..."123456789K0⌫"]) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-secondary";
+    button.textContent = key;
+    if (key==="⌫") button.setAttribute("aria-label","Xóa một chữ số");
+    if (key==="K") button.setAttribute("aria-label","K · Thêm ba số 0");
+    button.onmousedown = e=>e.preventDefault();
+    button.onclick = ()=>edit(key);
+    pad.append(button);
+  }
+  const observer = new MutationObserver(()=>{
+    if (!input.isConnected || input.disabled || input.readOnly || !input.getClientRects().length) close();
+  });
+  const viewport = window.visualViewport;
+  function syncViewport() {
+    // iOS can keep the previous native keyboard visible during a focus change.
+    pad.hidden = !!viewport && viewport.scale===1 && innerHeight-viewport.height>100;
+    if (pad.hidden) html.style.removeProperty("--pad-height");
+  }
+  const size = new ResizeObserver(()=>{
+    if (pad.hidden || !pad.isConnected) return;
+    html.style.setProperty("--pad-height",pad.offsetHeight+"px");
+    input.scrollIntoView({block:"nearest",behavior:"instant"});
+  });
+  activePad = {input,close};
+  syncViewport();
+  viewport?.addEventListener("resize",syncViewport,options);
+  scope.append(pad);
+  size.observe(pad);
+  observer.observe(scope,{childList:true,subtree:true,attributes:true,attributeFilter:["disabled","hidden","readonly"]});
+  function outside(e) {
+    if (!pad.contains(e.target) && e.target!==input) close();
+  }
+  document.addEventListener("click",outside,{...options,capture:true});
+  document.addEventListener("focusin",e=>{
+    // Keep checkbox and radio targets still until their click has landed.
+    if (e.target.matches("input:not([type=checkbox],[type=radio]), textarea, select")) outside(e);
+  },options);
+  document.addEventListener("keydown",e=>{
+    if (e.key==="Tab" || e.key==="Escape") close();
+  },options);
+  window.addEventListener("pagehide",close,options);
+  scope.addEventListener("close",close,options);
 }

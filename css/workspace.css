@@ -879,7 +879,6 @@ article.appointment-row { cursor:pointer; }
 .dt-field { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px; min-width:0; }
 .dt-box { display:flex; align-items:center; width:148px; max-width:100%; min-width:0; border-radius:var(--radius-md); background:var(--surface-secondary); color:var(--primary); }
 .dt-box input { flex:1; width:0; min-width:0; min-height:44px; padding:0 0 0 6px; font-size:16px; font-variant-numeric:tabular-nums; background:transparent; border:0; color:var(--text); }
-.dt-box:focus-within { outline:2px solid var(--primary); }
 .dt-box input[aria-invalid=true] { color:var(--danger); }
 .dt-box .btn,.dt-picker .btn { min-height:44px; padding:0; margin:0; border:0; color:var(--primary); }
 .dt-box .btn,.dt-bar .btn { min-width:44px; width:auto; }
@@ -899,8 +898,6 @@ article.appointment-row { cursor:pointer; }
 .dt-grid .btn[aria-pressed=true] { background:var(--primary); color:var(--on-primary,white); }
 .dt-hours { grid-template-columns:repeat(4,minmax(0,1fr)); max-height:min(55vh,396px); overflow:auto; overscroll-behavior:contain; }
 
-.money-k { position:fixed; width:44px; height:44px; border:0; background:transparent; color:var(--primary); font-size:17px; font-weight:700; z-index:60; touch-action:manipulation; }
-input[data-money]:focus:not([readonly]) { padding-right:42px!important; }
 
 .benefit-tabs .btn[aria-pressed=true] { background:var(--primary);color:var(--on-primary); }
 .studio { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2); }
@@ -930,3 +927,41 @@ input[data-money]:focus:not([readonly]) { padding-right:42px!important; }
 .shared-card .fund-check { position:relative; z-index:1; }
 .personal .fund-sums:has(button) { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; }
 .personal .fund-sums button { padding-inline:4px; }
+
+.dt-box input:focus,.dt-box .btn:focus:not(:focus-visible),.dt-picker .dt-bar[tabindex]:focus { outline:none; box-shadow:none; }
+.dt-box:focus-within:not(:has(.btn:focus-visible)) { box-shadow:inset 0 0 0 1px var(--primary); }
+.dt-box:focus-within:has(input:focus-visible) { box-shadow:inset 0 0 0 2px var(--focus); }
+.dt-box .btn:focus-visible,dialog .popup-close:focus-visible { outline:2px solid var(--focus); outline-offset:-3px; }
+.dt-box,.dt-picker .btn,.popup-close { -webkit-tap-highlight-color:transparent; }
+dialog .btn.popup-close { width:44px; min-height:44px; flex:none; padding:0; font-size:24px; line-height:1; border-radius:50%; }
+dialog .popup-close:focus:not(:focus-visible) { outline:none; }
+.money-pad[hidden] { display:none; }
+.money-pad {
+  position:fixed; bottom:0; inset-inline:0; margin:auto; z-index:80;
+  max-width:var(--app-max-width); display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:4px; padding:4px max(8px,var(--safe-right)) calc(5px + var(--safe-bottom)) max(8px,var(--safe-left));
+  background:var(--surface-secondary); border-top:1px solid var(--border);
+}
+.money-pad .btn { margin:0; min-height:44px; padding:0; font-size:20px; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+.money-pad .btn:nth-child(-n+2) { font-size:15px; background:transparent; color:var(--primary); }
+.money-pad .btn:nth-child(2) { grid-column:span 2; justify-content:flex-end; padding-right:12px; }
+html:has(.money-pad:not([hidden])) { --dock-offset:var(--pad-height); scroll-padding-bottom:calc(var(--pad-height) + 76px); }
+body:has(.money-pad:not([hidden]))::after { content:""; display:block; height:var(--pad-height); }
+@media (max-height:480px) {
+  .money-pad { gap:1px; padding-block:1px var(--safe-bottom); }
+  .money-pad .btn { min-height:36px; }
+}
+nav [data-route=assistant] { position:relative; }
+.care-count { position:absolute; top:0; right:6%; min-width:17px; padding:0 4px; border-radius:10px; background:var(--danger); color:white; font:600 11px/17px system-ui; pointer-events:none; }
+.personal .wallet-tabs { margin:0; padding:3px; border-radius:var(--radius-lg); background:var(--surface-secondary); }
+.wallet-tabs .btn { margin:0; min-height:44px; border:0; }
+.wallet-tabs .btn[aria-pressed=false] { background:transparent; }
+.personal:has(.wallet-period) .fund-hero { padding:6px 12px 10px; gap:2px; }
+.wallet-obligations summary,.wallet-analysis summary { cursor:pointer; padding-block:10px; }
+.wallet-obligations .pay-item { width:100%; }
+.wallet-analysis details:not([open]) { display:block; }
+dialog.quick-customer:has(.money-pad:not([hidden])) { --editor-inset:var(--pad-height); --keyboard:var(--pad-height); }
+dialog:is(.message-dialog,.quick-customer,.dt-picker)::backdrop { background:var(--scrim); }
+dialog .rank-heading[tabindex]:focus,dialog.message-dialog section[tabindex]:focus { outline:none; }
+
+.wallet-scope .btn { flex:none; padding-inline:12px; margin:0; }

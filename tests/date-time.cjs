@@ -27,6 +27,10 @@ server.listen(0,"127.0.0.1",async()=>{
       if (expected) assert.equal(await field.inputValue(),expected);
       assert.equal(await field.evaluate(n=>n.checkValidity()),!!expected);
     }
+    await day.focus();
+    await page.keyboard.press("Tab");
+    assert.ok(await button("Mở lịch").evaluate(b=>b===document.activeElement &&
+      getComputedStyle(b).outlineStyle!=="none" && getComputedStyle(b.parentElement).boxShadow==="none"));
     await type(day,"31122027","31/12/2027");
     await type(day,"2512","25/12/2027");
     await type(time,"930","09:30");
@@ -50,6 +54,11 @@ server.listen(0,"127.0.0.1",async()=>{
     await button("Chọn giờ").tap();
     assert.equal(await page.locator(".dt-hours button").count(),96);
     await button("23:45").tap();
+    await button("Chọn giờ").tap();
+    assert.ok(await button("23:45").evaluate(b=>b.getBoundingClientRect().bottom <= b.parentNode.getBoundingClientRect().bottom+1));
+    assert.equal(await button("Đóng").innerText(),"×");
+    assert.ok(await button("Đóng").evaluate(b=>b!==document.activeElement));
+    await button("Đóng").tap();
     assert.equal(await time.inputValue(),"23:45");
     await button("Mở lịch").tap();
     await page.goBack();

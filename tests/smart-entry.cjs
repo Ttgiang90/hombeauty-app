@@ -136,10 +136,10 @@ async function run(browser) {
   assert.equal(await main.locator(".list-item:has(.face-mark) .rank-tag").innerText(), "Quay lại");
   await checkScreen("picker");
   await click("Mai Anh TEST");
-  await main.getByText(/1 gói còn hiệu lực/).waitFor();
+  await main.getByText(/Lặp hóa đơn/).waitFor();
   assert.equal(await main.locator(".picked-customer .rank-tag").innerText(), "Quay lại");
   const context = main.locator(".income-context");
-  assert.match(await context.innerText(), /Sấy.*30.000/);
+  assert.match(await context.innerText(), /Lặp hóa đơn \d{2}\/\d{2}\/\d{4} — 190K/);
   const quick = main.locator(".frequent-services button");
   assert.equal(await quick.count(), 6);
   assert.doesNotMatch((await quick.allInnerTexts()).join(), /Gội cũ|Gội sâu/);
@@ -190,6 +190,7 @@ async function run(browser) {
   await click("Đổi khách");
   await main.getByLabel("Tìm khách hàng",{exact:true}).fill("0900000003");
   await main.locator("button.list-item").filter({hasText:"Giảm giá TEST"}).click();
+  assert.match(await context.innerText(),/Lặp lại lần trước — 110K/);
   const prompts = [];
   const agree = d => { prompts.push(d.message()); return d.accept(); };
   page.on("dialog",agree);

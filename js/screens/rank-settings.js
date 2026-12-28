@@ -1,3 +1,4 @@
+import { closeDialog } from "./form-fields.js";
 import { el, btn, input, field, checkField } from "./form-fields.js";
 import { icon, rankBadge } from "../icons.js";
 import { moneyInput, readMoney } from "../money.js";
@@ -130,7 +131,7 @@ export async function openRankSettings(root, onSaved) {
   const error = el("p", "form-hint");
   error.setAttribute("role", "alert");
   const actions = el("div", "customer-editor-actions");
-  const close = btn("Đóng", "btn-text", () => dialog.close());
+  const close = closeDialog(dialog);
   heading.append(el("h2", "card-title", title));
   body.append(hint("Đang tải…"));
   actions.append(close);
@@ -143,6 +144,9 @@ export async function openRankSettings(root, onSaved) {
     if (!form.inert && editing) showList();
   };
   let editing = false;
+  const focusTarget = dialog.querySelector("section, .rank-heading");
+  focusTarget.tabIndex = -1;
+  focusTarget.autofocus = true;
   dialog.showModal();
 
   let state;

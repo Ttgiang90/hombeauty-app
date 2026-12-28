@@ -1,6 +1,6 @@
 import { dateValue } from "./date-time.js";
 import { grantPicker, visitBenefits, duration, extendControl, giftDetail, giftEditor } from "./benefits.js";
-import { deadlineLabel, expiring, readBenefits } from "../services/benefits.js";
+import { deadlineLabel, daysLeft, expiring, readBenefits } from "../services/benefits.js";
 import { cardPreview, remindBenefit } from "./messages.js";
 import { editableCustomer, appendReminder } from "./customer-editor.js";
 import { actionDock, lightAction, withFaceMark } from "../icons.js";
@@ -124,6 +124,7 @@ export function renderCardList(root, navigate, customer = null, keyword = "", st
       const words = normalizeText(keyword).split(/\s+/);
       list.replaceChildren();
       for (const card of rows) {
+        if (filter==="today" && (card.effectiveStatus!=="active" || daysLeft(card)!==0)) continue;
         if (filter==="soon" && !expiring(card)) continue;
         if (["expired","exhausted"].includes(filter) && card.effectiveStatus!==filter) continue;
         if (filter.startsWith("template:") && card.templateId!==filter.slice(9)) continue;
@@ -156,7 +157,7 @@ export function renderCardList(root, navigate, customer = null, keyword = "", st
       });
       const filters=el("select");
       filters.setAttribute("aria-label","Lọc quyền lợi");
-      for (const [id,label] of [["","Tất cả"],["soon","Sắp hết hạn"],["expired","Hết hạn"],["exhausted","Hết lượt"],
+      for (const [id,label] of [["","Tất cả"],["soon","Sắp hết hạn"],["today","Hết hạn hôm nay"],["expired","Hết hạn"],["exhausted","Hết lượt"],
         ...state.templates.map(t=>["template:"+t.id,t.name])]) filters.add(new Option(label,id));
       filters.value=filter;
       filters.onchange=()=>{

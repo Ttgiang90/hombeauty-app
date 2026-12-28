@@ -62,3 +62,9 @@ function checkField(label, checked) {
 }
 
 export { el, btn, input, field, checkField };
+
+export function closeDialog(dialog) {
+  const close = btn("×","btn-text popup-close",()=>dialog.close());
+  close.setAttribute("aria-label","Đóng");
+  return close;
+}

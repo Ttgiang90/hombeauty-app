@@ -334,7 +334,7 @@ export function giftDetail(root,g,profile,options,navigate,toast,remind) {
   root.append(box);
 }
 
-export function markReminder(card,stage) {
+export function markReminder(card,stage,later=false) {
   return change((state,data)=>{
     let current;
     if (card.saleTransactionId) {
@@ -343,8 +343,11 @@ export function markReminder(card,stage) {
     } else current=giftRows(data).find(g=>g.id===card.id);
     if (!current || current.customerId!==card.customerId || !stage || careStage(current)!==stage)
       throw Error("Mốc nhắc đã thay đổi");
-    if (state.reminders.some(r=>r.id===card.id && r.customerId===card.customerId && r.stage===stage))
-      throw Error("Đã nhắc mốc này");
-    state.reminders.push({id:card.id,customerId:card.customerId,stage,at:new Date().toISOString()});
+    const existing=state.reminders.find(r=>r.id===card.id && r.customerId===card.customerId && r.stage===stage);
+    if (existing && !existing.until) throw Error("Đã nhắc mốc này");
+    const record={id:card.id,customerId:card.customerId,stage,at:new Date().toISOString()};
+    if (later) record.until=expiryFrom(today(),1);
+    if (existing) state.reminders.splice(state.reminders.indexOf(existing),1);
+    state.reminders.push(record);
   });
 }

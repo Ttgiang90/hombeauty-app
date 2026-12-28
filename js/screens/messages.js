@@ -1,3 +1,4 @@
+import { closeDialog } from "./form-fields.js";
 import { careStage, readBenefits } from "../services/benefits.js";
 import { markReminder } from "./benefits.js";
 import { careIds, careText } from "../assistant.js";
@@ -15,7 +16,7 @@ function composer(title) {
   const status = el("p", "form-hint");
   status.setAttribute("role", "status");
   const actions = el("div", "customer-editor-actions");
-  const cancel = btn("Đóng", "btn-text", () => dialog.close());
+  const cancel = closeDialog(dialog);
   const panel = el("section");
   panel.append(body, status, actions);
   dialog.append(panel);
@@ -83,6 +84,9 @@ function composer(title) {
   }
 
   reset();
+  const focusTarget = dialog.querySelector("section, .rank-heading");
+  focusTarget.tabIndex = -1;
+  focusTarget.autofocus = true;
   dialog.showModal();
   return { body, preview, manual, fail, dialog };
 }
@@ -125,11 +129,12 @@ export async function pickRecipient(item) {
 }
 
 export async function remindBenefit(card,profile,toast,afterMark) {
+  const stage=careStage(card);
+  if (!stage || stage.startsWith("expired:")) return toast("Quyền lợi không còn hiệu lực.",true);
   const {body,preview,fail,dialog}=composer("Nhắc khách");
   try {
     const customer=profile ?? await getCustomer(card.customerId);
     if (!customer) throw Error("Không tìm thấy khách");
-    const stage=careStage(card);
     const {value}=await loadAssistant();
     for (const template of value.business.filter(t=>careIds.includes(t.id))) {
       const button=btn(template.name,"btn-secondary btn-block",async()=>{
