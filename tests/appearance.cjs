@@ -215,7 +215,7 @@ async function run(browser) {
     const db=await (await import("./js/db.js")).openDB();
     const store=db.transaction("settings","readwrite").objectStore("settings");
     let hold=true;
-    window.releaseStudio=()=>{ hold=false; db.close(); };
+    window.releaseStudio=()=>{ hold=false; };
     function pending() { if (hold) store.get("theme").onsuccess=pending; }
     pending();
     document.querySelector("[data-apply]").click();
