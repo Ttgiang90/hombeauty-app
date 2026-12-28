@@ -114,6 +114,8 @@ async function protectDrafts(page, url) {
   await page.click(".rp-kpi > button");
   const goal = page.locator(".rp-kpi input");
   await goal.fill("67890");
+  await page.locator(".money-pad").getByText("Hoàn tất",{exact:true}).click();
+  assert.equal(await page.locator(".money-pad").count(),0);
   await checkDraft(goal, "67.890");
   await stay(() => nav("calendar"));
   await stay(() => page.click("[data-action=next]"));
