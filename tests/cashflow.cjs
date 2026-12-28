@@ -113,10 +113,10 @@ server.listen(0, "127.0.0.1", async () => {
     await back();
     await page.locator(".reports").waitFor();
     await click("Ví cá nhân");
-    await click("Dòng tiền tổng thể");
+    await click("Dòng tiền");
     assert.match(await hero.innerText(),/10.490.000/);
-    await back();
-    await page.locator(".shared-card").waitFor();
+    await click("Chi tiêu");
+    await page.locator(".wallet-period").waitFor();
     await provisional();
     const after = await snapshot(page);
     for (const key of Object.keys(before)) if (!["settings","localState"].includes(key)) assert.deepEqual(after[key],before[key]);
@@ -146,7 +146,7 @@ server.listen(0, "127.0.0.1", async () => {
     });
     await page.reload();
     await click("Ví cá nhân");
-    await click("Dòng tiền tổng thể");
+    await click("Dòng tiền");
     await click("Chi khác");
     await fill("Số tiền","5490000");
     assert.match(await estimate.innerText(),/Thiếu 4.000.000.*Vận hành.*Sinh hoạt.*Trả nợ/s);

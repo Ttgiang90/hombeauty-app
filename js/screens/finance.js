@@ -1132,37 +1132,18 @@ export function renderFinanceEntry(
     let lastKey;
     function updateContext() {
       const customerId = getCustomerId();
-      const day = dateValue(date);
-      const key = JSON.stringify([customerId, day]);
-      if (key === lastKey) return;
-      lastKey = key;
+      if (customerId === lastKey) return;
+      lastKey = customerId;
       context.replaceChildren();
       const customer = records.find(row => row.id === customerId);
       if (!customer) return;
-      const visit = customer.latestVisit;
-      const parts = visit ? ["Lần gần nhất " + formatDate(customer.lastVisitDate),
-        ...visit.services, formatMoney(visit.receivedAmount)] : [];
-      const summary = el("p", "form-hint", parts.join(" · "));
-      if (visit) context.append(summary);
       if (customer.repeat?.lines.length) {
-        const repeat = lightAction("Lặp lại lần trước", "restore", () => repeatVisit(customer, repeat));
-        if (customer.repeat.date !== customer.lastVisitDate) repeat.append(" · " + formatDate(customer.repeat.date));
-        context.append(repeat,el("small","form-hint","Tổng giá " + formatMoney(customer.repeat.subtotal) +
-          " · Thực thu " + formatMoney(customer.repeat.received)));
+        const repeat = lightAction("Lặp lại lần trước — " + compactMoney(customer.repeat.received),
+          "restore", () => repeatVisit(customer, repeat));
+        context.append(repeat);
       }
-      if (!day) return;
-      cards.listCustomerCards(customerId, day).then(list => {
-        if (key !== lastKey) return;
-        const count = list.filter(card => card.effectiveStatus === "active" && card.purchaseDate <= day).length;
-        if (count) {
-          summary.textContent = [...parts, count + " gói còn hiệu lực"].join(" · ");
-          if (!visit) context.prepend(summary);
-        }
-      }).catch(() => { /* The explicit package picker reports read errors. */ });
     }
     form.addEventListener("change", updateContext);
-    date.addEventListener("input", updateContext);
-    date.addEventListener("change", updateContext);
     updateContext();
 
     if (options.appointment) {

@@ -136,10 +136,10 @@ async function run(browser) {
   assert.equal(await main.locator(".list-item:has(.face-mark) .rank-tag").innerText(), "Quay lại");
   await checkScreen("picker");
   await click("Mai Anh TEST");
-  await main.getByText(/1 gói còn hiệu lực/).waitFor();
+  await main.getByText(/Lặp lại lần trước/).waitFor();
   assert.equal(await main.locator(".picked-customer .rank-tag").innerText(), "Quay lại");
   const context = main.locator(".income-context");
-  assert.match(await context.innerText(), /Sấy.*30.000/);
+  assert.match(await context.innerText(), /Lặp lại lần trước — 190K/);
   const quick = main.locator(".frequent-services button");
   assert.equal(await quick.count(), 6);
   assert.doesNotMatch((await quick.allInnerTexts()).join(), /Gội cũ|Gội sâu/);

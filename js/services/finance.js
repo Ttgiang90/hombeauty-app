@@ -157,7 +157,11 @@ export function createFinanceWriter(
       let result;
       let failure;
 
-      tx.oncomplete = () => resolve(result);
+      tx.oncomplete = () => {
+        resolve(result);
+        if (stores.includes("cards") || stores.includes("transactions"))
+          globalThis.dispatchEvent?.(new Event("benefits-changed"));
+      };
 
       tx.onabort = () => reject(
         failure ||

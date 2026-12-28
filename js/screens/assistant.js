@@ -166,12 +166,13 @@ export function renderAssistant(main, options, toast, sync, navigate) {
     const items = library.value[key];
     const tools = el("div", "assistant-tools");
     const rows = el("div", "assistant-list");
-    if (key === "business") tools.append(btn("Chăm sóc hậu mãi","btn-secondary btn-block",()=>{
+    const care = btn("Chăm sóc hậu mãi","btn-secondary btn-block",()=>{
       listScroll=window.scrollY;
       const content=el("section","screen");
-      show(2,0,heading("Chăm sóc hậu mãi",list),content);
+      show(setup ? 2 : 1,0,heading("Chăm sóc hậu mãi",list),content);
       renderCare(content,navigate,toast);
-    }));
+    });
+    if (key==="business") tools.append(care);
     if (key !== "business") {
       const sort = tool("Sắp xếp", "sort", () => {
         listScroll = window.scrollY;
@@ -207,7 +208,7 @@ export function renderAssistant(main, options, toast, sync, navigate) {
     if (setup) {
       show(1, listScroll, heading("Thiết lập Trợ lý", leaveSetup), navigation(), tools, rows);
     } else {
-      show(0, listScroll, navigation(), tools, rows);
+      show(0, listScroll, navigation(), care, tools, rows);
     }
   }
 

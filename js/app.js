@@ -1,3 +1,4 @@
+import { refreshCare } from "./screens/care.js";
 import { renderPersonal } from "./screens/personal.js";
 import { renderAssistant } from "./screens/assistant.js";
 import { mountIdentity } from "./identity.js";
@@ -1003,6 +1004,17 @@ function bindEvents() {
     else updateHeader();
   }
   document.addEventListener("visibilitychange", checkDay);
+  let careDay = today();
+  function refresh() {
+    if (document.hidden) return;
+    careDay = today();
+    refreshCare();
+  }
+  document.addEventListener("visibilitychange",refresh);
+  window.addEventListener("pageshow",refresh);
+  window.addEventListener("benefits-changed",refresh);
+  setInterval(()=>{ if (careDay!==today()) refresh(); },60000);
+  refresh();
   setInterval(checkDay, 60000);
 
   // A message or picker dialog is a single Back boundary, including over a draft.

@@ -1,3 +1,4 @@
+import { closeDialog } from "./form-fields.js";
 import { today } from "../utils.js";
 import { validateDate, validateTime } from "../validation.js";
 import { icon } from "../icons.js";
@@ -87,16 +88,18 @@ function calendar(dialog, control, select) {
 function clock(dialog,control,select) {
   const grid = el("div","dt-grid dt-hours");
   const selected = timeValue(control);
+  const hour = selected ? selected.slice(0,2) : new Intl.DateTimeFormat("en-GB",
+    {hour:"2-digit",hourCycle:"h23",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date());
   let start;
   for (let i=0;i<96;i++) {
     const value = pad(Math.floor(i/4))+":"+pad(i%4*15);
     const button = action(value,()=>select(value));
     button.setAttribute("aria-pressed",String(value===selected));
-    if (value===(selected || "09:00").slice(0,2)+":00") start=button;
+    if (value===hour+":00") start=button;
     grid.append(button);
   }
   dialog.append(grid);
-  return () => { grid.scrollTop = start.offsetTop-grid.offsetTop-grid.clientHeight/3; };
+  return () => { if (start) grid.scrollTop += start.getBoundingClientRect().top-grid.getBoundingClientRect().top-grid.clientHeight/3; };
 }
 
 // Keep the draft untouched while typing. Business handlers read canonical
@@ -147,7 +150,9 @@ export function dateTimeField(label,control,inline=false) {
     const dialog = el("dialog","dt-picker");
     dialog.setAttribute("aria-label","Chọn · "+label);
     const header = el("div","dt-bar");
-    header.append(el("strong","",label),action("Đóng",()=>dialog.close()));
+    header.tabIndex = -1;
+    header.autofocus = true;
+    header.append(el("strong","",label),closeDialog(dialog));
     dialog.append(header);
     dialog.onclose = ()=>dialog.remove();
 

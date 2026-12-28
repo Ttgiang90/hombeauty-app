@@ -304,9 +304,11 @@ async function run(page) {
   await page.locator(".ledger-kpi").waitFor();
   const stores = await snapshot(page);
   await nav("personal");
+  await click("Dòng tiền");
   await click("Thiết lập quỹ chung");
   await page.getByLabel("Số dư chung thực tế").fill("8200000");
   await click("Lưu");
+  await click("Chi tiêu");
   await click("Thiết lập ví");
   await main.locator("summary").filter({hasText:"Khoản cần thanh toán"}).click();
   await click("Đặt hạn · Thuê TEST");
@@ -318,11 +320,14 @@ async function run(page) {
   await back();
   const amount = main.locator(".fund-hero > strong");
   assert.match(await amount.innerText(),/^200\.000/);
+  await main.locator(".wallet-obligations summary").first().click();
   await main.locator(".pay-item").click();
   await main.getByLabel("Giao dịch cửa hàng").selectOption({index:1});
   await click("Lưu");
   assert.match(await amount.innerText(),/^500\.000/);
-  assert.match(await main.locator(".shared-card").innerText(),/8\.200\.000/);
+  await click("Dòng tiền");
+  assert.match(await main.locator(".fund-hero").innerText(),/8\.200\.000/);
+  await click("Chi tiêu");
   await click("Ghi chi");
   await main.locator(".wallet-entry [data-money]").fill("600000");
   await main.getByText(/Thiếu tiền cần giữ/).waitFor();
