@@ -154,6 +154,12 @@ server.listen(0,"127.0.0.1",async()=>{
     await click("+ Tặng quà");
     await label("Tìm khách hàng").fill("An TEST");
     await main.getByText("An TEST",{exact:true}).first().click();
+    await label("Mẫu quà").selectOption("ozone");
+    assert.equal(await label("Số lượt").inputValue(),"2");
+    assert.equal(await label("Dùng ngay").inputValue(),"1");
+    assert.equal(await label("Thời hạn").inputValue(),"20");
+    assert.equal(await main.getByLabel(/Chăm sóc sau/).inputValue(),"10");
+    await main.getByText(/Gợi ý chăm sóc sau 7–14/).waitFor();
     await label("Mẫu quà").selectOption({label:"Ưu đãi TEST"});
     await click("Lưu quà");
     const card=main.locator(".service-card").filter({hasText:"Ưu đãi TEST"});

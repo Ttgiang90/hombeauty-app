@@ -950,6 +950,7 @@ export function renderFinanceEntry(
     actual.className = "amount-input";
 
     let autoActual = true;
+    let repeatDiscount = 0;
 
     actual.addEventListener("input", () => {
       autoActual = false;
@@ -986,7 +987,7 @@ export function renderFinanceEntry(
         subtotal.textContent = formatMoney(total);
 
         if (autoActual) {
-          setMoney(actual, total);
+          setMoney(actual, Math.max(0, total - repeatDiscount));
         }
 
       } catch {
@@ -1074,6 +1075,7 @@ export function renderFinanceEntry(
       "btn-text btn-block",
       () => {
         autoActual = true;
+        repeatDiscount = 0;
         reset.hidden = true;
         dirty = true;
 
@@ -1109,15 +1111,16 @@ export function renderFinanceEntry(
         lineList.replaceChildren();
         closePicker();
         autoActual=true;
+        repeatDiscount = 0;
         reset.hidden=true;
         for (const choice of next) addLine(choice, choice.quantity);
         const {received,subtotal} = customer.repeat;
         if (!missing.length && total===subtotal && received<total) {
           const discount = confirm("Tổng giá " + formatMoney(total) + " · Thực thu trước " + formatMoney(received) +
             ". Áp dụng lại giảm giá? Chọn Hủy để dùng tổng giá.");
-          autoActual = !discount;
+          repeatDiscount = discount ? total - received : 0;
           reset.hidden = !discount;
-          setMoney(actual,discount ? received : total);
+          refresh();
         }
       } catch (error) {
         toast(error.message, true);

@@ -923,3 +923,10 @@ input[data-money]:focus:not([readonly]) { padding-right:42px!important; }
 .personal .calendar-day:disabled { opacity:.5; }
 .personal .fund-sums strong { color:var(--income); }
 .personal .fund-sums > :last-child strong { color:var(--expense); }
+
+.personal .shared-card { position:relative; }
+.shared-card .fund-open { position:static; }
+.shared-card .fund-open::after { content:""; position:absolute; inset:0; }
+.shared-card .fund-check { position:relative; z-index:1; }
+.personal .fund-sums:has(button) { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; }
+.personal .fund-sums button { padding-inline:4px; }

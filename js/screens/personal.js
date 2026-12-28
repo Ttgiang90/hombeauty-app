@@ -29,7 +29,7 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
   let saved, book, shop, source, fixed, dirty = false, saving = false;
   let flow = fromReports, walletScroll = 0;
   const flowView = {period:"month", date:today(), expanded:new Set()};
-  let picked = null;
+  let filterDay = false;
   let settings = false, day = today(), period = "month", returnScroll = 0;
   const expanded = new Set();
   const guard = () => !saving && (!dirty || confirm("Bỏ thay đổi chưa lưu?"));
@@ -177,18 +177,22 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
     else shared.append(el("small","text-secondary","Chưa có số dư chung"));
     shared.append(line("Cần giữ đến " + formatDate(state.through), state.protectedAmount));
     if (state.shortage) shared.append(el("strong","fund-state danger","Còn thiếu " + money(state.shortage)));
-    shared.append(action(known ? "Đối soát nhanh" : "Thiết lập quỹ chung", sharedBalance));
-    shared.append(btn("Dòng tiền tổng thể","btn-text",() => {
+    const openFlow = btn("Dòng tiền tổng thể","btn-text fund-open",() => {
       walletScroll = window.scrollY;
       flow = true;
       show();
-    }));
-    if (day.slice(0,7)!==today().slice(0,7)) hero.prepend(el("small","text-secondary","Hiện tại · "+formatDate(today())));
-    root.append(hero);
-    const footer = el("div","screen");
-    footer.append(shared);
+    });
+    const links = group(openFlow,btn(known ? "Đối soát nhanh" : "Thiết lập quỹ chung","btn-text fund-check",sharedBalance));
+    if (day!==today()) hero.prepend(el("small","text-secondary","Hiện tại · "+formatDate(today())));
+    root.append(hero,shared);
     const upcoming = state.debts.filter(d=>d.held);
-    if (upcoming.length) shared.append(line("Nợ cần trả đến "+formatDate(state.through),upcoming.reduce((n,d)=>n+d.held,0)));
+    if (upcoming.length) {
+      const first = upcoming.map(d=>d.next.date).sort()[0];
+      shared.append(line("Nợ cần trả đến "+formatDate(state.through),upcoming.reduce((n,d)=>n+d.held,0)),
+        el("small", first < today() ? "fund-state danger" : "fund-warning",
+          (first < today() ? "Nợ quá hạn từ " : "Kỳ nợ gần nhất · ") + formatDate(first)));
+    }
+    shared.append(links);
     if (state.held.length) {
       const bills = panel("Khoản bắt buộc");
       const more = el("details");
@@ -201,9 +205,8 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
         (i < 2 ? bills : more).append(button);
       });
       if (state.held.length > 2) bills.append(more);
-      footer.append(bills);
+      root.append(bills);
     }
-    return footer;
   }
   function pay(b) {
     if (b.shop) linkShop(b);
@@ -215,7 +218,7 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
   }
   function entry(kind, old, payment) {
     const transfer = ["fromStore", "toStore"].includes(kind);
-    const date = input("date", old?.date ?? (payment || transfer ? today() : picked ?? (period==="day" ? day : today())));
+    const date = input("date", old?.date ?? (payment || transfer ? today() : day));
     date.required = true;
     date.max = today();
     const amount = moneyInput(old?.amount ?? payment?.outstanding);
@@ -362,14 +365,22 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
     const date = input("date", day);
     date.max = today();
     const range = select([["day", "Ngày"], ["week", "Tuần"], ["month", "Tháng"]], period);
-    range.onchange = date.onchange = () => {
-      if (date.value && date.validity.valid) {
-        picked=null;
-        if (date.type!=="month") day = date.value;
-        period = range.value;
-        show();
-      }
+    function choose(value, filter = true) {
+      day = value;
+      filterDay = filter;
+      show();
+    }
+    range.onchange = () => {
+      period = range.value;
+      choose(day);
     };
+    date.onchange = () => {
+      if (date.value && date.validity.valid) choose(date.value);
+    };
+    function inMonth(month) {
+      const end = shiftDay(nextMonth(month)+"-01",-1);
+      return [month+day.slice(7),end,today()].sort()[0];
+    }
     date.min = "0002-01-01";
     const {selected, previous} = reportPeriod({type:period, date:day});
     const rows = book.entries.filter(e => e.date >= selected.start && e.date <= selected.end)
@@ -378,10 +389,15 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
     range.name = "period";
     range.setAttribute("aria-label", "Kỳ giao dịch");
     function step(label, glyph, target) {
-      const button = btn("", "btn-text", () => { picked=null; day = target; show(); });
+      const button = btn("", "btn-text", () => {
+        const offset = target < day ? -7 : 7;
+        const value = period === "month" ? inMonth(target.slice(0,7)) :
+          period === "week" ? shiftDay(day,offset) : target;
+        choose(value > today() ? today() : value, period !== "month");
+      });
       button.setAttribute("aria-label", label);
       button.innerHTML = icon(glyph);
-      button.disabled = !target || target > today() || target < date.min;
+      button.disabled = !target || target > today() || target < "0002-01-01";
       return button;
     }
     const picker = periodField("", date);
@@ -392,9 +408,7 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
       date.value=day.slice(0,7);
       date.onchange=()=>{
         if (!date.value || !date.validity.valid) return;
-        picked=null;
-        day=date.value+"-01";
-        show();
+        choose(inMonth(date.value), false);
       };
     }
     date.setAttribute("aria-label", "Ngày trong kỳ");
@@ -409,7 +423,7 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
     const spent = totals(rows, "expense");
     const sums = group(line("Thu", totals(rows, "income")), line("Chi", spent));
     sums.classList.add("fund-sums");
-    report.append(sums);
+    if (day !== today()) sums.insertBefore(btn("Hôm nay","btn-text",()=>choose(today())),sums.lastChild);
     if (spent) {
       const amounts = new Map();
       for (const e of rows) if (e.kind === "expense") {
@@ -426,7 +440,7 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
       }
       report.append(breakdown);
     }
-    const footer = dashboard();
+    dashboard();
     root.append(controls,sums,actions());
     if (period==="month") {
       const daily = new Map();
@@ -437,21 +451,20 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
         d.records.push(row);
         daily.set(row.date,d);
       }
-      const grid=monthGrid(day.slice(0,7),picked,today(),daily);
+      const grid=monthGrid(day.slice(0,7),day,today(),daily);
       for (const cell of grid.querySelectorAll("[data-date]")) {
         const value=cell.dataset.date;
         delete cell.dataset.date;
         cell.disabled=value>today();
         cell.onclick=()=>{
           returnScroll=window.scrollY;
-          picked=picked===value ? null : value;
-          show();
+          choose(value, !filterDay || day!==value);
         };
       }
       root.append(grid);
-      if (picked) root.append(btn("Xem cả tháng","btn-text",()=>{picked=null;show();}));
+      if (filterDay) root.append(btn("Xem cả tháng","btn-text",()=>choose(day,false)));
     } else root.append(report);
-    const visible = picked ? rows.filter(row=>row.date===picked) : rows;
+    const visible = period==="month" && filterDay ? rows.filter(row=>row.date===day) : rows;
     if (!visible.length) root.append(el("p", "text-secondary", "Chưa có giao dịch trong kỳ"));
     let current, section;
     for (const e of visible) {
@@ -474,7 +487,6 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
       }
       section.append(item);
     }
-    root.append(footer);
     if (period==="month" && report.childElementCount) root.append(report);
   }
   function balance(reconcile) {

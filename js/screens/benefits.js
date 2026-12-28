@@ -97,7 +97,7 @@ export function grantPicker(catalog,date,templates,groups=()=>[],sale=false) {
   const title=el("summary","form-label","Thêm quà tặng");
   const ozone = catalog.services.find(s=>/ozone/i.test(s.name));
   const ideas = [
-    {id:"ozone",name:"Hậu mãi hóa chất",serviceId:ozone?.id ?? "",days:20,immediate:1,purchasedSessions:2},
+    {id:"ozone",name:"Hậu mãi hóa chất",serviceId:ozone?.id ?? "",days:20,immediate:1,purchasedSessions:2,careDays:10},
     {id:"keratin",name:"Hấp kèm Keratin",extra:true,serviceNameSnapshot:"Keratin ½ ống",days:30,immediate:0,purchasedSessions:2}
   ];
   const select=choice([["","Không tặng"],...ideas.map(t=>[t.id,t.name]),["custom","Tùy chỉnh nhanh"],...templates.map(t=>[t.id,t.name])]);
@@ -109,6 +109,8 @@ export function grantPicker(catalog,date,templates,groups=()=>[],sale=false) {
     const template=[...templates,...ideas].find(t=>t.id===select.value);
     fields=select.value ? offerFields(catalog,date,template,false,sale) : null;
     title.textContent=fields ? "Tặng · "+(template?.name ?? "Tùy chỉnh") : "Thêm quà tặng";
+    if (template?.id==="ozone") fields.box.append(el("small","form-hint",
+      "Gợi ý chăm sóc sau 7–14 ngày · Mặc định 10 ngày, có thể chỉnh trong phần nhắc khách."));
     if (fields) box.append(fields.box);
   };
   box.ontoggle=()=>{
