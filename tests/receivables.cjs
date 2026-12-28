@@ -101,6 +101,7 @@ server.listen(0,"127.0.0.1",async()=>{
     await button("Ghi thu").click();
     page.once("dialog",dialog=>dialog.accept());
     await page.locator(".income-context button").click();
+    await page.waitForFunction(()=>document.querySelector(".amount-input")?.value==="1.200.000");
     assert.equal(await page.getByLabel("Thực thu (đ)").inputValue(),"1.200.000");
     assert.equal(await button("Ghi nợ").getAttribute("aria-expanded"),"false");
     await button("Lưu khoản thu").click();
@@ -116,6 +117,7 @@ server.listen(0,"127.0.0.1",async()=>{
     await button("Ghi thu").click();
     page.once("dialog",dialog=>dialog.accept());
     await page.locator(".income-context button").click();
+    await page.waitForFunction(()=>document.querySelector(".amount-input")?.value==="1.200.000");
     await page.getByLabel("Thực thu (đ)").fill("0");
     await button("Ghi nợ").click();
     await page.getByLabel("Giá chốt sau giảm (đ)").fill("1500000");
