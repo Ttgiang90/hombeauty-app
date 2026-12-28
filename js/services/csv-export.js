@@ -11,7 +11,7 @@ const links = {
   transactions: ["cards"], transactionItems: ["transactions"],
   cards: ["transactionItems"], cardUsages: ["transactions", "transactionItems"]
 };
-const types = { service: "Dịch vụ", card_sale: "Bán thẻ", refund: "Hoàn tiền" };
+const types = { openingDebt:"Nợ cũ", collection:"Thu nợ", service: "Dịch vụ", card_sale: "Bán thẻ", refund: "Hoàn tiền" };
 const service = {
   groupId: "ID nhóm dịch vụ", groupNameSnapshot: "Nhóm dịch vụ",
   serviceId: "ID dịch vụ", serviceNameSnapshot: "Tên dịch vụ",
@@ -25,6 +25,7 @@ const columns = {
   transactions: {
     ...date, kind: "Loại giao dịch", ...customer, appointmentId: "ID lịch hẹn",
     relatedTransactionId: "ID giao dịch gốc", cardId: "ID thẻ", cardUsageId: "ID lượt dùng thẻ",
+    debtId:"ID khoản nợ", agreedAmount:"Giá chốt (VND)", openingAmount:"Nợ cũ (VND)",
     subtotal: "Tổng giá (VND)", receivedAmount: "Số tiền gốc (VND)",
     net: "Thu ròng (VND)", visits: "Lượt đến", split: "Phân bổ hoàn theo ID dòng (VND)"
   },

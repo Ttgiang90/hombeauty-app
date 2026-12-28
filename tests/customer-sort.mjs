@@ -16,4 +16,8 @@ test("Directory orders filtered profiles by net spend, visits, recency or Vietna
   assert.deepEqual(order("spent"), ["Chi", "An", "Bình"]);
   assert.deepEqual(order("visits"), ["Chi", "Bình", "An"]);
   assert.deepEqual(order("name"), ["An", "Bình", "Chi"]);
+  profiles[2].debt = 400000n;
+  profiles[0].debt = 150000n;
+  assert.deepEqual(order("debt"), ["Bình", "An", "Chi"]);
+  assert.deepEqual(filterCustomers(rows,{keyword:"",owing:true,sortBy:"debt"}).map(c=>c.name), ["Bình","An"]);
 });

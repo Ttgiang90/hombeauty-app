@@ -70,6 +70,7 @@
   "js/services/plans.js",
   "js/services/rank-settings.js",
   "js/services/ranks.js",
+  "js/services/receivables.js",
   "js/services/report-period.js",
   "js/services/reports.js",
   "js/services/restore.js",

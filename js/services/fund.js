@@ -12,15 +12,16 @@ const previous = month => monthOf(shiftDay(month + "-01", -1));
 export function cashSource({transactions, expenses}, fixed = []) {
   const dates = new Map();
   const records = new Map();
-  function add(day, value, key, label) {
+  function add(day, value, key, label, type) {
     dates.set(day, (dates.get(day) ?? 0) + value);
     if (!records.has(day)) records.set(day, []);
-    records.get(day).push({key, value, label});
+    records.get(day).push({key, value, label, type});
   }
   for (const e of transactions) if (!e.deletedAt) {
-    const type = {service:"Dịch vụ",card_sale:"Bán gói",refund:"Hoàn tiền"}[e.type];
+    if (e.type==="openingDebt") continue;
+    const type = {collection:"Thu nợ",service:"Dịch vụ",card_sale:"Bán gói",refund:"Hoàn tiền"}[e.type];
     add(e.businessDate, e.type === "refund" ? -e.receivedAmount : e.receivedAmount,
-      "transaction:" + e.id, type);
+      "transaction:" + e.id, type, e.type);
   }
   for (const e of expenses) if (!e.deletedAt) {
     add(e.businessDate, -e.amount, "expense:" + e.id, e.categoryNameSnapshot);

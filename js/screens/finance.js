@@ -25,6 +25,33 @@ function routeButton(text, route, style, onRoute) {
   return n;
 }
 
+export function agreementField(form, actual, record) {
+  let enabled=!!record?.agreedAmount;
+  const toggle=btn("Ghi nợ","btn-text",()=>{
+    enabled=!enabled;
+    update();
+    toggle.dispatchEvent(new Event("change",{bubbles:true}));
+  });
+  const price=moneyInput(record?.agreedAmount);
+  const remaining=el("strong","text-primary");
+  const box=el("div","form-group");
+  box.append(field("Giá chốt sau giảm (đ)",price),remaining);
+  form.append(toggle);
+  function update() {
+    toggle.setAttribute("aria-expanded",String(enabled));
+    if (!enabled) { box.remove(); return; }
+    if (!box.parentNode) toggle.after(box);
+    try {
+      const left=readMoney(price,"Giá chốt")-readMoney(actual,"Thực thu")-(record?.collected ?? 0);
+      remaining.textContent="Còn nợ "+formatMoney(Math.max(0,left));
+    } catch { remaining.textContent="Còn nợ —"; }
+  }
+  price.oninput=update;
+  actual.addEventListener("input",update);
+  update();
+  return {update, read:()=>enabled ? readMoney(price,"Giá chốt") : null};
+}
+
 export function noteView(value, title = "Ghi chú") {
   const note = el("p", "profile-note", value);
   if (value.length <= 90 && value.split("\n").length <= 2 && !/easy\s*salon/i.test(value)) return note;
@@ -945,6 +972,7 @@ export function renderFinanceEntry(
       "h3", "text-primary", "0 đ"
     );
 
+    let agreement;
     const actual = moneyInput(0);
 
     actual.className = "amount-input";
@@ -988,6 +1016,7 @@ export function renderFinanceEntry(
 
         if (autoActual) {
           setMoney(actual, Math.max(0, total - repeatDiscount));
+          agreement?.update();
         }
 
       } catch {
@@ -1159,8 +1188,10 @@ export function renderFinanceEntry(
     summary.append(el("span", "form-label", "Tổng giá"), subtotal,
       field("Thực thu (đ)", actual), reset);
     form.append(lineList, summary);
+    agreement=agreementField(form,actual);
 
     const collect = () => ({
+      agreedAmount:agreement.read(),
       items: collectItems(),
       receivedAmount: readMoney(actual, "Thực thu")
     });
