@@ -201,7 +201,7 @@ export function createCardService(databaseProvider = openDB) {
         const transactionId = old?.id ?? operationKey(input);
         function persist(transaction, items, usage) {
           const gifts = applyBenefits(tx,data,transaction,input,old);
-          if (!old) appendGiftLines(items,gifts,transaction,data,buildItem);
+          if (gifts?.length) appendGiftLines(items,gifts,transaction,data,buildItem);
           if (action==="edit") {
             for (const line of previous.items.filter(i=>i.giftSession)) {
               items.push({...line,id:createId(),position:items.length,createdAt:timestamp,updatedAt:timestamp});

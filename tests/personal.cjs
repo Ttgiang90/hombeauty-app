@@ -95,6 +95,10 @@ server.listen(0, "127.0.0.1", async () => {
     await page.locator(".wallet-settings").waitFor();
     await back();
     await click("Ghi chi");
+    await page.locator(".wallet-entry [data-money]").focus();
+    await page.getByRole("button",{name:"Mở lịch"}).click();
+    await page.locator(".dt-picker").getByText("Hôm nay").click();
+    await page.locator(".dt-picker").waitFor({state:"detached"});
     assert.equal(await page.getByLabel("Liên kết khoản dự kiến").isVisible(),false);
     await checkTyping();
     await page.locator("[data-money]").fill("6000000");
@@ -116,6 +120,12 @@ server.listen(0, "127.0.0.1", async () => {
     await page.getByLabel("Kỳ trước").click();
     assert.match(await page.locator(".shared-card").innerText(), /10.000.000/);
     assert.match(await page.locator(".fund-hero").innerText(), /Vượt ngân sách/);
+    const firstDay = page.locator(".wallet .calendar-day").first();
+    const previousDay = (await firstDay.getAttribute("aria-label")).slice(0,10);
+    await firstDay.click();
+    await click("Ghi thu");
+    assert.equal(await page.getByLabel("Ngày giao dịch",{exact:true}).inputValue(),previousDay.split("-").reverse().join("/"));
+    await back();
     await page.getByLabel("Kỳ sau").click();
     await page.locator(".fund-record").first().waitFor();
     const period = page.getByLabel("Kỳ giao dịch");

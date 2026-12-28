@@ -68,6 +68,10 @@ export function moneyInput(initial = null) {
   input.autocomplete = "off";
   input.required = true;
   input.dataset.money = "";
+  input.addEventListener("focus",()=>attachThousands(input));
+  let replace = false;
+  input.addEventListener("pointerdown",()=>{replace=document.activeElement!==input;});
+  input.addEventListener("click",()=>{if (replace) input.select(); replace=false;});
   input.defaultValue = initial == null ? "" : formatNumber(initial);
 
   let before;
@@ -133,4 +137,44 @@ export function moneyInput(initial = null) {
     input.setSelectionRange(pos, pos);
   });
   return input;
+}
+
+// A single transient key follows only the active money control. No wrapper
+// changes the grid, tab order or labels of the host form.
+function attachThousands(input) {
+  if (input.readOnly || input.disabled) return;
+  const key = document.createElement("button");
+  key.className = "money-k";
+  key.type = "button";
+  key.textContent = "K";
+  key.setAttribute("aria-label","K · Thêm ba số 0");
+  key.tabIndex = -1;
+  const host = input.closest("dialog") ?? document.body;
+  host.append(key);
+  const events = [[window,"scroll"],[window,"resize"],[window.visualViewport,"resize"],[window.visualViewport,"scroll"]];
+  function cleanup() {
+    key.remove();
+    observer.disconnect();
+    for (const [target,event] of events) target?.removeEventListener(event,place,true);
+  }
+  function place() {
+    if (!input.isConnected || input.disabled || input.readOnly) return cleanup();
+    const rect = input.getBoundingClientRect();
+    key.style.top = (rect.top+(rect.height-44)/2)+"px";
+    key.style.left = (rect.right-44)+"px";
+    key.hidden = !rect.width || rect.top<0;
+  }
+  const observer = new MutationObserver(()=>{ if (!input.isConnected) cleanup(); });
+  observer.observe(document.body,{childList:true,subtree:true});
+  input.addEventListener("blur",cleanup,{once:true});
+  for (const [target,event] of events) target?.addEventListener(event,place,true);
+  key.onpointerdown = key.onmousedown = e=>e.preventDefault();
+  key.onclick = () => {
+    const n = parseMoney(input.value);
+    if (n==null || !Number.isSafeInteger(n*1000) || input.validity.customError) return;
+    setMoney(input,n*1000);
+    input.setSelectionRange(input.value.length,input.value.length);
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+  };
+  place();
 }

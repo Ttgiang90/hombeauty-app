@@ -1,3 +1,4 @@
+import { monthGrid } from "./month-grid.js";
 import { dateValue, dateTimeField } from "./date-time.js";
 import { renderFlow } from "./cashflow.js";
 import { select, action, group, line, panel, scheduleWarning } from "./fund-fields.js";
@@ -28,6 +29,7 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
   let saved, book, shop, source, fixed, dirty = false, saving = false;
   let flow = fromReports, walletScroll = 0;
   const flowView = {period:"month", date:today(), expanded:new Set()};
+  let picked = null;
   let settings = false, day = today(), period = "month", returnScroll = 0;
   const expanded = new Set();
   const guard = () => !saving && (!dirty || confirm("Bỏ thay đổi chưa lưu?"));
@@ -181,7 +183,12 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
       flow = true;
       show();
     }));
-    root.append(hero, shared);
+    if (day.slice(0,7)!==today().slice(0,7)) hero.prepend(el("small","text-secondary","Hiện tại · "+formatDate(today())));
+    root.append(hero);
+    const footer = el("div","screen");
+    footer.append(shared);
+    const upcoming = state.debts.filter(d=>d.held);
+    if (upcoming.length) shared.append(line("Nợ cần trả đến "+formatDate(state.through),upcoming.reduce((n,d)=>n+d.held,0)));
     if (state.held.length) {
       const bills = panel("Khoản bắt buộc");
       const more = el("details");
@@ -194,8 +201,9 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
         (i < 2 ? bills : more).append(button);
       });
       if (state.held.length > 2) bills.append(more);
-      root.append(bills);
+      footer.append(bills);
     }
+    return footer;
   }
   function pay(b) {
     if (b.shop) linkShop(b);
@@ -207,7 +215,7 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
   }
   function entry(kind, old, payment) {
     const transfer = ["fromStore", "toStore"].includes(kind);
-    const date = input("date", old?.date ?? today());
+    const date = input("date", old?.date ?? (payment || transfer ? today() : picked ?? (period==="day" ? day : today())));
     date.required = true;
     date.max = today();
     const amount = moneyInput(old?.amount ?? payment?.outstanding);
@@ -356,7 +364,8 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
     const range = select([["day", "Ngày"], ["week", "Tuần"], ["month", "Tháng"]], period);
     range.onchange = date.onchange = () => {
       if (date.value && date.validity.valid) {
-        day = date.value;
+        picked=null;
+        if (date.type!=="month") day = date.value;
         period = range.value;
         show();
       }
@@ -369,13 +378,25 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
     range.name = "period";
     range.setAttribute("aria-label", "Kỳ giao dịch");
     function step(label, glyph, target) {
-      const button = btn("", "btn-text", () => { day = target; show(); });
+      const button = btn("", "btn-text", () => { picked=null; day = target; show(); });
       button.setAttribute("aria-label", label);
       button.innerHTML = icon(glyph);
       button.disabled = !target || target > today() || target < date.min;
       return button;
     }
     const picker = periodField("", date);
+    if (period==="month") {
+      date.type="month";
+      date.min="0002-01";
+      date.max=today().slice(0,7);
+      date.value=day.slice(0,7);
+      date.onchange=()=>{
+        if (!date.value || !date.validity.valid) return;
+        picked=null;
+        day=date.value+"-01";
+        show();
+      };
+    }
     date.setAttribute("aria-label", "Ngày trong kỳ");
     const display = picker.querySelector(".entry-day");
     if (period === "month") display.textContent = day.slice(0,7).split("-").reverse().join("/");
@@ -405,11 +426,35 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
       }
       report.append(breakdown);
     }
-    dashboard();
-    root.append(el("h3","","Giao dịch theo kỳ"),controls,report,actions());
-    if (!rows.length) root.append(el("p", "text-secondary", "Chưa có giao dịch trong kỳ"));
+    const footer = dashboard();
+    root.append(controls,sums,actions());
+    if (period==="month") {
+      const daily = new Map();
+      for (const row of rows) {
+        if (!["expense","income"].includes(row.kind)) continue;
+        const d=daily.get(row.date) ?? {income:0,expense:0,records:[]};
+        d[row.kind]+=row.amount;
+        d.records.push(row);
+        daily.set(row.date,d);
+      }
+      const grid=monthGrid(day.slice(0,7),picked,today(),daily);
+      for (const cell of grid.querySelectorAll("[data-date]")) {
+        const value=cell.dataset.date;
+        delete cell.dataset.date;
+        cell.disabled=value>today();
+        cell.onclick=()=>{
+          returnScroll=window.scrollY;
+          picked=picked===value ? null : value;
+          show();
+        };
+      }
+      root.append(grid);
+      if (picked) root.append(btn("Xem cả tháng","btn-text",()=>{picked=null;show();}));
+    } else root.append(report);
+    const visible = picked ? rows.filter(row=>row.date===picked) : rows;
+    if (!visible.length) root.append(el("p", "text-secondary", "Chưa có giao dịch trong kỳ"));
     let current, section;
-    for (const e of rows) {
+    for (const e of visible) {
       if (current !== e.date) {
         current = e.date;
         section = panel(formatDate(current));
@@ -429,6 +474,8 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
       }
       section.append(item);
     }
+    root.append(footer);
+    if (period==="month" && report.childElementCount) root.append(report);
   }
   function balance(reconcile) {
     const amount = moneyInput(reconcile ? null : book.opening);

@@ -45,11 +45,11 @@ const main =
   document.getElementById("main-content");
 
 const THEMES = [
-  { id: "olive", name: "Xanh ô liu" },
-  { id: "pink", name: "Hồng phấn" },
-  { id: "lavender", name: "Tím lavender" },
+  { id: "olive", name: "Zen Minimal" },
+  { id: "pink", name: "Soft Beauty" },
+  { id: "lavender", name: "Signature" },
   { id: "blue", name: "Xanh pastel" },
-  { id: "caramel", name: "Be caramel" },
+  { id: "caramel", name: "Quiet Luxury" },
   { id: "teal", name: "Xanh ngọc" }
 ];
 
@@ -106,7 +106,8 @@ async function loadTheme() {
     "settings", "theme"
   );
 
-  applyTheme(setting?.value || "olive");
+  loadStyles();
+  applyTheme(setting?.value || "lavender");
 }
 
 async function saveTheme(theme) {
@@ -133,7 +134,8 @@ async function saveTheme(theme) {
       }
     }
 
-    toast("Đã đổi màu giao diện");
+    toast("Đã áp dụng giao diện");
+    return true;
 
   } catch (error) {
     toast(
@@ -204,7 +206,7 @@ function syncContext() {
     button.setAttribute("aria-label", "Quay lại");
     button.innerHTML = icon("back");
     button.addEventListener("click", event => {
-      if (!anchor.isConnected || anchor.closest("[inert]") || main.querySelector("dialog[open]") || state.savingTheme) {
+      if (!anchor.isConnected || anchor.closest("[inert]") || document.querySelector("dialog[open]") || state.savingTheme) {
         event.stopImmediatePropagation();
       }
     }, true);
@@ -220,7 +222,11 @@ function syncContext() {
 function updateHeader() {
   const date = document.getElementById("header-date");
   date.dateTime = today();
-  date.textContent = formatDate(date.dateTime);
+  const style = document.documentElement.dataset.dateStyle;
+  const value = formatDate(date.dateTime);
+  const weekday = new Date(date.dateTime).getUTCDay();
+  date.textContent = style==="weekday" ? (weekday ? "T"+(weekday+1) : "CN")+" · "+value.slice(0,5) :
+    style==="short" ? value.slice(0,5) : value;
   const actions = document.getElementById("ledger-actions");
   if (!actions.hasChildNodes()) {
     actions.innerHTML = `
@@ -235,7 +241,7 @@ function updateHeader() {
 
 function canLeave() {
   // The quick customer editor is a modal alongside the parent form.
-  if (main.querySelector("dialog[open], .ledger[inert]") || state.savingTheme) return false;
+  if (document.querySelector("dialog[open], .ledger[inert]") || state.savingTheme) return false;
   return (!wallet || wallet.guard()) && (!leaveGuard || leaveGuard());
 }
 
@@ -248,7 +254,7 @@ const administration = ["more", "settings", "backup", "restore", "csv", "trash",
 
 // Preserve the live origin, including unsaved controls, guards and nested scroll.
 function openWallet(fromReports = false) {
-  if (state.savingTheme || main.querySelector("dialog[open], [inert]")) return;
+  if (state.savingTheme || document.querySelector("dialog[open], [inert]")) return;
   stopRestoring?.();
   const host = document.createElement("main");
   host.className = "main-content wallet";
@@ -456,7 +462,7 @@ function updateStatus() {
 function renderMore() {
   const groups = [
     ["Danh mục", [["Danh mục dịch vụ", "services", "service-catalog"], ["Danh mục chi phí", "categories", "expense-catalog"]]],
-    ["Giao diện", [["Màu sắc và nhận diện", "appearance", "settings"]]],
+    ["Giao diện", [["Giao diện & cá nhân hóa", "appearance", "settings"]]],
     ["Dữ liệu", [["Sao lưu dữ liệu", "backup", "backup"], ["Xuất dữ liệu CSV", "download", "csv"]]],
     ["Khôi phục và xóa", [["Khôi phục dữ liệu", "restore", "restore"], ["Thùng rác", "trash", "trash"]]]
   ];
@@ -485,6 +491,77 @@ function renderMore() {
   `;
 }
 
+const styles = {
+  cards:["Kiểu thẻ",["soft","Mềm mại"],["minimal","Tối giản"],["outline","Có viền"]],
+  density:["Mật độ",["standard","Tiêu chuẩn"],["compact","Gọn"],["airy","Thoáng"]],
+  size:["Cỡ chữ",["medium","Vừa"],["small","Nhỏ"],["large","Lớn"]],
+  backdrop:["Nền",["flat","Trơn"],["gradient","Chuyển nhẹ"]],
+  motion:["Chuyển cảnh",["off","Tắt"],["light","Nhẹ nhàng"]],
+  dateStyle:["Ngày đầu trang",["full","DD/MM/YYYY"],["short","DD/MM"],["weekday","Thứ · DD/MM"]]
+};
+const studioKey = "hombeauty.studio";
+function applyStyles(values) {
+  for (const [key,[, ...options]] of Object.entries(styles)) {
+    document.documentElement.dataset[key]=options.find(([id])=>id===values?.[key])?.[0] ?? options[0][0];
+  }
+}
+function loadStyles() {
+  try { applyStyles(JSON.parse(localStorage.getItem(studioKey))); }
+  catch { applyStyles({}); }
+}
+
+function mountStudio() {
+  const panel=main.querySelector(".studio");
+  const root=document.documentElement;
+  let savedTheme=state.theme;
+  const controls=new Map();
+  function sync() {
+    for (const [key,control] of controls) control.value=root.dataset[key];
+    for (const button of main.querySelectorAll("[data-theme-choice]"))
+      button.setAttribute("aria-pressed",String(button.dataset.themeChoice===root.dataset.theme));
+    syncBrowserColor();
+    updateHeader();
+  }
+  for (const [key,[label,...options]] of Object.entries(styles)) {
+    const field=document.createElement("label");
+    field.textContent=label;
+    const control=document.createElement("select");
+    control.name=key;
+    for (const [id,text] of options) control.add(new Option(text,id));
+    control.onchange=()=>{root.dataset[key]=control.value;sync();};
+    field.append(control);
+    panel.append(field);
+    controls.set(key,control);
+  }
+  main.querySelector(".theme-grid").onclick=event=>{
+    const choice=event.target.closest("[data-theme-choice]");
+    if (choice) { root.dataset.theme=choice.dataset.themeChoice; sync(); }
+  };
+  main.querySelector("[data-defaults]").onclick=()=>{
+    root.dataset.theme="lavender";
+    applyStyles({});
+    sync();
+  };
+  main.querySelector("[data-apply]").onclick=async event=>{
+    const button=event.currentTarget;
+    button.disabled=true;
+    const values=Object.fromEntries([...controls].map(([k,v])=>[k,v.value]));
+    try {
+      if (!await saveTheme(root.dataset.theme)) return;
+      savedTheme=state.theme;
+      localStorage.setItem(studioKey,JSON.stringify(values));
+    } catch { toast("Không thể lưu tùy chỉnh trên thiết bị.",true); }
+    finally { button.disabled=false; }
+  };
+  sync();
+  return ()=>{
+    applyTheme(savedTheme);
+    loadStyles();
+    updateHeader();
+    return true;
+  };
+}
+
 function renderSettings() {
   return `
     <section class="screen">
@@ -492,7 +569,7 @@ function renderSettings() {
       <div class="screen-heading">
 
         <h2 data-workspace-title>
-          Giao diện
+          Giao diện &amp; cá nhân hóa
         </h2>
 
         <button
@@ -516,6 +593,29 @@ function renderSettings() {
         <p id="mode-status" class="form-error" role="status"></p>
       </div>
 
+      <h3 class="settings-section-title">Màu giao diện</h3>
+      <div class="theme-grid">
+        ${THEMES.map(theme => `
+          <button type="button" class="theme-option" data-theme-choice="${theme.id}"
+            aria-pressed="${state.theme === theme.id}">
+            <span class="theme-preview" data-theme-preview="${theme.id}" aria-hidden="true">
+              <span class="theme-preview-header"></span>
+              <span class="theme-preview-card"></span>
+              <span class="theme-preview-footer"></span>
+            </span>
+            <span class="theme-option-name">${theme.name} ${icon("check")}</span>
+          </button>
+        `).join("")}
+      </div>
+
+      <section class="card">
+        <div class="studio"></div>
+        <p class="form-hint">Xem trước trực tiếp · Tùy chỉnh bố cục lưu trên thiết bị.</p>
+        <div class="profile-actions">
+          <button class="btn btn-text" data-defaults>Mặc định</button>
+          <button class="btn btn-primary" data-apply>Áp dụng</button>
+        </div>
+      </section>
       <section class="settings-section identity" aria-labelledby="identity-label">
         <h3 id="identity-label" class="settings-section-title">Nhận diện</h3>
         <div class="brand" aria-label="Xem trước"><span class="brand-name"></span></div>
@@ -538,20 +638,6 @@ function renderSettings() {
         <button type="button" class="btn btn-secondary">Khôi phục mặc định</button>
       </section>
 
-      <h3 class="settings-section-title">Màu giao diện</h3>
-      <div class="theme-grid">
-        ${THEMES.map(theme => `
-          <button type="button" class="theme-option" data-theme-choice="${theme.id}"
-            aria-pressed="${state.theme === theme.id}">
-            <span class="theme-preview" data-theme-preview="${theme.id}" aria-hidden="true">
-              <span class="theme-preview-header"></span>
-              <span class="theme-preview-card"></span>
-              <span class="theme-preview-footer"></span>
-            </span>
-            <span class="theme-option-name">${theme.name} ${icon("check")}</span>
-          </button>
-        `).join("")}
-      </div>
 
     </section>
   `;
@@ -704,6 +790,7 @@ function render(options) {
     case "settings":
       main.innerHTML = renderSettings();
       mountIdentity(main.querySelector(".identity"));
+      leaveGuard=mountStudio();
       break;
 
     case "service-catalog":
@@ -750,7 +837,7 @@ let position = historyDepth(history.state);
 let traversing = false;
 
 function workspaceDepth() {
-  return screenDepth() + Number(!!main.querySelector("dialog.message-dialog[open],dialog.dt-picker[open]"));
+  return screenDepth() + Number(!!document.querySelector("dialog.message-dialog[open],dialog.dt-picker[open]"));
 }
 
 function screenDepth() {
@@ -810,7 +897,7 @@ function onHistoryChange(event) {
   traversing = true;
   try {
     if (position < previous && !document.getElementById("app").inert) {
-      const dialog = main.querySelector("dialog[open]");
+      const dialog = document.querySelector("dialog[open]");
       if (dialog?.matches(".message-dialog,.dt-picker")) dialog.close();
       else if (!dialog) back()?.click();
     }
@@ -892,14 +979,6 @@ function bindEvents() {
         return;
       }
 
-      if (button.dataset.themeChoice) {
-        saveTheme(
-          button.dataset.themeChoice
-        );
-
-        return;
-      }
-
       if (
         button.hasAttribute(
           "data-unavailable"
@@ -930,7 +1009,7 @@ function bindEvents() {
   new MutationObserver(changes => {
     if (changes.some(change => [...change.addedNodes, ...change.removedNodes]
       .some(node => node.matches?.(".message-dialog,.dt-picker")))) syncHistory();
-  }).observe(main, { childList: true });
+  }).observe(document.body, { childList: true, subtree: true });
   history.scrollRestoration = "manual";
   window.addEventListener("popstate", onHistoryChange);
 

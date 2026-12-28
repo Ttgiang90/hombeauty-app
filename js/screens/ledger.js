@@ -1,3 +1,6 @@
+import { monthGrid } from "./month-grid.js";
+import { grantPicker } from "./benefits.js";
+import { readBenefits } from "../services/benefits.js";
 import { dateValue } from "./date-time.js";
 import { loadPersonal, transfers, signed, labels } from "../services/personal.js";
 import { rankStores, requestRankState } from "../services/rank-settings.js";
@@ -5,7 +8,7 @@ import { customerRanks } from "../services/ranks.js";
 import { editableCustomer } from "./customer-editor.js";
 import { monthlyKpi } from "../services/reports.js";
 import { percentage } from "../report-format.js";
-import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, calendarMoney } from "../money.js";
+import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges } from "../money.js";
 import { icon, withFaceMark, lightAction as action } from "../icons.js";
 import { cards, validateRefundUsage, sameServiceSnapshot } from "../services/cards.js";
 /**
@@ -597,100 +600,7 @@ export async function renderLedger(
 
     /* CALENDAR */
 
-    const calendar = el("div", "calendar-card");
-
-    const weekdays = el(
-      "div", "calendar-weekdays"
-    );
-
-    for (const name of [
-      "T2", "T3", "T4", "T5", "T6", "T7", "CN"
-    ]) {
-      weekdays.append(el(
-        "div", "calendar-weekday", name
-      ));
-    }
-
-    const cells = el("div", "calendar-grid");
-
-    const first = new Date(
-      Date.UTC(year, month - 1, 1)
-    );
-
-    const offset = (first.getUTCDay() + 6) % 7;
-
-    const days = new Date(
-      Date.UTC(year, month, 0)
-    ).getUTCDate();
-
-    for (let i = 0; i < offset; i++) {
-      cells.append(el("div"));
-    }
-
-    for (let n = 1; n <= days; n++) {
-      const date =
-        monthKey + "-" +
-        String(n).padStart(2, "0");
-
-      const cell = el(
-        "button", "calendar-day"
-      );
-
-      cell.type = "button";
-      cell.dataset.date = date;
-
-      cell.setAttribute(
-        "aria-label", date
-      );
-
-      cell.setAttribute(
-        "aria-pressed",
-        String(date === selected)
-      );
-
-      if (date === currentDay) {
-        cell.classList.add("today");
-      }
-
-      if (date === selected) {
-        cell.classList.add("selected");
-      }
-
-      cell.append(el(
-        "span",
-        "calendar-day-number",
-        String(n)
-      ));
-
-      const d = daily.get(date);
-
-      const hasIncome = d?.records.some(row => row.kind === "income");
-      if (hasIncome) {
-        cell.append(el(
-          "span",
-          "calendar-day-income",
-          calendarMoney(d.income)
-        ));
-      }
-
-      if (d?.expense) {
-        cell.append(el(
-          "span",
-          "calendar-day-expense",
-          calendarMoney(d.expense)
-        ));
-      }
-
-      if (d) {
-        const amounts = [];
-        if (hasIncome) amounts.push("Thu " + formatMoney(d.income));
-        if (d.expense) amounts.push("Chi " + formatMoney(d.expense));
-        cell.setAttribute("aria-label", [date, ...amounts].join(", "));
-      }
-      cells.append(cell);
-    }
-
-    calendar.append(weekdays, cells);
+    const calendar = monthGrid(monthKey,selected,currentDay,daily);
     root.append(calendar);
 
     /* DAILY DETAILS */
@@ -973,6 +883,8 @@ export function renderLedgerEditor(
         panel.append(customer && !customer.deletedAt
           ? editableCustomer(customer, { heading: true })
           : el("h3", "card-title", record.customerId ? "Hồ sơ không khả dụng" : "Khách lẻ"));
+        if (record.issuedGiftId) panel.append(button("Đã tặng · "+record.issuedGiftName,"btn-text",()=>
+          navigate("card-detail",{giftAction:"detail",id:record.issuedGiftId,origin:target})));
         reopenRefund = showRefunds(data, panel, actions, allowed);
         if (allowed.usage && navigate) actions.prepend(action("Sửa lượt", "edit", () =>
           navigate("use-card", { ...allowed.card, transactionId: record.id, origin: target.origin,
@@ -1046,6 +958,10 @@ export function renderLedgerEditor(
             catalog
           );
 
+      const gift = income && !record.issuedGiftId &&
+        grantPicker(catalog,date,(await readBenefits()).templates,()=>data.items.map(i=>i.groupId));
+      if (gift) form.append(gift.box);
+      if (record.issuedGiftId) form.append(el("p","form-hint","Đã tặng · "+record.issuedGiftName));
       form.append(optionalField(
         income ? "Ghi chú lần phục vụ" : "Ghi chú",
         note
@@ -1083,6 +999,7 @@ export function renderLedgerEditor(
 
           if (income) {
             inputData.customerId = getCustomerId();
+            if (gift) inputData.grant = gift.read();
           }
 
         } catch (error) {

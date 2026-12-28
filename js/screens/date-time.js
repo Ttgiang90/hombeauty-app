@@ -96,7 +96,7 @@ function clock(dialog,control,select) {
     grid.append(button);
   }
   dialog.append(grid);
-  grid.scrollTop = start.offsetTop-grid.offsetTop-grid.clientHeight/3;
+  return () => { grid.scrollTop = start.offsetTop-grid.offsetTop-grid.clientHeight/3; };
 }
 
 // Keep the draft untouched while typing. Business handlers read canonical
@@ -139,22 +139,34 @@ export function dateTimeField(label,control,inline=false) {
     entering=false;
   });
   const open = action(isDay ? "Mở lịch" : "Chọn giờ",()=>{
-    if (control.disabled) return;
+    if (control.disabled || document.querySelector(".dt-picker[open]")) return;
+    // Safari does not focus a tapped button. Release the keyboard and keep
+    // modal focus restoration away from the select-on-focus text field.
+    document.activeElement?.blur();
+    open.focus({preventScroll:true});
     const dialog = el("dialog","dt-picker");
     dialog.setAttribute("aria-label","Chọn · "+label);
     const header = el("div","dt-bar");
     header.append(el("strong","",label),action("Đóng",()=>dialog.close()));
     dialog.append(header);
     dialog.onclose = ()=>dialog.remove();
-    document.querySelector("main").append(dialog);
-    dialog.showModal();
+
     const select = value => {
       control.value = value;
       sync(true);
       dialog.close();
       for (const type of ["input","change"]) control.dispatchEvent(new Event(type,{bubbles:true}));
     };
-    (isDay ? calendar : clock)(dialog,control,select);
+    // Never make the page inert until the complete picker is ready.
+    const position = (isDay ? calendar : clock)(dialog,control,select);
+    document.body.append(dialog);
+    try {
+      dialog.showModal();
+      position?.();
+    } catch {
+      dialog.remove();
+      control.focus();
+    }
   },isDay ? "calendar" : "appointments");
   open.setAttribute("aria-haspopup","dialog");
   box.append(control,open);

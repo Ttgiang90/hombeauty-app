@@ -11,7 +11,7 @@ import { guarded, openDB, writeFailure } from "../db.js";
 import { nextRevision, operationKey, createId, now, today, sameJson } from "../utils.js";
 
 import {
-  allocateRevenue, validateRevenue,
+  appendGiftLines, createFinanceWriter, allocateRevenue, validateRevenue,
   calculateLineTotal,
   validateCustomerLink
 } from "./finance.js";
@@ -583,7 +583,8 @@ export function createMaintenanceService(
         updatedAt: timestamp
       };
 
-      applyBenefits(tx,data,updated,{},record);
+      const gifts = applyBenefits(tx,data,updated,input,record);
+      if (gifts?.length) appendGiftLines(items,gifts,updated,data,createFinanceWriter().buildItem);
       const itemStore =
         tx.objectStore("transactionItems");
 

@@ -64,6 +64,7 @@ function cardRow(card, name, customer, open) {
   row.append(el("span", "", card.name ? card.name+" · "+serviceName(card) : serviceName(card)),
     el("span", "text-secondary", (card.name ? "Tặng " : "Mua ") + (formatDate(card.purchaseDate) || "—") + " · " +
       deadlineLabel(card)));
+  if (card.name) row.append(el("small","text-secondary","Đã dùng "+card.usedSessions+" lượt · "+statusLabels[card.effectiveStatus]));
   if (expiring(card)) row.append(el("strong","fund-state fast","Sắp hết hạn"));
   if (card.effectiveStatus !== "active") {
     row.append(el("strong", "", statusLabels[card.effectiveStatus]));
@@ -104,6 +105,8 @@ export function renderCardList(root, navigate, customer = null, keyword = "", st
       root.append(templates);
     }
     if (!root.isConnected) return;
+    if (!customer) root.append(el("small","form-hint",
+      rows.filter(c=>c.effectiveStatus==="active").length+" đang hoạt động · "+rows.filter(expiring).length+" sắp hết hạn"));
     const phones = new Map(records.map(c => [c.id, (c.phone || "").replace(/\D/g, "")]));
     const profiles = new Map(records.map(c => [c.id, c]));
     const list = el("div", "card-results");
@@ -391,6 +394,9 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
       appointment?.plannedGiftId,()=>[card.groupId,...rows.map(r=>r.choice.groupId)]);
     form.append(field("Thực thu (đ)", actual));
     if (perks) form.append(perks.box);
+    const lateGift = edit && !record.issuedGiftId && grantPicker(catalog,date,(await readBenefits()).templates,()=>[card.groupId]);
+    if (lateGift) form.append(lateGift.box);
+    if (edit && record.issuedGiftId) form.append(el("p","form-hint","Đã tặng · "+record.issuedGiftName));
     form.append(actionDock(save));
     refresh();
     if (edit) {
@@ -425,7 +431,7 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
             payload.expectedAppointmentUpdatedAt = appointment.updatedAt;
             payload.customerId = ownerId;
           }
-          if (edit) await cards.editUsage(transactionId, { ...payload, expectedUpdatedAt: record.updatedAt });
+          if (edit) await cards.editUsage(transactionId, { ...payload, grant:lateGift.read?.(), expectedUpdatedAt: record.updatedAt });
           else await cards.useCard({...payload,...perks.read()});
         }
         dirty = false;

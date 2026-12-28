@@ -41,6 +41,7 @@
   "js/screens/health.js",
   "js/screens/ledger.js",
   "js/screens/messages.js",
+  "js/screens/month-grid.js",
   "js/screens/personal.js",
   "js/screens/rank-settings.js",
   "js/screens/reports.js",

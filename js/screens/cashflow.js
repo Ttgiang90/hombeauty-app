@@ -89,9 +89,13 @@ export function renderFlow(root, book, source, view, editor, commit, sharedBalan
     const block = el("div","debt-item");
     block.append(line(debt.name,d.balance),el("small",d.status === "Quá hạn" ? "danger" : "text-secondary",
       d.status + (d.next ? " · " + formatDate(d.next.date) + " · " + money(d.next.outstanding) : "")));
+    block.append(hint(debt.flexible ? "Trả linh hoạt" : debt.schedule.length ? "Có kỳ hạn" : "Chưa xác định kỳ hạn"),
+      line("Phải trả đến "+formatDate(state.through),d.held));
+    if (debt.target && debt.targetMonth===day.slice(0,7)) block.append(line("Dự định trả tháng này",debt.target));
     if (d.unscheduled) block.append(warning("Chưa lên lịch cho " + money(d.unscheduled)));
     const detail = fold("Lịch và lịch sử trả nợ","debt:"+debt.id);
     detail.append(line((debt.received ? "Vay thực nhận" : "Dư nợ đầu") + " · " + formatDate(debt.date),debt.amount));
+    detail.append(line("Đã trả gốc",debt.amount-d.balance),line("Đã trả lãi/phí",d.payments.reduce((n,p)=>n+p.fee,0)));
     if (debt.note) detail.append(hint(debt.note));
     for (const item of d.schedule) detail.append(line(formatDate(item.date) + (item.outstanding ? " · Còn" : " · Đã trả"),
       item.outstanding || item.amount + item.fee));
@@ -238,6 +242,9 @@ export function renderFlow(root, book, source, view, editor, commit, sharedBalan
     note.maxLength = 500;
     const received = checkField("Vay mới, cộng tiền thực nhận vào quỹ",!!old?.received);
     const flag = inclusion("loan:"+id,date,received.control);
+    const mode=select([["fixed","Nợ có kỳ hạn"],["flex","Trả linh hoạt"]],old?.flexible?"flex":"fixed");
+    const target=optional(old?.targetMonth===day.slice(0,7) ? old.target : null);
+    const goal=field("Dự định trả tháng này (tùy chọn)",target);
     const rows = el("div","debt-schedule");
     const items = new Map();
     const form = editor(old ? "Sửa khoản nợ" : "Thêm khoản nợ",next => {
@@ -245,17 +252,28 @@ export function renderFlow(root, book, source, view, editor, commit, sharedBalan
       const schedule = Array.from(items.values(),get => get());
       const debt = {id,name:name.value.trim(),date:dateValue(date),note:note.value.trim(),
         amount:readMoney(amount,"Dư nợ"),received:received.control.checked,schedule};
+      debt.flexible=mode.value==="flex";
+      if (debt.flexible && read(target)) Object.assign(debt,{target:read(target),targetMonth:day.slice(0,7)});
       next.debts = (next.debts ?? []).filter(e => e.id !== id).concat(debt);
       flag.apply(next);
     });
     form.append(field("Tên khoản nợ",name),field("Dư nợ ban đầu",amount),dayField("Ngày ghi nhận",date),
-      received.wrap,flag.wrap,field("Ghi chú",note),el("h3","","Lịch thanh toán"),rows,
+      received.wrap,flag.wrap,field("Ghi chú",note),field("Loại nợ",mode),goal,el("h3","","Lịch thanh toán"),rows,
       action("Thêm kỳ trả",() => {
         add();
         form.dispatchEvent(new Event("input"));
         rows.lastChild.scrollIntoView({block:"nearest"});
       }));
+    const addButton=rows.nextElementSibling;
+    function syncMode() {
+      mode.disabled=items.size>0;
+      const flexible=mode.value==="flex";
+      goal.hidden=target.disabled=!flexible;
+      rows.previousElementSibling.hidden=rows.hidden=addButton.hidden=flexible;
+    }
+    mode.onchange=syncMode;
     for (const item of d?.schedule ?? []) add(item);
+    syncMode();
     function add(item) {
       const block = el("div","debt-item");
       const due = input("date",item?.date ?? day);
@@ -273,11 +291,13 @@ export function renderFlow(root, book, source, view, editor, commit, sharedBalan
         if (item?.paid || item?.feePaid) block.append(hint("Đã trả " + money(item.paid+item.feePaid)));
         else block.append(btn("Bỏ kỳ","btn-text danger",() => {
           items.delete(block);
+          syncMode();
           block.remove();
           form.dispatchEvent(new Event("input"));
         }));
       }
       rows.append(block);
+      syncMode();
     }
   }
 }

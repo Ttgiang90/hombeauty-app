@@ -95,13 +95,18 @@ function offerFields(catalog,date,old={},editing=false,sale=false) {
 export function grantPicker(catalog,date,templates,groups=()=>[],sale=false) {
   const box=el("details","gift-fields gift-picker");
   const title=el("summary","form-label","Thêm quà tặng");
-  const select=choice([["","Không tặng"],["custom","Tùy chỉnh nhanh"],...templates.map(t=>[t.id,t.name])]);
+  const ozone = catalog.services.find(s=>/ozone/i.test(s.name));
+  const ideas = [
+    {id:"ozone",name:"Hậu mãi hóa chất",serviceId:ozone?.id ?? "",days:20,immediate:1,purchasedSessions:2},
+    {id:"keratin",name:"Hấp kèm Keratin",extra:true,serviceNameSnapshot:"Keratin ½ ống",days:30,immediate:0,purchasedSessions:2}
+  ];
+  const select=choice([["","Không tặng"],...ideas.map(t=>[t.id,t.name]),["custom","Tùy chỉnh nhanh"],...templates.map(t=>[t.id,t.name])]);
   select.setAttribute("aria-label","Mẫu quà");
   box.append(title,field("Mẫu quà",select));
   let fields;
   select.onchange=()=>{
     fields?.box.remove();
-    const template=templates.find(t=>t.id===select.value);
+    const template=[...templates,...ideas].find(t=>t.id===select.value);
     fields=select.value ? offerFields(catalog,date,template,false,sale) : null;
     title.textContent=fields ? "Tặng · "+(template?.name ?? "Tùy chỉnh") : "Thêm quà tặng";
     if (fields) box.append(fields.box);
@@ -116,7 +121,7 @@ export function grantPicker(catalog,date,templates,groups=()=>[],sale=false) {
   };
   return {box,read:()=>{
     if (!fields) return null;
-    try { return {...fields.read(),templateId:select.value==="custom"?null:select.value}; } catch(error) { box.open=true; throw error; }
+    try { return {...fields.read(),templateId:templates.find(t=>t.id===select.value)?.id ?? null}; } catch(error) { box.open=true; throw error; }
   }};
 }
 
@@ -298,13 +303,20 @@ export function giftDetail(root,g,profile,options,navigate,toast,remind) {
   box.append(el("h3","",profile.name),el("strong","",g.name+" · "+g.serviceNameSnapshot),
     el("span","text-primary","Còn "+g.remainingSessions+"/"+g.totalSessions+" lượt"),
     el("span","","Tặng "+formatDate(g.purchaseDate)+" · "+deadlineLabel(g)));
+  box.append(el("small","text-secondary","Đã dùng "+g.usedSessions+" lượt"));
   if (g.effectiveStatus==="cancelled") box.append(el("strong","","Đã ngừng"));
   if (g.effectiveStatus==="exhausted") box.append(el("strong","","Hết lượt"));
   if (g.extra) box.append(el("span","","Dùng kèm dịch vụ có phí hoặc gói trả trước"));
   for (const text of [g.conditions,g.note]) if (text) box.append(el("p","form-hint",text));
   if (g.effectiveStatus==="active" && g.purchaseDate<=today()) box.append(
     btn("Dùng quà","btn-primary",()=>navigate("income",{initialCustomerId:g.customerId,giftId:g.id,onBack:reload})),
+    btn("Đặt lịch","btn-secondary",()=>navigate("book",{customerId:g.customerId,giftId:g.id})),
     btn("Nhắc khách","btn-secondary",()=>remind(g,profile,toast)));
+  const origin={...options,route:"card-detail"};
+  const invoice=id=>id===g.issueId && g.issueType==="card_sale"
+    ? navigate("card-detail",{saleId:id,origin})
+    : navigate("edit-finance",{route:"edit-finance",kind:"income",id,origin});
+  if (g.issueId) box.append(btn("Xem hóa đơn phát hành","btn-text",()=>invoice(g.issueId)));
   box.append(btn("Sửa quà","btn-secondary",()=>navigate("card-detail",{...options,giftAction:"edit"})));
   if (g.expiryDate) box.append(extendControl(g,reload,toast));
   const label=g.status==="active" ? "Ngừng quyền lợi" : "Kích hoạt lại";
@@ -315,7 +327,7 @@ export function giftDetail(root,g,profile,options,navigate,toast,remind) {
   }));
   box.append(el("h3","card-title","Lịch sử sử dụng"));
   for (const u of g.usages.sort((a,b)=>b.businessDate.localeCompare(a.businessDate)))
-    box.append(el("span","",formatDate(u.businessDate)+" · "+u.sessionsUsed+" lượt"));
+    box.append(btn(formatDate(u.businessDate)+" · "+u.sessionsUsed+" lượt · Hóa đơn","btn-text",()=>invoice(u.transactionId)));
   if (!g.usages.length) box.append(el("small","text-secondary","Chưa sử dụng"));
   root.append(box);
 }

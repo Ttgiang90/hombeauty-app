@@ -13,7 +13,7 @@ import {
   operationKey,
   createId,
   today,
-  now,
+  now, formatMoney,
   normalizeText
 } from "../utils.js";
 
@@ -457,7 +457,7 @@ export function createCustomerService(
             }
             const repeats = new Map();
             for (const [id, row] of ordinary) {
-              const repeat = { date: row.businessDate, lines: [] };
+              const repeat = { date: row.businessDate, subtotal:row.subtotal, received:row.receivedAmount, lines: [] };
               stats.get(id).repeat = repeat;
               repeats.set(row.id, repeat.lines);
             }
@@ -465,7 +465,8 @@ export function createCustomerService(
               if (item.deletedAt || item.isUpgradeSurcharge) continue;
               if (!visits.has(item.transactionId) && !repeats.has(item.transactionId) && !recent.has(item.transactionId)) continue;
               const name = [item.serviceNameSnapshot, item.variantNameSnapshot].filter(Boolean).join(" · ");
-              if (name) visits.get(item.transactionId)?.services.push(name);
+              if (name) visits.get(item.transactionId)?.services.push(!income ? name :
+                name + " × " + item.quantity + " · " + formatMoney(item.unitPrice));
               if (!income || !Number.isSafeInteger(item.quantity) || item.quantity < 1) continue;
               const key = serviceKey(item);
               if (!item.giftSupplement && recent.has(item.transactionId)) {
@@ -474,7 +475,7 @@ export function createCustomerService(
                 frequency.get(key).add(item.transactionId);
               }
               if (!item.cardUsageId && !item.giftSession) repeats.get(item.transactionId)?.push({
-                key, name, quantity: item.quantity, position: item.position ?? 0
+                key, name, price:item.unitPrice, quantity: item.quantity, position: item.position ?? 0
               });
             }
           }

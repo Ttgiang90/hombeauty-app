@@ -28,6 +28,12 @@ async function run(browser) {
   assert.equal(await amount.getAttribute("inputmode"), "numeric");
   await amount.focus();
   assert.deepEqual(await state(), ["",0,false]);
+  await amount.fill("2");
+  const key = page.locator(".money-k");
+  await key.click(); await key.click();
+  assert.deepEqual(await state(),["2.000.000",9,true]);
+  assert.ok(await amount.evaluate(n=>n===document.activeElement));
+  await amount.fill("");
   await amount.press("0");
   assert.deepEqual(await state(), ["0",1,true]);
   await amount.press("Backspace");
@@ -129,6 +135,12 @@ async function run(browser) {
   await qty.fill("1000");
   assert.equal(await qty.inputValue(), "1000");
   await qty.fill("2");
+  const unit = page.getByLabel("Đơn giá (đ)");
+  await unit.fill("");
+  assert.equal(await page.getByLabel("Thực thu (đ)").inputValue(),"");
+  await unit.fill("1250");
+  await page.locator(".money-k").click();
+  assert.equal(await unit.inputValue(),"1.250.000");
   const actual = page.getByLabel("Thực thu (đ)");
   assert.equal(await actual.inputValue(), "2.500.000");
   await actual.fill("2350000");
