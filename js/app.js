@@ -1,3 +1,4 @@
+import { designs, mountGallery } from "./screens/design.js";
 import { refreshCare } from "./screens/care.js";
 import { renderPersonal } from "./screens/personal.js";
 import { renderAssistant } from "./screens/assistant.js";
@@ -493,6 +494,8 @@ function renderMore() {
 }
 
 const styles = {
+  design:["Phong cách",...designs],
+  palette:["Bảng màu",["auto","Theo phong cách"],["fixed","Tùy chọn"]],
   cards:["Kiểu thẻ",["soft","Mềm mại"],["minimal","Tối giản"],["outline","Có viền"]],
   density:["Mật độ",["standard","Tiêu chuẩn"],["compact","Gọn"],["airy","Thoáng"]],
   size:["Cỡ chữ",["medium","Vừa"],["small","Nhỏ"],["large","Lớn"]],
@@ -514,16 +517,26 @@ function loadStyles() {
 function mountStudio() {
   const panel=main.querySelector(".studio");
   const root=document.documentElement;
-  let savedTheme=state.theme;
+  const identity=mountIdentity(main.querySelector(".identity"));
   const controls=new Map();
+  const modeKey="hombeauty.displayMode";
+  const mode=value=>document.dispatchEvent(new CustomEvent("preview-mode",{detail:value}));
+  let savedMode=root.dataset.preference;
+  const values=()=>Object.fromEntries(Object.keys(styles).map(key=>[key,root.dataset[key]]));
+  let saved=values();
   function sync() {
     for (const [key,control] of controls) control.value=root.dataset[key];
+    for (const button of main.querySelectorAll("[data-design-choice]"))
+      button.setAttribute("aria-pressed",String(button.dataset.designChoice===root.dataset.design));
     for (const button of main.querySelectorAll("[data-theme-choice]"))
-      button.setAttribute("aria-pressed",String(button.dataset.themeChoice===root.dataset.theme));
+      button.setAttribute("aria-pressed",String(button.dataset.themeChoice===
+        (root.dataset.palette==="auto" ? "auto" : root.dataset.theme)));
     syncBrowserColor();
     updateHeader();
   }
+  mountGallery(main,id=>{root.dataset.design=id; sync();});
   for (const [key,[label,...options]] of Object.entries(styles)) {
+    if (key==="design" || key==="palette") continue;
     const field=document.createElement("label");
     field.textContent=label;
     const control=document.createElement("select");
@@ -534,33 +547,70 @@ function mountStudio() {
     panel.append(field);
     controls.set(key,control);
   }
-  main.querySelector(".theme-grid").onclick=event=>{
-    const choice=event.target.closest("[data-theme-choice]");
-    if (choice) { root.dataset.theme=choice.dataset.themeChoice; sync(); }
+  for (const button of main.querySelectorAll("[data-mode-choice]"))
+    button.onclick=()=>mode(button.dataset.modeChoice);
+  for (const button of main.querySelectorAll("[data-theme-choice]")) button.onclick=()=>{
+    const hue=button.dataset.themeChoice;
+    root.dataset.palette=hue==="auto" ? "auto" : "fixed";
+    root.dataset.theme=hue==="auto" ? state.theme : hue;
+    sync();
   };
+  const status=main.querySelector("#mode-status");
+  let saving=false;
+  function cancel() {
+    if (saving) return false;
+    applyStyles(saved);
+    applyTheme(state.theme);
+    identity.cancel();
+    mode(savedMode);
+    status.textContent="";
+    sync();
+    return true;
+  }
+  main.querySelector("[data-cancel]").onclick=cancel;
   main.querySelector("[data-defaults]").onclick=()=>{
     root.dataset.theme="lavender";
     applyStyles({});
+    mode("light");
+    identity.defaults();
     sync();
   };
-  main.querySelector("[data-apply]").onclick=async event=>{
-    const button=event.currentTarget;
-    button.disabled=true;
-    const values=Object.fromEntries([...controls].map(([k,v])=>[k,v.value]));
+  main.querySelector("[data-apply]").onclick=async()=>{
+    if (saving) return;
+    saving=true;
+    const enabled=main.querySelectorAll("button:enabled, input:enabled, select:enabled");
+    for (const field of enabled) field.disabled=true;
+    const previous=new Map();
+    status.textContent="";
     try {
-      if (!await saveTheme(root.dataset.theme)) return;
-      savedTheme=state.theme;
-      localStorage.setItem(studioKey,JSON.stringify(values));
-    } catch { toast("Không thể lưu tùy chỉnh trên thiết bị.",true); }
-    finally { button.disabled=false; }
+      // Restore device preferences if the protected IndexedDB write fails.
+      for (const [key,value] of [[modeKey,root.dataset.preference],[studioKey,JSON.stringify(values())],
+          [identity.key,identity.value()]]) {
+        const old=localStorage.getItem(key);
+        if (old===value) continue;
+        localStorage.setItem(key,value);
+        previous.set(key,old);
+      }
+      if (root.dataset.theme!==state.theme) {
+        if (!await saveTheme(root.dataset.theme)) throw Error();
+      } else toast("Đã áp dụng giao diện");
+      savedMode=root.dataset.preference;
+      saved=values();
+      identity.commit();
+      sync();
+    } catch {
+      for (const [key,old] of previous) {
+        try { if (old===null) localStorage.removeItem(key); else localStorage.setItem(key,old); }
+        catch { /* Storage can become unavailable at any point. */ }
+      }
+      status.textContent="Không thể lưu chế độ và tùy chỉnh giao diện. Hãy thử lại.";
+    } finally {
+      for (const field of enabled) field.disabled=false;
+      saving=false;
+    }
   };
   sync();
-  return ()=>{
-    applyTheme(savedTheme);
-    loadStyles();
-    updateHeader();
-    return true;
-  };
+  return cancel;
 }
 
 function renderSettings() {
@@ -582,41 +632,34 @@ function renderSettings() {
 
       </div>
 
-      <div class="settings-section">
-        <h3 id="mode-label" class="settings-section-title">Chế độ hiển thị</h3>
-        <div class="mode-picker" role="group" aria-labelledby="mode-label">
-          ${[["light", "Sáng"], ["dark", "Tối"], ["system", "Theo hệ thống"]].map(([id, label]) => `
-            <button type="button" data-mode-choice="${id}"
-              aria-pressed="${document.documentElement.dataset.preference === id}">${label}</button>
-          `).join("")}
+      <section class="design-board" aria-label="Xem trước giao diện">
+        <div class="mode-picker" role="group" aria-label="Màn hình xem trước">
+          <button data-screen="ledger">Thu chi</button>
+          <button data-screen="agenda">Lịch hẹn</button>
+          <button data-screen="wallet">Ví</button>
         </div>
-        <p class="form-hint">Chế độ chỉ lưu trên thiết bị này.</p>
-        <p id="mode-status" class="form-error" role="status"></p>
+        <div class="design-preview" aria-label="Số liệu minh họa"></div>
+      </section>
+      <section class="settings-section">
+        <h3 class="settings-section-title">Phong cách</h3>
+        <div class="design-choices"></div>
+      </section>
+      <div class="mode-picker" role="group" aria-label="Chế độ hiển thị">
+        <button data-mode-choice="light">Sáng</button>
+        <button data-mode-choice="dark">Tối</button>
+        <button data-mode-choice="system">Theo hệ thống</button>
       </div>
-
-      <h3 class="settings-section-title">Màu giao diện</h3>
-      <div class="theme-grid">
-        ${THEMES.map(theme => `
-          <button type="button" class="theme-option" data-theme-choice="${theme.id}"
-            aria-pressed="${state.theme === theme.id}">
-            <span class="theme-preview" data-theme-preview="${theme.id}" aria-hidden="true">
-              <span class="theme-preview-header"></span>
-              <span class="theme-preview-card"></span>
-              <span class="theme-preview-footer"></span>
-            </span>
-            <span class="theme-option-name">${theme.name} ${icon("check")}</span>
-          </button>
-        `).join("")}
-      </div>
-
-      <section class="card">
-        <div class="studio"></div>
-        <p class="form-hint">Xem trước trực tiếp · Tùy chỉnh bố cục lưu trên thiết bị.</p>
-        <div class="profile-actions">
-          <button class="btn btn-text" data-defaults>Mặc định</button>
-          <button class="btn btn-primary" data-apply>Áp dụng</button>
+      <section class="settings-section">
+        <h3 class="settings-section-title">Bảng màu</h3>
+        <div class="hue-choices">
+          <button data-theme-choice="auto">Theo phong cách</button>
+          ${THEMES.map(theme=>`<button data-theme-choice="${theme.id}" aria-label="${theme.name}" title="${theme.name}">
+            <span data-theme-preview="${theme.id}">${icon("check")}</span></button>`).join("")}
         </div>
       </section>
+      <details class="studio-advanced">
+        <summary>Tùy chỉnh nâng cao</summary>
+        <div class="studio"></div>
       <section class="settings-section identity" aria-labelledby="identity-label">
         <h3 id="identity-label" class="settings-section-title">Nhận diện</h3>
         <div class="brand" aria-label="Xem trước"><span class="brand-name"></span></div>
@@ -634,12 +677,19 @@ function renderSettings() {
             <option value="bold">Đậm</option>
           </select>
         </label>
-        <p class="form-hint">Áp dụng ngay trên đầu trang, chỉ trên thiết bị này.</p>
+
         <p class="form-error" role="status"></p>
-        <button type="button" class="btn btn-secondary">Khôi phục mặc định</button>
+        <button type="button" class="btn btn-secondary">Khôi phục nhận diện</button>
       </section>
 
 
+      </details>
+      <p class="form-error" id="mode-status" role="status"></p>
+      <div class="action-dock design-actions">
+        <button class="btn btn-text" data-defaults>Mặc định</button>
+        <button class="btn btn-secondary" data-cancel>Hủy</button>
+        <button class="btn btn-primary" data-apply>Áp dụng</button>
+      </div>
     </section>
   `;
 }
@@ -790,7 +840,6 @@ function render(options) {
 
     case "settings":
       main.innerHTML = renderSettings();
-      mountIdentity(main.querySelector(".identity"));
       leaveGuard=mountStudio();
       break;
 

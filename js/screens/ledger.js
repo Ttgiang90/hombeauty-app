@@ -551,22 +551,6 @@ export async function renderLedger(
 
     /* MONTH SUMMARY */
 
-    function summaryItem(label, amount, cls) {
-      const n = el("div", "summary-item");
-
-      n.append(
-        el("span", "summary-label", label),
-
-        el(
-          "span",
-          "summary-value " + cls,
-          formatMoney(amount)
-        )
-      );
-
-      return n;
-    }
-
     const revenue = data.todayIncome
       ? data.todayIncome.reduce((sum, row) => sum + signedAmount("income", row), 0n)
       : daily.get(currentDay)?.income ?? 0n;
@@ -1460,3 +1444,19 @@ export function renderTrash(main, toast) {
 }
 
 /* END LEDGER */
+
+export function summaryItem(label, amount, cls) {
+  const n = el("div", "summary-item");
+
+  n.append(
+    el("span", "summary-label", label),
+
+    el(
+      "span",
+      "summary-value " + cls,
+      formatMoney(amount)
+    )
+  );
+
+  return n;
+}
