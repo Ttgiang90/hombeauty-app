@@ -105,6 +105,8 @@ async function run(browser) {
     const button = page.locator('[data-theme-choice="' + id + '"]');
     await button.click();
     await page.locator('[data-theme-choice="' + id + '"][aria-pressed=true]').waitFor();
+    await page.click("[data-apply]");
+    await page.locator("[data-apply]:enabled").waitFor();
   };
   const expectMode = async (preference, resolved) => {
     await page.waitForFunction(([p, m]) => {
@@ -121,7 +123,7 @@ async function run(browser) {
   await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
   await page.locator(".month-summary").waitFor();
   await expectMode("light", "light");
-  assert.equal(await page.locator("html").getAttribute("data-theme"), "olive");
+  assert.equal(await page.locator("html").getAttribute("data-theme"), "lavender");
   // Use actual service writes in an isolated TEST database for readable examples.
   await page.evaluate(async () => {
     const db = await (await import("/js/db.js")).openDB();
@@ -152,6 +154,12 @@ async function run(browser) {
     const backgrounds = new Set(), financial = new Set();
     for (const theme of themes) {
       await choose(theme);
+      await page.setViewportSize({width:320,height:568});
+      for (const density of ["compact","airy","standard"]) {
+        await page.locator(".studio [name=density]").selectOption(density);
+        assert.equal(await page.locator("html").getAttribute("data-density"),density);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      }
       const colors = await palette(page, theme, scheme);
       backgrounds.add(colors.background);
       financial.add(colors.income + colors.expense);

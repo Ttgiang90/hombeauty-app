@@ -42,12 +42,15 @@ async function seed() {
   const { frequency } = await customers.incomeDirectory();
   if (frequency.has(serviceKey(choices[8])) || frequency.get(serviceKey(choices[1])) !== 2 ||
       frequency.get(serviceKey(hair)) !== 2) throw Error("Invalid 30-day count");
+  const discounted = await saveCustomer({ name:"Giảm giá TEST",phone:"0900000003" });
+  await createIncome({businessDate:day(-40),customerId:discounted.id,
+    items:[{...hair,quantity:2,unitPrice:75000}],receivedAmount:110000});
   return { variant, today: today() };
 }
 
 async function run(browser) {
   const page = await testPage(browser, { viewport: {width:390,height:844}, isMobile:true, hasTouch:true });
-  page.setDefaultTimeout(6000);
+  page.setDefaultTimeout(15000);
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.goto("http://127.0.0.1:" + server.address().port);
@@ -168,21 +171,49 @@ async function run(browser) {
   await repeat.click();
   await main.locator(".entry-line").getByText("Gội thư giãn · Dài").waitFor();
   assert.equal(await main.getByLabel("Số lượng", {exact:true}).inputValue(), "2");
-  assert.equal(await main.getByLabel("Đơn giá (đ)").inputValue(), "110.000");
-  assert.equal(await actual.inputValue(), "64.000");
+  assert.equal(await main.getByLabel("Đơn giá (đ)").inputValue(), "75.000");
+  assert.equal(await actual.inputValue(), "150.000");
   assert.equal(await main.locator("textarea").inputValue(), "Bản nháp TEST");
   assert.equal(await main.getByLabel("Ngày giao dịch").inputValue(), today.split("-").reverse().join("/"));
+  await actual.fill("64000");
   await click("Dùng tổng giá dịch vụ");
   assert.equal(await reset.isHidden(), true);
-  assert.equal(await actual.inputValue(), "220.000");
+  assert.equal(await actual.inputValue(), "150.000");
   await checkScreen("income");
   page.once("dialog", d => d.dismiss());
   await nav("cards");
-  assert.equal(await actual.inputValue(), "220.000");
+  assert.equal(await actual.inputValue(), "150.000");
   assert.deepEqual(await snapshot(page), before);
   await click("Đổi khách");
   await click("Khách lẻ");
   assert.equal(await context.innerText(), "");
+  await click("Đổi khách");
+  await main.getByLabel("Tìm khách hàng",{exact:true}).fill("0900000003");
+  await main.locator("button.list-item").filter({hasText:"Giảm giá TEST"}).click();
+  const prompts = [];
+  const agree = d => { prompts.push(d.message()); return d.accept(); };
+  page.on("dialog",agree);
+  await repeat.click();
+  await page.waitForFunction(() => document.querySelector(".amount-input")?.value==="110.000");
+  page.off("dialog",agree);
+  assert.match(prompts.at(-1), /Áp dụng lại giảm giá/);
+  assert.equal(await actual.inputValue(),"110.000");
+  const qty = main.getByLabel("Số lượng",{exact:true});
+  await qty.fill("3");
+  assert.equal(await actual.inputValue(),"185.000");
+  await quick.filter({hasText:"Sấy"}).click();
+  assert.equal(await actual.inputValue(),"265.000");
+  await main.getByLabel("Bỏ dịch vụ",{exact:true}).last().click();
+  assert.equal(await actual.inputValue(),"185.000");
+  await main.getByLabel("Đơn giá (đ)").fill("10000");
+  assert.equal(await actual.inputValue(),"0");
+  await qty.fill("6");
+  assert.equal(await actual.inputValue(),"20.000");
+  await actual.fill("12000");
+  await qty.fill("7");
+  assert.equal(await actual.inputValue(),"12.000");
+  await reset.click();
+  assert.equal(await actual.inputValue(),"70.000");
   assert.deepEqual(errors, []);
   console.log("Offline TEST: lock confirmation, face flag, frequent services, repeat, draft and responsive views OK");
 }

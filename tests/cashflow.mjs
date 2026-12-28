@@ -124,3 +124,21 @@ test("Unscheduled balances qualify both estimates until scheduled or repaid",()=
   assert.equal(read(low).status,"danger");
   assert.equal(read(low).provisional,true);
 });
+
+test("Only explicit flexible debt removes schedule uncertainty, voluntary goals never reserve funds",()=>{
+  const b=fixture();
+  b.debts[0].schedule=[];
+  assert.equal(read(b).provisional,true);
+  Object.assign(b.debts[0],{flexible:true,target:2*M,targetMonth:"2027-01"});
+  const before=read(b);
+  assert.equal(before.provisional,false);
+  assert.equal(before.protectedAmount,9*M);
+  b.flows.push(pay(500000,25000));
+  const after=read(b);
+  assert.equal(after.actual,11475000);
+  assert.equal(after.debts[0].balance,2500000);
+  assert.equal(after.spent,0);
+  assert.equal(read(b,tomorrow).actual,11475000);
+  b.debts[0].schedule.push({date:tomorrow,amount:M,fee:0});
+  assert.throws(()=>read(b));
+});

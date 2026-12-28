@@ -62,6 +62,7 @@ function debtState(debt, payments, day, through) {
     return {...item,paid,feePaid,outstanding};
   });
   const next = schedule.find(item => item.outstanding);
+  if (debt.flexible) unscheduled=0;
   const status = !balance && !next ? "Đã trả hết" : next?.date < day ? "Quá hạn" :
     held ? "Sắp đến hạn" : "Đang trả";
   return {debt, balance, payments, schedule, next, held, status, unscheduled};
@@ -91,6 +92,13 @@ export function validateFlows(book) {
     validateMoney(d.amount,"Dư nợ");
     record(d);
     if (typeof d.received !== "boolean" || !Array.isArray(d.schedule)) throw Error("Lịch trả nợ không hợp lệ.");
+    if (d.flexible != null && typeof d.flexible!=="boolean") throw Error("Kiểm tra loại nợ.");
+    if (d.flexible && d.schedule.length) throw Error("Nợ linh hoạt không có lịch bắt buộc.");
+    if (d.target != null) {
+      validateMoney(d.target,"Dự định trả");
+      validateDate(d.targetMonth+"-01");
+      if (!d.flexible) throw Error("Kiểm tra mục tiêu trả nợ.");
+    }
     // Existing balances may already be overdue when first recorded.
     let date = d.received ? d.date : "", left = d.amount;
     for (const item of d.schedule) {

@@ -950,6 +950,7 @@ export function renderFinanceEntry(
     actual.className = "amount-input";
 
     let autoActual = true;
+    let repeatDiscount = 0;
 
     actual.addEventListener("input", () => {
       autoActual = false;
@@ -986,12 +987,16 @@ export function renderFinanceEntry(
         subtotal.textContent = formatMoney(total);
 
         if (autoActual) {
-          setMoney(actual, total);
+          setMoney(actual, Math.max(0, total - repeatDiscount));
         }
 
       } catch {
-        subtotal.textContent =
-          "Kiểm tra lại số lượng và giá";
+        for (const row of rows) {
+          try { row.total.textContent = formatMoney(calculateLineTotal(integer(row.qty.value,"Số lượng"),readMoney(row.price,"Đơn giá"))); }
+          catch { row.total.textContent = "—"; }
+        }
+        if (autoActual) setMoney(actual,null);
+        subtotal.textContent = "Kiểm tra lại số lượng và giá";
       }
     }
 
@@ -1070,6 +1075,7 @@ export function renderFinanceEntry(
       "btn-text btn-block",
       () => {
         autoActual = true;
+        repeatDiscount = 0;
         reset.hidden = true;
         dirty = true;
 
@@ -1089,22 +1095,33 @@ export function renderFinanceEntry(
         if (busy || !button.isConnected || customer.id !== getCustomerId()) return;
         const active = new Map(current.map(choice => [serviceKey(choice), choice]));
         const missing = [];
-        const next = new Map();
+        const next = [];
         for (const line of customer.repeat.lines.slice().sort((a, b) => a.position - b.position)) {
           if (!active.has(line.key)) missing.push(line.name);
-          else next.set(line.key, (next.get(line.key) || 0) + line.quantity);
+          else next.push({...active.get(line.key), price:line.price, quantity:line.quantity});
         }
         const warning = missing.length ? "Dịch vụ đã ngừng hoạt động: " + missing.join(", ") : "";
-        if (!next.size) return toast(warning, true);
+        if (!next.length) return toast(warning, true);
         // Validate the whole replacement before touching the draft.
-        validateMoneyTotal([...next].map(([key, n]) => calculateLineTotal(n, active.get(key).price)));
+        const total = validateMoneyTotal(next.map(line => calculateLineTotal(line.quantity,line.price)));
         const prompt = [warning, rows.length ? "Thay thế các dịch vụ đã nhập?" :
           missing.length ? "Chỉ thêm dịch vụ còn hoạt động?" : ""].filter(Boolean).join("\n");
         if (prompt && !window.confirm(prompt)) return;
         rows.length = 0;
         lineList.replaceChildren();
         closePicker();
-        for (const [key, n] of next) addLine(active.get(key), n);
+        autoActual=true;
+        repeatDiscount = 0;
+        reset.hidden=true;
+        for (const choice of next) addLine(choice, choice.quantity);
+        const {received,subtotal} = customer.repeat;
+        if (!missing.length && total===subtotal && received<total) {
+          const discount = confirm("Tổng giá " + formatMoney(total) + " · Thực thu trước " + formatMoney(received) +
+            ". Áp dụng lại giảm giá? Chọn Hủy để dùng tổng giá.");
+          repeatDiscount = discount ? total - received : 0;
+          reset.hidden = !discount;
+          refresh();
+        }
       } catch (error) {
         toast(error.message, true);
       } finally {
@@ -1130,7 +1147,8 @@ export function renderFinanceEntry(
       if (customer.repeat?.lines.length) {
         const repeat = lightAction("Lặp lại lần trước", "restore", () => repeatVisit(customer, repeat));
         if (customer.repeat.date !== customer.lastVisitDate) repeat.append(" · " + formatDate(customer.repeat.date));
-        context.append(repeat);
+        context.append(repeat,el("small","form-hint","Tổng giá " + formatMoney(customer.repeat.subtotal) +
+          " · Thực thu " + formatMoney(customer.repeat.received)));
       }
       if (!day) return;
       cards.listCustomerCards(customerId, day).then(list => {

@@ -99,7 +99,7 @@ export function giftRows(data,day=today(),includeVoid=false) {
     for (const u of usages) if (u.businessDate < gift.purchaseDate || (gift.expiryDate && u.businessDate > gift.expiryDate))
       fail("Ngày dùng quà ngoài thời hạn.");
     const summary = calculateCardSummary(gift,usages,day);
-    result.push({...gift,...summary,usages,voided});
+    result.push({...gift,...summary,usages,voided,issueType:sale?.type});
   }
   return result;
 }
@@ -170,7 +170,11 @@ export function applyBenefits(tx,data,record,input={},previous=null) {
   if (!record.giftId && !input.grant && !record.issuedGiftId) return;
   if (!record.customerId) fail("Chọn hồ sơ khách để dùng quà");
   const value = benefits(data);
-  if (!previous && input.grant) {
+  const adding = input.grant && !previous?.issuedGiftId;
+  if (adding && previous && (record.type!=="service" || previous.deletedAt ||
+      record.customerId!==previous.customerId || record.businessDate!==previous.businessDate))
+    fail("Giữ nguyên khách và ngày hóa đơn khi bổ sung quà.");
+  if (adding) {
     record.issuedGiftName = input.grant.name;
     record.issuedGiftId = grant(value,input.grant,record.customerId,record.businessDate,record.id).id;
     persist(tx,data,value);
@@ -186,6 +190,7 @@ export function applyBenefits(tx,data,record,input={},previous=null) {
         (input.giftRevision && input.giftRevision!==g.updatedAt)) fail("Quà không còn khả dụng hoặc đã thay đổi.");
   }
   validateBenefits(projected);
+  if (adding && previous) return input.grant.immediate ? [input.grant] : [];
   if (!previous) return value.gifts.filter(g=>g.id===record.giftId ||
     (g.id===record.issuedGiftId && g.immediate));
 

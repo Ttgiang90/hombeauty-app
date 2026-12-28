@@ -98,6 +98,24 @@ async function exercise() {
   await prepareRestore(await createBackup());
   await m.deleteRecord("income",free.transaction.id,free.transaction.updatedAt);
   const file = await createBackup();
+  const base = await createIncome({operationId:createId(),customerId,businessDate:"2026-12-27",
+    items:[{serviceId,unitPrice:1500000}],receivedAmount:1200000});
+  const late = {...offer,id:createId(),name:"Ozone bổ sung"};
+  const editInput = {expectedUpdatedAt:base.transaction.updatedAt,items:base.items,
+    businessDate:base.transaction.businessDate,receivedAmount:1200000,grant:late};
+  const saved = await m.editIncome(base.transaction.id,editInput);
+  const lookup = async ()=>(await readBenefits("2027-01-01")).rows.find(g=>g.id===late.id);
+  check(saved.transaction.id===base.transaction.id && saved.transaction.receivedAmount===1200000 &&
+    saved.transaction.subtotal===1500000 && saved.items.length===2 && saved.items[1].giftSession &&
+    (await lookup()).remainingSessions===1 && (await lookup()).expiryDate==="2027-01-16","late gift");
+  await reject(m.editIncome(base.transaction.id,editInput));
+  const again = await m.editIncome(base.transaction.id,{...editInput,grant:null,
+    expectedUpdatedAt:saved.transaction.updatedAt,items:saved.items});
+  check(again.items.length===2 && (await lookup()).remainingSessions===1,"preserve late gift");
+  const gone = await m.deleteRecord("income",base.transaction.id,again.transaction.updatedAt);
+  check(!await lookup(),"withdraw gift");
+  await m.restoreRecord("income",base.transaction.id,gone.updatedAt);
+  check((await lookup()).remainingSessions===1,"restore gift");
   await refund();
   check(!await gift(date),"refund");
   await prepareRestore(await createBackup());
@@ -136,6 +154,12 @@ server.listen(0,"127.0.0.1",async()=>{
     await click("+ Tặng quà");
     await label("Tìm khách hàng").fill("An TEST");
     await main.getByText("An TEST",{exact:true}).first().click();
+    await label("Mẫu quà").selectOption("ozone");
+    assert.equal(await label("Số lượt").inputValue(),"2");
+    assert.equal(await label("Dùng ngay").inputValue(),"1");
+    assert.equal(await label("Thời hạn").inputValue(),"20");
+    assert.equal(await main.getByLabel(/Chăm sóc sau/).inputValue(),"10");
+    await main.getByText(/Gợi ý chăm sóc sau 7–14/).waitFor();
     await label("Mẫu quà").selectOption({label:"Ưu đãi TEST"});
     await click("Lưu quà");
     const card=main.locator(".service-card").filter({hasText:"Ưu đãi TEST"});
