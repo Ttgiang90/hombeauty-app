@@ -29,7 +29,7 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
   let saved, book, shop, source, fixed, dirty = false, saving = false;
   let flow = fromReports, walletScroll = 0;
   const flowView = {period:"month", date:today(), expanded:new Set()};
-  let filterDay = false;
+  let filterDay = true;
   let settings = false, day = today(), period = "month", returnScroll = 0;
   const expanded = new Set();
   const guard = () => !saving && (!dirty || confirm("Bỏ thay đổi chưa lưu?"));
@@ -458,26 +458,30 @@ export function renderPersonal(main, exit, toast, sync, fromReports = false) {
         d.records.push(row);
         daily.set(row.date,d);
       }
-      const grid=monthGrid(day.slice(0,7),day,today(),daily);
+      const grid=monthGrid(day.slice(0,7),filterDay ? day : null,today(),daily);
       for (const cell of grid.querySelectorAll("[data-date]")) {
         const value=cell.dataset.date;
         delete cell.dataset.date;
         cell.disabled=value>today();
         cell.onclick=()=>{
           returnScroll=window.scrollY;
-          choose(value, !filterDay || day!==value);
+          choose(value);
         };
       }
       root.append(grid);
-      if (filterDay) root.append(btn("Xem cả tháng","btn-text",()=>choose(day,false)));
+      const view = el("div","fund-actions wallet-scope");
+      view.append(el("strong","",filterDay ? formatDate(day) : "Cả tháng " + display.textContent));
+      if (filterDay) view.append(btn("Xem cả tháng","btn-secondary",()=>choose(day,false)));
+      root.append(view);
     }
     const visible = period==="month" && filterDay ? rows.filter(row=>row.date===day) : rows;
-    if (!visible.length) root.append(el("p", "text-secondary", "Chưa có giao dịch trong kỳ"));
+    if (!visible.length) root.append(el("p", "text-secondary",
+      period==="month" && filterDay ? "Chưa có giao dịch ngày này" : "Chưa có giao dịch trong kỳ"));
     let current, section;
     for (const e of visible) {
       if (current !== e.date) {
         current = e.date;
-        section = panel(formatDate(current));
+        section = period==="month" && filterDay ? el("div","card") : panel(formatDate(current));
         section.classList.add("fund-day");
         root.append(section);
       }

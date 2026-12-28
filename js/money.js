@@ -68,7 +68,19 @@ export function moneyInput(initial = null) {
   input.autocomplete = "off";
   input.required = true;
   input.dataset.money = "";
-  input.addEventListener("click",()=>openPad(input));
+  // A pointer must finish its click before scrolling the field. Programmatic
+  // focus (including form autofocus) has no click to wait for.
+  let replace = false;
+  input.addEventListener("pointerdown",()=>{replace=document.activeElement!==input;});
+  input.addEventListener("pointercancel",()=>{replace=false;});
+  input.addEventListener("focus",()=>{
+    if (!replace) openPad(input);
+  });
+  input.addEventListener("click",()=>{
+    if (replace) input.select();
+    replace=false;
+    openPad(input);
+  });
   input.addEventListener("keydown",e=>{
     if (e.key==="Escape" && activePad?.input===input) {
       e.preventDefault();
@@ -78,9 +90,6 @@ export function moneyInput(initial = null) {
       openPad(input);
     }
   });
-  let replace = false;
-  input.addEventListener("pointerdown",()=>{replace=document.activeElement!==input;});
-  input.addEventListener("click",()=>{if (replace) input.select(); replace=false;});
   input.defaultValue = initial == null ? "" : formatNumber(initial);
 
   let before;
@@ -150,7 +159,7 @@ export function moneyInput(initial = null) {
 
 let activePad;
 function openPad(input) {
-  if (input.readOnly || input.disabled || activePad?.input === input) return;
+  if (!input.isConnected || input.readOnly || input.disabled || activePad?.input === input) return;
   activePad?.close();
   const pad = document.createElement("div");
   pad.className = "money-pad";
@@ -170,6 +179,7 @@ function openPad(input) {
     html.style.removeProperty("--pad-height");
   }
   function edit(key) {
+    if (activePad?.input !== input || !pad.isConnected) return;
     if (input.disabled || input.readOnly || !input.isConnected) return close();
     if (key === "Hoàn tất") {
       close();
@@ -180,7 +190,7 @@ function openPad(input) {
     const del = key === "⌫";
     if (key === "K") {
       const value = parseMoney(input.value);
-      if (value == null || input.validity.customError || !Number.isSafeInteger(value*1000)) return;
+      if (value == null || input.validity.customError || !Number.isSafeInteger(parseMoney(String(value)+"000"))) return;
       input.setSelectionRange(input.value.length,input.value.length);
     }
     if (key === "Xóa hết") input.select();
@@ -205,11 +215,20 @@ function openPad(input) {
   const observer = new MutationObserver(()=>{
     if (!input.isConnected || input.disabled || input.readOnly || !input.getClientRects().length) close();
   });
+  const viewport = window.visualViewport;
+  function syncViewport() {
+    // iOS can keep the previous native keyboard visible during a focus change.
+    pad.hidden = !!viewport && viewport.scale===1 && innerHeight-viewport.height>100;
+    if (pad.hidden) html.style.removeProperty("--pad-height");
+  }
   const size = new ResizeObserver(()=>{
+    if (pad.hidden || !pad.isConnected) return;
     html.style.setProperty("--pad-height",pad.offsetHeight+"px");
     input.scrollIntoView({block:"nearest",behavior:"instant"});
   });
   activePad = {input,close};
+  syncViewport();
+  viewport?.addEventListener("resize",syncViewport,options);
   scope.append(pad);
   size.observe(pad);
   observer.observe(scope,{childList:true,subtree:true,attributes:true,attributeFilter:["disabled","hidden","readonly"]});

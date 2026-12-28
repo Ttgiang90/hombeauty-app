@@ -1138,7 +1138,9 @@ export function renderFinanceEntry(
       const customer = records.find(row => row.id === customerId);
       if (!customer) return;
       if (customer.repeat?.lines.length) {
-        const repeat = lightAction("Lặp lại lần trước — " + compactMoney(customer.repeat.received),
+        const label = customer.repeat.isLatest ? "Lặp lại lần trước" :
+          "Lặp hóa đơn " + formatDate(customer.repeat.date);
+        const repeat = lightAction(label + " — " + compactMoney(customer.repeat.received),
           "restore", () => repeatVisit(customer, repeat));
         context.append(repeat);
       }

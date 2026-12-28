@@ -57,7 +57,7 @@ export function deadlineLabel(card) {
   return !card.expiryDate ? "Không giới hạn" : "Hạn " + formatDate(card.expiryDate) + " · " +
     (days < 0 ? "Đã hết hạn" : days ? "Còn " + days + " ngày" : "Hết hạn hôm nay");
 }
-export const expiring = card => card.effectiveStatus === "active" && daysLeft(card) <= (card.warnDays ?? 3);
+export const expiring = card => card.effectiveStatus === "active" && daysLeft(card) > 0 && daysLeft(card) <= (card.warnDays ?? 3);
 export function validateOffer(g) {
   validateId(g.id);
   validateRequiredText(g.name,"Tên quà",120);

@@ -7,7 +7,7 @@ import { extendControl,markReminder } from "./benefits.js";
 import { formatDate,today } from "../utils.js";
 
 const labels={today:"Hết hạn hôm nay",expiry:"Sắp hết hạn",care:"Đến lúc chăm sóc",
-  expired:"Đã hết hạn còn lượt",later:"Nhắc lại sau",unused:"Còn lượt",done:"Đã nhắc"};
+  expired:"Đã hết hạn còn lượt",later:"Nhắc lại sau",unused:"Còn lượt",handled:"Đã xử lý",done:"Đã nhắc"};
 let revision=0, view;
 export function renderCare(root,navigate,toast) {
   view={root,navigate,toast};
@@ -56,25 +56,29 @@ export async function refreshCare() {
         (labels[r.stage.split(":")[0]] || "Nhắc dùng")+" · "+
         new Date(r.at).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})));
       if (stage) {
-        const actions=el("div","profile-actions");
-        actions.append(btn("Nhắc khách","btn-secondary",()=>remindBenefit(card,owner,toast)));
-        if (card.effectiveStatus==="active") actions.append(btn("Đặt lịch","btn-primary",()=>navigate("book",{
-          customerId:owner.id,[card.saleTransactionId?"cardId":"giftId"]:card.id})));
-        row.append(actions);
+        const expired=stage.startsWith("expired:");
+        if (!expired) {
+          const actions=el("div","profile-actions");
+          actions.append(btn("Nhắc khách","btn-secondary",()=>remindBenefit(card,owner,toast)),
+            btn("Đặt lịch","btn-primary",()=>navigate("book",{
+              customerId:owner.id,[card.saleTransactionId?"cardId":"giftId"]:card.id})));
+          row.append(actions);
+        }
         if (!done) {
           const mark=async defer=>{
-            if (!defer && !confirm("Xác nhận đã liên hệ "+owner.name+"?")) return;
+            if (!defer && !confirm(expired ? "Xác nhận đã xử lý quyền lợi hết hạn của "+owner.name+"?" : "Xác nhận đã liên hệ "+owner.name+"?")) return;
             try { await markReminder(card,stage,defer); }
             catch(error) { toast(error.message,true); }
           };
           const more=el("div","profile-actions");
-          more.append(btn("Đã liên hệ","btn-text",()=>mark(false)));
+          more.append(btn(expired ? "Đã xử lý" : "Đã liên hệ","btn-text",()=>mark(false)));
           if (!later && stage!=="unused") more.append(btn("Nhắc ngày mai","btn-text",()=>mark(true)));
           row.append(more);
         }
         if (card.expiryDate) row.append(extendControl(card,refreshCare,toast));
       }
-      buckets.get(!stage || done ? "done" : later ? "later" : stage.split(":")[0]).push(row);
+      const complete=history.at(0)?.stage.startsWith("expired:") ? "handled" : "done";
+      buckets.get(!stage || done ? complete : later ? "later" : stage.split(":")[0]).push(row);
     }
     root.replaceChildren();
     for (const [key,items] of buckets) if (items.length)

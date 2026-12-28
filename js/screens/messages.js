@@ -129,11 +129,12 @@ export async function pickRecipient(item) {
 }
 
 export async function remindBenefit(card,profile,toast,afterMark) {
+  const stage=careStage(card);
+  if (!stage || stage.startsWith("expired:")) return toast("Quyền lợi không còn hiệu lực.",true);
   const {body,preview,fail,dialog}=composer("Nhắc khách");
   try {
     const customer=profile ?? await getCustomer(card.customerId);
     if (!customer) throw Error("Không tìm thấy khách");
-    const stage=careStage(card);
     const {value}=await loadAssistant();
     for (const template of value.business.filter(t=>careIds.includes(t.id))) {
       const button=btn(template.name,"btn-secondary btn-block",async()=>{

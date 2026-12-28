@@ -53,7 +53,8 @@ server.listen(0, "127.0.0.1", async () => {
     await click("Chi tiêu");
     async function checkTyping() {
       const amount = page.locator(".wallet-entry [data-money]");
-      await amount.focus();
+      await page.locator(".money-pad").waitFor();
+      assert.ok(await amount.evaluate(n=>n===document.activeElement));
       await page.evaluate(() => {
         Object.defineProperty(visualViewport,"height",{configurable:true,value:innerHeight-280});
         visualViewport.dispatchEvent(new Event("resize"));
@@ -64,6 +65,7 @@ server.listen(0, "127.0.0.1", async () => {
         return [rect(".wallet-entry select").top, rect(".action-dock").bottom,
           document.documentElement.scrollHeight];
       });
+      assert.ok(await page.locator(".money-pad").isHidden());
       const before = await geometry();
       for (const digit of "6000000") {
         await page.keyboard.press(digit);
@@ -119,13 +121,22 @@ server.listen(0, "127.0.0.1", async () => {
     assert(await page.locator("header .brand").isVisible());
     assert(await page.locator(".header-actions").isVisible());
     assert.equal(await page.locator(".wallet-tabs button").count(), 2);
+    assert.equal(await page.locator(".wallet .calendar-day[aria-pressed=true].today").count(),1);
     await page.getByLabel("Kỳ trước").click();
     await click("Dòng tiền");
     assert.match(await page.locator(".fund-hero").innerText(), /10.000.000/);
     await click("Chi tiêu");
     assert.match(await page.locator(".fund-hero").innerText(), /Vượt ngân sách/);
+    const selectedDay = page.locator(".wallet .calendar-day[aria-pressed=true]");
+    assert.equal(await selectedDay.count(),0);
     const firstDay = page.locator(".wallet .calendar-day").first();
     const previousDay = (await firstDay.getAttribute("aria-label")).slice(0,10);
+    await firstDay.click();
+    await firstDay.click();
+    assert.equal(await selectedDay.count(),1);
+    assert.equal(await page.locator(".fund-record").count(),0);
+    await click("Xem cả tháng");
+    assert.equal(await selectedDay.count(),0);
     await firstDay.click();
     await click("Ghi thu");
     assert.equal(await page.getByLabel("Ngày giao dịch",{exact:true}).inputValue(),previousDay.split("-").reverse().join("/"));

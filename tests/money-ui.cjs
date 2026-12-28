@@ -28,10 +28,15 @@ async function run(browser) {
   assert.equal(await amount.getAttribute("inputmode"), "none");
   await amount.focus();
   assert.deepEqual(await state(), ["",0,false]);
-  await amount.click();
+  await page.locator(".money-pad").waitFor();
+  assert.equal(await page.locator(".money-pad").count(),1);
   await page.locator(".money-pad").getByText("2",{exact:true}).click();
   const key = page.locator('.money-pad button:has-text("K")');
-  await key.click(); await key.click();
+  const position = await key.boundingBox();
+  await key.click();
+  assert.equal(await amount.inputValue(),"2.000");
+  assert.deepEqual(await key.boundingBox(),position);
+  await key.click();
   assert.deepEqual(await state(),["2.000.000",9,true]);
   assert.ok(await amount.evaluate(n=>n===document.activeElement));
   const pad=page.locator(".money-pad");
