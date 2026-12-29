@@ -1,7 +1,7 @@
 import { nonSale, receivables, setAgreement } from "./receivables.js";
 import { applyBenefits, validateBenefits } from "./benefits.js";
 import { requestRankState } from "./rank-settings.js";
-import { validateRefundUsage } from "./cards.js";
+import { validateRefundUsage, coverVisit, issuePackage } from "./cards.js";
 import { syncAppointment } from "./appointment-link.js";
 /**
  * HÔM BEAUTY APP
@@ -503,7 +503,7 @@ export function createMaintenanceService(
 
       if (
         !Array.isArray(input.items) ||
-        !input.items.length
+        (!input.items.length && !input.cardId && !input.giftId && !input.grant?.immediate)
       ) {
         fail("Cần ít nhất một dịch vụ");
       }
@@ -617,8 +617,30 @@ export function createMaintenanceService(
       setAgreement(updated, input.agreedAmount === undefined ? record.agreedAmount : input.agreedAmount);
       if (record.agreedAmount || updated.agreedAmount)
         receivables(data.transactions.map(t=>t.id===id ? updated : t));
-      const gifts = applyBenefits(tx,data,updated,input,record);
-      if (gifts?.length) appendGiftLines(items,gifts,updated,data,createFinanceWriter().buildItem);
+      const {buildItem}=createFinanceWriter();
+      if (input.sale || input.cardId) {
+        if (!customerId || (record.customerId && customerId!==record.customerId) ||
+            updated.businessDate!==record.businessDate)
+          fail("Chuyển gói cần giữ nguyên ngày và hồ sơ khách.");
+        if (data.transactions.some(t=>t.debtId===id || t.relatedTransactionId===id))
+          fail("Không thể chuyển loại khi có lịch sử thu nợ hoặc hoàn tiền.");
+      }
+      if (input.sale) {
+        if (record.appointmentId || record.giftId || record.issuedGiftId || input.cardId || input.giftId)
+          fail("Không thể chuyển sang bán gói khi đã liên kết lịch hẹn hoặc quyền lợi.");
+        if (items.length!==1) fail("Chọn một dòng dịch vụ cho gói.");
+        // A sale has one price line. Keep the original quantity in the audit
+        // snapshot and use the validated line total, independently of cash paid.
+        items[0].quantity=1;
+        items[0].unitPrice=items[0].lineTotal;
+        updated.type="card_sale";
+        updated.isVisit=false;
+        issuePackage(tx,data,updated,items[0],{...input.sale,grant:input.grant},audit,buildItem);
+      } else {
+        if (input.cardId) coverVisit(tx,data,updated,items,input,audit);
+        const gifts = applyBenefits(tx,data,updated,input,record);
+        if (gifts?.length) appendGiftLines(items,gifts,updated,data,buildItem);
+      }
       const itemStore =
         tx.objectStore("transactionItems");
 

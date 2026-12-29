@@ -119,6 +119,60 @@ async function exercise() {
   await refund();
   check(!await gift(date),"refund");
   await prepareRestore(await createBackup());
+  {
+    const beforeConversion=await stats();
+    const day="2024-12-13";
+    const invoice=await createIncome({customerId,businessDate:day,items:[{serviceId,unitPrice:500000}],
+      receivedAmount:500000,note:"Giữ nguyên"});
+    const convert={customerId,businessDate:day,items:invoice.items,receivedAmount:500000,
+      expectedUpdatedAt:invoice.transaction.updatedAt,note:invoice.transaction.note,
+      sale:{purchasedSessions:2,immediate:1}};
+    const edit=patch=>m.editIncome(invoice.transaction.id,{...convert,...patch});
+    await reject(edit({sale:{purchasedSessions:2,immediate:3}}));
+    check((await m.getRecord("income",invoice.transaction.id)).transaction.type==="service","rollback");
+    const converted=await edit({});
+    await reject(edit({}));
+    const first=await cards.getCardBySale(invoice.transaction.id);
+    check(converted.transaction.note==="Giữ nguyên" && first.remainingSessions===1 &&
+      first.purchaseDate===day && first.receivedAmount===500000,"keep original sale");
+    const later=await cards.useCard({cardId:first.id,businessDate:"2024-12-29"});
+    const afterConversion=await stats();
+    check(later.transaction.receivedAmount===0 && afterConversion.totalSpent-beforeConversion.totalSpent===500000n &&
+      afterConversion.visitCount-beforeConversion.visitCount===2,"two services, one receipt");
+    const {getAll}=await import("/js/db.js");
+    check((await getAll("cardUsages")).filter(u=>u.cardId===first.id).map(u=>u.businessDate).sort().join()==="2024-12-13,2024-12-29","usage dates");
+    await reject(cards.deleteSale(invoice.transaction.id,first.updatedAt));
+    const grant={...offer,id:createId(),immediate:1};
+    const pack=await cards.sellCard({customerId,serviceId,businessDate:day,purchasedSessions:2,
+      salePrice:250000,receivedAmount:200000,agreedAmount:250000,immediate:1,grant});
+    const extraBill=await createIncome({customerId,businessDate:date,items:[{serviceId}],receivedAmount:40000});
+    const use={customerId,businessDate:date,items:extraBill.items,receivedAmount:40000,
+      expectedUpdatedAt:extraBill.transaction.updatedAt,cardId:pack.card.id,giftId:grant.id,agreedAmount:50000};
+    const mixedEdit=await m.editIncome(extraBill.transaction.id,use);
+    check(mixedEdit.transaction.receivedAmount===40000 && mixedEdit.items.length===3 &&
+      mixedEdit.items[2].giftSession && (await cards.getCard(pack.card.id)).remainingSessions===0,"mixed edit");
+    await reject(m.editIncome(extraBill.transaction.id,use));
+    await m.saveDebt({customerId,businessDate:date,debtId:pack.transaction.id,amount:20000});
+    await reject(cards.editSale(pack.transaction.id,{expectedUpdatedAt:pack.card.updatedAt,receivedAmount:240000}));
+    const owing=await createIncome({customerId,businessDate:day,items:[{serviceId}],
+      receivedAmount:20000,agreedAmount:50000});
+    await m.saveDebt({customerId,businessDate:day,debtId:owing.transaction.id,amount:10000});
+    await reject(m.editIncome(owing.transaction.id,{...convert,items:owing.items,receivedAmount:20000,
+      expectedUpdatedAt:owing.transaction.updatedAt}));
+    const refunded=await createIncome({customerId,businessDate:day,items:[{serviceId}]});
+    await m.saveRefund(refunded.transaction.id,{version:(await m.getRecord("income",refunded.transaction.id)).refunds.version,
+      businessDate:day,receivedAmount:10000});
+    await reject(m.editIncome(refunded.transaction.id,{...convert,items:refunded.items,receivedAmount:50000,
+      expectedUpdatedAt:refunded.transaction.updatedAt}));
+    const oldSale=await cards.sellCard({customerId,serviceId,businessDate:day,purchasedSessions:2,salePrice:200000});
+    const lateOffer={...offer,id:createId(),immediate:2};
+    const patch={expectedUpdatedAt:oldSale.card.updatedAt,grant:lateOffer};
+    await cards.editSale(oldSale.transaction.id,patch);
+    await reject(cards.editSale(oldSale.transaction.id,patch));
+    check((await readBenefits(day)).rows.find(g=>g.id===lateOffer.id).remainingSessions===0,"two immediate gifts");
+    await reject(cards.useCard({cardId:first.id,businessDate:date}));
+    await prepareRestore(await createBackup());
+  }
   await (await prepareRestore(file)).apply();
   check((await gift(date)).remainingSessions===1,"restore");
   check((await perk()).remainingSessions===0,"combo survived restore");
@@ -230,7 +284,7 @@ server.listen(0,"127.0.0.1",async()=>{
     await label("Quyền lợi bổ sung").fill("Keratin ½ ống");
     await label("Số lượt").fill("2");
     await giftPicker.getByLabel("Thời hạn",{exact:true}).selectOption("20");
-    assert.equal(await label("Dùng ngay").count(),0);
+    assert.equal(await label("Dùng ngay").inputValue(),"0");
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=320));
     await click("Lưu gói");
     await giftPicker.waitFor({state:"detached"});
@@ -242,6 +296,74 @@ server.listen(0,"127.0.0.1",async()=>{
     await click("Xác nhận sử dụng");
     await main.locator(".usage-row").filter({hasText:"Keratin ½ ống"}).waitFor();
     assert.equal((await state()).rows.find(g=>g.id===gift.id).remainingSessions,1);
+    const target=await page.evaluate(async()=>{
+      const {createIncome}=await import("/js/services/finance.js");
+      const {getAll}=await import("/js/db.js");
+      const {today}=await import("/js/utils.js");
+      const customerId=(await getAll("customers")).find(c=>c.name==="An TEST").id;
+      const serviceId=(await getAll("services")).find(c=>c.name==="Hấp TEST").id;
+      const sale=await createIncome({customerId,businessDate:today(),note:"Đổi loại TEST",
+        items:[{serviceId,quantity:2,unitPrice:300000}],receivedAmount:500000});
+      return sale.transaction.id;
+    });
+    await page.reload();
+    const bill=main.locator(".daily-record").filter({hasText:"Đổi loại TEST"});
+    await bill.getByText("Chi tiết",{exact:true}).click();
+    await click("Sửa");
+    await label("Chuyển thành bán gói").check();
+    assert.equal(await label("Lượt mua").inputValue(),"2");
+    await label("Lượt gói dùng ngay").fill("1");
+    await giftPicker.locator("summary").click();
+    await label("Mẫu quà").selectOption("keratin");
+    const read=()=>page.evaluate(async id=>(await (await import("/js/db.js")).getAll("transactions"))
+      .find(t=>t.id===id),target);
+    page.once("dialog",dialog=>dialog.dismiss());
+    await click("Lưu thay đổi");
+    assert.equal((await read()).type,"service");
+    assert.equal(await label("Lượt gói dùng ngay").inputValue(),"1");
+    page.once("dialog",dialog=>dialog.accept());
+    await click("Lưu thay đổi");
+    await bill.filter({hasText:"Bán gói"}).waitFor();
+    assert.equal((await read()).type,"card_sale");
+    assert.equal((await read()).receivedAmount,500000);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=320));
+    const converted=await read();
+    assert.equal(converted.subtotal,600000);
+    assert.ok(converted.issuedGiftId);
+    await bill.filter({hasText:"Bán gói"}).getByText("Xem gói",{exact:true}).click();
+    await click("Sửa thông tin gói");
+    assert.equal(await label("Lượt mua").inputValue(),"2");
+    assert.equal(await label("Giá bán (đ)").inputValue(),"600.000");
+    assert.equal(await label("Thực thu (đ)").inputValue(),"500.000");
+    assert.equal(await giftPicker.count(),0);
+    await main.locator(".entry-notes summary").click();
+    await label("Ghi chú").fill("Đã sửa sau chuyển đổi");
+    await click("Lưu thay đổi");
+    await main.locator(".card-detail").getByText("Đã sửa sau chuyển đổi",{exact:true}).waitFor();
+    const edited=await read();
+    assert.equal(edited.issuedGiftId,converted.issuedGiftId);
+    assert.equal(edited.subtotal,600000);
+    assert.equal(edited.receivedAmount,500000);
+    const backup=await page.evaluate(async()=>{
+      const {createBackup}=await import("/js/services/backup.js");
+      const {prepareRestore}=await import("/js/services/restore.js");
+      const {saveCustomer}=await import("/js/services/customers.js");
+      const file=await createBackup();
+      await saveCustomer({name:"Restore probe TEST"});
+      const result=await (await prepareRestore(file)).apply();
+      if (!result.changed) throw Error("Restore did not run");
+      return JSON.parse(await file.text()).data;
+    });
+    await page.reload();
+    const restored=await page.evaluate(async()=>(await import("/js/services/backup.js")).readBackupData());
+    assert.deepEqual(restored,backup);
+    assert.deepEqual(await read(),edited);
+    const line=restored.transactionItems.find(i=>i.transactionId===target && !i.deletedAt);
+    assert.deepEqual([line.quantity,line.unitPrice,line.allocatedRevenue],[1,600000,500000]);
+    const sold=restored.cards.find(c=>c.saleTransactionId===target);
+    assert.equal(sold.purchasedSessions,2);
+    assert.equal(restored.cardUsages.filter(u=>u.cardId===sold.id && !u.deletedAt).length,1);
+    assert.equal((await state()).rows.filter(g=>g.issueId===target).length,1);
     console.log("Gift and package transaction, expiry, refund, appointment and offline restore OK");
   } catch(e) {console.error(e);process.exitCode=1;}
   finally {await browser?.close();server.close();}

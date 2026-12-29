@@ -13,7 +13,7 @@ export function setAgreement(row, value) {
 
 export function validateDebtRow(row) {
   if (row.agreedAmount != null) {
-    requireDebt(row.type === "service" && row.customerId &&
+    requireDebt(["service","card_sale"].includes(row.type) && row.customerId &&
       validateMoney(row.agreedAmount) > row.receivedAmount && row.agreedAmount <= row.subtotal);
   }
   if (row.type !== "collection") requireDebt(row.debtId == null);

@@ -1,6 +1,5 @@
 import { monthGrid } from "./month-grid.js";
-import { grantPicker } from "./benefits.js";
-import { readBenefits } from "../services/benefits.js";
+import { visitBenefits } from "./benefits.js";
 import { dateValue } from "./date-time.js";
 import { loadPersonal, transfers, signed, labels } from "../services/personal.js";
 import { rankStores, requestRankState } from "../services/rank-settings.js";
@@ -955,9 +954,9 @@ export function renderLedgerEditor(
             catalog
           );
 
-      const gift = income && !record.issuedGiftId &&
-        grantPicker(catalog,date,(await readBenefits()).templates,()=>data.items.map(i=>i.groupId));
-      if (gift) form.append(gift.box);
+      const perks=income && await visitBenefits(form,catalog,date,getCustomerId,null,
+        ()=>data.items.map(i=>i.groupId),true,record,collect.quantity);
+      if (perks) form.append(perks.box);
       if (record.issuedGiftId) form.append(el("p","form-hint","Đã tặng · "+record.issuedGiftName));
       form.append(optionalField(
         income ? "Ghi chú lần phục vụ" : "Ghi chú",
@@ -999,7 +998,23 @@ export function renderLedgerEditor(
             if ((inputData.agreedAmount ?? null)!==(record.agreedAmount ?? null) &&
                 !confirm(inputData.agreedAmount ? "Ghi nợ trên hóa đơn này với giá chốt "+formatMoney(inputData.agreedAmount)+"?" :
                 "Bỏ ghi nợ trên hóa đơn này?")) return;
-            if (gift) inputData.grant = gift.read();
+            Object.assign(inputData,perks.read());
+            const {sale,cardId,grant,giftId,receivedAmount,items}=inputData;
+            if (sale || cardId || giftId || grant) {
+              if (!inputData.customerId) throw Error("Chọn hồ sơ khách hàng.");
+              if (sale && items.length!==1)
+                throw Error("Giữ một dòng dịch vụ để bán gói.");
+              const preview=[dateLabel(inputData.businessDate)];
+              if (sale) preview.push("Giá gói "+formatMoney(calculateLineTotal(items[0].quantity,items[0].unitPrice)),
+                "Bán gói "+sale.purchasedSessions+" lượt · Dùng ngay "+sale.immediate+
+                (sale.expiryDate ? " · Hạn "+dateLabel(sale.expiryDate) : ""));
+              if (cardId) preview.push("Dùng 1 lượt · "+perks.packageLabel(),
+                "Các dòng dịch vụ giữ lại được tính riêng.");
+              if (giftId) preview.push("Dùng 1 lượt quà");
+              if (grant) preview.push("Tặng "+grant.name+" · "+grant.purchasedSessions+" lượt · Dùng ngay "+grant.immediate);
+              preview.push("Thực thu "+formatMoney(record.receivedAmount)+" → "+formatMoney(receivedAmount));
+              if (!confirm(preview.join("\n")+"\nLưu thay đổi?")) return;
+            }
           }
 
         } catch (error) {
@@ -1092,12 +1107,6 @@ export function renderLedgerEditor(
     actual.className = "amount-input";
 
     function collectLines() {
-      if (!rows.length) {
-        throw new Error(
-          "Cần ít nhất một dịch vụ"
-        );
-      }
-
       return rows.map(row => ({
         ...row.identity,
 
@@ -1259,12 +1268,14 @@ export function renderLedgerEditor(
     );
 
     const agreement=agreementField(form,actual,record);
-    return () => ({
+    const collect = () => ({
       agreedAmount:agreement.read(),
       items: collectLines(),
 
       receivedAmount: readMoney(actual, "Thực thu")
     });
+    collect.quantity=()=>rows.length===1 ? Number(rows[0].qty.value) : null;
+    return collect;
   }
 
   /* EXPENSE EDITOR */
