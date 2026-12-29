@@ -153,11 +153,66 @@ async function run(browser) {
   assert.equal(await page.locator("html").getAttribute("data-design"),"classic");
   for (const scheme of ["light","dark"]) {
     await mode(scheme);
-    for (const hue of ["dusty-rose", "plum-velvet", "lilac-mist", "champagne", "mocha", "terracotta", "sage-garden", "emerald", "deep-petrol", "ocean-mist", "midnight-navy", "graphite"]) {
-      await page.click('[data-theme-choice="'+hue+'"]');
-      await palette(page,hue,scheme);
+    const choices=page.locator("[data-theme-choice]");
+    assert.equal(await choices.count(),12);
+    for (const choice of await choices.all()) {
+      await choice.evaluate(n=>n.click());
+      const hue=await choice.getAttribute("data-theme-choice");
+      const shades=new Set();
+      for (const tone of ["soft","balanced","deep"]) {
+        await page.locator('button[data-tone="'+tone+'"]').evaluate(n=>n.click());
+        shades.add((await palette(page,hue,scheme)).primary);
+      }
+      assert.equal(shades.size,3);
     }
   }
+  await page.click("[data-cancel]");
+  // Previous automatic colors must survive even if the user changes just the style.
+  await page.evaluate(()=>localStorage.setItem("hombeauty.studio",JSON.stringify({
+    design:"zen",palette:"auto",density:"compact",dateStyle:"weekday",cards:"outline",backdrop:"gradient"
+  })));
+  await page.reload();
+  await page.locator(".month-summary").waitFor();
+  const legacy=()=>page.evaluate(()=>{
+    const root=document.documentElement;
+    const {density,dateStyle,cards,backdrop}=root.dataset;
+    return [getComputedStyle(root).getPropertyValue("--primary").trim(),density,dateStyle,cards,backdrop];
+  });
+  assert.deepEqual(await legacy(),["#385e46","compact","weekday","outline","gradient"]);
+  await settings();
+  await design("midnight");
+  await apply();
+  await page.reload();
+  await page.locator(".month-summary").waitFor();
+  assert.deepEqual(await legacy(),["#385e46","compact","weekday","outline","gradient"]);
+  await settings();
+  await page.click("[data-defaults]");
+  await apply();
+  await page.click(".favorites summary");
+  await design("luxury");
+  await page.click("[data-theme-choice=emerald]");
+  await page.click("button[data-tone=deep]");
+  await page.click(".studio-advanced summary");
+  for (const [key,value] of Object.entries({navigation:"labels",stroke:"bold",face:"serif",material:"glass",size:"large"}))
+    await page.selectOption(".studio [name="+key+"]",value);
+  await page.fill(".favorites input","Vườn TEST");
+  await page.click("[data-save-look]");
+  await layout(page,"Favorite");
+  assert.equal(await page.locator("nav [data-route=personal]").evaluate(n=>getComputedStyle(n,"::after").content),'"Ví"');
+  assert.equal(await page.locator("nav [data-route=personal] svg").evaluate(n=>parseFloat(getComputedStyle(n).strokeWidth)),2.35);
+  await page.click("[data-cancel]");
+  await page.reload();
+  await page.locator(".month-summary").waitFor();
+  await settings();
+  await page.click(".favorites summary");
+  await page.getByRole("button",{name:"Vườn TEST",exact:true}).click();
+  assert.deepEqual(await page.evaluate(()=>{
+    const {design,theme,tone,navigation,stroke,face,material,size}=document.documentElement.dataset;
+    return [design,theme,tone,navigation,stroke,face,material,size];
+  }),["luxury","emerald","deep","labels","bold","serif","glass","large"]);
+  page.once("dialog",d=>d.accept());
+  await page.click('[aria-label="Xóa Vườn TEST"]');
+  assert.equal(await page.locator(".looks button").count(),0);
   await page.click("[data-cancel]");
   const baseline = await snapshot(page);
   await design("midnight");
@@ -183,12 +238,12 @@ async function run(browser) {
       console.log("Checking",id,scheme);
       await mode(scheme);
       await expectMode(scheme,scheme);
-      await page.click("[data-theme-choice=auto]");
-      for (const screen of ["agenda","wallet","ledger"]) {
-        await page.click('[data-screen="'+screen+'"]');
-        assert.equal(await page.locator(".design-preview > ."+({agenda:"appointments",wallet:"personal",ledger:"ledger"})[screen]).count(),1);
+      assert.equal(await page.locator(".design-preview .today-net").count(),1);
+      assert.equal(await page.locator("[data-screen]").count(),0);
+      if (process.env.DESIGN_SHOTS && scheme==="light" && id==="classic") {
+        await page.evaluate(()=>scrollTo(0,0));
+        await page.screenshot({path:process.env.DESIGN_SHOTS+"/studio.png"});
       }
-      if (process.env.DESIGN_SHOTS && scheme==="light" && id==="classic") await page.screenshot({path:process.env.DESIGN_SHOTS+"/studio.png"});
       await palette(page,id,scheme);
       await layout(page,id+" studio "+scheme);
       geometry.add(await page.locator(".design-preview .today-net").evaluate(n=>{
@@ -215,7 +270,7 @@ async function run(browser) {
   await apply();
   await expectMode("light","light");
   assert.deepEqual(await snapshot(page),baseline);
-  console.log("Five distinct designs, both modes, three previews, cancel/reset, reduced motion, device-only persistence OK");
+  console.log("Five distinct designs, both modes, one live preview, cancel/reset, reduced motion, device-only persistence OK");
   // Hold a real write transaction open while Apply waits for the settings store.
   await design("zen");
   await page.click("[data-theme-choice=pink]");
@@ -325,7 +380,7 @@ async function run(browser) {
     await page.click("header [data-route=more]");
     await page.click('main [data-route="settings"]');
   }
-  console.log("12 palettes, minimum contrast", minimum, "8 widths OK");
+  console.log("12 hues × 3 tones × 2 modes, minimum contrast", minimum, "8 widths OK");
 
   await choose("lavender");
   const before = await snapshot(page);

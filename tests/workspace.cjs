@@ -435,7 +435,7 @@ async function run(browser) {
   await page.mouse.wheel(0, -90);
   await page.waitForFunction(() => scrollY < 440);
   await setSize(sizes[3]);
-  const settings = async () => { await page.click("header [data-route=more]"); await page.click("main [data-route=settings]"); await page.click(".studio-advanced summary"); };
+  const settings = async () => { await page.click("header [data-route=more]"); await page.click("main [data-route=settings]"); await page.click(".studio-brand summary"); };
   await settings();
   const baseline = await snapshot(page);
   const name = "TEST <img src=x>" + "Đ".repeat(64);
