@@ -35,7 +35,7 @@ async function installed(page, url) {
   await page.goto(url + "index.html");
   await page.locator("main .month-summary").waitFor();
   assert.equal(await page.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
-    "0.9.23-dev");
+    "0.9.24-dev");
   assert.equal(await page.evaluate(() => Array.from(document.styleSheets).filter(s => s.cssRules.length).length),
     files.filter(file => file.endsWith(".css")).length);
   assert.equal(await page.locator(".bottom-nav svg:visible").count(), 6);
@@ -125,7 +125,7 @@ async function migrate(page, file, original) {
     const { createBackup } = await import("./js/services/backup.js");
     return JSON.parse(await (await createBackup()).text());
   });
-  assert.equal(exported.appVersion, "0.9.23-dev");
+  assert.equal(exported.appVersion, "0.9.24-dev");
   assert.deepEqual(exported.data, data);
   await page.evaluate(async () => {
     const { saveCustomer } = await import("./js/services/customers.js");
@@ -181,14 +181,14 @@ async function fresh(browser, url, oldUrl) {
     assert.equal(await page.evaluate(() => window.sawUpdate), false, "offline reopen advertised an update");
     offerUpdate = true;
     await browser.setOffline(false);
-    await acceptUpdate(window, "0.9.23-dev", page);
+    await acceptUpdate(window, "0.9.24-dev", page);
     await page.locator("#update-banner").waitFor({ state: "hidden" });
     assert.equal(await page.evaluate(() => performance.timeOrigin), otherTabStart);
     console.log("No install prompt, real waiting worker shown, stale prompt cleared without reloading other tab");
     await browser.setOffline(true);
     await window.reload();
     assert.equal(await window.evaluate(async () => (await import("./js/config.js")).CONFIG.APP_VERSION),
-      "0.9.23-dev+test");
+      "0.9.24-dev+test");
     assert.deepEqual(await snapshot(window), migrated);
     await old.reload();
     assert.deepEqual(await snapshot(old), original);
@@ -238,6 +238,7 @@ async function upgrade(browser, url, base, version, previousCache) {
     else if (base === "5148a15") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.18-dev-d3-"));
     else if (base === "3654a29") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.19-dev-d3-"));
     else if (base === "2bd9e2e") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.20-dev-d3-"));
+    else if (base === "2da724a") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.23-dev-d3-"));
     else if (base === "3fa151e") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.22-dev-d3-"));
     else if (base === "32a927a") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.21-dev-d3-"));
     else if (base === "38e1f2d") assert.ok(previousCache.startsWith("hombeauty-app-v0.9.15-dev-d3-"));
@@ -274,7 +275,7 @@ async function upgrade(browser, url, base, version, previousCache) {
     await saveAssistant(value, null);
     localStorage.setItem("hombeauty.assistant.tabs", JSON.stringify({ main: "group", group: "admins", messages: "personal" }));
   });
-  if (["8074864", "f6aebea", "0a9567d", "811a155", "6cda60b", "17b5527", "7cab41e", "5148a15", "3654a29", "2bd9e2e", "32a927a", "3fa151e"].includes(base)) await page.evaluate(async base => {
+  if (["8074864", "f6aebea", "0a9567d", "811a155", "6cda60b", "17b5527", "7cab41e", "5148a15", "3654a29", "2bd9e2e", "32a927a", "3fa151e", "2da724a"].includes(base)) await page.evaluate(async base => {
     const { getCatalog, saveCatalogItem } = await import("./js/services/catalog.js");
     const { createIncome, createExpense } = await import("./js/services/finance.js");
     const { serviceGroups, expenseCategories } = await getCatalog();
@@ -284,7 +285,7 @@ async function upgrade(browser, url, base, version, previousCache) {
     const businessDate = "2026-01-10";
     await createIncome({ businessDate, items: [{ serviceId, quantity: 2 }], receivedAmount: 90000 });
     await createExpense({ businessDate, categoryId: expenseCategories[0].id, amount: 15000 });
-    if (["0a9567d", "811a155", "6cda60b", "17b5527", "7cab41e", "5148a15", "3654a29", "2bd9e2e", "32a927a", "3fa151e"].includes(base)) {
+    if (["0a9567d", "811a155", "6cda60b", "17b5527", "7cab41e", "5148a15", "3654a29", "2bd9e2e", "32a927a", "3fa151e", "2da724a"].includes(base)) {
       const { saveCustomer } = await import("./js/services/customers.js");
       const { cards } = await import("./js/services/cards.js");
       const { id: customerId } = await saveCustomer({ name: "TEST", faceRegistered: true, isKnownCustomer: true, channels: [{ type: "zalo", accountName: "Mây" }] });
@@ -293,7 +294,7 @@ async function upgrade(browser, url, base, version, previousCache) {
       await cards.setLocked(card.saleTransactionId, true, (await cards.getCard(card.id)).updatedAt);
     }
   }, base);
-  if (base === "ecf0c10" || base === "5148a15" || base === "3654a29" || base === "2bd9e2e" || base === "32a927a" || base === "3fa151e") await page.evaluate(async () => {
+  if (base === "ecf0c10" || base === "5148a15" || base === "3654a29" || base === "2bd9e2e" || base === "32a927a" || base === "3fa151e" || base === "2da724a") await page.evaluate(async () => {
     const { loadPersonal, savePersonal } = await import("./js/services/personal.js");
     const { reconcile, cashSource, markIncluded } = await import("./js/services/fund.js");
     const row = await loadPersonal();
@@ -324,19 +325,28 @@ async function upgrade(browser, url, base, version, previousCache) {
   });
   assert.equal(JSON.parse(backup).appVersion, version);
   const studio = { design: "zen", density: "compact", tone: "deep", dateStyle: "weekday" };
-  async function checkAppearance() {
-    const state = await page.evaluate(keys => ({
-      saved: JSON.parse(localStorage.getItem("hombeauty.studio")),
-      mode: localStorage.getItem("hombeauty.displayMode"),
-      active: Object.fromEntries(keys.map(key => [key, document.documentElement.dataset[key]]))
-    }), [...Object.keys(studio), "mode"]);
-    assert.deepEqual(state, { saved: studio, mode: "dark", active: { ...studio, mode: "dark" } });
+  const verifyStudio = ["3fa151e", "2da724a"].includes(base);
+  const mode = base === "2da724a" ? "comfort" : "dark";
+  const preferences = { studio, displayMode: mode };
+  if (mode === "comfort") {
+    Object.assign(studio, { comfort: 73, face: "serif", material: "flat", navigation: "labels" });
+    preferences.identity = { logo: true, name: true, text: "Salon TEST", font: "serif" };
+    preferences.looks = [{ name: "TEST", theme: "olive", mode, styles: studio }];
   }
-  if (base === "3fa151e") {
-    await page.evaluate(settings => {
-      localStorage.setItem("hombeauty.studio", JSON.stringify(settings));
-      localStorage.setItem("hombeauty.displayMode", "dark");
-    }, studio);
+  async function checkAppearance() {
+    const saved = await page.evaluate(keys => Object.fromEntries(keys.map(key =>
+      [key, localStorage.getItem("hombeauty." + key)])), Object.keys(preferences));
+    for (const [key, value] of Object.entries(preferences))
+      assert.equal(saved[key], key === "displayMode" ? value : JSON.stringify(value));
+    const active = await page.evaluate(() => ({ ...document.documentElement.dataset }));
+    for (const [key, value] of Object.entries({ ...studio, mode })) assert.equal(active[key], String(value), key);
+    if (preferences.identity) assert.equal(await page.textContent("header .brand-name"), preferences.identity.text);
+  }
+  if (verifyStudio) {
+    await page.evaluate(values => {
+      for (const [key, value] of Object.entries(values))
+        localStorage.setItem("hombeauty." + key, key === "displayMode" ? value : JSON.stringify(value));
+    }, preferences);
     await page.reload();
     await page.locator(".month-summary").waitFor();
     await checkAppearance();
@@ -347,7 +357,7 @@ async function upgrade(browser, url, base, version, previousCache) {
   await installed(page, url);
   assert.equal(await page.locator("#update-banner").isHidden(), true);
   assert.deepEqual(await snapshot(page), before);
-  if (base === "3fa151e") await checkAppearance();
+  if (verifyStudio) await checkAppearance();
   async function checkMigration() {
     const value = await page.evaluate(async () =>
       (await (await import("./js/services/plans.js")).planState()).row.value);
@@ -388,7 +398,7 @@ async function upgrade(browser, url, base, version, previousCache) {
     (await (await import("./js/services/backup.js")).readBackupData())), JSON.parse(backup).data);
   assert.deepEqual(await page.evaluate(() => window.violations), []);
   if (base === "e90f2df") await checkMigration();
-  if (base === "3fa151e") await checkAppearance();
+  if (verifyStudio) await checkAppearance();
   console.log(previousCache, "→", cache, "controlled update, 16 stores unchanged, offline write and restore OK");
   return page;
 }
@@ -426,6 +436,9 @@ server.listen(0, "127.0.0.1", async () => {
     await context.close();
     context = await chromium.launchPersistentContext("", options);
     await upgrade(context, url, "2bd9e2e", "0.9.20-dev");
+    await context.close();
+    context = await chromium.launchPersistentContext("", options);
+    await upgrade(context, url, "2da724a", "0.9.23-dev");
     await context.close();
     context = await chromium.launchPersistentContext("", options);
     await upgrade(context, url, "3fa151e", "0.9.22-dev");
@@ -517,7 +530,7 @@ server.listen(0, "127.0.0.1", async () => {
       return saveCustomer({ id: c.id, expectedUpdatedAt: c.updatedAt, name: "Lan TEST 2" });
     });
     assert.equal(edited.reminder, "Bạn anh Hưng");
-    console.log("0.9.5.1-dev restored 0.9.23-dev TEST file, retained reminder on name edit");
+    console.log("0.9.5.1-dev restored 0.9.24-dev TEST file, retained reminder on name edit");
     await context.close();
     context = await chromium.launchPersistentContext("", options);
     await upgrade(context, url, "f6aebea", "0.9.1-dev");
