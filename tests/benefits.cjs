@@ -303,7 +303,7 @@ server.listen(0,"127.0.0.1",async()=>{
       const customerId=(await getAll("customers")).find(c=>c.name==="An TEST").id;
       const serviceId=(await getAll("services")).find(c=>c.name==="Hấp TEST").id;
       const sale=await createIncome({customerId,businessDate:today(),note:"Đổi loại TEST",
-        items:[{serviceId,unitPrice:500000}]});
+        items:[{serviceId,quantity:2,unitPrice:300000}],receivedAmount:500000});
       return sale.transaction.id;
     });
     await page.reload();
@@ -311,7 +311,10 @@ server.listen(0,"127.0.0.1",async()=>{
     await bill.getByText("Chi tiết",{exact:true}).click();
     await click("Sửa");
     await label("Chuyển thành bán gói").check();
+    assert.equal(await label("Lượt mua").inputValue(),"2");
     await label("Lượt gói dùng ngay").fill("1");
+    await giftPicker.locator("summary").click();
+    await label("Mẫu quà").selectOption("keratin");
     const read=()=>page.evaluate(async id=>(await (await import("/js/db.js")).getAll("transactions"))
       .find(t=>t.id===id),target);
     page.once("dialog",dialog=>dialog.dismiss());
@@ -324,6 +327,43 @@ server.listen(0,"127.0.0.1",async()=>{
     assert.equal((await read()).type,"card_sale");
     assert.equal((await read()).receivedAmount,500000);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=320));
+    const converted=await read();
+    assert.equal(converted.subtotal,600000);
+    assert.ok(converted.issuedGiftId);
+    await bill.getByText("Xem gói",{exact:true}).click();
+    await click("Sửa thông tin gói");
+    assert.equal(await label("Lượt mua").inputValue(),"2");
+    assert.equal(await label("Giá bán (đ)").inputValue(),"600.000");
+    assert.equal(await label("Thực thu (đ)").inputValue(),"500.000");
+    assert.equal(await giftPicker.count(),0);
+    await main.locator(".entry-notes summary").click();
+    await label("Ghi chú").fill("Đã sửa sau chuyển đổi");
+    await click("Lưu thay đổi");
+    await main.locator(".card-detail").getByText("Đã sửa sau chuyển đổi",{exact:true}).waitFor();
+    const edited=await read();
+    assert.equal(edited.issuedGiftId,converted.issuedGiftId);
+    assert.equal(edited.subtotal,600000);
+    assert.equal(edited.receivedAmount,500000);
+    const backup=await page.evaluate(async()=>{
+      const {createBackup}=await import("/js/services/backup.js");
+      const {prepareRestore}=await import("/js/services/restore.js");
+      const {saveCustomer}=await import("/js/services/customers.js");
+      const file=await createBackup();
+      await saveCustomer({name:"Restore probe TEST"});
+      const result=await (await prepareRestore(file)).apply();
+      if (!result.changed) throw Error("Restore did not run");
+      return JSON.parse(await file.text()).data;
+    });
+    await page.reload();
+    const restored=await page.evaluate(async()=>(await import("/js/services/backup.js")).readBackupData());
+    assert.deepEqual(restored,backup);
+    assert.deepEqual(await read(),edited);
+    const line=restored.transactionItems.find(i=>i.transactionId===target && !i.deletedAt);
+    assert.deepEqual([line.quantity,line.unitPrice,line.allocatedRevenue],[1,600000,500000]);
+    const sold=restored.cards.find(c=>c.saleTransactionId===target);
+    assert.equal(sold.purchasedSessions,2);
+    assert.equal(restored.cardUsages.filter(u=>u.cardId===sold.id && !u.deletedAt).length,1);
+    assert.equal((await state()).rows.filter(g=>g.issueId===target).length,1);
     console.log("Gift and package transaction, expiry, refund, appointment and offline restore OK");
   } catch(e) {console.error(e);process.exitCode=1;}
   finally {await browser?.close();server.close();}

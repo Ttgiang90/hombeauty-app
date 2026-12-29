@@ -955,7 +955,7 @@ export function renderLedgerEditor(
           );
 
       const perks=income && await visitBenefits(form,catalog,date,getCustomerId,null,
-        ()=>data.items.map(i=>i.groupId),true,record);
+        ()=>data.items.map(i=>i.groupId),true,record,collect.quantity);
       if (perks) form.append(perks.box);
       if (record.issuedGiftId) form.append(el("p","form-hint","Đã tặng · "+record.issuedGiftName));
       form.append(optionalField(
@@ -1002,10 +1002,11 @@ export function renderLedgerEditor(
             const {sale,cardId,grant,giftId,receivedAmount,items}=inputData;
             if (sale || cardId || giftId || grant) {
               if (!inputData.customerId) throw Error("Chọn hồ sơ khách hàng.");
-              if (sale && (items.length!==1 || items[0].quantity!==1))
-                throw Error("Giữ một dòng dịch vụ với số lượng 1 để bán gói.");
+              if (sale && items.length!==1)
+                throw Error("Giữ một dòng dịch vụ để bán gói.");
               const preview=[dateLabel(inputData.businessDate)];
-              if (sale) preview.push("Bán gói "+sale.purchasedSessions+" lượt · Dùng ngay "+sale.immediate+
+              if (sale) preview.push("Giá gói "+formatMoney(calculateLineTotal(items[0].quantity,items[0].unitPrice)),
+                "Bán gói "+sale.purchasedSessions+" lượt · Dùng ngay "+sale.immediate+
                 (sale.expiryDate ? " · Hạn "+dateLabel(sale.expiryDate) : ""));
               if (cardId) preview.push("Dùng 1 lượt · "+perks.packageLabel(),
                 "Các dòng dịch vụ giữ lại được tính riêng.");
@@ -1267,12 +1268,14 @@ export function renderLedgerEditor(
     );
 
     const agreement=agreementField(form,actual,record);
-    return () => ({
+    const collect = () => ({
       agreedAmount:agreement.read(),
       items: collectLines(),
 
       receivedAmount: readMoney(actual, "Thực thu")
     });
+    collect.quantity=()=>rows.length===1 ? Number(rows[0].qty.value) : null;
+    return collect;
   }
 
   /* EXPENSE EDITOR */

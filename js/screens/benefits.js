@@ -160,7 +160,7 @@ export function giftSelect(state,date,customer,planned) {
   return {box,update,read:()=>select.value ? {giftId:select.value,giftRevision:current()?.updatedAt} : {}};
 }
 
-export async function visitBenefits(form,catalog,date,customer,planned,groups,includePackage=false,record=null) {
+export async function visitBenefits(form,catalog,date,customer,planned,groups,includePackage=false,record=null,quantity=null) {
   const state=await readBenefits();
   const gifts=giftSelect(state,date,customer,planned);
   const picker=grantPicker(catalog,date,state.templates,groups);
@@ -177,11 +177,17 @@ export async function visitBenefits(form,catalog,date,customer,planned,groups,in
   const bought=number(2,1), immediate=number(0), term=duration(date);
   if (sale) {
     const fields=el("div","gift-fields");
-    fields.append(el("small","form-hint","Giữ một dòng dịch vụ, số lượng 1. Đơn giá là giá cả gói."),
+    fields.append(el("small","form-hint","Giữ một dòng dịch vụ. Tổng giá của dòng này là giá cả gói."),
       field("Lượt mua",bought),field("Lượt gói dùng ngay",immediate),term.box);
     box.prepend(sale.wrap);
+    let customCount=false;
+    bought.addEventListener("input",()=>{ customCount=true; });
     sale.control.onchange=()=>{
-      if (sale.control.checked) sale.wrap.after(fields);
+      if (sale.control.checked) {
+        const count=quantity?.();
+        if (!customCount) bought.value=Number.isSafeInteger(count) && count>1 ? count : 2;
+        sale.wrap.after(fields);
+      }
       else fields.remove();
       packages.hidden=sale.control.checked || packageList.length===1;
       gifts.box.hidden=sale.control.checked || gifts.box.querySelector("select").length===1;

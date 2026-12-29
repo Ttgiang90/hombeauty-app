@@ -629,7 +629,7 @@ function saleForm(root, toast, initialId, onSaved, id, initialDate) {
     const date = input("date", card?.purchaseDate ?? initialDate ?? today());
     date.required = true;
     const term = duration(date);
-    const gift = !card?.issuedGiftName && grantPicker(catalog,date,(await readBenefits()).templates,()=>[service?.groupId]);
+    const gift = card?.issuedGiftName ? null : grantPicker(catalog,date,(await readBenefits()).templates,()=>[service?.groupId]);
     const immediate=numeric(0);
     const limited = input("checkbox");
     const toggle = el("label", "expiry-toggle");

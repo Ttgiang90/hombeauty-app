@@ -628,8 +628,11 @@ export function createMaintenanceService(
       if (input.sale) {
         if (record.appointmentId || record.giftId || record.issuedGiftId || input.cardId || input.giftId)
           fail("Không thể chuyển sang bán gói khi đã liên kết lịch hẹn hoặc quyền lợi.");
-        if (items.length!==1 || items[0].quantity!==1)
-          fail("Chọn một dòng dịch vụ cho gói, số lượng 1. Nhập số lượt mua riêng.");
+        if (items.length!==1) fail("Chọn một dòng dịch vụ cho gói.");
+        // A sale has one price line. Keep the original quantity in the audit
+        // snapshot and use the validated line total, independently of cash paid.
+        items[0].quantity=1;
+        items[0].unitPrice=items[0].lineTotal;
         updated.type="card_sale";
         updated.isVisit=false;
         issuePackage(tx,data,updated,items[0],{...input.sale,grant:input.grant},audit,buildItem);
