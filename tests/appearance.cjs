@@ -407,7 +407,7 @@ async function run(browser) {
     await page.click("header [data-route=more]");
     await page.click('main [data-route="settings"]');
   }
-  console.log("12 hues × 3 tones × 2 modes, minimum contrast", minimum, "8 widths OK");
+  console.log("12 hues × 3 tones × 3 modes, minimum contrast", minimum, "8 widths OK");
 
   await choose("lavender");
   const before = await snapshot(page);

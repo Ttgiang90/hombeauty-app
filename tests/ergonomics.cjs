@@ -49,7 +49,7 @@ async function run(page) {
     await page.mouse.click(box.x + 22, box.y + 22);
   };
   const row = text => main.locator(".daily-record").filter({ hasText: text });
-  const actions = text => row(text).locator("button").allInnerTexts();
+  const actions = text => row(text).locator(".record-actions button").allInnerTexts();
   const remove = text => row(text).getByText("Xóa", { exact: true });
   const accept = () => page.once("dialog", d => d.accept());
   const counts = expected => main.locator(".daily-counts").filter({ hasText: expected }).waitFor();
@@ -77,6 +77,8 @@ async function run(page) {
   assert.match(await main.locator(".today-net").innerText(), /620\.000/);
   assert.equal(await main.locator(".ledger-kpi strong").innerText(), "62,0%");
   assert.deepEqual(await actions("Khách lẻ"), ["Chi tiết", "Xóa"]);
+  assert.equal(await row("Khách lẻ").locator(".quick-profile").count(),0);
+  assert.equal(await row("Da nhạy").getByRole("button",{name:"Xem hồ sơ khách hàng"}).count(),1);
   assert.deepEqual(await actions("Da nhạy"), ["Chi tiết"]);
   assert.deepEqual(await actions("Hoàn tiền"), ["Chi tiết", "Xóa"]);
   assert.deepEqual(await actions("Khăn mặt"), ["Chi tiết", "Xóa"]);
@@ -193,6 +195,8 @@ async function run(page) {
   await remove("Hoàn tiền").click();
   await counts("4 thu · 0 hoàn · 0 chi");
   assert.equal(await main.locator(".ledger-kpi strong").innerText(), "67,0%");
+  assert.equal(await row("Khách lẻ").locator(".quick-profile").count(),0);
+  assert.equal(await row("Da nhạy").getByRole("button",{name:"Xem hồ sơ khách hàng"}).count(),1);
   assert.deepEqual(await actions("Da nhạy"), ["Chi tiết", "Xóa"]);
   const deleted = (await snapshot(page)).transactions.find(t => t.type === "refund");
   assert.ok(deleted.deletedAt && deleted.relatedTransactionId);
