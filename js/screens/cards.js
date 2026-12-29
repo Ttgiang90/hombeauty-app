@@ -2,7 +2,7 @@ import { dateValue } from "./date-time.js";
 import { grantPicker, visitBenefits, duration, extendControl, giftDetail, giftEditor } from "./benefits.js";
 import { deadlineLabel, daysLeft, expiring, readBenefits } from "../services/benefits.js";
 import { cardPreview, remindBenefit } from "./messages.js";
-import { editableCustomer, appendReminder } from "./customer-editor.js";
+import { editableCustomer, profileButton, appendReminder } from "./customer-editor.js";
 import { icon, actionDock, lightAction, withFaceMark } from "../icons.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges } from "../money.js";
 import { maintenance } from "../services/finance-maintenance.js";
@@ -144,7 +144,13 @@ export function renderCardList(root, navigate, customer = null, keyword = "", st
         if (words.every(word => text.includes(word))) {
           counts[key]++;
           if (!customer && key !== status) continue;
-          list.append(cardRow(card, name, profile, id => card.name ? giftPage("detail",id) : navigate("card-detail", { id, origin: origin() })));
+          const item=cardRow(card, name, profile, id => card.name ? giftPage("detail",id) : navigate("card-detail", { id, origin: origin() }));
+          if (customer || !profile) list.append(item);
+          else {
+            const result=el("div","customer-result");
+            result.append(item,profileButton(profile.id));
+            list.append(result);
+          }
         }
       }
       for (const tab of tabs.children) {

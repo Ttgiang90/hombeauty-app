@@ -57,6 +57,7 @@ const state = {
 
 let leaveGuard = null;
 let wallet;
+let quick;
 window.addEventListener("beforeunload", event => {
   if (wallet?.guard.dirty() || (state.route === "assistant" && leaveGuard?.dirty?.())) {
     event.preventDefault();
@@ -181,7 +182,7 @@ function updateConnection() {
 const bindings = new WeakMap();
 const contextBar = document.getElementById("context-bar");
 function syncContext() {
-  const anchor = (wallet?.host ?? main).querySelector("[data-workspace-title]");
+  const anchor = (quick?.host ?? wallet?.host ?? main).querySelector("[data-workspace-title]");
   if (!anchor) {
     if (contextBar.firstChild) contextBar.replaceChildren();
     return;
@@ -228,7 +229,7 @@ function updateHeader() {
       <button type="button" data-quick-finance="expense">${icon("expense")}Ghi chi</button>`;
   }
 
-  actions.hidden = Boolean(wallet) || state.route !== "calendar";
+  actions.hidden = Boolean(wallet || quick) || state.route !== "calendar";
 }
 
 /* NAVIGATION */
@@ -236,7 +237,7 @@ function updateHeader() {
 function canLeave() {
   // The quick customer editor is a modal alongside the parent form.
   if (document.querySelector("dialog[open], .ledger[inert]") || state.savingTheme) return false;
-  return (!wallet || wallet.guard()) && (!leaveGuard || leaveGuard());
+  return (!quick || quick.guard()) && (!wallet || wallet.guard()) && (!leaveGuard || leaveGuard());
 }
 
 let currentOptions;
@@ -247,6 +248,38 @@ const administration = ["more", "settings", "backup", "restore", "csv", "trash",
   "service-catalog", "expense-catalog"];
 
 // Preserve the live origin, including unsaved controls, guards and nested scroll.
+function previewCustomer(trigger) {
+  if (quick || wallet || state.savingTheme || trigger.closest("[inert]") || document.querySelector("dialog[open]")) return;
+  stopRestoring?.();
+  const host=document.createElement("main");
+  host.className="main-content customer-preview";
+  quick={host,trigger,depth:workspaceDepth(),scroll:window.scrollY};
+  main.hidden=true;
+  main.after(host);
+  quick.guard=renderCustomerScreen(host,toast,id=>navigate("income",{
+    initialCustomerId:id,returnRoute:"customers",onBack:()=>openProfile(id)
+  }),trigger.dataset.profile,navigate,false,false,false,null,closePreview);
+  quick.observer=new MutationObserver(()=>syncHistory());
+  quick.observer.observe(host.firstElementChild,{childList:true,subtree:true});
+  updateHeader();
+  syncHistory();
+  window.scrollTo(0,0);
+}
+
+function closePreview() {
+  if (!quick || !quick.guard()) return false;
+  const {host,trigger,scroll,observer}=quick;
+  observer.disconnect();
+  quick=null;
+  host.remove();
+  main.hidden=false;
+  updateHeader();
+  syncHistory();
+  trigger.focus({preventScroll:true});
+  window.scrollTo(0,scroll);
+  return true;
+}
+
 function openWallet(fromReports = false) {
   if (state.savingTheme || document.querySelector("dialog[open], [inert]")) return;
   stopRestoring?.();
@@ -277,6 +310,7 @@ function closeWallet() {
 }
 
 function navigate(route, options = null) {
+  if (quick && !closePreview()) return;
   if (route === "cashflow" && !wallet) return openWallet(true);
   if (route === "personal" && !wallet?.fromReports) return wallet ? undefined : openWallet();
   if (route === "personal") return closeWallet() && openWallet();
@@ -503,6 +537,8 @@ const styles = {
 };
 const studioKey = "hombeauty.studio";
 function applyStyles(values) {
+  const level=values?.comfort;
+  document.documentElement.dataset.comfort=Number.isInteger(level) && level>=0 && level<=100 ? level : 50;
   for (const [key,[, ...options]] of Object.entries(styles)) {
     // A previous automatic palette belongs to the design saved at upgrade time.
     const requested=values?.[key] ?? (key==="legacyDesign" ? values?.design : null);
@@ -525,7 +561,20 @@ function mountStudio() {
   const modeKey="hombeauty.displayMode";
   const mode=value=>document.dispatchEvent(new CustomEvent("preview-mode",{detail:value}));
   let savedMode=root.dataset.preference;
-  const values=()=>Object.fromEntries(Object.keys(styles).map(key=>[key,root.dataset[key]]));
+  const comfort=main.querySelector("#comfort");
+  const values=()=>({...Object.fromEntries(Object.keys(styles).map(key=>[key,root.dataset[key]])),
+    comfort:Number(root.dataset.comfort)});
+  function syncComfort() {
+    comfort.parentElement.hidden=root.dataset.preference!=="comfort";
+    comfort.value=root.dataset.comfort;
+    comfort.nextElementSibling.value=comfort.value+"%";
+    comfort.setAttribute("aria-valuetext",comfort.value+"%");
+  }
+  comfort.oninput=()=>{
+    root.dataset.comfort=comfort.value;
+    syncComfort();
+    syncBrowserColor();
+  };
   let saved=values();
   function selectedFamily() {
     const {palette,legacyDesign,theme}=root.dataset;
@@ -533,6 +582,7 @@ function mountStudio() {
     return family(palette==="auto" && Object.hasOwn(hint,legacyDesign) ? hint[legacyDesign] : theme);
   }
   function sync() {
+    syncComfort();
     for (const [key,control] of controls) control.value=root.dataset[key];
     for (const button of main.querySelectorAll("[data-design-choice]"))
       button.setAttribute("aria-pressed",String(button.dataset.designChoice===root.dataset.design));
@@ -566,7 +616,7 @@ function mountStudio() {
     controls.set(key,control);
   }
   for (const button of main.querySelectorAll("[data-mode-choice]"))
-    button.onclick=()=>mode(button.dataset.modeChoice);
+    button.onclick=()=>{ mode(button.dataset.modeChoice); syncComfort(); };
   function tint(theme,tone) {
     root.dataset.palette="fixed";
     root.dataset.theme=theme;
@@ -685,8 +735,13 @@ function renderSettings() {
           <h3>Chế độ hiển thị</h3>
           <div class="mode-picker" role="group" aria-label="Chế độ hiển thị">
             <button data-mode-choice="light">Sáng</button>
+            <button data-mode-choice="comfort">Dịu mắt</button>
             <button data-mode-choice="dark">Tối</button>
-            <button data-mode-choice="system">Theo hệ thống</button>
+            <button data-mode-choice="system">Hệ thống</button>
+          </div>
+          <div class="comfort-level" hidden>
+            <input id="comfort" aria-label="Độ dịu mắt" type="range" min="0" max="100" value="50">
+            <output for="comfort">50%</output>
           </div>
         </section>
         <details class="studio-advanced">
@@ -934,6 +989,7 @@ function workspaceDepth() {
 }
 
 function screenDepth() {
+  if (quick) return quick.depth+1+Number(!!quick.host.querySelector("form"));
   if (wallet) return wallet.depth + (wallet.guard.depth ?? 1);
   if (state.route === "assistant") return leaveGuard?.depth ?? 0;
   if (state.route === "reports" || healthRoutes.includes(state.route)) return (resume?.depth ?? 0) + 1;
@@ -1013,6 +1069,8 @@ function bindEvents() {
         return;
       }
 
+      if (button.dataset.profile) return previewCustomer(button);
+
       /* Quick entry from calendar */
 
       if (
@@ -1035,7 +1093,7 @@ function bindEvents() {
       }
 
       /* Standard navigation */
-      if (button.closest(".bottom-nav") && button.dataset.route === "calendar" && state.route === "calendar" && !wallet) {
+      if (button.closest(".bottom-nav") && button.dataset.route === "calendar" && state.route === "calendar" && !wallet && !quick) {
         if (canLeave()) restoreScroll(window.scrollY, render());
         return;
       }
@@ -1096,7 +1154,7 @@ function bindEvents() {
   // The business day can change while a standalone PWA is in the background.
   function checkDay() {
     if (document.hidden || document.getElementById("header-date").dateTime === today()) return;
-    if (!wallet && state.route === "calendar") render();
+    if (!wallet && !quick && state.route === "calendar") render();
     else updateHeader();
   }
   document.addEventListener("visibilitychange", checkDay);

@@ -6,7 +6,7 @@ import { maintenance } from "../services/finance-maintenance.js";
 import { nonSale, receivables } from "../services/receivables.js";
 import { dateValue } from "./date-time.js";
 import { customerSearch, dayField } from "./finance.js";
-import { customerFields, appendReminder } from "./customer-editor.js";
+import { profileButton, customerFields, appendReminder } from "./customer-editor.js";
 import { compactMoney } from "../money.js";
 import { noteView } from "./finance.js";
 import { actionDock, icon, lightAction, withFaceMark, ranks, rankLabel } from "../icons.js";
@@ -150,7 +150,7 @@ function profileHistory(history, open) {
 
 /* CUSTOMER WORKSPACE */
 
-let listState;
+let directoryState;
 
 export function renderCustomerScreen(
   main,
@@ -158,16 +158,18 @@ export function renderCustomerScreen(
   onIncome,
   initialCustomerId,
   navigate,
-  cardsTab, resumeList, editing, paymentId
+  cardsTab, resumeList, editing, paymentId, closePreview
 ) {
   const root = el("section", "screen");
 
   main.replaceChildren(root);
 
+  let listState=closePreview ? null : directoryState;
   if ((!initialCustomerId && !resumeList) || !listState) listState = {
     scroll: 0, expanded: false,
     filters: { keyword: "", rank: "", withCards: false, channel: "", sortBy: "recent" }
   };
+  if (!closePreview) directoryState=listState;
   const { filters } = listState;
 
   let dirty = false;
@@ -430,7 +432,9 @@ export function renderCustomerScreen(
             info.append(el("div", "list-item-description", balance));
           }
 
-          row.append(el("span", "list-item-arrow", "›"));
+          const mark=el("span","list-item-arrow");
+          mark.innerHTML=icon("profile");
+          row.append(mark);
 
           row.addEventListener(
             "click",
@@ -502,7 +506,7 @@ export function renderCustomerScreen(
     root.append(
       heading(
         "Hồ sơ khách hàng",
-        showList
+        closePreview ?? showList
       )
     );
 
@@ -698,6 +702,7 @@ export function renderCustomerScreen(
     if (!source) form.prepend(el("small","form-hint","Không làm tăng thực thu hoặc lượt phục vụ."));
     if (old) form.append(button("Xóa","btn-text",()=>submit(true)));
     root.append(heading((old?"Sửa ":"")+title,back),form);
+    if (!closePreview) form.prepend(profileButton(customerId));
     form.oninput=form.onchange=()=>{dirty=true;};
     form.onsubmit=e=>{e.preventDefault(); submit(false);};
     async function submit(remove) {

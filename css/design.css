@@ -277,3 +277,8 @@
 .wallet-ledger .wallet-period { border-block:1px solid var(--border); }
 .wallet-ledger .fund-sums { padding:6px 12px; }
 .personal .wallet-scope .btn { font-size:13px; padding:0 8px; background:transparent; border:0; }
+
+.studio-sections .mode-picker:has([data-mode-choice]) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.comfort-level { display:flex; align-items:center; gap:10px; padding-inline:6px; }
+.comfort-level input { min-width:0; height:44px; padding:0; accent-color:var(--primary); }
+.comfort-level output { flex:none; min-width:4ch; text-align:right; color:var(--primary); font-variant-numeric:tabular-nums; }

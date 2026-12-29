@@ -78,6 +78,15 @@ export function customerFields(parent, record, keyword = "") {
 
 // Update only the profile portion of the local directory row. Visit statistics,
 // rank and repeat-service hints belong to the surrounding screen.
+export function profileButton(id) {
+  const button=el("button","icon-button quick-profile");
+  button.type="button";
+  button.dataset.profile=id;
+  button.setAttribute("aria-label","Xem hồ sơ khách hàng");
+  button.innerHTML=icon("profile");
+  return button;
+}
+
 export function editableCustomer(row, { heading = false, prefix = "", onSaved, onMissing } = {}) {
   const box = el("div", "serving-customer");
   function render() {
@@ -91,7 +100,7 @@ export function editableCustomer(row, { heading = false, prefix = "", onSaved, o
     if (row.deletedAt) return;
     const edit = lightAction("", "edit", () => openCustomerEditor({
       id: row.id,
-      onMissing: () => { edit.remove(); onMissing?.(); },
+      onMissing: () => { actions.remove(); onMissing?.(); },
       onSaved(saved) {
         Object.assign(row, saved);
         render();
@@ -100,7 +109,9 @@ export function editableCustomer(row, { heading = false, prefix = "", onSaved, o
     }));
     edit.classList.add("edit-customer");
     edit.setAttribute("aria-label", editLabel);
-    title.insertBefore(edit, title.querySelector(".rank-tag"));
+    const actions=el("span","customer-links");
+    actions.append(profileButton(row.id),edit);
+    title.insertBefore(actions, title.querySelector(".rank-tag"));
   }
   render();
   return box;

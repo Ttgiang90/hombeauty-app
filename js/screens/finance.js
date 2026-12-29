@@ -1,7 +1,7 @@
 import { dateValue, dateTimeField } from "./date-time.js";
 import { visitBenefits } from "./benefits.js";
 import { el, btn, input, field, optionalField } from "./form-fields.js";
-import { openCustomerEditor, editableCustomer, appendReminder, contactText } from "./customer-editor.js";
+import { openCustomerEditor, editableCustomer, profileButton, appendReminder, contactText } from "./customer-editor.js";
 import { actionDock, icon, withFaceMark, lightAction } from "../icons.js";
 import { cards } from "../services/cards.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges, compactMoney } from "../money.js";
@@ -172,15 +172,11 @@ export function buildCustomerPicker(
       ));
     }
 
-    button.append(
-      avatar,
-      info,
-      el("span", "list-item-arrow", "›")
-    );
-
+    button.append(avatar,info);
     button.addEventListener("click", action);
-
-    return button;
+    const result=el("div","customer-result");
+    result.append(button,profileButton(row.id));
+    return result;
   }
 
   function choose(id) {

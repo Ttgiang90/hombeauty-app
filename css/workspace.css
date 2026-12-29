@@ -965,3 +965,12 @@ dialog:is(.message-dialog,.quick-customer,.dt-picker)::backdrop { background:var
 dialog .rank-heading[tabindex]:focus,dialog.message-dialog section[tabindex]:focus { outline:none; }
 
 .wallet-scope .btn { flex:none; padding-inline:12px; margin:0; }
+
+.customer-links { display:inline-flex; vertical-align:middle; align-items:center; }
+.quick-profile.icon-button { width:44px; height:44px; flex:none; padding:0; color:var(--primary); background:transparent; vertical-align:middle; }
+.quick-profile .icon { width:19px; height:19px; }
+.customer-result { display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:center; }
+.customer-result > :first-child { min-width:0; width:100%; overflow-wrap:anywhere; }
+.list .customer-result + .customer-result { border-top:1px solid var(--border); }
+.appointment-customer:has(.quick-profile) > .appointment-open { flex:1 1 0; min-width:0; }
+.customer-preview .quick-profile { display:none; }

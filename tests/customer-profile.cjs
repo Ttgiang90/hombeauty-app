@@ -58,6 +58,11 @@ async function run(browser) {
   assert.match(await main.innerText(), /TEST An/);
   await main.locator(".entry-notes summary").click();
   await main.locator("textarea").fill("Chưa lưu");
+  await main.locator(".quick-profile").first().click();
+  await page.locator(".customer-preview .profile-history").waitFor();
+  await page.click("header [data-workspace-back]");
+  await page.locator(".customer-preview").waitFor({state:"detached"});
+  assert.equal(await main.locator("textarea").inputValue(), "Chưa lưu");
   page.once("dialog", d => d.dismiss());
   await page.click("header [data-workspace-back]");
   assert.equal(await main.locator("textarea").inputValue(), "Chưa lưu");
@@ -68,6 +73,14 @@ async function run(browser) {
 
   await click("Ghi thu");
   await click("Đổi khách");
+  const search=main.getByLabel("Tìm khách hàng",{exact:true});
+  await search.fill("Bình");
+  await main.locator(".customer-result").filter({hasText:"TEST Bình"}).locator(".quick-profile").click();
+  await page.locator(".customer-preview .profile-history").waitFor();
+  assert.match(await page.locator(".customer-preview").innerText(), /TEST Bình/);
+  await page.goBack();
+  await page.locator(".customer-preview").waitFor({state:"detached"});
+  assert.equal(await search.inputValue(),"Bình");
   await click("TEST Bình");
   await main.getByLabel("Tìm dịch vụ").click();
   await main.locator("button.list-item").getByText("Gội TEST", { exact:true }).click();
