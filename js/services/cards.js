@@ -1,3 +1,4 @@
+import { setAgreement, receivables } from "./receivables.js";
 import { totalSessions, calculateCardSummary, applyBenefits, validateBenefits } from "./benefits.js";
 export { calculateCardSummary };
 import { rankStores, requestRankState } from "./rank-settings.js";
@@ -146,6 +147,85 @@ function readSale(data, card) {
   return { sale, original };
 }
 
+// A converted invoice keeps its ID and cash receipt. A first session on a
+// sale is a separate zero-cash visit, committed under the same IDB lock.
+export function coverVisit(tx,data,record,items,input,audit) {
+  const card=data.cards.find(c=>c.id===input.cardId);
+  const day=record.businessDate;
+  if (!card || card.deletedAt || card.customerId!==record.customerId ||
+      (input.expectedCardUpdatedAt && input.expectedCardUpdatedAt!==card.updatedAt) ||
+      day<card.purchaseDate || calculateCardSummary(card,data.cardUsages,day).effectiveStatus!=="active")
+    throw new ValidationError("Gói không khả dụng cho khách hoặc ngày đã chọn.");
+  const {original}=readSale(data,card);
+  const count=validateQuantity(input.sessionsUsed ?? 1,"Lượt sử dụng");
+  const stamp=record.updatedAt;
+  const usage={id:createId(),transactionId:record.id,cardId:card.id,businessDate:day,
+    sessionsUsed:count,note:record.note,serviceId:original.serviceId,variantId:original.variantId,
+    serviceNameSnapshot:original.serviceNameSnapshot,variantNameSnapshot:original.variantNameSnapshot,
+    createdAt:stamp,updatedAt:stamp,deletedAt:null};
+  calculateCardSummary(card,[...data.cardUsages,usage],day);
+  record.cardId=card.id;
+  record.cardUsageId=usage.id;
+  items.unshift({...original,id:createId(),transactionId:record.id,cardUsageId:usage.id,
+    quantity:count,unitPrice:0,lineTotal:0,allocatedRevenue:0,createdAt:stamp,updatedAt:stamp,deletedAt:null});
+  items.forEach((item,index)=>{item.position=index;});
+  validateUsageSet(record,usage,items);
+  tx.objectStore("cardUsages").add(usage);
+  audit(tx,"cardUsage",usage.id,"create",null,usage);
+}
+
+export function issuePackage(tx,data,sale,item,input,audit,buildItem) {
+  const {purchasedSessions,bonusSessions=0,expiryDate=null,immediate=0,grant}=input;
+  const {customerId,businessDate,updatedAt,note}=sale;
+  validateId(customerId,"Khách hàng");
+  const count=validateQuantity(immediate,"Lượt dùng ngay",true);
+  if (count>totalSessions(purchasedSessions,bonusSessions) ||
+      (expiryDate!==null && validateDate(expiryDate)<businessDate))
+    throw new ValidationError("Kiểm tra số lượt và hạn gói.");
+  const card={id:createId(),saleTransactionId:sale.id,customerId,note,
+    createdAt:updatedAt,updatedAt,purchasedSessions,bonusSessions,openingUsedSessions:0,
+    purchaseDate:businessDate,expiryDate,isTransferred:false,status:"active",
+    groupId:item.groupId,serviceId:item.serviceId,variantId:item.variantId,
+    serviceNameSnapshot:item.serviceNameSnapshot,variantNameSnapshot:item.variantNameSnapshot};
+  tx.objectStore("cards").add(card);
+  audit(tx,"card",card.id,"create",null,card);
+  saleBenefits(tx,data,sale,item,card,count,grant,audit,buildItem);
+  return card;
+}
+
+function saleBenefits(tx,data,sale,item,card,count,grant,audit,buildItem) {
+  const {customerId,businessDate,updatedAt,note}=sale;
+  const gifts=grant?.immediate ?? 0;
+  if (grant) {
+    if (sale.issuedGiftId) throw new ValidationError("Hóa đơn đã phát hành quà.");
+    validateQuantity(gifts,"Lượt quà dùng ngay",true);
+    applyBenefits(tx,data,sale,{grant:{...grant,immediate:0}});
+  }
+  if (count || gifts) {
+    const visit={id:createId(),type:"service",isVisit:true,customerId,businessDate,note,
+      appointmentId:null,relatedTransactionId:null,subtotal:0,receivedAmount:0,
+      createdAt:updatedAt,updatedAt,deletedAt:null};
+    const rows=[];
+    const projected={...data,cards:[...data.cards.filter(c=>c.id!==card.id),card],
+      transactionItems:[...data.transactionItems.filter(i=>i.transactionId!==sale.id),item],
+      transactions:[...data.transactions.filter(t=>t.id!==sale.id),sale]};
+    if (count) coverVisit(tx,projected,visit,rows,{cardId:card.id,sessionsUsed:count},audit);
+    if (gifts) {
+      visit.giftId=grant.id;
+      visit.giftName=grant.name;
+      visit.giftSessions=gifts;
+      const lines=rows.length ? rows : [item];
+      appendGiftLines(lines,[grant],visit,data,buildItem);
+      if (lines!==rows) rows.push({...lines[1],position:0});
+      projected.transactions.push(visit);
+      validateBenefits(projected);
+    }
+    tx.objectStore("transactions").add(visit);
+    for (const row of rows) tx.objectStore("transactionItems").add(row);
+    audit(tx,"transaction",visit.id,"create",null,{transaction:visit,items:rows});
+  }
+}
+
 export function createCardService(databaseProvider = openDB) {
   const { atomic, audit, buildItem } = createFinanceWriter(databaseProvider);
 
@@ -200,6 +280,12 @@ export function createCardService(databaseProvider = openDB) {
         const timestamp = old ? new Date(Math.max(Date.now(), Date.parse(old.updatedAt) + 1)).toISOString() : now();
         const transactionId = old?.id ?? operationKey(input);
         function persist(transaction, items, usage) {
+          if (!toggling) {
+            setAgreement(transaction,input.agreedAmount===undefined ? old?.agreedAmount : input.agreedAmount);
+            if (old?.giftSessions) transaction.giftSessions=old.giftSessions;
+          }
+          if (transaction.agreedAmount || old?.agreedAmount)
+            receivables(data.transactions.filter(t=>t.id!==transaction.id).concat(transaction));
           const gifts = applyBenefits(tx,data,transaction,input,old);
           if (gifts?.length) appendGiftLines(items,gifts,transaction,data,buildItem);
           if (action==="edit") {
@@ -312,7 +398,9 @@ export function createCardService(databaseProvider = openDB) {
 
     return atomic(
       ["customers", "serviceGroups", "services", "serviceVariants",
-        ...(input.grant ? ["settings","transactions","cards"] : [])],
+        ...(input.immediate || input.grant?.immediate ?
+          ["settings","transactions","cards","cardUsages","transactionItems","appointments"] :
+          input.grant ? ["settings","transactions","cards"] : [])],
       ["cards", "transactions", "transactionItems"],
       (tx, catalog) => {
         validateCustomerLink(customerId, catalog.customers);
@@ -331,25 +419,12 @@ export function createCardService(databaseProvider = openDB) {
           businessDate, subtotal: salePrice, receivedAmount,
           appointmentId: null, relatedTransactionId: null, deletedAt: null
         };
-        const card = {
-          ...common, id: createId(), saleTransactionId: transactionId,
-          groupId: item.groupId, serviceId: item.serviceId, variantId: item.variantId,
-          serviceNameSnapshot: item.serviceNameSnapshot,
-          variantNameSnapshot: item.variantNameSnapshot,
-          purchasedSessions, bonusSessions, openingUsedSessions,
-          purchaseDate: businessDate, expiryDate, isTransferred: false, status: "active"
-        };
-
-        if (input.grant) {
-          if (input.grant.immediate) throw new ValidationError("Ghi lượt dùng khi phục vụ khách.");
-          applyBenefits(tx,catalog,transaction,{grant:input.grant});
-        }
-        tx.objectStore("cards").add(card);
+        setAgreement(transaction,input.agreedAmount);
+        const card=issuePackage(tx,catalog,transaction,item,input,audit,buildItem);
         tx.objectStore("transactions").add(transaction);
         tx.objectStore("transactionItems").add(item);
         const sale = { transaction, items: [item] };
         audit(tx, "transaction", transactionId, "create", null, sale);
-        audit(tx, "card", card.id, "create", null, card);
         return { card, ...sale };
       }
     );
@@ -431,6 +506,9 @@ export function createCardService(databaseProvider = openDB) {
         Object.assign(card, state);
         const transaction = { ...sale, ...state, customerId: card.customerId, note: card.note,
           businessDate: card.purchaseDate, subtotal: price, receivedAmount };
+        setAgreement(transaction,input.agreedAmount===undefined ? sale.agreedAmount : input.agreedAmount);
+        if (transaction.agreedAmount || sale.agreedAmount)
+          receivables(data.transactions.map(t=>t.id===sale.id ? transaction : t));
         if (sale.issuedGiftId) applyBenefits(tx,data,transaction,{},sale);
         else if (editing && !receivedAmount && sale.receivedAmount) {
           validateBenefits({...data,transactions:data.transactions.map(t=>t.id===saleId ? transaction : t)});
@@ -460,6 +538,12 @@ export function createCardService(databaseProvider = openDB) {
             }
           }
           tx.objectStore("transactionItems").put(item);
+        }
+        if (editing && (input.grant || input.immediate)) {
+          const count=validateQuantity(input.immediate ?? 0,"Lượt gói dùng ngay",true);
+          if (card.customerId!==old.customerId || card.purchaseDate!==old.purchaseDate ||
+              (count && usages.length)) throw new ValidationError("Giữ ngày, khách và lịch sử sử dụng gói.");
+          saleBenefits(tx,data,transaction,item,card,count,input.grant,audit,buildItem);
         }
         tx.objectStore("cards").put(card);
         tx.objectStore("transactions").put(transaction);
@@ -567,6 +651,11 @@ export function createCardService(databaseProvider = openDB) {
               card.ownerUpdatedAt = owner.result.updatedAt;
             }
             card.salePrice = validateMoney(transaction.subtotal, "Giá bán", true);
+            card.agreedAmount=transaction.agreedAmount;
+            card.issuedGiftName=transaction.issuedGiftName;
+            card.hasUsageHistory=Boolean(byCard.get(card.id)?.length);
+            if (history && card.agreedAmount) card.collected=history.result.reduce((n,t)=>
+              !t.deletedAt && t.debtId===transaction.id ? n+t.receivedAmount : n,0);
             card.receivedAmount = validateMoney(transaction.receivedAmount, "Thực thu", true);
             card.hasActiveUsage = card.usedSessions > 0;
             card.usages = (byCard.get(card.id) || []).filter(row => !row.deletedAt);

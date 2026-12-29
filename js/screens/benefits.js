@@ -43,7 +43,7 @@ export function duration(date,initial=null) {
   return {box,days,expiry};
 }
 
-function offerFields(catalog,date,old={},editing=false,sale=false) {
+function offerFields(catalog,date,old={},editing=false) {
   const box=el("div","gift-fields");
   const name=input("text",old.name);
   const service=choice([["","Chọn dịch vụ"],...catalog.services.map(s=>[s.id,s.name])],old.serviceId);
@@ -59,7 +59,7 @@ function offerFields(catalog,date,old={},editing=false,sale=false) {
   extra.control.onchange=update;
   update();
   const count=number(old.purchasedSessions ?? 1,1);
-  const immediate=number(sale ? 0 : old.immediate ?? 0);
+  const immediate=number(old.immediate ?? 0);
   const limit=duration(date,old.days);
   const conditions=input("text",old.conditions);
   const note=input("text",old.note);
@@ -68,8 +68,7 @@ function offerFields(catalog,date,old={},editing=false,sale=false) {
   const warn=number(old.warnDays ?? 3);
   const pair=el("div","profile-actions");
   pair.append(field("Số lượt",count));
-  if (!sale) pair.append(field("Dùng ngay",immediate));
-  else pair.append(el("small","form-hint","Dùng lượt khi phục vụ khách."));
+  pair.append(field("Dùng ngay",immediate));
   box.append(field("Tên quà",name),extra.wrap,serviceField,benefitField,pair);
   if (!editing) box.append(limit.box);
   else immediate.disabled=service.disabled=extra.control.disabled=benefit.disabled=true;
@@ -93,7 +92,7 @@ function offerFields(catalog,date,old={},editing=false,sale=false) {
   return {box,read};
 }
 
-export function grantPicker(catalog,date,templates,groups=()=>[],sale=false) {
+export function grantPicker(catalog,date,templates,groups=()=>[]) {
   const box=el("details","gift-fields gift-picker");
   const title=el("summary","form-label","Thêm quà tặng");
   const ozone = catalog.services.find(s=>/ozone/i.test(s.name));
@@ -108,7 +107,7 @@ export function grantPicker(catalog,date,templates,groups=()=>[],sale=false) {
   select.onchange=()=>{
     fields?.box.remove();
     const template=[...templates,...ideas].find(t=>t.id===select.value);
-    fields=select.value ? offerFields(catalog,date,template,false,sale) : null;
+    fields=select.value ? offerFields(catalog,date,template) : null;
     title.textContent=fields ? "Tặng · "+(template?.name ?? "Tùy chỉnh") : "Thêm quà tặng";
     if (template?.id==="ozone") fields.box.append(el("small","form-hint",
       "Gợi ý chăm sóc sau 7–14 ngày · Mặc định 10 ngày, có thể chỉnh trong phần nhắc khách."));
@@ -161,7 +160,7 @@ export function giftSelect(state,date,customer,planned) {
   return {box,update,read:()=>select.value ? {giftId:select.value,giftRevision:current()?.updatedAt} : {}};
 }
 
-export async function visitBenefits(form,catalog,date,customer,planned,groups,includePackage=false) {
+export async function visitBenefits(form,catalog,date,customer,planned,groups,includePackage=false,record=null) {
   const state=await readBenefits();
   const gifts=giftSelect(state,date,customer,planned);
   const picker=grantPicker(catalog,date,state.templates,groups);
@@ -170,10 +169,28 @@ export async function visitBenefits(form,catalog,date,customer,planned,groups,in
   const packages=field("Gói dùng cùng hóa đơn",packageList);
   packages.hidden=true;
   const box=el("div","gift-fields");
-  box.append(packages,gifts.box,picker.box);
+  box.append(packages);
+  if (!record?.giftId) box.append(gifts.box);
+  if (!record?.issuedGiftId) box.append(picker.box);
+  const sale=record && includePackage && !record.appointmentId && !record.issuedGiftId && !record.giftId
+    ? checkField("Chuyển thành bán gói",false) : null;
+  const bought=number(2,1), immediate=number(0), term=duration(date);
+  if (sale) {
+    const fields=el("div","gift-fields");
+    fields.append(el("small","form-hint","Giữ một dòng dịch vụ, số lượng 1. Đơn giá là giá cả gói."),
+      field("Lượt mua",bought),field("Lượt gói dùng ngay",immediate),term.box);
+    box.prepend(sale.wrap);
+    sale.control.onchange=()=>{
+      if (sale.control.checked) sale.wrap.after(fields);
+      else fields.remove();
+      packages.hidden=sale.control.checked || packageList.length===1;
+      gifts.box.hidden=sale.control.checked || gifts.box.querySelector("select").length===1;
+    };
+  }
   let active=[],owner,request=0,loading=false;
   async function update() {
     gifts.update();
+    if (sale?.control.checked) gifts.box.hidden=true;
     if (!includePackage) return;
     const token=++request;
     const chosen=owner===customer() ? packageList.value : "";
@@ -186,7 +203,7 @@ export async function visitBenefits(form,catalog,date,customer,planned,groups,in
       packageList.add(new Option("Gói không khả dụng · Chọn lại",chosen));
       packageList.value=chosen;
     }
-    packages.hidden=!chosen;
+    packages.hidden=sale?.control.checked || !chosen;
     if (!loading) return;
     try {
       const rows=await cards.listCustomerCards(owner,dateValue(date));
@@ -196,9 +213,9 @@ export async function visitBenefits(form,catalog,date,customer,planned,groups,in
       for (const c of active) packageList.add(new Option(c.serviceNameSnapshot+" · Còn "+c.remainingSessions+" lượt",c.id));
       if (chosen && !active.some(c=>c.id===chosen)) packageList.add(new Option("Gói không khả dụng · Chọn lại",chosen));
       packageList.value=chosen;
-      packages.hidden=packageList.length===1;
+      packages.hidden=sale?.control.checked || packageList.length===1;
     } catch {
-      if (token===request) packages.hidden=!chosen;
+      if (token===request) packages.hidden=sale?.control.checked || !chosen;
     } finally {
       if (token===request) loading=packageList.disabled=false;
     }
@@ -206,7 +223,9 @@ export async function visitBenefits(form,catalog,date,customer,planned,groups,in
   form.addEventListener("change",e=>{ if (e.target===form) update(); });
   date.addEventListener("input",update);
   await update();
-  return {box,read:()=>{
+  return {box,packageLabel:()=>packageList.selectedOptions[0]?.text,read:()=>{
+    if (sale?.control.checked) return {sale:{purchasedSessions:Number(bought.value),
+      immediate:Number(immediate.value),expiryDate:term.expiry()},grant:picker.read()};
     if (loading && packageList.value) throw Error("Đang kiểm tra gói. Vui lòng thử lại.");
     const card=active.find(c=>c.id===packageList.value);
     if (packageList.value && !card) throw Error("Chọn lại gói");

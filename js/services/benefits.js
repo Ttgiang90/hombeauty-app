@@ -94,7 +94,7 @@ export function giftRows(data,day=today(),includeVoid=false) {
     const history = uses.get(gift.id) ?? [];
     if (voided && history.length) fail("Quà đã được sử dụng. Cần hoàn tác lượt dùng trước khi thu hồi quà.");
     if (voided && !includeVoid) continue;
-    const usages = history.map(row=>({cardId:gift.id,businessDate:row.businessDate,transactionId:row.id,sessionsUsed:1}));
+    const usages = history.map(row=>({cardId:gift.id,businessDate:row.businessDate,transactionId:row.id,sessionsUsed:row.giftSessions ?? 1}));
     if (gift.immediate) usages.push({cardId:gift.id,businessDate:gift.purchaseDate,transactionId:gift.issueId,sessionsUsed:gift.immediate});
     for (const u of usages) if (u.businessDate < gift.purchaseDate || (gift.expiryDate && u.businessDate > gift.expiryDate))
       fail("Ngày dùng quà ngoài thời hạn.");
@@ -127,6 +127,10 @@ export function validateBenefits(data) {
     }
   }
   for (const t of data.transactions) {
+    if (t.giftSessions!=null) {
+      validateQuantity(t.giftSessions);
+      if (!t.giftId) fail("Thiếu quà đã dùng.");
+    }
     if (!t.giftId && !t.issuedGiftId) continue;
     const g = byId.get(t.giftId);
     const issued = byId.get(t.issuedGiftId);
@@ -134,6 +138,9 @@ export function validateBenefits(data) {
         (t.giftId && (t.type!=="service" || !g || g.customerId!==t.customerId || g.issueId===t.id)) ||
         (t.issuedGiftId && issued?.issueId!==t.id)) fail("Kiểm tra liên kết quà và khách hàng.");
     if (!t.deletedAt && !t.receivedAmount && (g?.extra || (issued?.immediate && issued.extra))) {
+      const issuer = txs.get(g?.issueId);
+      if (g?.extra && !issued?.immediate && issuer?.type==="card_sale" && issuer.receivedAmount &&
+          !issuer.deletedAt && t.businessDate===issuer.businessDate && t.giftSessions) continue;
       const sale = sales.get(t.cardId);
       if (!t.cardUsageId || !sale?.receivedAmount || sale.deletedAt || sale.customerId!==t.customerId)
         fail("Quyền lợi bổ sung cần dịch vụ có phí hoặc gói đã trả trước.");
@@ -167,7 +174,8 @@ export function applyBenefits(tx,data,record,input={},previous=null) {
   for (const key of ["giftId","issuedGiftId","giftName","issuedGiftName"]) {
     if (previous?.[key]) record[key] = previous[key];
   }
-  if (!previous && input.giftId) record.giftId = validateId(input.giftId);
+  const redeem=input.giftId && !previous?.giftId && !record.deletedAt;
+  if (redeem) record.giftId = validateId(input.giftId);
   if (!record.giftId && !input.grant && !record.issuedGiftId) return;
   if (!record.customerId) fail("Chọn hồ sơ khách để dùng quà");
   const value = benefits(data);
@@ -179,19 +187,21 @@ export function applyBenefits(tx,data,record,input={},previous=null) {
     record.issuedGiftName = input.grant.name;
     record.issuedGiftId = grant(value,input.grant,record.customerId,record.businessDate,record.id).id;
     persist(tx,data,value);
+    data.settings=[...data.settings.filter(s=>s.key!==benefitKey),{key:benefitKey,value}];
   }
-  if (record.giftId && !previous) record.giftName = value.gifts.find(g=>g.id===record.giftId)?.name;
+  if (redeem) record.giftName = value.gifts.find(g=>g.id===record.giftId)?.name;
   if (record.issuedGiftId && previous && record.businessDate!==previous.businessDate)
     fail("Không thể đổi ngày phát hành quà đã liên kết.");
   const projected = {...data,settings:[{key:benefitKey,value}],
     transactions:data.transactions.filter(t=>t.id!==record.id).concat(record)};
-  if (record.giftId && !record.deletedAt && (!previous || previous.deletedAt)) {
+  if (record.giftId && !record.deletedAt && (redeem || previous?.deletedAt)) {
     const g = giftRows(data,record.businessDate).find(g=>g.id===record.giftId);
     if (!g || g.effectiveStatus!=="active" || g.purchaseDate>record.businessDate ||
         (input.giftRevision && input.giftRevision!==g.updatedAt)) fail("Quà không còn khả dụng hoặc đã thay đổi.");
   }
   validateBenefits(projected);
-  if (adding && previous) return input.grant.immediate ? [input.grant] : [];
+  if (previous && (adding || redeem)) return value.gifts.filter(g=>
+    (redeem && g.id===record.giftId) || (adding && g.id===record.issuedGiftId && g.immediate));
   if (!previous) return value.gifts.filter(g=>g.id===record.giftId ||
     (g.id===record.issuedGiftId && g.immediate));
 

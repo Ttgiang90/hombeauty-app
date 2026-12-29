@@ -313,7 +313,7 @@ export function createFinanceWriter(
 export function appendGiftLines(items, gifts, record, catalog, buildItem) {
   const base = items.find(i=>i.cardUsageId || i.allocatedRevenue>0);
   for (const gift of gifts ?? []) {
-    const quantity = gift.id===record.giftId ? 1 : gift.immediate;
+    const quantity = gift.id===record.giftId ? (record.giftSessions ?? 1) : gift.immediate;
     let line;
     if (gift.extra) {
       if (!base) fail("Chọn dịch vụ có phí hoặc gói đã trả trước.");

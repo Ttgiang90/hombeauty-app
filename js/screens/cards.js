@@ -12,7 +12,7 @@ import { getActiveCatalog } from "../services/catalog.js";
 import { today, formatDate, formatMoney, normalizeText } from "../utils.js";
 import { validateDate } from "../validation.js";
 import {
-  el, btn, field, input, dayField, optionalField, noteView, numeric, quantityCounter, integer, plannedChoices, buildCustomerPicker, buildServicePicker
+  agreementField, el, btn, field, input, dayField, optionalField, noteView, numeric, quantityCounter, integer, plannedChoices, buildCustomerPicker, buildServicePicker
 } from "./finance.js";
 
 import { copyText } from "./copy.js";
@@ -406,12 +406,11 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
       if (event.target.matches("[data-money]")) refresh();
       else if (event.target.type !== "search") change();
     };
-    const perks = !edit && await visitBenefits(form,catalog,date,()=>card.customerId,
-      appointment?.plannedGiftId,()=>[card.groupId,...rows.map(r=>r.choice.groupId)]);
+    const perks = await visitBenefits(form,catalog,date,()=>card.customerId,
+      appointment?.plannedGiftId,()=>[card.groupId,...rows.map(r=>r.choice.groupId)],false,record);
     form.append(field("Thực thu (đ)", actual));
-    if (perks) form.append(perks.box);
-    const lateGift = edit && !record.issuedGiftId && grantPicker(catalog,date,(await readBenefits()).templates,()=>[card.groupId]);
-    if (lateGift) form.append(lateGift.box);
+    const agreement=agreementField(form,actual,record);
+    form.append(perks.box);
     if (edit && record.issuedGiftId) form.append(el("p","form-hint","Đã tặng · "+record.issuedGiftName));
     form.append(actionDock(save));
     refresh();
@@ -447,8 +446,13 @@ function usageForm(root, toast, id, onSaved, transactionId, appointment, ownerId
             payload.expectedAppointmentUpdatedAt = appointment.updatedAt;
             payload.customerId = ownerId;
           }
-          if (edit) await cards.editUsage(transactionId, { ...payload, grant:lateGift.read?.(), expectedUpdatedAt: record.updatedAt });
-          else await cards.useCard({...payload,...perks.read()});
+          payload.agreedAmount=agreement.read();
+          Object.assign(payload,perks.read());
+          if (edit && (payload.giftId || payload.grant || (payload.agreedAmount ?? null)!==(record.agreedAmount ?? null)) &&
+              !confirm("Dùng "+payload.sessionsUsed+" lượt gói"+(payload.giftId ? " và 1 lượt quà" : "")+
+                (payload.grant ? "\nTặng "+payload.grant.name : "")+"\nThực thu "+formatMoney(payload.receivedAmount)+" · Lưu thay đổi?")) return;
+          if (edit) await cards.editUsage(transactionId, { ...payload, expectedUpdatedAt: record.updatedAt });
+          else await cards.useCard(payload);
         }
         dirty = false;
         markMoneyClean(root);
@@ -502,6 +506,9 @@ function showDetail(root, options, navigate, toast, origin) {
       line.append(el("span", "text-secondary", label), el("strong", "", value));
       box.append(line);
     }
+    if (card.issuedGiftName) box.append(el("p","form-hint","Đã tặng · "+card.issuedGiftName));
+    if (card.agreedAmount) box.append(el("p","form-hint","Giá chốt "+formatMoney(card.agreedAmount)+
+      " · Còn nợ "+formatMoney(card.agreedAmount-card.receivedAmount-(card.collected ?? 0))));
     if (card.expiryDate) box.append(extendControl(card,()=>navigate("card-detail",options),toast));
     if (card.effectiveStatus==="active") box.append(btn("Nhắc khách","btn-text",()=>remindBenefit(card,card.owner,toast)));
     if (card.note) box.append(noteView(card.note));
@@ -622,7 +629,8 @@ function saleForm(root, toast, initialId, onSaved, id, initialDate) {
     const date = input("date", card?.purchaseDate ?? initialDate ?? today());
     date.required = true;
     const term = duration(date);
-    const gift = !id && grantPicker(catalog,date,(await readBenefits()).templates,()=>[service?.groupId],true);
+    const gift = !card?.issuedGiftName && grantPicker(catalog,date,(await readBenefits()).templates,()=>[service?.groupId]);
+    const immediate=numeric(0);
     const limited = input("checkbox");
     const toggle = el("label", "expiry-toggle");
     toggle.append(limited, el("span", "", "Có ngày hết hạn"));
@@ -649,12 +657,17 @@ function saleForm(root, toast, initialId, onSaved, id, initialDate) {
     form.append(
       pair(sessions("Lượt mua", bought, 1), sessions("Lượt tặng", bonus, 0)), total,
       pair(field("Giá bán (đ)", price), field("Thực thu (đ)", actual)),
-      dayField("Ngày bán", date), ...(id ? [toggle,deadline] : [term.box,gift.box]), optionalField("Ghi chú", note), actionDock(save)
+      dayField("Ngày bán", date), ...(id ? [toggle,deadline] : [term.box])
     );
+    if (!card?.hasUsageHistory) form.append(field("Lượt gói dùng ngay",immediate));
+    const agreement=agreementField(form,actual,card);
+    form.append(gift ? gift.box : el("p","form-hint","Đã tặng · "+card.issuedGiftName),
+      optionalField("Ghi chú",note),actionDock(save));
     let auto = true;
     actual.oninput = () => { auto = false; };
     price.oninput = () => {
       if (auto) setMoney(actual, price.validity.valid ? readMoney(price, "Giá bán") : null);
+      agreement.update();
     };
     bought.oninput = bonus.oninput = () => {
       const sum = Number(bought.value) + Number(bonus.value);
@@ -691,13 +704,21 @@ function saleForm(root, toast, initialId, onSaved, id, initialDate) {
           purchasedSessions: integer(bought.value, "Lượt mua"),
           bonusSessions: integer(bonus.value, "Lượt tặng"),
           salePrice: readMoney(price, "Giá bán"),
+          agreedAmount:agreement.read(),
           receivedAmount: readMoney(actual, "Thực thu"),
           businessDate: dateValue(date), expiryDate: id ? (limited.checked ? dateValue(expiry) : null) : term.expiry(),
           note: note.value
         };
+        payload.immediate=integer(immediate.value,"Lượt gói dùng ngay");
+        payload.grant=gift?.read();
+        if ((payload.immediate || payload.grant?.immediate || (card && (payload.grant ||
+            (payload.agreedAmount ?? null)!==(card.agreedAmount ?? null)))) &&
+            !confirm("Lượt gói dùng ngay: "+payload.immediate+
+              (payload.grant ? "\nTặng "+payload.grant.name+" · Dùng ngay "+payload.grant.immediate : "")+
+              "\nThực thu "+formatMoney(payload.receivedAmount)+" · Lưu gói?")) return;
         saved = card ? await cards.editSale(card.saleTransactionId, {
           ...payload, expectedUpdatedAt: card.updatedAt
-        }) : await cards.sellCard({...payload,grant:gift.read()});
+        }) : await cards.sellCard(payload);
         dirty = false;
         markMoneyClean(root);
       } catch (error) {

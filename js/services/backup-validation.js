@@ -204,6 +204,17 @@ export function validateRecords(data) {
     return original;
   }
 
+  // Only an audited conversion may change a service's original link/type.
+  const conversions = new Map();
+  for (const log of data.auditLogs) {
+    if (log.entityType!=="transaction" || log.action!=="update") continue;
+    const from=log.before?.transaction, to=log.after?.transaction;
+    if (from?.type!=="service" || from.cardId || from.cardUsageId ||
+        !(to?.type==="card_sale" || (to?.type==="service" && to.cardId && to.cardUsageId))) continue;
+    assert(!conversions.has(log.entityId) && from.businessDate===to.businessDate &&
+      (!from.customerId || from.customerId===to.customerId) && to.customerId);
+    conversions.set(log.entityId,to);
+  }
   const revisions = new Map();
   function checkTransactionAudit(snapshot, current, isEditResult) {
     const { transaction:record } = snapshot;
@@ -212,9 +223,12 @@ export function validateRecords(data) {
     validateDate(record.businessDate); money(record.receivedAmount);
     assert(record.customerId === null || typeof record.customerId === "string");
     link("customers", record.customerId, true);
-    for (const key of ["appointmentId", "cardId", "cardUsageId"])
-      assert(equal(record[key], current[key]));
-    assert(record.type === current.type && record.isVisit === (record.type === "service"));
+    const conversion=conversions.get(entityId);
+    const prior=conversion && record.updatedAt<conversion.updatedAt;
+    assert(equal(record.appointmentId,current.appointmentId));
+    for (const key of ["cardId","cardUsageId"])
+      assert(equal(record[key],prior ? null : current[key]));
+    assert(record.type === (prior ? "service" : current.type) && record.isVisit === (record.type === "service"));
     assert(record.createdAt === current.createdAt && record.updatedAt <= current.updatedAt);
     assert(Array.isArray(snapshot.items));
     // Before V0.3.3, createIncome omitted both position and deletedAt on
@@ -386,7 +400,7 @@ export function validateRecords(data) {
     money(row.subtotal);
     const items = lines(row.id);
     const expected = new Map();
-    if (row.giftId) expected.set(row.giftId,1);
+    if (row.giftId) expected.set(row.giftId,row.giftSessions ?? 1);
     const issued = giftIndex.get(row.issuedGiftId);
     if (issued?.immediate) expected.set(issued.id,issued.immediate);
     for (const item of items.filter(i=>i.giftSession)) {
