@@ -1,3 +1,4 @@
+import { profileButton } from "./customer-editor.js";
 import { el,btn } from "./form-fields.js";
 import { getAll } from "../db.js";
 import { cards } from "../services/cards.js";
@@ -49,7 +50,9 @@ export async function refreshCare() {
     for (const {card,owner,stage,done,later,history} of tasks) {
       if (!stage && !history.length) continue;
       const row=el("article","card gift-fields");
-      row.append(el("strong","",owner.name+" · "+(card.name||card.serviceNameSnapshot)),
+      const title=el("strong","",owner.name+" · "+(card.name||card.serviceNameSnapshot));
+      title.append(profileButton(owner.id));
+      row.append(title,
         el("span","text-secondary",card.remainingSessions+" lượt · "+deadlineLabel(card)));
       if (later) row.append(el("small","form-hint","Nhắc lại "+formatDate(later)));
       for (const r of history.reverse()) row.append(el("small","form-hint",

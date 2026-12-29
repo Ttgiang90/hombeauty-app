@@ -5,7 +5,7 @@ import { dateValue } from "./date-time.js";
 import { loadPersonal, transfers, signed, labels } from "../services/personal.js";
 import { rankStores, requestRankState } from "../services/rank-settings.js";
 import { customerRanks } from "../services/ranks.js";
-import { editableCustomer } from "./customer-editor.js";
+import { editableCustomer, profileButton } from "./customer-editor.js";
 import { monthlyKpi } from "../services/reports.js";
 import { percentage } from "../report-format.js";
 import { moneyInput, readMoney, setMoney, markMoneyClean, hasMoneyChanges } from "../money.js";
@@ -408,6 +408,7 @@ function dailyCard({ kind, record, items }, customers) {
     !record.customerId ? "Khách lẻ" : customer?.name ?? "Hồ sơ không khả dụng";
   const name = el("strong", "record-name", title);
   withFaceMark(name, customer);
+  if (customer && !customer.deletedAt) name.append(profileButton(customer.id));
   card.append(name, el("strong", "record-amount " + tone, moneyWithSign(amount)));
   if (kind === "income") {
     const description = record.type === "card_sale" && items.length

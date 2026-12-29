@@ -29,7 +29,7 @@ function blend(seed, gray, strength) {
     Math.round(gray*(1-strength)+parseInt(pair,16)*strength).toString(16).padStart(2,"0")).join("");
 }
 
-// Only brand roles change. The semantic colors and foreground pairs remain in themes.css.
+// Start from the theme palette before adapting contrast for Comfort mode.
 export function renderTone(root) {
   const {tone,theme,mode}=root.dataset;
   const depth=tones.findIndex(([id])=>id===tone);
@@ -49,7 +49,23 @@ export function renderTone(root) {
     text:night ? mix(255,.055) : mix(18,.24),
     "text-secondary":night ? mix(255,.24) : mix(76,.36)
   };
+  // Read the unmodified palette once, including pre-Studio colors. Never
+  // compound a previous slider position or persist derived colors.
+  for (const role of ["income","expense","warning","danger","control-border","income-soft","expense-soft","warning-soft"])
+    root.style.removeProperty("--"+role);
   for (const [role,value] of Object.entries(tokens)) root.style.setProperty("--"+role,value);
+  const level=Number(root.dataset.comfort)/100;
+  if (mode==="comfort" && level>0) {
+    const base=getComputedStyle(root);
+    const shades={};
+    for (const role of ["surface","background","surface-secondary","primary-soft","accent","border",
+        "income-soft","expense-soft","warning-soft","primary","text","text-secondary","income","expense","warning","danger","control-border"]) {
+      const color=base.getPropertyValue("--"+role).trim().slice(1);
+      const fill=role.endsWith("-soft") || ["surface","background","surface-secondary","accent","border"].includes(role);
+      shades[role]=blend(color,fill ? 72 : 0,1-level*(fill ? .35 : .44));
+    }
+    for (const [role,value] of Object.entries(shades)) root.style.setProperty("--"+role,value);
+  }
   for (const swatch of root.querySelectorAll(".hue-choices [data-theme-preview]"))
     swatch.style.setProperty("--primary",ink(family(swatch.dataset.themePreview)[2]));
 }
@@ -111,7 +127,7 @@ export function mountFavorites(panel,read,preview,report) {
   try {
     const rows=JSON.parse(localStorage.getItem(key) ?? "[]");
     if (Array.isArray(rows)) looks=rows.filter(row=>typeof row?.name==="string" && family(row.theme) &&
-      ["light","dark","system"].includes(row.mode) && row.styles);
+      ["light","comfort","dark","system"].includes(row.mode) && row.styles);
     draw();
   } catch { report("Không thể đọc bộ giao diện đã lưu."); }
   panel.querySelector("[data-save-look]").onclick=()=>{

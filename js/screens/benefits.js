@@ -1,3 +1,4 @@
+import { profileButton } from "./customer-editor.js";
 import { dateValue, dateTimeField } from "./date-time.js";
 import { el, btn, input, field, checkField } from "./form-fields.js";
 import { createId, today, formatDate, nextRevision } from "../utils.js";
@@ -302,7 +303,9 @@ export function giftDetail(root,g,profile,options,navigate,toast,remind) {
   if (!g || !profile) throw Error("Không tìm thấy quà");
   const reload=()=>navigate("card-detail",options);
   const box=el("article","card gift-fields");
-  box.append(el("h3","",profile.name),el("strong","",g.name+" · "+g.serviceNameSnapshot),
+  const owner=el("h3","",profile.name);
+  owner.append(profileButton(g.customerId));
+  box.append(owner,el("strong","",g.name+" · "+g.serviceNameSnapshot),
     el("span","text-primary","Còn "+g.remainingSessions+"/"+g.totalSessions+" lượt"),
     el("span","","Tặng "+formatDate(g.purchaseDate)+" · "+deadlineLabel(g)));
   box.append(el("small","text-secondary","Đã dùng "+g.usedSessions+" lượt"));

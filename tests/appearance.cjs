@@ -151,8 +151,35 @@ async function run(browser) {
   const advanced = page.locator(".studio-advanced");
   assert.equal(await advanced.evaluate(n=>n.open),false);
   assert.equal(await page.locator("html").getAttribute("data-design"),"classic");
-  for (const scheme of ["light","dark"]) {
+  const slider=page.locator("#comfort");
+  await mode("comfort");
+  assert.equal(await slider.inputValue(),"50");
+  await slider.fill("74");
+  await apply();
+  await page.reload();
+  await page.locator(".month-summary").waitFor();
+  await settings();
+  assert.equal(await slider.inputValue(),"74");
+  const surface=()=>page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue("--surface"));
+  const softened=await surface();
+  await slider.fill("0");
+  assert.notEqual(await surface(),softened);
+  await page.click("[data-cancel]");
+  assert.equal(await slider.inputValue(),"74");
+  assert.equal(await surface(),softened);
+  await page.click("[data-defaults]");
+  assert.equal(await slider.isVisible(),false);
+  assert.equal(await slider.inputValue(),"50");
+  await apply();
+  for (const scheme of ["light","dark","comfort"]) {
     await mode(scheme);
+    if (scheme==="comfort") {
+      for (const id of ["classic","signature","luxury","zen","midnight"]) {
+        await design(id);
+        await layout(page,id+" comfort");
+      }
+      await slider.fill("100");
+    }
     const choices=page.locator("[data-theme-choice]");
     assert.equal(await choices.count(),12);
     for (const choice of await choices.all()) {
@@ -380,7 +407,7 @@ async function run(browser) {
     await page.click("header [data-route=more]");
     await page.click('main [data-route="settings"]');
   }
-  console.log("12 hues × 3 tones × 2 modes, minimum contrast", minimum, "8 widths OK");
+  console.log("12 hues × 3 tones × 3 modes, minimum contrast", minimum, "8 widths OK");
 
   await choose("lavender");
   const before = await snapshot(page);

@@ -4,7 +4,7 @@
   const key = "hombeauty.displayMode";
   const system = matchMedia("(prefers-color-scheme: dark)");
   const root = document.documentElement;
-  const valid = value => ["light", "dark", "system"].includes(value);
+  const valid = value => ["light","comfort","dark","system"].includes(value);
 
   function apply(value) {
     const preference = valid(value) ? value : "light";

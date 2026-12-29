@@ -2,7 +2,7 @@ import { dateValue, dateTimeField, timeValue } from "./date-time.js";
 import { readBenefits } from "../services/benefits.js";
 import { giftSelect } from "./benefits.js";
 import { getById } from "../db.js";
-import { editableCustomer, appendReminder } from "./customer-editor.js";
+import { editableCustomer, profileButton, appendReminder } from "./customer-editor.js";
 import { appointmentPreview, copyWithFallback } from "./messages.js";
 import { savedAppointmentText } from "../services/assistant.js";
 import { CONFIG } from "../config.js";
@@ -386,6 +386,7 @@ export function renderAppointments(main, route, options, navigate, toast) {
     } else if (customer) owner = editableCustomer(customer, { onSaved });
     const customerLine = el("div", "appointment-customer");
     customerLine.append(owner);
+    if (!onSaved && customer) customerLine.append(profileButton(row.customerId));
     const nodes = [top, customerLine];
     if (row.plannedCardId) {
       const card = packagesById.get(row.plannedCardId);
