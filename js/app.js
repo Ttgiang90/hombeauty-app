@@ -182,7 +182,7 @@ function updateConnection() {
 const bindings = new WeakMap();
 const contextBar = document.getElementById("context-bar");
 function syncContext() {
-  const anchor = (quick?.host ?? wallet?.host ?? main).querySelector("[data-workspace-title]");
+  const anchor = (quick?.layers.at(-1)?.node ?? quick?.host ?? wallet?.host ?? main).querySelector("[data-workspace-title]");
   if (!anchor) {
     if (contextBar.firstChild) contextBar.replaceChildren();
     return;
@@ -253,15 +253,49 @@ function previewCustomer(trigger) {
   stopRestoring?.();
   const host=document.createElement("main");
   host.className="main-content customer-preview";
-  quick={host,trigger,depth:workspaceDepth(),scroll:window.scrollY};
+  quick={host,trigger,layers:[],depth:workspaceDepth(),scroll:window.scrollY};
   main.hidden=true;
   main.after(host);
-  quick.guard=renderCustomerScreen(host,toast,id=>navigate("income",{
+  const profileGuard=renderCustomerScreen(host,toast,id=>navigate("income",{
     initialCustomerId:id,returnRoute:"customers",onBack:()=>openProfile(id)
-  }),trigger.dataset.profile,navigate,false,false,false,null,closePreview);
+  }),trigger.dataset.profile,previewRoute,false,false,false,null,closePreview);
+  quick.guard=()=>quick.layers.at(-1)?.guard() ?? profileGuard();
   quick.observer=new MutationObserver(()=>syncHistory());
-  quick.observer.observe(host.firstElementChild,{childList:true,subtree:true});
+  quick.observer.observe(host,{childList:true,subtree:true});
   updateHeader();
+  syncHistory();
+  window.scrollTo(0,0);
+}
+
+// Each detail keeps its own Back handler. The profile and original draft
+// stay mounted, including the active tab and any independently scrolling list.
+function previewRoute(route, options) {
+  if (!quick) return;
+  const {host,layers}=quick;
+  const current=layers.at(-1);
+  const returning=current && (route==="customers" || options===current.origin);
+  if (!returning && route!=="edit-finance" && route!=="card-detail")
+    return navigate(route,options);
+  if (!quick.guard()) return;
+  const replace=current && route===current.route && options.origin===current.origin;
+  if (returning || replace) {
+    current.node.remove();
+    layers.pop();
+    host.lastElementChild.hidden=false;
+  }
+  if (returning) {
+    syncHistory();
+    window.scrollTo(0,current.scroll);
+    return;
+  }
+  const scroll=replace ? current.scroll : window.scrollY;
+  host.lastElementChild.hidden=true;
+  const node=document.createElement("div");
+  host.append(node);
+  const guard=route==="edit-finance"
+    ? renderLedgerEditor(node,options,toast,()=>previewRoute("customers",options.origin),previewRoute)
+    : renderCardScreen(node,route,options,previewRoute,toast);
+  layers.push({node,guard,route,origin:options.origin,scroll});
   syncHistory();
   window.scrollTo(0,0);
 }
@@ -989,7 +1023,10 @@ function workspaceDepth() {
 }
 
 function screenDepth() {
-  if (quick) return quick.depth+1+Number(!!quick.host.querySelector("form"));
+  if (quick) {
+    const active=quick.layers.at(-1)?.node ?? quick.host;
+    return quick.depth+1+quick.layers.length+Number(!!active.querySelector("form:not(dialog form)"));
+  }
   if (wallet) return wallet.depth + (wallet.guard.depth ?? 1);
   if (state.route === "assistant") return leaveGuard?.depth ?? 0;
   if (state.route === "reports" || healthRoutes.includes(state.route)) return (resume?.depth ?? 0) + 1;
