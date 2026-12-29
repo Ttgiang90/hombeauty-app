@@ -1,91 +1,124 @@
-// Preview examples are view-only. Never open a store or attach business actions.
-import { el } from "./form-fields.js";
-import { line } from "./fund-fields.js";
+import { el, btn } from "./form-fields.js";
 import { summaryItem } from "./ledger.js";
-import { statusPill } from "./appointments.js";
-import { monthGrid } from "./month-grid.js";
 
 export const designs = [
-  ["classic","Classic","lavender"], ["signature","Signature 2.0","lavender"],
-  ["luxury","Quiet Luxury","caramel"], ["zen","Zen Botanical","olive"],
-  ["midnight","Midnight Studio","blue"]
+  ["classic","Classic"], ["signature","Signature 2.0"], ["luxury","Quiet Luxury"],
+  ["zen","Zen Botanical"], ["midnight","Midnight Studio"]
 ];
 
-function week() {
-  const grid = monthGrid("2026-06","2026-06-04","2026-06-02",new Map([
-    ["2026-06-02",{records:[{kind:"income"}], income:450000}],
-    ["2026-06-04",{records:[{kind:"income"}], income:1200000,expense:50000}]
-  ]));
-  for (const [i,cell] of [...grid.querySelectorAll("button")].entries()) {
-    if (i>=7) cell.remove();
-    else {
-      const day=el("span",cell.className);
-      day.append(...cell.childNodes);
-      cell.replaceWith(day);
-    }
-  }
-  return grid;
+// Keep existing IndexedDB identifiers. Aliases select a family without rewriting a saved hue.
+export const hues = [
+  ["lavender","Tím","713ba2",["plum-velvet","lilac-mist"]],
+  ["pink","Hồng khói","a33f65",["dusty-rose"]],
+  ["terracotta","Đỏ đất","a84428"],
+  ["champagne","Champagne","926621"],
+  ["caramel","Mocha","814c37",["mocha"]],
+  ["olive","Olive","606d32",["sage-garden"]],
+  ["emerald","Lục bảo","00734e"],
+  ["teal","Xanh ngọc","027679"],
+  ["deep-petrol","Petrol","075665"],
+  ["blue","Xanh dương","2866a9",["ocean-mist"]],
+  ["midnight-navy","Navy","24356c"],
+  ["graphite","Graphite","454752"]
+];
+export const family = id => hues.find(([key,,,aliases])=>key===id || aliases?.includes(id));
+export const tones = [["soft","Dịu nhẹ"],["balanced","Cân bằng"],["deep","Đậm sâu"]];
+
+function blend(seed, gray, strength) {
+  return "#"+seed.match(/../g).map(pair=>
+    Math.round(gray*(1-strength)+parseInt(pair,16)*strength).toString(16).padStart(2,"0")).join("");
 }
 
-function sample(screen) {
-  if (screen==="agenda") {
-    const agenda=el("div","appointments");
-    for (const [hour,status,name] of [["09:30","completed","Gội chăm sóc"],["14:00","pending","Cắt và tạo kiểu"]]) {
-      const card=el("div","card appointment-row "+status);
-      const top=el("div","screen-heading");
-      const tag=el("span","appointment-status");
-      tag.append(statusPill(status));
-      top.append(el("strong","appointment-time",hour),tag);
-      card.append(top,el("span","",name));
-      agenda.append(card);
-    }
-    return agenda;
-  }
-  if (screen==="wallet") {
-    const wallet=el("div","personal");
-    const hero=el("div","card fund-hero");
-    hero.append(el("h3","","Có thể chi linh hoạt"),el("strong","","2.400.000 ₫"),line("Gợi ý mỗi ngày",120000));
-    wallet.append(hero,week());
-    return wallet;
-  }
-  const box=el("div","month-summary");
-  const hero=el("div","ledger-revenue");
-  hero.append(summaryItem("Doanh thu ròng hôm nay",1200000,"today-net"));
-  const totals=el("div","summary-grid");
-  totals.append(summaryItem("Tổng thu",1650000,"summary-income"),summaryItem("Tổng chi",50000,"summary-expense"),
-    summaryItem("Chênh lệch",1600000,"summary-balance"));
-  box.append(hero,totals);
-  const ledger=el("div","ledger");
-  ledger.append(box,week());
-  return ledger;
+// Only brand roles change. The semantic colors and foreground pairs remain in themes.css.
+export function renderTone(root) {
+  const {tone,theme,mode}=root.dataset;
+  const depth=tones.findIndex(([id])=>id===tone);
+  const seed=family(theme)?.[2];
+  const night=mode==="dark";
+  const mix=(gray,strength)=>depth<0 || !seed ? "" : blend(seed,gray,strength);
+  const ink=color=>depth<0 ? "" : night ? blend(color,255,.22+.09*depth)
+    : blend(color,[104,30,0][depth],[.64,.89,.67][depth]);
+  const primary=seed ? ink(seed) : "";
+  const tokens={
+    primary, accent:night ? primary : mix(255,.16+.032*depth),
+    background:night ? mix(12,.18-.05*depth) : mix(255,.027+.014*depth),
+    surface:night ? mix(24,.21-.045*depth) : mix(255,.012),
+    "surface-secondary":night ? mix(36,.23) : mix(255,.05+.01*depth),
+    "primary-soft":night ? mix(38,.32+.04*depth) : mix(255,.063+.011*depth),
+    border:night ? mix(84,.46) : mix(255,.18+.038*depth),
+    text:night ? mix(255,.055) : mix(18,.24),
+    "text-secondary":night ? mix(255,.24) : mix(76,.36)
+  };
+  for (const [role,value] of Object.entries(tokens)) root.style.setProperty("--"+role,value);
+  for (const swatch of root.querySelectorAll(".hue-choices [data-theme-preview]"))
+    swatch.style.setProperty("--primary",ink(family(swatch.dataset.themePreview)[2]));
 }
 
 export function mountGallery(container,onSelect) {
-  const preview=container.querySelector(".design-preview");
   const choices=container.querySelector(".design-choices");
-  for (const [id,name,hue] of designs) {
-    const button=el("button","design-choice");
+  for (const [id,name] of designs) {
+    const button=el("button","design-choice",name);
     button.type="button";
     button.dataset.designChoice=id;
-    button.setAttribute("aria-label",name);
-    const miniature=el("span","design-sample");
-    miniature.dataset.sample=id;
-    miniature.dataset.themePreview=hue;
-    miniature.setAttribute("aria-hidden","true");
-    const hero=el("span","ledger-revenue");
-    hero.append(summaryItem("Thu hôm nay",1200000,"today-net"));
-    const bars=el("span","sample-bars");
-    for (let i=0;i<7;i++) bars.append(el("i"));
-    miniature.append(hero,bars);
-    button.append(miniature,el("span","design-name",name));
     button.onclick=()=>onSelect(id);
     choices.append(button);
   }
-  function view(screen) {
-    preview.replaceChildren(sample(screen));
-    for (const tab of container.querySelectorAll("[data-screen]"))
-      tab.setAttribute("aria-pressed",String(tab.dataset.screen===screen));
+  const box=el("div","month-summary");
+  const hero=el("div","ledger-revenue");
+  hero.append(summaryItem("Doanh thu minh họa",1200000,"today-net"));
+  const bars=el("span","sample-bars");
+  bars.setAttribute("aria-hidden","true");
+  for (const height of [32,55,43,80,62,100,81]) {
+    const bar=el("i");
+    bar.style.height=height+"%";
+    bars.append(bar);
   }
-  for (const tab of container.querySelectorAll("[data-screen]")) tab.onclick=()=>view(tab.dataset.screen);
-  view("ledger");
+  hero.append(bars);
+  const totals=el("div","summary-grid");
+  totals.append(summaryItem("Tổng thu",1200000,"summary-income"),summaryItem("Tổng chi",50000,"summary-expense"),
+    summaryItem("Chênh lệch",1150000,"summary-balance"));
+  box.append(hero,totals);
+  container.querySelector(".design-preview").append(box);
+}
+
+export function mountFavorites(panel,read,preview,report) {
+  const key="hombeauty.looks";
+  const name=panel.querySelector("input");
+  const list=panel.querySelector(".looks");
+  let looks=[];
+  function draw() {
+    list.replaceChildren();
+    for (const look of looks) {
+      const row=el("div","look-row");
+      const use=btn(look.name,"btn-text",()=>preview(look));
+      const remove=btn("Xóa","btn-text",()=>{
+        if (confirm("Xóa bộ “"+look.name+"”?")) store(looks.filter(item=>item!==look));
+      });
+      remove.setAttribute("aria-label","Xóa "+look.name);
+      row.append(use,remove);
+      list.append(row);
+    }
+  }
+  function store(next) {
+    try {
+      localStorage.setItem(key,JSON.stringify(next));
+      looks=next;
+      name.value="";
+      report("");
+      draw();
+    } catch { report("Không thể lưu bộ giao diện trên thiết bị."); }
+  }
+  try {
+    const rows=JSON.parse(localStorage.getItem(key) ?? "[]");
+    if (Array.isArray(rows)) looks=rows.filter(row=>typeof row?.name==="string" && family(row.theme) &&
+      ["light","dark","system"].includes(row.mode) && row.styles);
+    draw();
+  } catch { report("Không thể đọc bộ giao diện đã lưu."); }
+  panel.querySelector("[data-save-look]").onclick=()=>{
+    const title=name.value.trim();
+    if (!title) return name.focus();
+    const other=looks.filter(item=>item.name!==title);
+    if (other.length<looks.length && !confirm("Thay thế bộ “"+title+"”?")) return;
+    store([{name:title,...read()},...other]);
+  };
 }

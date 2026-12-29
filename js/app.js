@@ -1,4 +1,4 @@
-import { designs, mountGallery } from "./screens/design.js";
+import { designs, hues, tones, family, renderTone, mountGallery, mountFavorites } from "./screens/design.js";
 import { refreshCare } from "./screens/care.js";
 import { renderPersonal } from "./screens/personal.js";
 import { renderAssistant } from "./screens/assistant.js";
@@ -46,27 +46,6 @@ import {
 const main =
   document.getElementById("main-content");
 
-const THEMES = [
-  { id: "olive", name: "Zen Minimal" },
-  { id: "pink", name: "Soft Beauty" },
-  { id: "lavender", name: "Signature" },
-  { id: "blue", name: "Xanh pastel" },
-  { id: "caramel", name: "Quiet Luxury" },
-  { id: "teal", name: "Xanh ngọc" },
-  { id: "dusty-rose", name: "Dusty Rose" },
-  { id: "plum-velvet", name: "Plum Velvet" },
-  { id: "lilac-mist", name: "Lilac Mist" },
-  { id: "champagne", name: "Champagne" },
-  { id: "mocha", name: "Mocha" },
-  { id: "terracotta", name: "Terracotta" },
-  { id: "sage-garden", name: "Sage Garden" },
-  { id: "emerald", name: "Emerald" },
-  { id: "deep-petrol", name: "Deep Petrol" },
-  { id: "ocean-mist", name: "Ocean Mist" },
-  { id: "midnight-navy", name: "Midnight Navy" },
-  { id: "graphite", name: "Graphite" }
-];
-
 const state = {
   route: CONFIG.DEFAULT_ROUTE,
   theme: "olive",
@@ -88,7 +67,7 @@ window.addEventListener("beforeunload", event => {
 /* THEME */
 
 function applyTheme(theme) {
-  if (!THEMES.some(t => t.id === theme)) {
+  if (!family(theme)) {
     theme = "olive";
   }
 
@@ -101,6 +80,7 @@ function applyTheme(theme) {
 }
 
 function syncBrowserColor() {
+  renderTone(document.documentElement);
   const color = getComputedStyle(
     document.documentElement
   ).getPropertyValue("--surface").trim();
@@ -120,14 +100,14 @@ async function loadTheme() {
     "settings", "theme"
   );
 
-  loadStyles();
+  loadStyles(setting?.value);
   applyTheme(setting?.value || "lavender");
 }
 
 async function saveTheme(theme) {
   if (state.savingTheme) return;
 
-  if (!THEMES.some(t => t.id === theme)) {
+  if (!family(theme)) {
     return;
   }
 
@@ -508,6 +488,12 @@ function renderMore() {
 const styles = {
   design:["Phong cách",...designs],
   palette:["Bảng màu",["auto","Theo phong cách"],["fixed","Tùy chọn"]],
+  legacyDesign:["",...designs],
+  tone:["Sắc độ",["legacy",""],...tones],
+  face:["Kiểu chữ",["auto","Theo phong cách"],["modern","Hiện đại"],["serif","Serif"]],
+  stroke:["Biểu tượng",["auto","Theo phong cách"],["thin","Nét mảnh"],["bold","Nét đậm"]],
+  material:["Chất liệu",["auto","Theo phong cách"],["flat","Phẳng"],["soft","Mềm mại"],["glass","Kính mờ nhẹ"]],
+  navigation:["Thanh điều hướng",["icons","Chỉ biểu tượng"],["labels","Có tên"]],
   cards:["Kiểu thẻ",["soft","Mềm mại"],["minimal","Tối giản"],["outline","Có viền"]],
   density:["Mật độ",["standard","Tiêu chuẩn"],["compact","Gọn"],["airy","Thoáng"]],
   size:["Cỡ chữ",["medium","Vừa"],["small","Nhỏ"],["large","Lớn"]],
@@ -518,11 +504,16 @@ const styles = {
 const studioKey = "hombeauty.studio";
 function applyStyles(values) {
   for (const [key,[, ...options]] of Object.entries(styles)) {
-    document.documentElement.dataset[key]=options.find(([id])=>id===values?.[key])?.[0] ?? options[0][0];
+    // A previous automatic palette belongs to the design saved at upgrade time.
+    const requested=values?.[key] ?? (key==="legacyDesign" ? values?.design : null);
+    document.documentElement.dataset[key]=options.find(([id])=>id===requested)?.[0] ?? options[0][0];
   }
 }
-function loadStyles() {
-  try { applyStyles(JSON.parse(localStorage.getItem(studioKey))); }
+function loadStyles(theme) {
+  try {
+    const saved=JSON.parse(localStorage.getItem(studioKey));
+    applyStyles(saved ?? (theme ? {} : {palette:"fixed",tone:"balanced"}));
+  }
   catch { applyStyles({}); }
 }
 
@@ -536,38 +527,66 @@ function mountStudio() {
   let savedMode=root.dataset.preference;
   const values=()=>Object.fromEntries(Object.keys(styles).map(key=>[key,root.dataset[key]]));
   let saved=values();
+  function selectedFamily() {
+    const {palette,legacyDesign,theme}=root.dataset;
+    const hint={signature:"lavender",luxury:"champagne",zen:"olive",midnight:"midnight-navy"};
+    return family(palette==="auto" && Object.hasOwn(hint,legacyDesign) ? hint[legacyDesign] : theme);
+  }
   function sync() {
     for (const [key,control] of controls) control.value=root.dataset[key];
     for (const button of main.querySelectorAll("[data-design-choice]"))
       button.setAttribute("aria-pressed",String(button.dataset.designChoice===root.dataset.design));
+    const [id,name]=selectedFamily();
+    main.querySelector(".hue-name").textContent=root.dataset.tone==="legacy" ? name+" · Màu cũ" : name;
     for (const button of main.querySelectorAll("[data-theme-choice]"))
-      button.setAttribute("aria-pressed",String(button.dataset.themeChoice===
-        (root.dataset.palette==="auto" ? "auto" : root.dataset.theme)));
+      button.setAttribute("aria-pressed",String(button.dataset.themeChoice===id));
+    for (const button of main.querySelectorAll("[data-tone]"))
+      button.setAttribute("aria-pressed",String(button.dataset.tone===root.dataset.tone));
     syncBrowserColor();
     updateHeader();
   }
   mountGallery(main,id=>{root.dataset.design=id; sync();});
   for (const [key,[label,...options]] of Object.entries(styles)) {
-    if (key==="design" || key==="palette") continue;
+    if (["design","palette","legacyDesign","tone","cards","backdrop"].includes(key)) continue;
     const field=document.createElement("label");
     field.textContent=label;
     const control=document.createElement("select");
     control.name=key;
     for (const [id,text] of options) control.add(new Option(text,id));
-    control.onchange=()=>{root.dataset[key]=control.value;sync();};
+    control.onchange=()=>{
+      root.dataset[key]=control.value;
+      if (key==="material") {
+        root.dataset.cards="soft";
+        root.dataset.backdrop="flat";
+      }
+      sync();
+    };
     field.append(control);
-    panel.append(field);
+    (key==="dateStyle" ? main.querySelector(".brand-date") : panel).append(field);
     controls.set(key,control);
   }
   for (const button of main.querySelectorAll("[data-mode-choice]"))
     button.onclick=()=>mode(button.dataset.modeChoice);
-  for (const button of main.querySelectorAll("[data-theme-choice]")) button.onclick=()=>{
-    const hue=button.dataset.themeChoice;
-    root.dataset.palette=hue==="auto" ? "auto" : "fixed";
-    root.dataset.theme=hue==="auto" ? state.theme : hue;
+  function tint(theme,tone) {
+    root.dataset.palette="fixed";
+    root.dataset.theme=theme;
+    root.dataset.tone=tone;
     sync();
-  };
+  }
+  for (const button of main.querySelectorAll("[data-theme-choice]")) button.onclick=()=>
+    tint(button.dataset.themeChoice,root.dataset.tone==="legacy" ? "balanced" : root.dataset.tone);
+  for (const button of main.querySelectorAll("[data-tone]")) button.onclick=()=>
+    tint(selectedFamily()[0],button.dataset.tone);
   const status=main.querySelector("#mode-status");
+  mountFavorites(main.querySelector(".favorites"),()=>{
+    const {dateStyle,...preferences}=values();
+    return {styles:preferences,theme:root.dataset.theme,mode:root.dataset.preference};
+  },look=>{
+    applyStyles({...look.styles,dateStyle:root.dataset.dateStyle});
+    root.dataset.theme=look.theme;
+    mode(look.mode);
+    sync();
+  },message=>{status.textContent=message;});
   let saving=false;
   function cancel() {
     if (saving) return false;
@@ -582,7 +601,7 @@ function mountStudio() {
   main.querySelector("[data-cancel]").onclick=cancel;
   main.querySelector("[data-defaults]").onclick=()=>{
     root.dataset.theme="lavender";
-    applyStyles({});
+    applyStyles({palette:"fixed",tone:"balanced"});
     mode("light");
     identity.defaults();
     sync();
@@ -645,57 +664,68 @@ function renderSettings() {
       </div>
 
       <section class="design-board" aria-label="Xem trước giao diện">
-        <div class="mode-picker" role="group" aria-label="Màn hình xem trước">
-          <button data-screen="ledger">Thu chi</button>
-          <button data-screen="agenda">Lịch hẹn</button>
-          <button data-screen="wallet">Ví</button>
-        </div>
-        <div class="design-preview" aria-label="Số liệu minh họa"></div>
+        <div class="design-preview"></div>
       </section>
-      <section class="settings-section">
-        <h3 class="settings-section-title">Phong cách</h3>
-        <div class="design-choices"></div>
-      </section>
-      <div class="mode-picker" role="group" aria-label="Chế độ hiển thị">
-        <button data-mode-choice="light">Sáng</button>
-        <button data-mode-choice="dark">Tối</button>
-        <button data-mode-choice="system">Theo hệ thống</button>
+      <div class="studio-sections">
+        <section>
+          <h3>Phong cách</h3>
+          <div class="design-choices"></div>
+        </section>
+        <section>
+          <h3>Màu sắc &amp; sắc độ <span class="hue-name"></span></h3>
+          <div class="hue-choices">
+            ${hues.map(([id,name])=>`<button data-theme-choice="${id}" aria-label="${name}" title="${name}">
+              <span data-theme-preview="${id}">${icon("check")}</span></button>`).join("")}
+          </div>
+          <div class="mode-picker" role="group" aria-label="Sắc độ">
+            ${tones.map(([id,name])=>`<button data-tone="${id}">${name}</button>`).join("")}
+          </div>
+        </section>
+        <section>
+          <h3>Chế độ hiển thị</h3>
+          <div class="mode-picker" role="group" aria-label="Chế độ hiển thị">
+            <button data-mode-choice="light">Sáng</button>
+            <button data-mode-choice="dark">Tối</button>
+            <button data-mode-choice="system">Theo hệ thống</button>
+          </div>
+        </section>
+        <details class="studio-advanced">
+          <summary>Trải nghiệm sử dụng</summary>
+          <div class="studio"></div>
+        </details>
+        <details class="favorites">
+          <summary>Giao diện của tôi</summary>
+          <div class="look-row">
+            <input type="text" maxlength="40" aria-label="Tên bộ giao diện" placeholder="Tên bộ giao diện">
+            <button class="btn btn-secondary" data-save-look>Lưu bộ</button>
+          </div>
+          <div class="looks"></div>
+        </details>
+        <details class="studio-brand">
+          <summary>Nhận diện thương hiệu</summary>
+          <div class="studio brand-date"></div>
+          <section class="settings-section identity" aria-label="Nhận diện">
+            <div class="brand" aria-label="Xem trước"><span class="brand-name"></span></div>
+            <div class="identity-options">
+              <label><input type="checkbox" id="show-logo"> Logo</label>
+              <label><input type="checkbox" id="show-name"> Tên hiển thị</label>
+            </div>
+            <label>Nội dung tên hiển thị
+              <input type="text" id="display-name" maxlength="80" placeholder="Hôm Beauty" autocomplete="off">
+            </label>
+            <label>Kiểu chữ
+              <select id="display-font">
+                <option value="modern">Hiện đại</option>
+                <option value="serif">Thanh lịch serif</option>
+                <option value="bold">Đậm</option>
+              </select>
+            </label>
+
+            <p class="form-error" role="status"></p>
+            <button type="button" class="btn btn-secondary">Khôi phục nhận diện</button>
+          </section>
+        </details>
       </div>
-      <section class="settings-section">
-        <h3 class="settings-section-title">Bảng màu</h3>
-        <div class="hue-choices">
-          <button data-theme-choice="auto">Theo phong cách</button>
-          ${THEMES.map(theme=>`<button data-theme-choice="${theme.id}" aria-label="${theme.name}" title="${theme.name}">
-            <span data-theme-preview="${theme.id}">${icon("check")}</span></button>`).join("")}
-        </div>
-      </section>
-      <details class="studio-advanced">
-        <summary>Tùy chỉnh nâng cao</summary>
-        <div class="studio"></div>
-      <section class="settings-section identity" aria-labelledby="identity-label">
-        <h3 id="identity-label" class="settings-section-title">Nhận diện</h3>
-        <div class="brand" aria-label="Xem trước"><span class="brand-name"></span></div>
-        <div class="identity-options">
-          <label><input type="checkbox" id="show-logo"> Logo</label>
-          <label><input type="checkbox" id="show-name"> Tên hiển thị</label>
-        </div>
-        <label>Nội dung tên hiển thị
-          <input type="text" id="display-name" maxlength="80" placeholder="Hôm Beauty" autocomplete="off">
-        </label>
-        <label>Kiểu chữ
-          <select id="display-font">
-            <option value="modern">Hiện đại</option>
-            <option value="serif">Thanh lịch serif</option>
-            <option value="bold">Đậm</option>
-          </select>
-        </label>
-
-        <p class="form-error" role="status"></p>
-        <button type="button" class="btn btn-secondary">Khôi phục nhận diện</button>
-      </section>
-
-
-      </details>
       <p class="form-error" id="mode-status" role="status"></p>
       <div class="action-dock design-actions">
         <button class="btn btn-text" data-defaults>Mặc định</button>
