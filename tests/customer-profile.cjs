@@ -232,7 +232,8 @@ async function run(browser) {
   await preview.waitFor({state:"detached"});
   assert.equal(await scroll(),draftY);
   assert.equal(await search.inputValue(),"Bình");
-  assert.match(await main.innerText(),/Đang chọn: TEST An/);
+  await main.getByRole("button",{name:"Thu gọn",exact:true}).click();
+  assert.match(await main.locator(".picked-customer").innerText(),/TEST An/);
   assert.equal(await main.locator("textarea").inputValue(),"Bản nháp nhiều cấp");
   assert.deepEqual(errors, []);
   console.log("Guest, quick dates, ordinary income OK");
