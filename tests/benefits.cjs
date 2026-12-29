@@ -330,7 +330,7 @@ server.listen(0,"127.0.0.1",async()=>{
     const converted=await read();
     assert.equal(converted.subtotal,600000);
     assert.ok(converted.issuedGiftId);
-    await bill.getByText("Xem gói",{exact:true}).click();
+    await bill.filter({hasText:"Bán gói"}).getByText("Xem gói",{exact:true}).click();
     await click("Sửa thông tin gói");
     assert.equal(await label("Lượt mua").inputValue(),"2");
     assert.equal(await label("Giá bán (đ)").inputValue(),"600.000");
